@@ -13,11 +13,16 @@ static uint16_t get16(uint8_t offset) {
 
 int main(void) {
     uint32_t result;
+    uint8_t guard;
+    for (guard = 0; guard < 16; ++guard) {
+        ((volatile uint8_t *)0x3df0)[guard] = 0xa5;
+        BOX[16 + guard] = 0x5a;
+    }
     BOX[2] = 0; BOX[3] = 0;
     BOX[0] = 0x68; BOX[1] = 0x09;
-    inputs_ready();
-    /* XRoar can finish booting before GDB attaches. Wait for real inputs. */
-    while (get16(2) == 0) { }
+    /* Keep this breakpoint reachable until inputs arrive. GDB can attach
+     * while the marker is being written and miss the first call. */
+    do { inputs_ready(); } while (get16(2) == 0);
     result = rust_entry(get16(4), get16(6), get16(8));
     BOX[12] = result >> 24; BOX[13] = result >> 16;
     BOX[14] = result >> 8; BOX[15] = result;
@@ -26,3 +31,13 @@ int main(void) {
     results_ready();
     return 0;
 }
+
+/* Freestanding abort is a real trap. It is distinct from the Rust panic marker
+ * and cannot satisfy an expected-panic case. Some unoptimized core paths retain
+ * an abort reference even when the exceptional branch is not taken. */
+__attribute__((noreturn,noinline)) void native_trap(void) {
+    BOX[0] = 0xba; BOX[1] = 0xd0;
+    for (;;) { __asm__ __volatile__("nop"); }
+}
+__attribute__((noreturn)) void abort(void) { native_trap(); }
+__attribute__((noreturn)) void _exit(int code) { (void)code; native_trap(); }

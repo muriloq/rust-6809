@@ -30,6 +30,12 @@ class Remote:
         self.sock.settimeout(timeout)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.command("?")
+        # XRoar stops asynchronously on attach. A completed single step is
+        # a CPU-thread acknowledgement before inspecting RAM or installing
+        # breakpoints; the initial status packet alone is insufficient.
+        signal = self.command("s")
+        if signal != "S05":
+            raise RunnerError(f"GDB attach synchronization failed: {signal}")
         # CoCo 3 GIME/MMU pseudo-registers make this larger than one packet.
         parts = []
         offset = 0

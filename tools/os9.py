@@ -51,7 +51,7 @@ def validate_locations(packet, level=1):
     return result
 
 
-def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1"):
+def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=None):
     config = PROFILES[profile]
     boot = Path(os.environ.get("OS9_BOOT_DSK", ROOT / config["boot"]))
     utility = Path(os.environ.get("OS9_TOOL", ROOT / ".sources/toolshed/build/unix/os9/os9"))
@@ -67,15 +67,14 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1"):
             raise RunnerError(f"missing OS-9 prerequisite: {path}; run tools/setup_os9.py")
     simulated_seconds = 240 if coco3 else 120
     wall_seconds = 60 if coco3 else 30
+    completion_trap = config["completion"] == "native" and os.environ.get("OS9_COMPLETION_TRAP", "1") != "0"
     (folder / "os9-runtime.json").write_text(json.dumps(dict(boot=str(boot),
         boot_sha256=hashlib.sha256(boot.read_bytes()).hexdigest(), xroar=str(binary), utility=str(utility),
         simulated_seconds=simulated_seconds, wall_seconds=wall_seconds, relocation_probe=relocate, profile=profile,
-        configuration=config, firmware_sha256=hashlib.sha256(firmware.read_bytes()).hexdigest()), indent=2) + "\n")
+        configuration=config, completion_trap=completion_trap, firmware_sha256=hashlib.sha256(firmware.read_bytes()).hexdigest()), indent=2) + "\n")
     results = []
-    jobs = [(vector, False) for vector in vectors]
-    if relocate:
-        jobs += [(vector, True) for vector in vectors]
-    for sequence, (vector, padded) in enumerate(jobs, 1):
+    def run_vector(job):
+        sequence, vector, padded = job
         work = folder / f"vector-{sequence:03}"
         work.mkdir()
         record = dict(input=vector["input"], expected=vector["expected"], layout="padded" if padded else "normal", profile=profile)
@@ -110,6 +109,11 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1"):
                     "-extbas", str(firmware),
                     "-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"), "-ui", "null", "-ao", "null",
                     "-no-ratelimit", "-load-fd0", str(disk.resolve()), "-type", "DOS\r", "-timeout", str(simulated_seconds)]
+            if completion_trap:
+                # Quit gracefully only after finish closes the completion file.
+                # XRoar saves dirty virtual disks on exit. The usual file/exit/
+                # output/location checks still determine the test outcome.
+                args += ["-trap", "read=0xff7e", "-trap-range", "1", "-trap-timeout", "0.01"]
             if not coco3:
                 args += ["-bas", str(roms / "bas13.rom")]
             with (work / "xroar.log").open("w") as log:
@@ -136,5 +140,17 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1"):
         except (RunnerError, OSError) as error:
             record.update(status="RUNNER_ERROR", detail=str(error), verified=False)
         (work / "result.json").write_text(json.dumps(record, indent=2) + "\n")
-        results.append(record)
+        return record
+
+    # Every vector owns its disk and files. Share the caller's bounded executor
+    # across cases, rather than making a long-vector case a serial bottleneck.
+    # Padded runs start after their corresponding normal evidence exists.
+    def stage(padded):
+        start = len(vectors) + 1 if padded else 1
+        jobs = [(i, vector, padded) for i, vector in enumerate(vectors, start)]
+        return list(executor.map(run_vector, jobs)) if executor else [run_vector(job) for job in jobs]
+
+    results = stage(False)
+    if relocate:
+        results.extend(stage(True))
     return results

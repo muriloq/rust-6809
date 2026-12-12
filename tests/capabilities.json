@@ -57,7 +57,12 @@
     "wrapping",
     "zero_extend",
     "aligned_pointer",
-    "static_pointer"
+    "static_pointer",
+    "stress_runtime",
+    "abi_stress",
+    "flow_stress",
+    "memory_stress",
+    "kernel_crc16"
   ],
   "rom": [
     "add16",
@@ -117,7 +122,12 @@
     "wrapping",
     "zero_extend",
     "aligned_pointer",
-    "static_pointer"
+    "static_pointer",
+    "stress_runtime",
+    "abi_stress",
+    "flow_stress",
+    "memory_stress",
+    "kernel_crc16"
   ],
   "os9": [
     "add16",
@@ -177,6 +187,11 @@
     "wrapping",
     "zero_extend",
     "aligned_pointer",
-    "static_pointer"
+    "static_pointer",
+    "stress_runtime",
+    "abi_stress",
+    "flow_stress",
+    "memory_stress",
+    "kernel_crc16"
   ]
 }

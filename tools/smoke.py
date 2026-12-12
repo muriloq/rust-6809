@@ -63,7 +63,7 @@ def pack_disk(binary, output):
     validate_decb(Path(binary).read_bytes())
     files = [("TEST.BIN", 2, 0, Path(binary).read_bytes()),
              ("TEST.BAS", 0, 255,
-              b'10 CLEAR 200,&H3DFF\r20 LOADM "TEST.BIN"\r30 EXEC\r40 POKE &H3E10,66\r')]
+              b'10 CLEAR 200,&H3DEF\r20 LOADM "TEST.BIN"\r30 EXEC\r40 POKE &H3E10,66\r')]
     image = disk_image(files)
     decoded = read_files(image)
     for name, kind, flag, data in files:
@@ -100,6 +100,11 @@ def validate_result(memory, sequence, expected):
     return actual, "PASS" if actual == expected else "WRONG_RESULT"
 
 
+def validate_guards(before, after):
+    if before != b"\xa5" * 16 or after != b"\x5a" * 16:
+        raise RunnerError("result-block canary overwritten")
+
+
 def verified_outcome(record, vector):
     expected = vector.get("expected_status", "PASS")
     return record["status"] == expected and (expected != "PANIC_OR_TRAP" or record.get("panic_handler_reached", False))
@@ -127,7 +132,7 @@ def build_rom(folder, level, clang, libraries, probes):
     (folder / "test.rom").write_bytes(raw.ljust(0x4000, b"\xff"))
 
 
-def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0):
+def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_revisits=0):
     labels = symbols(folder / "program.map")
     ready, complete = labels["inputs_ready"], labels["results_ready"]
     results = []
@@ -141,6 +146,13 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0):
                 record["attached_after_ready"] = int.from_bytes(remote.read(MAILBOX, 2), "big") == READY
                 if not record["attached_after_ready"]:
                     remote.until(ready)
+                for _ in range(ready_revisits):
+                    # Advance beyond the current entry before waiting for its
+                    # next visit; a breakpoint at the current PC proves nothing.
+                    if remote.registers()["pc"] == ready:
+                        remote.command("s")
+                    remote.until(ready)
+                record["ready_revisits"] = ready_revisits
                 entry_sp = int.from_bytes(remote.read(labels["__decb_entry_sp"], 2), "big") if kind == "decb" else None
                 entry_dp = remote.read(labels["__decb_entry_dp"], 1)[0] if kind == "decb" else None
                 return_pc = int.from_bytes(remote.read(entry_sp, 2), "big") if kind == "decb" else None
@@ -152,15 +164,22 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0):
                 panic = labels.get("rust_panic")
                 if panic is not None:
                     remote.breakpoint(panic)
+                trap = labels.get("native_trap")
+                if trap is not None:
+                    remote.breakpoint(trap)
                 try:
                     remote.until(complete)
                 except (RunnerError, TimeoutError):
+                    if trap is not None and remote.registers().get("pc") == trap:
+                        raise StageFailure("PANIC_OR_TRAP", "freestanding abort/_exit trap reached")
                     if int.from_bytes(remote.read(MAILBOX, 2), "big") == PANIC:
                         record["panic_handler_reached"] = True
                         raise StageFailure("PANIC_OR_TRAP", "Rust panic handler reached")
                     raise
                 memory = remote.read(MAILBOX, 32)
                 prefix.with_suffix(".memory.bin").write_bytes(memory)
+                validate_guards(remote.read(0x3df0, 16), memory[16:32])
+                record["result_canaries"] = True
                 record["registers"] = remote.registers()
                 record["actual"], record["status"] = validate_result(memory, sequence, record["expected"])
                 if kind == "decb":
@@ -198,7 +217,7 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0):
 
 def run_case(case, level, args):
     report_id = PROFILES[args.os9_profile]["result_id"] if args.target == "os9" else args.target
-    folder = ROOT / "build/results" / report_id / case["id"] / f"O{level}"
+    folder = args.results_dir / report_id / case["id"] / f"O{level}"
     previous = folder / "result.json"
     if folder.exists():
         try:
@@ -210,7 +229,7 @@ def run_case(case, level, args):
         archive.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(folder), archive)
     folder.mkdir(parents=True, exist_ok=True)
-    result = dict(id=case["id"], optimization=level, target=report_id)
+    result = dict(id=case["id"], optimization=level, target=report_id, overflow_checks=args.overflow_checks)
     if args.target == "os9":
         result["os9_profile"] = args.os9_profile
     try:
@@ -220,6 +239,8 @@ def run_case(case, level, args):
         if information.exists():
             shutil.copyfile(information, folder / "build-info.json")
         shutil.copyfile(ROOT / case.get("source", "tests/cases/" + case["id"] + ".rs"), folder / "case.rs")
+        result["source_sha256"] = hashlib.sha256((folder / "case.rs").read_bytes()).hexdigest()
+        result["compiler_llvm_sha256"] = args.llvm_sha256
         (folder / "vectors.json").write_text(json.dumps(case, indent=2) + "\n")
         shutil.copyfile(ROOT / "tests/adapters/host.rs", folder / "host.rs")
         if "assembly_probe" in case["requires"]:
@@ -234,11 +255,15 @@ def run_case(case, level, args):
             command(["cc", "-c", ROOT / "tests/adapters/aligned.c", "-o", folder / "host-aligned.o"],
                     folder / "host-compile.log", "COMPILE_FAIL")
             host_links += ["-Clink-arg=" + str(folder / "host-aligned.o")]
+        if "stress_runtime" in case["requires"]:
+            command(["cc", "-O0", "-ffunction-sections", "-fdata-sections", "-c", ROOT / "tests/adapters/stress.c", "-o", folder / "host-stress.o"],
+                    folder / "host-compile.log", "COMPILE_FAIL")
+            host_links += ["-Clink-arg=" + str(folder / "host-stress.o")]
         if "native_mulhi" in case["requires"]:
             command(["cc", "-O0", "-c", ROOT / "runtime/mulhi.c", "-o", folder / "host-mulhi.o"],
                     folder / "host-compile.log", "COMPILE_FAIL")
             host_links += ["-Clink-arg=" + str(folder / "host-mulhi.o")]
-        command([args.host_rustc, "--edition=2024", "-C", f"opt-level={level}", *host_links, folder / "host.rs", "-o", folder / "host"],
+        command([args.host_rustc, "--edition=2024", "-C", f"opt-level={level}", "-C", "overflow-checks=" + args.overflow_checks, *host_links, folder / "host.rs", "-o", folder / "host"],
                 folder / "host-compile.log", "COMPILE_FAIL")
         for vector in case["vectors"]:
             host = subprocess.run([str(folder / "host"), *map(str, vector["input"])], timeout=10, text=True, capture_output=True)
@@ -248,6 +273,8 @@ def run_case(case, level, args):
                 if host.returncode == 0:
                     raise StageFailure("WRONG_RESULT", "host did not panic")
             elif host.returncode or int(host.stdout) != vector["expected"]:
+                result["host_failed_input"] = vector["input"]
+                result["host_actual_output"] = host.stdout
                 raise StageFailure("WRONG_RESULT", f"host: {host.stdout.strip()} != {vector['expected']}")
         result["host"] = "PASS"
         if args.host_only:
@@ -257,17 +284,22 @@ def run_case(case, level, args):
         shutil.copyfile(ROOT / "tests/adapters" / ("os9_core.rs" if args.target == "os9" else "target.rs"), folder / "target.rs")
         env = dict(os.environ, RUSTC_BOOTSTRAP="1")
         command([args.rustc, "-Zunstable-options", "--edition=2024", "--target", target, "--sysroot", ROOT / "build/sysroot",
-                 "-C", "panic=abort", "-C", f"opt-level={level}", "-C", "codegen-units=1",
+                 "-C", "panic=abort", "-C", f"opt-level={level}", "-C", "overflow-checks=" + args.overflow_checks, "-C", "codegen-units=1",
                  "--emit=obj,asm,llvm-ir", "--crate-name", "regression", folder / "target.rs",
                  "--out-dir", folder], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
+        if "stress" in case.get("groups", []):
+            from stress_checks import check_case
+            result["coverage"] = check_case(folder, case["id"], level)
         probes = [ROOT / "tests/adapters/abi.S"] if "assembly_probe" in case["requires"] else []
         if "c_aggregate" in case["requires"]:
             probes += [ROOT / "tests/adapters/aggregate.c"]
         if "aligned_pointer" in case["requires"]:
             probes += [ROOT / "tests/adapters/aligned.c"]
+        if "stress_runtime" in case["requires"]:
+            probes += [ROOT / "tests/adapters/stress.c", ROOT / "tests/adapters/stress.S"]
         libraries = ROOT / "build/sysroot/lib/rustlib" / target.stem / "lib"
         if args.target == "decb":
-            command([args.clang, "-mcpu=mc6809", "-O" + str(level), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
+            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(level), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib",
                      "-Wl,--gc-sections", "-Wl,-Map=" + str(folder / "program.map"),
                      "-o", folder / "test.bin"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -280,9 +312,9 @@ def run_case(case, level, args):
             flags = ["-Wl,--gc-sections", "-Wl,--defsym=__heap_size=128", "-Wl,--defsym=__os9_mem_request=4096"]
             native_flags = ["-DOS9_COCO3=1"] if PROFILES[args.os9_profile]["machine"] == "coco3" else []
             if PROFILES[args.os9_profile]["completion"] == "native":
-                command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_completion.c", *flags,
+                command([args.clang, "-mcpu=mc6809", "-O2", "-DOS9_EMULATOR_COMPLETE=1", ROOT / "runtime/os9_completion.c", *flags,
                          "-o", folder / "finish.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
-            command([args.clang, "-mcpu=mc6809", "-O" + str(level), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
+            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(level), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib", *flags,
                      "-Wl,--os9-name=regression", "-Wl,-Map=" + str(folder / "program.map"), "-o", folder / "test.os9"],
                     folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -300,10 +332,10 @@ def run_case(case, level, args):
                     folder / "module-check.log", "ASSEMBLE_OR_LINK_FAIL")
         if args.target == "os9":
             from os9 import execute_os9
-            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile)
+            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile, executor=args.vector_executor)
         else:
             result["vectors"] = execute(folder, case.get("target_vectors", case["vectors"]), args.target, artifact,
-                                        attach_delay=case.get("attach_delay", 0))
+                                        attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0))
         result["status"] = next((r["status"] for r in result["vectors"] if not r["verified"]), "PASS")
     except StageFailure as error:
         result.update(status=error.status, detail=error.detail)
@@ -317,29 +349,39 @@ def run_case(case, level, args):
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--case", action="append", default=[])
+    parser.add_argument("--group", action="append", default=[], help="select declared case groups")
+    parser.add_argument("--manifest", type=Path, help="explicit alternate case manifest, e.g. generated differential cases")
+    parser.add_argument("--results-dir", type=Path, default=ROOT / "build/results")
     parser.add_argument("--opt", choices=["0", "2"], action="append")
     parser.add_argument("--target", choices=["decb", "rom", "os9", "all"], default="all")
     parser.add_argument("--host-only", action="store_true")
+    parser.add_argument("--overflow-checks", choices=["on", "off"], default="on")
     parser.add_argument("--os9-profile", dest="os9_profiles", action="append", choices=list(PROFILES))
-    parser.add_argument("--jobs", type=int, default=4, help="parallel OS-9 case workers; disk BASIC/ROM stay sequential")
+    parser.add_argument("--jobs", type=int, default=4, help="maximum concurrent OS-9 emulators; case compilation also runs in parallel; disk BASIC/ROM stay sequential")
     parser.add_argument("--panic", action="store_true", help="run the separate intentional-panic suite")
     parser.add_argument("--host-rustc", default=str(ROOT / ".tools/bootstrap/bin/rustc"))
     parser.add_argument("--rustc", default=str(ROOT / "build/rust/host/stage1/bin/rustc"))
     parser.add_argument("--clang")
+    parser.add_argument("--llvm-library", type=Path, default=ROOT / "build/llvm/lib/libLLVM.so.24.0git", help="library provenance; custom rustc wrappers must actually load this library")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     (ROOT / "build").mkdir(exist_ok=True)
-    if not args.case:
+    library = args.llvm_library
+    args.llvm_sha256 = hashlib.sha256(library.read_bytes()).hexdigest() if library.exists() else None
+    if not args.case and not args.group:
         command([sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tests/unit", "-v"],
                 ROOT / "build/unit-tests.log", "RUNNER_ERROR")
-    cases = json.loads((ROOT / ("tests/panic.json" if args.panic else "tests/cases.json")).read_text())
-    if not args.case and not args.panic:
+    cases = json.loads((args.manifest or ROOT / ("tests/panic.json" if args.panic else "tests/cases.json")).read_text())
+    if not args.case and not args.group and not args.panic and not args.manifest:
         cases += json.loads((ROOT / "tests/panic.json").read_text())
-    if not args.case and not args.host_only:
+    if not args.case and not args.group and not args.host_only:
         command([sys.executable, ROOT / "tools/test_backend.py"],
                 ROOT / "build/backend-tests.log", "COMPILE_FAIL")
-    selected = [c for c in cases if not args.case or c["id"] in args.case]
+    selected = [c for c in cases if (not args.case and not args.group) or c["id"] in args.case or set(args.group) & set(c.get("groups", []))]
+    unknown_groups = set(args.group) - {g for c in cases for g in c.get("groups", [])}
+    if unknown_groups:
+        parser.error(f"unknown case groups: {sorted(unknown_groups)}")
     unknown = set(args.case) - {c["id"] for c in selected}
     if unknown:
         parser.error(f"unknown case IDs: {sorted(unknown)}")
@@ -356,7 +398,7 @@ def main():
         if profile and not PROFILES[profile]["available"]:
             detail = PROFILES[profile]["reason"]
             print(f"{profile} UNSUPPORTED: {detail}", flush=True)
-            path = ROOT / "build/results" / (report_id + "-summary.json")
+            path = args.results_dir / (report_id + "-summary.json")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps([dict(target=report_id, status="UNSUPPORTED", detail=detail)], indent=2) + "\n")
             success = False
@@ -368,14 +410,16 @@ def main():
         # CoCo debugger startup remains sequential; OS-9 uses no shared socket.
         def run_task(task):
             return run_case(*task, args)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs if target == "os9" else 1) as pool:
-            for (case, level), result in zip(tasks, pool.map(run_task, tasks)):
-                results.append(result)
-                print(f"{report_id:16} {result['status']:22} {case['id']} O{level}", flush=True)
-                if result.get("detail"):
-                    print(result["detail"], flush=True)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as vector_executor:
+            args.vector_executor = vector_executor if target == "os9" else None
+            with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs if target == "os9" else 1) as pool:
+                for (case, level), result in zip(tasks, pool.map(run_task, tasks)):
+                    results.append(result)
+                    print(f"{report_id:16} {result['status']:22} {case['id']} O{level}", flush=True)
+                    if result.get("detail"):
+                        print(result["detail"], flush=True)
         name = "host" if args.host_only else report_id
-        path = ROOT / "build/results" / (name + ("-panic" if args.panic else "") + "-summary.json")
+        path = args.results_dir / (name + ("-panic" if args.panic else "") + "-summary.json")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(results, indent=2) + "\n")
         success &= bool(results) and all(r["status"] == "PASS" for r in results)

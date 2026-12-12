@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import struct
 import sys
@@ -38,7 +39,10 @@ class DiskTests(unittest.TestCase):
             binary, disk = Path(tmp) / "test.bin", Path(tmp) / "test.dsk"
             binary.write_bytes(data)
             pack_disk(binary, disk)
-            self.assertEqual(read_files(disk.read_bytes())["TEST.BIN"]["data"], data)
+            files = read_files(disk.read_bytes())
+            self.assertEqual(files["TEST.BIN"]["data"], data)
+            limit = int(re.search(rb'CLEAR 200,&H([0-9A-F]+)', files['TEST.BAS']['data'])[1], 16)
+            self.assertLess(limit, 0x3df0, 'BASIC must release the lower result guard too')
 
     def test_rejects_code_in_rom_or_truncated_file(self):
         for data in [b'\0\0\2\x80\0\x12\x39\xff\0\0\x80\0', b'\0\0\2\x40\0\x12']:
@@ -64,7 +68,7 @@ class ProtocolTests(unittest.TestCase):
     def test_coco3_target_description_spans_multiple_packets(self):
         xml = '<target><feature name="gime">' + ''.join(
             f'<reg name="register{i}" bitsize="16"/>' for i in range(70)) + '</feature></target>'
-        packets = ['S05'] + [('m' if i + 1024 < len(xml) else 'l') + xml[i:i+1024]
+        packets = ['S02', 'S05'] + [('m' if i + 1024 < len(xml) else 'l') + xml[i:i+1024]
                             for i in range(0, len(xml), 1024)]
         sock = PacketSocket('')
         sock.data = bytearray().join(PacketSocket(packet).data for packet in packets)
@@ -73,7 +77,17 @@ class ProtocolTests(unittest.TestCase):
         with patch('coco.socket.create_connection', return_value=sock):
             remote = Remote(1234)
         self.assertEqual(remote.regs['register69'], (69, 16))
+        self.assertTrue(sock.sent[2].startswith(b'$s#'), 'attach must wait for a CPU step acknowledgement')
         self.assertTrue(any(b'target.xml:400,400' in packet for packet in sock.sent))
+
+    def test_attach_status_is_not_a_single_step_acknowledgement(self):
+        sock = PacketSocket('')
+        sock.data = bytearray().join(PacketSocket(packet).data for packet in ['S02', 'S02'])
+        sock.settimeout = lambda *_: None
+        sock.setsockopt = lambda *_: None
+        with patch('coco.socket.create_connection', return_value=sock):
+            with self.assertRaisesRegex(RunnerError, 'synchronization'):
+                Remote(1234)
 
     def test_checksum_and_run_length_decoding(self):
         remote = Remote.__new__(Remote)

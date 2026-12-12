@@ -13,6 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     folder = ROOT / "build/backend-tests"
     folder.mkdir(parents=True, exist_ok=True)
+    # Check the oracle-quality property independently of the copy operation.
+    # A page-periodic fill must fail this permanent regression.
+    subprocess.run([str(ROOT / ".tools/bootstrap/bin/rustc"), "--edition=2024", "-Copt-level=2",
+                    str(ROOT / "tests/compiler/page-pattern.rs"), "-o", str(folder / "page-pattern-host")], check=True)
+    subprocess.run([str(folder / "page-pattern-host")], check=True, timeout=10)
     compiler = ROOT / "build/rust/host/stage1/bin/rustc"
     target = ROOT / "targets/mc6809-unknown-decb.json"
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")

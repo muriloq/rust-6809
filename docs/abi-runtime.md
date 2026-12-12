@@ -26,19 +26,21 @@ The checked subset of `extern "C"` must be described by executed Clang/assembly 
 
 The upstream DECB linker script reserves `$3F00–$3FFF` for direct-page storage and places startup/code from `$4000`. It initializes BSS, calls C `main`, and restores BASIC's entry stack and DP on return. The C adapter calls the separately compiled Rust entry using runtime operands and serializes the result.
 
-The BASIC launcher executes `CLEAR 200,&H3DFF`, reserving the test mailbox at `$3E00–$3EFF` as well as the program above it. No test heap is used. Inputs and outputs use explicit big-endian byte encoding:
+The BASIC launcher executes `CLEAR 200,&H3DEF`, reserving the lower canary at `$3DF0–$3DFF` and the test mailbox at `$3E00–$3EFF` as well as the program above it. No test heap is used. Inputs and outputs use explicit big-endian byte encoding:
 
 | Offset | Meaning |
 | --- | --- |
-| 0–1 | State: `$6809` ready, `$600D` complete, `$DEAD` panic |
+| 0–1 | State: `$6809` ready, `$600D` complete, `$DEAD` Rust panic, `$BAD0` native abort |
 | 2–3 | Host-provided vector ID |
 | 4–9 | Three runtime `u16` inputs |
 | 10–11 | Completed vector ID |
 | 12–15 | Computed `u32` output |
 
+The adapter initializes sixteen guard bytes at `$3DF0` to `$A5` and at `$3E10` to `$5A`; a normal result requires both to remain intact. The ready function remains reachable until a nonzero vector ID arrives. Debugger attachment waits for a completed single CPU step before inspecting RAM. The constant case deliberately steps beyond the ready entry and revisits it three times before supplying inputs.
+
 The generated program writes completion last. GDB stops at adapter symbols; the runner verifies state and values rather than treating a breakpoint or emulator exit as success. Startup has a 30-second deadline and each continue operation a 10-second deadline. GDB listens only on loopback.
 
-Panic aborts through the marked handler. Arithmetic and memory helpers come from the selected runtime and must resolve at link time. The local signed/unsigned 64-bit multiply-high helpers use four bounded 32×32 partial products implemented through existing 64-bit operations. LLVM emits calls to these helpers when it creates multiply-high operations. There are no placeholder arithmetic definitions. Wider/core functionality is accepted only as its execution tests pass.
+Rust panic aborts through the marked handler. Freestanding C `abort` and `_exit` enter a separate nonreturning `native_trap`; this path cannot satisfy an expected Rust panic. The O0 CRC case permanently checks that retained core abort references resolve. Arithmetic and memory helpers come from the selected runtime and must resolve at link time. The local signed/unsigned 64-bit multiply-high helpers use four bounded 32×32 partial products implemented through existing 64-bit operations. LLVM emits calls to these helpers when it creates multiply-high operations. There are no placeholder arithmetic definitions. Wider/core functionality is accepted only as its execution tests pass.
 
 ## Cartridge
 
@@ -53,6 +55,8 @@ Tests deliberately poison data/BSS before initialization. After return, the runn
 `mc6809-unknown-os9.json` selects the upstream OS-9 PIC lowering and native OS-9 compiler-rt archive. U is the process data base; DP equals its high byte. An explicitly aligned frame uses Y as the frame pointer, leaving only X available as an index register. The backend handles pointer stores, pointer offsets, and indirect calls without requiring a second index register. Auto-increment fusion is disabled for these frames; immediate pointer arithmetic uses a word-bank pseudo that preserves CC during expansion. Indirect targets are saved before register-argument copies occupy X, then called through stack-indirect addressing. Other targets retain their existing lowering.
 
 The upstream CRT initializes each process's data/BSS and exits through OS-9. The test adapter uses process-owned buffers and binary files, with no absolute result mailbox. A separately assembled snapshot routine records U, DP, S, and the relocated `_start` before and after the Rust call. A normal result requires these snapshots to agree and DP to match the aligned process data page. The assembly preservation probe leaves U fixed on OS-9 and checks its saved value; DECB/cartridge probes also exercise a changed U sentinel.
+
+For native completion profiles, the test adapter builds `finish` with `OS9_EMULATOR_COMPLETE`: after successfully closing `/dd/done`, it reads the reserved emulator strobe `$FF7E`. The configured XRoar CoCo/RS-DOS machines leave that read-only address unassigned. A read trap requests graceful emulator exit after 10 ms of simulated time, saving the virtual disk; it never supplies a passing result by itself. `OS9_COMPLETION_TRAP=0` retains the fixed-time execution path. Level 1 keeps its existing echo completion path. Vector execution shares a bounded pool across cases; every vector still boots a private disk, and relocation replays wait for their normal-layout evidence.
 
 A native supervisor uses F$Fork/F$Wait to record the child exit status independently of its output. On the CoCo 3 profiles, the shell starts a separate native completion program after the supervisor exits; this avoids relying on a legacy standalone echo utility. A normal vector requires exit zero, exactly four matching result bytes, valid location snapshots, and the shell's completion file. A panic vector requires the Rust handler's `PNIC` packet and exit 101; an unrelated nonzero exit cannot satisfy it. Startup/runtime failures, malformed packets, missing completion, and wrong results remain distinct failures.
 

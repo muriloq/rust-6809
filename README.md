@@ -30,14 +30,18 @@ python3 tools/smoke.py --target rom --case memory_static
 python3 tools/build.py --core-only --target rom
 python3 tools/smoke.py --panic
 python3 tools/test_backend.py
+python3 tools/smoke.py --group stress
+python3 tools/differential.py
 python3 tools/bringup.py
 ```
 
-The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 case jobs use four workers by default (`--jobs 1` serializes them; `--jobs 16` suits a larger machine); the earlier targets retain sequential debugger startup. Each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
+The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets retain sequential debugger startup. Each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
 
 `bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built from the pinned upstream sources using their `no_fp_fmt_parse` configuration; floating-point parsing/formatting is excluded. A local `no_i128_fmt` restriction also excludes 128-bit numeric formatting; its formatting trait implementations explicitly panic as unsupported. This is restricted core support.
 
 Results are under `build/results/PROFILE/CASE/OLEVEL/`, including sources, vectors, host output, compiler diagnostics, LLVM IR, assembly, object files, DECB binaries/disks or cartridge ELF/ROMs, XRoar logs, and result memory. Failures retain registers and nearby stack memory where the debugger remains available. Summary JSON records the actual execution status; an expected panic is retained as `PANIC_OR_TRAP` with a separate `verified` field.
+
+The [combined-feature stress coverage](docs/stress-tests.md) links every new source, states vector coverage and stack limits, and documents the isolated backend mutation experiment and bounded differential generator. O0 and O2 explicitly enable overflow checks by default; `--overflow-checks off` selects a separately recorded configuration.
 
 Tests declare capabilities and explicit expected vectors in `tests/cases.json`. Enabled target capabilities are explicit in `tests/capabilities.json`; missing capabilities produce `UNSUPPORTED`. Pointer-width-dependent expectations are separate. No source parsing, source-to-C translation, allocation, formatting, OS service, or unwinding is used by the shared test bodies.
 
@@ -60,6 +64,8 @@ Repeat `--os9-profile` to select several profiles. The default `--target all` in
 Each vector boots a fresh disk. A native supervisor forks the Rust program and collects its exit status. Binary files transport six input bytes and four result bytes. The shell then runs a separate completion command, avoiding a dependency on legacy `echo` implementations. Independent assembly snapshots check U, DP, S, and the code entry before/after the Rust call.
 
 Level 1 relocation checks move virtual code/data addresses. Level 2 gives processes private address maps, often with U and DP equal to zero. Its snapshots also record the eight GIME user-task MMU banks. Selected cases rerun the exact same child module and vectors while a sleeping padding process occupies another data block. Both physical code and physical data mappings must move; the padding process is terminated and reaped afterward. Rust pointer width remains 16 bits.
+
+On CoCo 3, the native completion program closes the completion file and reads the adapter strobe at `$FF7E`; XRoar then exits gracefully and saves the disk. The configured RS-DOS-only machines leave this read-only location unassigned. Every child-exit/result/completion/MMU check remains required. `OS9_COMPLETION_TRAP=0` disables this acceleration for diagnostic comparisons. Level 1 retains its echo completion path.
 
 The emulator has a simulated-time/wall-time limit of 120/30 seconds for Level 1 and 240/60 seconds for CoCo 3, allowing legacy floppy operations to finish. Correct output alone never passes. Failure disks, logs, status packets, partial outputs, and snapshots remain in each case directory. `OS9_BOOT_DSK` and `OS9_TOOL` override the clean boot template and disk utility; the tested profiles use the pinned images. `OS9_DEBUG_HOLD` is an optional native adapter compile flag for debugger investigation.
 
