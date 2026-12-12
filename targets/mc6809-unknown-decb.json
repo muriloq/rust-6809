@@ -1,0 +1,31 @@
+{
+  "arch": "mc6809",
+  "cpu": "mc6809",
+  "llvm-target": "mc6809-unknown-decb",
+  "os": "decb",
+  "data-layout": "E-p:16:8-p1:8:8-S8-m:e-i1:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-a:0-n8:16",
+  "target-endian": "big",
+  "target-pointer-width": 16,
+  "target-c-int-width": 16,
+  "max-atomic-width": 0,
+  "atomic-cas": false,
+  "panic-strategy": "abort",
+  "relocation-model": "pic",
+  "position-independent-executables": true,
+  "linker": "mc6809-decb-clang",
+  "linker-flavor": "unix-cc",
+  "executables": true,
+  "exe-suffix": ".bin",
+  "default-codegen-units": 1,
+  "emit-debug-gdb-scripts": false,
+  "eh-frame-header": false,
+  "llvm-args": [
+    "-force-precise-rotation-cost",
+    "-jump-inst-cost=6",
+    "-force-loop-cold-block",
+    "-phi-node-folding-threshold=0",
+    "-two-entry-phi-node-folding-threshold=0",
+    "-align-large-globals=false",
+    "-disable-spill-hoist"
+  ]
+}

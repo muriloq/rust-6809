@@ -1,0 +1,30 @@
+{
+  "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+  "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+  "llvm_mc6809_release": "SNAPSHOT-20261204",
+  "rust_bootstrap_date": "2026-11-10",
+  "rust_bootstrap_channel": "beta",
+  "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+  "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+  "xroar": "1.13.1",
+  "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+  "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+  "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+  "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+  "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+  "os9": {
+    "nitros9": {
+      "revision": "96f1dd32c26921731921c0941e252a1353636237",
+      "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+    },
+    "toolshed": {
+      "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+      "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+    },
+    "lwtools": {
+      "repository": "robert-belleman/lwtools",
+      "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+      "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+    }
+  }
+}

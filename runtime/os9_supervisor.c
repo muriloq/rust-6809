@@ -1,0 +1,30 @@
+/* Native process supervisor. The child inherits binary stdin/stdout. */
+#include <stdint.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+extern uint16_t os9_run_child(void);
+extern void *os9_load_padding(void);
+extern void os9_release_padding(void *);
+
+int main(void) {
+#ifdef OS9_PAD
+    void *padding = os9_load_padding();
+    if (!padding) return 7;
+#endif
+    uint16_t status = os9_run_child();
+#ifdef OS9_PAD
+    os9_release_padding(padding);
+#endif
+    uint8_t packet[6] = {'E', 'X', 'I', 'T', status >> 8, status};
+    int path = open("/dd/status", O_WRONLY | O_CREAT | O_TRUNC, 3);
+    if (path < 0) return 4;
+    unsigned position = 0;
+    while (position < sizeof packet) {
+        int count = write(path, packet + position, sizeof packet - position);
+        if (count <= 0) { close(path); return 5; }
+        position += count;
+    }
+    if (close(path)) return 6;
+    return 0;
+}

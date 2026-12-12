@@ -1,0 +1,14 @@
+# Source provenance
+
+- Rust sources: rust-lang/rust revision recorded in `toolchain.lock.json`; Rust's MIT/Apache licenses remain in the downloaded source tree. Local changes are distributed as `patches/rustc-mc6809.patch`.
+- LLVM-MC6809: Mark Murray's fork, pinned December 4 snapshot. LLVM/Clang/compiler-rt use Apache-2.0 with LLVM exceptions. Downloaded toolchain bundles retain their supplied licenses and runtime provenance notices.
+- `patches/llvm-mc6809-rust.patch`: local integer legalization fixes for non-power-of-two widths exposed by compiling Rust core. Permanent minimal LLVM IR regressions are in `tests/compiler/odd-width.ll`.
+- XRoar: official unmodified 1.13.1 release, GPL-3.0-or-later, built separately under the requested prefix.
+- `tools/ebdt_disk.py`: four disk writer/reader functions reused from `/home/muriloq/ebdt/CoCo/port/cas_to_dsk.py`, revision `629819e6fabc2e5091dc02f315d3b122c7bbabfe`.
+- `tools/coco.py`: GDB remote-protocol and XRoar execution approach adapted from EBDT's `CoCo/port/test_xroar_cassette.py` at the same revision. Packet validation, target register discovery, isolation, and failure collection are adapted for compiler regressions.
+- Test bodies in this repository are new. No upstream Rust test harness or third-party run-pass cases have been imported.
+- OS-9 structural probes use the selected LLVM fork's `tools/os9-module-check` in place; its source and licensing remain in the pinned download. The OS-9 setup script builds a minimal boot disk locally from pinned NitrOS-9 sources; generated distributions are not checked into the repository.
+
+No CoCo firmware ROMs are included.
+
+- OS-9 execution dependencies: `nitros9project/nitros9`, `nitros9project/toolshed`, and `robert-belleman/lwtools`, each pinned with archive hashes under `toolchain.lock.json:os9`. Their downloaded trees retain their upstream licenses. The LWTOOLS mirror was used because the official release endpoint failed TLS validation and its HTTP endpoint returned HTML; certificate checking was not disabled. These tools build/package the OS, while LLVM-MC6809 continues to assemble/link generated Rust programs.

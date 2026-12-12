@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Build LLVM, the patched rustc, and target core from pinned local sources."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from setup import run
+
+
+def main():
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--core-only", action="store_true")
+    parser.add_argument("--target", choices=["decb", "rom", "os9", "all"], default="all")
+    args = parser.parse_args()
+    env = dict(os.environ, PATH=str(ROOT / ".tools/venv/bin") + os.pathsep + os.environ["PATH"],
+               CARGO_HOME=str(ROOT / ".tools/cargo"))
+    rust = ROOT / ".sources/rust"
+    if not args.core_only:
+        run([sys.executable, ROOT / "tools/patch_rust.py"])
+        run([sys.executable, ROOT / "tools/patch_llvm.py"])
+        run([ROOT / ".tools/venv/bin/cmake", "-S", ROOT / ".sources/llvm/llvm", "-B", ROOT / "build/llvm", "-G", "Ninja",
+             "-DCMAKE_BUILD_TYPE=Release", "-DLLVM_TARGETS_TO_BUILD=", "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=MC6809",
+             "-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG", "-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG",
+             "-DLLVM_BUILD_LLVM_DYLIB=ON", "-DLLVM_LINK_LLVM_DYLIB=ON", "-DLLVM_ENABLE_ASSERTIONS=OFF",
+             "-DLLVM_APPEND_VC_REV=OFF",
+             "-DLLVM_INCLUDE_TESTS=OFF", "-DLLVM_INCLUDE_EXAMPLES=OFF", "-DLLVM_INCLUDE_BENCHMARKS=OFF",
+             "-DLLVM_ENABLE_TERMINFO=OFF", "-DLLVM_ENABLE_ZSTD=OFF", "-DLLVM_ENABLE_LIBXML2=OFF"], env=env)
+        run([ROOT / ".tools/venv/bin/ninja", "-C", ROOT / "build/llvm", f"-j{args.jobs}", "LLVM", "llvm-config", "llc"], env=env)
+        # llvm-config uses the installed compatibility name, which this LLVM
+        # snapshot's build target does not create until installation.
+        alias = ROOT / "build/llvm/lib/libLLVM-24git.so"
+        if not alias.exists():
+            alias.symlink_to("libLLVM.so.24.0git")
+        (rust / "bootstrap.toml").write_text(f'''change-id = "ignore"
+[build]
+build-dir = "{ROOT}/build/rust"
+rustc = "{ROOT}/.tools/bootstrap/bin/rustc"
+cargo = "{ROOT}/.tools/bootstrap/bin/cargo"
+submodules = false
+extended = false
+docs = false
+jobs = {args.jobs}
+[llvm]
+download-ci-llvm = false
+link-shared = true
+[rust]
+llvm-tools = false
+channel = "dev"
+download-rustc = false
+debuginfo-level = 0
+incremental = true
+codegen-units = 64
+[target.x86_64-unknown-linux-gnu]
+llvm-config = "{ROOT}/build/llvm/bin/llvm-config"
+llvm-has-rust-patches = false
+''')
+        run([sys.executable, rust / "x.py", "build", "--stage", "1", "compiler/rustc"], env=env)
+    compiler = ROOT / "build/rust/host/stage1/bin/rustc"
+    compiler_lib = compiler.parent.parent / "lib"
+    soname = compiler_lib / "libLLVM.so.24.0git"
+    if not soname.exists():
+        if soname.is_symlink():
+            soname.unlink()
+        soname.symlink_to(os.path.relpath(ROOT / "build/llvm/lib/libLLVM.so.24.0git", compiler_lib.resolve()))
+    sysroot = ROOT / "build/sysroot"
+    env["RUSTC_BOOTSTRAP"] = "1"
+    names = {"decb": "mc6809-unknown-decb", "rom": "mc6809-unknown-none", "os9": "mc6809-unknown-os9"}
+    selected = ["decb", "rom", "os9"] if args.target == "all" else [args.target]
+    for target in [names[name] for name in selected]:
+        directory = sysroot / "lib/rustlib" / target / "lib"
+        directory.mkdir(parents=True, exist_ok=True)
+        run([compiler, "-Zunstable-options", "--crate-name", "core", "--edition=2024", "--crate-type=rlib",
+             "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
+             "--cfg", "no_fp_fmt_parse", "--cfg", "no_i128_fmt",
+             "-Cpanic=abort", "-Copt-level=2", "-Ccodegen-units=1", "-Zforce-unstable-if-unmarked",
+             "--out-dir", directory, rust / "library/core/src/lib.rs"], env=env)
+        # Bind Rust's expected sysroot crate to the upstream native helper
+        # archive. The rlib bundles the real implementations, not placeholder
+        # Rust definitions or functions that return canned values.
+        run([compiler, "-Zunstable-options", "--crate-name", "compiler_builtins", "--edition=2024", "--crate-type=rlib",
+             "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
+             "-Cpanic=abort", "-Copt-level=2", "-Lnative=" + str(ROOT / ".sources/mc6809/lib/clang/24/lib" / ("mc6809-unknown-os9" if target.endswith("os9") else "mc6809-unknown-unknown")),
+             "--out-dir", directory, ROOT / "runtime/native_builtins.rs"], env=env)
+    paths = [compiler, ROOT / "patches/rustc-mc6809.patch", ROOT / "patches/llvm-mc6809-rust.patch", ROOT / "toolchain.lock.json",
+             ROOT / "build/llvm/lib/libLLVM.so.24.0git", *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib"))]
+    hashes = {}
+    for path in paths:
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(block)
+        hashes[str(path.relative_to(ROOT))] = digest.hexdigest()
+    (ROOT / "build/build-info.json").write_text(json.dumps(hashes, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

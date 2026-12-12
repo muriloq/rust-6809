@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Narrow LLVM-MC6809 fixes demonstrated by Rust core and permanent probes."""
+from pathlib import Path
+import difflib
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp"
+
+
+def main():
+    path = ROOT / ".sources/llvm" / NAME
+    original = ROOT / ".tools/MC6809LegalizerInfo.original.cpp"
+    if not original.exists():
+        original.write_bytes(path.read_bytes())
+    before = original.read_text()
+    old = "getActionDefinitionsBuilder({G_AND, G_OR, G_XOR}).legalFor({S8, S16}).customFor({S1, S32}).clampScalar(0, S8, S16);"
+    new = """// Rust/LLVM optimizations produce non-power-of-two integers (e.g. i15).
+  // Bitwise operations widen without changing the observable low bits.
+  auto &Bitwise = getActionDefinitionsBuilder({G_AND, G_OR, G_XOR})
+      .legalFor({S8}).customFor({S1, S32});
+  if (IsHD6309)
+    Bitwise.legalFor({S16});
+  else
+    Bitwise.customFor({S16}); // no native word register-register logical op
+  Bitwise.widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);"""
+    if before.count(old) != 1:
+        raise RuntimeError("unexpected pinned LLVM legalizer source")
+    after = before.replace(old, new)
+    after = after.replace('  assert(Ty == LLT::scalar(32) && "Expected s1 or s32");',
+                          '''  if (Ty == LLT::scalar(16))
+    return Helper.narrowScalar(MI, 0, LLT::scalar(8)) != LegalizerHelper::UnableToLegalize;
+  assert(Ty == LLT::scalar(32) && "Expected s1, s16 or s32");''')
+    after = after.replace('getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).minScalar(0, S8);',
+                          'getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).customFor({S64}).minScalar(0, S8);')
+    after = after.replace('getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).minScalar(0, S8);',
+                          'getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).customFor({S64}).minScalar(0, S8);')
+    after = after.replace('  case G_FMINIMUM:\n  case G_FMAXIMUM: {', '''  case G_UMULH:
+  case G_SMULH: {
+    auto &Ctx = MI.getMF()->getFunction().getContext();
+    Type *Ty = Type::getInt64Ty(Ctx);
+    const char *Name = MI.getOpcode() == G_UMULH
+        ? "__rust6809_umulh64" : "__rust6809_smulh64";
+    if (!Helper.createLibcall(Name, {MI.getOperand(0).getReg(), Ty, 0},
+          {{MI.getOperand(1).getReg(), Ty, 0},
+           {MI.getOperand(2).getReg(), Ty, 1}}, CallingConv::C, LocObserver))
+      return false;
+    MI.eraseFromParent();
+    return true;
+  }
+  case G_FMINIMUM:
+  case G_FMAXIMUM: {''')
+    old_cmp = 'getActionDefinitionsBuilder(G_ICMP)'
+    # Insert the widening before the final clamp, after the legal/custom rules.
+    start = after.index(old_cmp)
+    end = after.index(';', start)
+    comparison = after[start:end + 1]
+    updated = comparison.replace('.clampScalar(1, S8, S16)',
+                                 '.widenScalarToNextPow2(1, /*Min=*/8).clampScalar(1, S8, S16)')
+    if comparison == updated:
+        raise RuntimeError('unexpected pinned comparison legalizer')
+    after = after[:start] + updated + after[end + 1:]
+    for old_rule, new_rule in [
+        ('getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64});',
+         'getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64}).widenScalarToNextPow2(0, /*Min=*/8);'),
+        ('getActionDefinitionsBuilder({G_FREEZE, G_CONSTANT}).legalFor(LegalTypesWithOne).clampScalar(0, S8, S16);',
+         'getActionDefinitionsBuilder({G_FREEZE, G_CONSTANT}).legalFor(LegalTypesWithOne).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);'),
+        ('getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16, S32}).clampScalar(0, S8, S32);',
+         'getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16, S32}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S32);'),
+        ('getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).clampScalar(0, S8, S16);',
+         'getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);'),
+    ]:
+        if after.count(old_rule) != 1:
+            raise RuntimeError('unexpected pinned scalar legalization rule')
+        after = after.replace(old_rule, new_rule)
+    if path.read_text() != after:
+        path.write_text(after)
+    patch = list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                    fromfile="a/" + NAME, tofile="b/" + NAME))
+    selector_name = "llvm/lib/Target/MC6809/GISel/MC6809InstructionSelector.cpp"
+    selector = ROOT / ".sources/llvm" / selector_name
+    original_selector = ROOT / ".tools/MC6809InstructionSelector.original.cpp"
+    if not original_selector.exists():
+        original_selector.write_bytes(selector.read_bytes())
+    before_selector = original_selector.read_text()
+    marker = '    // Ensure that target-independent pseudos like COPY have register classes.'
+    capture = '''    // A returned/passed i1 can go directly to a physical-byte COPY,
+    // without a G_ZEXT. Capture its flag at the producer, not here after
+    // intervening instructions may have clobbered CC.
+    if (MI.getOpcode() == TargetOpcode::COPY &&
+        MI.getOperand(1).isReg() && MI.getOperand(1).getReg().isVirtual()) {
+      Register Src = MI.getOperand(1).getReg();
+      Register Dst = MI.getOperand(0).getReg();
+      const TargetRegisterClass *DstRC = Dst.isVirtual()
+          ? MRI->getRegClassOrNull(Dst) : nullptr;
+      if (MRI->getType(Src) == LLT::scalar(1) &&
+          (!Dst.isVirtual() || (DstRC && DstRC != &MC6809::PHANTOM_CARRYRegClass)))
+        if (auto Flag = getPhantomCarryFlag(Src, *MRI, &CarryFlagOf))
+          MI.getOperand(1).setReg(bindFlagToByte(Src, *Flag));
+    }
+'''
+    if before_selector.count(marker) != 1:
+        raise RuntimeError('unexpected pinned instruction selector')
+    after_selector = before_selector.replace(marker, capture + marker)
+    phi_marker = '  // isPreISelOpcode is stolen from llvm-mos.'
+    phi_capture = '''  // PHI elimination later inserts real copies for each incoming value.
+  // A flag must therefore be captured as a byte at its producer before a
+  // PHI can merge it with constants/other flags across basic blocks.
+  if (MI.getOpcode() == TargetOpcode::G_PHI || MI.getOpcode() == TargetOpcode::PHI) {
+    for (unsigned I = 1; I + 1 < MI.getNumOperands(); I += 2) {
+      Register Src = MI.getOperand(I).getReg();
+      if (Src.isVirtual() && MRI->getType(Src) == LLT::scalar(1))
+        if (auto Flag = getPhantomCarryFlag(Src, *MRI, &CarryFlagOf))
+          MI.getOperand(I).setReg(bindFlagToByte(Src, *Flag));
+    }
+  }
+
+'''
+    if after_selector.count(phi_marker) != 1:
+        raise RuntimeError('unexpected pinned PHI selector')
+    after_selector = after_selector.replace(phi_marker, phi_capture + phi_marker)
+    after_selector = after_selector.replace(
+        '  if (MI.getOpcode() == TargetOpcode::G_PTR_ADD && tryFusePostModify(MI))',
+        '  const bool SingleIndex = MF->getTarget().getTargetTriple().isOSOS9() &&\n      TRI.hasStackRealignment(*MF);\n  if (!SingleIndex && MI.getOpcode() == TargetOpcode::G_PTR_ADD && tryFusePostModify(MI))')
+    after_selector = after_selector.replace(
+        '  if ((MI.getOpcode() == TargetOpcode::G_LOAD || MI.getOpcode() == TargetOpcode::G_STORE) && tryFusePostIncAtAccess(MI))',
+        '  if (!SingleIndex && (MI.getOpcode() == TargetOpcode::G_LOAD || MI.getOpcode() == TargetOpcode::G_STORE) && tryFusePostIncAtAccess(MI))')
+    if selector.read_text() != after_selector:
+        selector.write_text(after_selector)
+    patch += list(difflib.unified_diff(before_selector.splitlines(True), after_selector.splitlines(True),
+                                     fromfile="a/" + selector_name, tofile="b/" + selector_name))
+    # OS-9 reserves U, and a realigned frame also reserves Y. A pointer
+    # store must not require two independent INDEX16 registers in that frame.
+    copies_suffix = r'''
+
+namespace {
+class MC6809SingleIndexStores : public MachineFunctionPass {
+public:
+  static char ID;
+  MC6809SingleIndexStores() : MachineFunctionPass(ID) {}
+  StringRef getPassName() const override { return "MC6809 single-index stores"; }
+  bool runOnMachineFunction(MachineFunction &MF) override {
+    if (!MF.getTarget().getTargetTriple().isOSOS9() ||
+        !MF.getSubtarget().getRegisterInfo()->hasStackRealignment(MF))
+      return false;
+    MachineRegisterInfo &MRI = MF.getRegInfo();
+    const TargetInstrInfo &TII = *MF.getSubtarget().getInstrInfo();
+    bool Changed = false;
+    SmallVector<MachineInstr *, 8> Calls;
+    for (MachineBasicBlock &MBB : MF)
+      for (MachineInstr &MI : MBB)
+        if (MI.getOpcode() == MC6809::JSRi_o0)
+          Calls.push_back(&MI);
+    for (MachineInstr *Call : Calls) {
+      Register Target = Call->getOperand(0).getReg();
+      if (!Target.isVirtual())
+        continue;
+      MachineInstr *Def = MRI.getVRegDef(Target);
+      if (!Def)
+        continue;
+      // X may carry the first argument at the call. Save the target at
+      // its definition, BEFORE argument copies occupy X, then use the
+      // 6809's indirect-through-stack JSR addressing mode.
+      int FI = MF.getFrameInfo().CreateStackObject(2, Align(1), false);
+      auto At = Def->isPHI() ? Def->getParent()->getFirstNonPHI()
+                            : std::next(Def->getIterator());
+      BuildMI(*Def->getParent(), At, Def->getDebugLoc(), TII.get(MC6809::Store_iPtr_Mem))
+          .addReg(Target).addFrameIndex(FI).addImm(0);
+      MachineInstrBuilder NewCall = BuildMI(*Call->getParent(), *Call,
+          Call->getDebugLoc(), TII.get(MC6809::JSR_iPtr_Mem));
+      NewCall.addFrameIndex(FI).addImm(0);
+      for (unsigned I = 1; I < Call->getNumOperands(); ++I)
+        NewCall.add(Call->getOperand(I));
+      Call->eraseFromParent();
+      Changed = true;
+    }
+    for (MachineBasicBlock &MBB : MF)
+      for (MachineInstr &MI : llvm::make_early_inc_range(MBB)) {
+        // A two-address LEA otherwise creates an INDEX-to-INDEX copy
+        // whose source must remain live. Compute the offset in the word
+        // bank, so its source index can be spilled before the final COPY.
+        if (MI.getOpcode() == MC6809::LEAPtrAdd_Imm) {
+          Register Input = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
+          Register Output = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
+          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Input)
+              .addReg(MI.getOperand(1).getReg());
+          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(MC6809::Add_i16_ImmKeepCC), Output)
+              .addReg(Input).add(MI.getOperand(2));
+          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY),
+                  MI.getOperand(0).getReg()).addReg(Output);
+          MI.eraseFromParent();
+          Changed = true;
+          continue;
+        }
+        unsigned Opc = 0, ValueOp = 0;
+        switch (MI.getOpcode()) {
+        case MC6809::Store_iPtr_Mem: Opc = MC6809::Store_i16_Mem; break;
+        case MC6809::Store_iPtr_MemIndirect: Opc = MC6809::Store_i16_MemIndirect; break;
+        default: continue;
+        }
+        // Keep the address in X and transfer the stored word to D/RS.
+        // This runs after index-bank promotion so it cannot be undone by
+        // the bank-crossing optimization. No pointer bits are changed.
+        Register Value = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
+        BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Value)
+            .addReg(MI.getOperand(ValueOp).getReg());
+        MI.getOperand(ValueOp).setReg(Value);
+        MI.setDesc(TII.get(Opc));
+        Changed = true;
+      }
+    return Changed;
+  }
+};
+char MC6809SingleIndexStores::ID = 0;
+}
+
+MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
+  return new MC6809SingleIndexStores;
+}
+'''
+    for name, transform in [
+        ("MC6809InsertCopies.cpp", lambda text: text.replace('#include "llvm/CodeGen/MachineFunction.h"', '#include "llvm/CodeGen/MachineFunction.h"\n#include "llvm/CodeGen/MachineFrameInfo.h"\n#include "llvm/Target/TargetMachine.h"') + copies_suffix),
+        ("MC6809InsertCopies.h", lambda text: text.replace('MachineFunctionPass *createMC6809InsertCopiesPass();', 'MachineFunctionPass *createMC6809InsertCopiesPass();\nMachineFunctionPass *createMC6809SingleIndexStoresPass();')),
+        ("MC6809TargetMachine.cpp", lambda text: text.replace('  void addMachineSSAOptimization() override;', '  void addMachineSSAOptimization() override;\n  void addPreRegAlloc() override;').replace('void MC6809PassConfig::addOptimizedRegAlloc() {', 'void MC6809PassConfig::addPreRegAlloc() {\n  addPass(createMC6809SingleIndexStoresPass());\n}\n\nvoid MC6809PassConfig::addOptimizedRegAlloc() {')),
+    ]:
+        relative = "llvm/lib/Target/MC6809/" + name
+        file = ROOT / ".sources/llvm" / relative
+        original = ROOT / ".tools" / (name + ".original")
+        if not original.exists():
+            original.write_bytes(file.read_bytes())
+        before = original.read_text()
+        after = transform(before)
+        if file.read_text() != after:
+            file.write_text(after)
+        patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                         fromfile="a/" + relative, tofile="b/" + relative))
+    for name, transform in [
+        ("MC6809InstrLogical.td", lambda text: text.replace('def LEAPtrAdd_Imm :', 'def Add_i16_ImmKeepCC : MC6809PtrAdd<ACC16, (ins i16imm:$offset)>;\n\ndef LEAPtrAdd_Imm :')),
+        ("MC6809InstrInfo.cpp", lambda text: text.replace('  case MC6809::Add_i8_Imm:\n  case MC6809::Add_i16_Imm:\n    expandImm(AddImm, Builder, MI);',
+            '  case MC6809::Add_i16_ImmKeepCC: {\n'
+            '    // Pointer arithmetic must preserve the original LEA flag contract.\n'
+            '    // Expand after RA so no spill can be scheduled inside this pair.\n'
+            '    MachineBasicBlock &MBB = *MI.getParent();\n'
+            '    BuildMI(MBB, MI, MI.getDebugLoc(), get(MC6809::PSHSs))\n'
+            '        .addReg(MC6809::CC, RegState::Undef);\n'
+            '    BuildMI(MBB, std::next(MI.getIterator()), MI.getDebugLoc(), get(MC6809::PULSs))\n'
+            '        .addDef(MC6809::CC);\n'
+            '    MI.setDesc(get(MC6809::Add_i16_Imm));\n'
+            '    addMissingImplicitOperands(MI);\n'
+            '    expandImm(AddImm, Builder, MI);\n'
+            '    break;\n'
+            '  }\n'
+            '  case MC6809::Add_i8_Imm:\n  case MC6809::Add_i16_Imm:\n    expandImm(AddImm, Builder, MI);')),
+    ]:
+        relative = "llvm/lib/Target/MC6809/" + name
+        file = ROOT / ".sources/llvm" / relative
+        original = ROOT / ".tools" / (name + ".original")
+        if not original.exists():
+            original.write_bytes(file.read_bytes())
+        before = original.read_text()
+        after = transform(before)
+        if after == before:
+            raise RuntimeError("unexpected pinned flag-preserving add source")
+        if file.read_text() != after:
+            file.write_text(after)
+        patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                         fromfile="a/" + relative, tofile="b/" + relative))
+    (ROOT / "patches/llvm-mc6809-rust.patch").write_text("".join(patch))
+
+
+if __name__ == "__main__":
+    main()

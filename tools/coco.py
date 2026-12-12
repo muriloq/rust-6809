@@ -1,0 +1,193 @@
+"""CoCo execution adapter; GDB approach adapted from EBDT test_xroar_cassette.
+
+EBDT source revision: 629819e6fabc2e5091dc02f315d3b122c7bbabfe.
+Generated code is loaded from disk/cartridge, never injected through GDB.
+"""
+from pathlib import Path
+import os
+import socket
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+MAILBOX = 0x3E00
+READY = 0x6809
+DONE = 0x600D
+PANIC = 0xDEAD
+
+
+class RunnerError(RuntimeError):
+    pass
+
+
+class TrapError(RunnerError):
+    pass
+
+
+class Remote:
+    def __init__(self, port, timeout=10):
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=timeout)
+        self.sock.settimeout(timeout)
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.command("?")
+        description = self.command("qXfer:features:read:target.xml:0,ffff")
+        root = ET.fromstring(description[1:])
+        self.regs = {}
+        number = 0
+        for reg in root.iter("reg"):
+            number = int(reg.get("regnum", number))
+            self.regs[reg.get("name")] = (number, int(reg.get("bitsize")))
+            number += 1
+
+    def byte(self):
+        value = self.sock.recv(1)
+        if not value:
+            raise RunnerError("XRoar disconnected")
+        return value[0]
+
+    def response(self):
+        while self.byte() != ord("$"):
+            pass
+        packet = bytearray()
+        while (value := self.byte()) != ord("#"):
+            packet.append(value)
+        checksum = bytes((self.byte(), self.byte()))
+        if int(checksum, 16) != sum(packet) & 255:
+            self.sock.sendall(b"-")
+            raise RunnerError("GDB response checksum mismatch")
+        self.sock.sendall(b"+")
+        decoded = bytearray()
+        i = 0
+        while i < len(packet):
+            value = packet[i]
+            i += 1
+            if value == 125:
+                decoded.append(packet[i] ^ 32)
+                i += 1
+            elif value == 42:
+                decoded.extend(bytes((decoded[-1],)) * (packet[i] - 29))
+                i += 1
+            else:
+                decoded.append(value)
+        return decoded.decode()
+
+    def command(self, text):
+        data = text.encode()
+        self.sock.sendall(b"$" + data + b"#" + f"{sum(data) & 255:02x}".encode())
+        return self.response()
+
+    def read(self, address, size):
+        return b"".join(bytes.fromhex(self.command(f"m{address + offset:x},{min(256, size - offset):x}"))
+                        for offset in range(0, size, 256))
+
+    def write(self, address, data):
+        reply = self.command(f"M{address:x},{len(data):x}:{data.hex()}")
+        if reply != "OK":
+            raise RunnerError(f"GDB memory write: {reply}")
+
+    def breakpoint(self, address, enabled=True):
+        reply = self.command(f"{'Z' if enabled else 'z'}0,{address:x},1")
+        if reply != "OK":
+            raise RunnerError(f"GDB breakpoint: {reply}")
+
+    def registers(self):
+        raw = bytes.fromhex(self.command("g"))
+        result = {}
+        offset = 0
+        for name, (_, bits) in sorted(self.regs.items(), key=lambda item: item[1][0]):
+            size = bits // 8
+            result[name] = int.from_bytes(raw[offset:offset + size], "big")
+            offset += size
+        return result
+
+    def until(self, address):
+        self.breakpoint(address)
+        try:
+            signal = self.command("c")
+            if signal.startswith("S") and signal[1:3] not in ("05",):
+                raise TrapError(f"CPU stopped with GDB signal {signal}")
+            actual = self.registers().get("pc")
+            if actual != address:
+                raise RunnerError(f"stopped at {actual!r}, expected ${address:04x}")
+        except TimeoutError:
+            self.sock.sendall(b"\x03")
+            self.response()
+            raise
+        finally:
+            self.breakpoint(address, False)
+
+    def close(self):
+        self.sock.close()
+
+
+class CoCo:
+    def __init__(self, artifact, log, kind="decb", attach_delay=0):
+        self.artifact = Path(artifact).resolve()
+        self.log = Path(log)
+        self.kind = kind
+        self.attach_delay = attach_delay
+        self.remote = None
+        self.process = None
+
+    def __enter__(self):
+        binary = Path(os.environ.get("XROAR", "~/xroar/bin/xroar")).expanduser()
+        roms = Path(os.environ.get("COCO_ROMS", "/home/muriloq/ebdt/web-emulators/coco"))
+        for filename in ("bas13.rom", "extbas11.rom"):
+            if not (roms / filename).is_file():
+                raise RunnerError(f"missing local ROM: {roms / filename}; set COCO_ROMS")
+        with socket.socket() as reserve:
+            reserve.bind(("127.0.0.1", 0))
+            port = reserve.getsockname()[1]
+        args = [str(binary), "-c", "/dev/null", "-machine", "cocous", "-machine-cpu", "6809",
+                "-ram", "64", "-bas", str(roms / "bas13.rom"),
+                "-extbas", str(roms / "extbas11.rom"), "-ui", "null", "-ao", "null",
+                "-no-ratelimit", "-gdb", "-gdb-ip", "127.0.0.1", "-gdb-port", str(port)]
+        if self.kind == "decb":
+            if not (roms / "disk11.rom").is_file():
+                raise RunnerError("missing disk11.rom")
+            args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"),
+                     "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r']
+        else:
+            args += ["-run", str(self.artifact)]
+        self.output = self.log.open("w")
+        try:
+            self.process = subprocess.Popen(args, stdout=self.output, stderr=subprocess.STDOUT)
+            if self.attach_delay:
+                time.sleep(self.attach_delay)
+            deadline = time.monotonic() + 30
+            while True:
+                if self.process.poll() is not None:
+                    raise RunnerError(f"XRoar exited {self.process.returncode}; see {self.log}")
+                try:
+                    self.remote = Remote(port)
+                    break
+                except ConnectionRefusedError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("XRoar GDB startup")
+                    time.sleep(0.05)
+            return self
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+
+    def __exit__(self, *args):
+        if args and args[0] and self.remote:
+            try:
+                import json
+                registers = self.remote.registers()
+                snapshot = {"registers": registers,
+                            "mailbox": self.remote.read(MAILBOX, 32).hex(),
+                            "stack": self.remote.read(max(0, registers["s"] - 32), 128).hex()}
+                self.log.with_suffix(".crash.json").write_text(json.dumps(snapshot, indent=2) + "\n")
+            except Exception:
+                pass
+        if self.remote:
+            self.remote.close()
+        if self.process:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        self.output.close()

@@ -1,0 +1,324 @@
+--- a/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
++++ b/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
+@@ -83,7 +83,7 @@
+   // "unable to legalize instruction: %X:_(s32) = G_IMPLICIT_DEF".
+   // s64 is treated the same way — both sit above the per-target
+   // `LegalTypesWithOne` ceiling but are required for picolibc compilation.
+-  getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64});
++  getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64}).widenScalarToNextPow2(0, /*Min=*/8);
+ 
+   getActionDefinitionsBuilder(G_MERGE_VALUES).legalForCartesianProduct({S16, S32, S64}, {S8, S16, S32});
+   //.clampScalar(0, *NotMin.begin(), *std::prev(NotMin.end()))
+@@ -163,7 +163,7 @@
+     TruncBuilder.customFor({{S1, S32}}); // Bug #243 Class B
+   TruncBuilder.clampScalar(1, *LegalScalars.begin(), *std::prev(LegalScalars.end())).clampScalar(0, *NotMaxWithOne.begin(), *std::prev(NotMaxWithOne.end()));
+ 
+-  getActionDefinitionsBuilder({G_FREEZE, G_CONSTANT}).legalFor(LegalTypesWithOne).clampScalar(0, S8, S16); // Bug #243 Class B: same rationale as G_PHI
++  getActionDefinitionsBuilder({G_FREEZE, G_CONSTANT}).legalFor(LegalTypesWithOne).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16); // Bug #243 Class B: same rationale as G_PHI
+ 
+   // Bug #239 / Bug #317 (2026-05-21): PHI legalisation.
+   //
+@@ -186,9 +186,9 @@
+   // On plain MC6809 the s16-narrowing is kept because there's no
+   // ACC32 register class.
+   if (IsHD6309)
+-    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16, S32}).clampScalar(0, S8, S32);
++    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16, S32}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S32);
+   else
+-    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).clampScalar(0, S8, S16);
++    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);
+ 
+   getActionDefinitionsBuilder(G_FCONSTANT).customFor({S32, S64});
+ 
+@@ -315,8 +315,8 @@
+   // came from, which does have one. s64 would need an s128 multiply, which
+   // this target does not have. MUL is unsigned, so only G_UMULH is native at
+   // s8.
+-  getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).minScalar(0, S8);
+-  getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).minScalar(0, S8);
++  getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).customFor({S64}).minScalar(0, S8);
++  getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).customFor({S64}).minScalar(0, S8);
+ 
+   getActionDefinitionsBuilder({G_SDIV, G_UDIV, G_SREM, G_UREM}).libcallFor(LegalLibcallScalars).clampScalar(0, S16, S32);
+ 
+@@ -332,7 +332,15 @@
+   // s1 G_AND/G_OR/G_XOR must have a clean lowering path. The custom
+   // handler widens to s8 via G_ZEXT, performs the bitwise op, and
+   // truncates back to s1.
+-  getActionDefinitionsBuilder({G_AND, G_OR, G_XOR}).legalFor({S8, S16}).customFor({S1, S32}).clampScalar(0, S8, S16);
++  // Rust/LLVM optimizations produce non-power-of-two integers (e.g. i15).
++  // Bitwise operations widen without changing the observable low bits.
++  auto &Bitwise = getActionDefinitionsBuilder({G_AND, G_OR, G_XOR})
++      .legalFor({S8}).customFor({S1, S32});
++  if (IsHD6309)
++    Bitwise.legalFor({S16});
++  else
++    Bitwise.customFor({S16}); // no native word register-register logical op
++  Bitwise.widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);
+ 
+   // Shifts/rotates: shift-by-1 is a native instruction (ASL/LSR/ASR).
+   // Constant shifts (s8 amount) are handled in the instruction selector
+@@ -532,7 +540,7 @@
+   // corrupting the branch at runtime (bug #158). Routing to a libcall
+   // replaces that whole sequence with one LBSR, which is a hard barrier
+   // against regalloc inserting spills in the compare→branch gap.
+-  getActionDefinitionsBuilder(G_ICMP).legalForCartesianProduct({S1}, {S8, S16}).customForCartesianProduct({S1}, {P, S32, S64}).clampScalar(1, S8, S16);
++  getActionDefinitionsBuilder(G_ICMP).legalForCartesianProduct({S1}, {S8, S16}).customForCartesianProduct({S1}, {P, S32, S64}).widenScalarToNextPow2(1, /*Min=*/8).clampScalar(1, S8, S16);
+ 
+   // G_FCMP: no native FP compare — lower to GNU comparison libcalls
+   // (__cmpsf2/__cmpdf2 and predicate variants). LegalizerHelper::libcall()
+@@ -615,6 +623,19 @@
+   default:
+     // No idea what to do.
+     return false;
++  case G_UMULH:
++  case G_SMULH: {
++    auto &Ctx = MI.getMF()->getFunction().getContext();
++    Type *Ty = Type::getInt64Ty(Ctx);
++    const char *Name = MI.getOpcode() == G_UMULH
++        ? "__rust6809_umulh64" : "__rust6809_smulh64";
++    if (!Helper.createLibcall(Name, {MI.getOperand(0).getReg(), Ty, 0},
++          {{MI.getOperand(1).getReg(), Ty, 0},
++           {MI.getOperand(2).getReg(), Ty, 1}}, CallingConv::C, LocObserver))
++      return false;
++    MI.eraseFromParent();
++    return true;
++  }
+   case G_FMINIMUM:
+   case G_FMAXIMUM: {
+     Register Dst = MI.getOperand(0).getReg();
+@@ -1543,7 +1564,9 @@
+     return true;
+   }
+ 
+-  assert(Ty == LLT::scalar(32) && "Expected s1 or s32");
++  if (Ty == LLT::scalar(16))
++    return Helper.narrowScalar(MI, 0, LLT::scalar(8)) != LegalizerHelper::UnableToLegalize;
++  assert(Ty == LLT::scalar(32) && "Expected s1, s16 or s32");
+ 
+   // The bitwise operations act on each 16-bit half independently, with
+   // nothing carried between them, so a 32-bit one is two 16-bit ones.
+--- a/llvm/lib/Target/MC6809/GISel/MC6809InstructionSelector.cpp
++++ b/llvm/lib/Target/MC6809/GISel/MC6809InstructionSelector.cpp
+@@ -1676,6 +1676,18 @@
+   MF = MBB->getParent();
+   MRI = &MF->getRegInfo();
+ 
++  // PHI elimination later inserts real copies for each incoming value.
++  // A flag must therefore be captured as a byte at its producer before a
++  // PHI can merge it with constants/other flags across basic blocks.
++  if (MI.getOpcode() == TargetOpcode::G_PHI || MI.getOpcode() == TargetOpcode::PHI) {
++    for (unsigned I = 1; I + 1 < MI.getNumOperands(); I += 2) {
++      Register Src = MI.getOperand(I).getReg();
++      if (Src.isVirtual() && MRI->getType(Src) == LLT::scalar(1))
++        if (auto Flag = getPhantomCarryFlag(Src, *MRI, &CarryFlagOf))
++          MI.getOperand(I).setReg(bindFlagToByte(Src, *Flag));
++    }
++  }
++
+   // isPreISelOpcode is stolen from llvm-mos. Methinks it means "not a GlobalISel opcode".
+   if (!MI.isPreISelOpcode()) {
+     // A fake use only keeps a value around for the debugger, and a value wider
+@@ -1691,6 +1703,20 @@
+         MI.eraseFromParent();
+         return true;
+       }
++    }
++    // A returned/passed i1 can go directly to a physical-byte COPY,
++    // without a G_ZEXT. Capture its flag at the producer, not here after
++    // intervening instructions may have clobbered CC.
++    if (MI.getOpcode() == TargetOpcode::COPY &&
++        MI.getOperand(1).isReg() && MI.getOperand(1).getReg().isVirtual()) {
++      Register Src = MI.getOperand(1).getReg();
++      Register Dst = MI.getOperand(0).getReg();
++      const TargetRegisterClass *DstRC = Dst.isVirtual()
++          ? MRI->getRegClassOrNull(Dst) : nullptr;
++      if (MRI->getType(Src) == LLT::scalar(1) &&
++          (!Dst.isVirtual() || (DstRC && DstRC != &MC6809::PHANTOM_CARRYRegClass)))
++        if (auto Flag = getPhantomCarryFlag(Src, *MRI, &CarryFlagOf))
++          MI.getOperand(1).setReg(bindFlagToByte(Src, *Flag));
+     }
+     // Ensure that target-independent pseudos like COPY have register classes.
+     constrainGenericOp(MI);
+@@ -2290,12 +2316,14 @@
+   // Fuse a pointer advance with an adjacent same-base load/store into an
+   // auto-increment / auto-decrement access (*p++ / *--p) before selectImpl
+   // turns the G_PTR_ADD into a plain LEA.
+-  if (MI.getOpcode() == TargetOpcode::G_PTR_ADD && tryFusePostModify(MI))
++  const bool SingleIndex = MF->getTarget().getTargetTriple().isOSOS9() &&
++      TRI.hasStackRealignment(*MF);
++  if (!SingleIndex && MI.getOpcode() == TargetOpcode::G_PTR_ADD && tryFusePostModify(MI))
+     return true;
+   // The other order: the access comes first in the block and the advance
+   // after it, so the advance was visited (and selected to a LEA) before the
+   // access. Fuse from the access side.
+-  if ((MI.getOpcode() == TargetOpcode::G_LOAD || MI.getOpcode() == TargetOpcode::G_STORE) && tryFusePostIncAtAccess(MI))
++  if (!SingleIndex && (MI.getOpcode() == TargetOpcode::G_LOAD || MI.getOpcode() == TargetOpcode::G_STORE) && tryFusePostIncAtAccess(MI))
+     return true;
+ 
+   if (selectImpl(MI, *CoverageInfo))
+--- a/llvm/lib/Target/MC6809/MC6809InsertCopies.cpp
++++ b/llvm/lib/Target/MC6809/MC6809InsertCopies.cpp
+@@ -23,6 +23,8 @@
+ #include "llvm/ADT/SmallSet.h"
+ #include "llvm/CodeGen/MachineBasicBlock.h"
+ #include "llvm/CodeGen/MachineFunction.h"
++#include "llvm/CodeGen/MachineFrameInfo.h"
++#include "llvm/Target/TargetMachine.h"
+ #include "llvm/CodeGen/MachineInstr.h"
+ #include "llvm/CodeGen/MachineInstrBuilder.h"
+ #include "llvm/CodeGen/MachineOperand.h"
+@@ -222,3 +224,89 @@
+ INITIALIZE_PASS(MC6809InsertCopies, DEBUG_TYPE, "MC6809 Copy Insertion", false, false)
+ 
+ MachineFunctionPass *llvm::createMC6809InsertCopiesPass() { return new MC6809InsertCopies; }
++
++
++namespace {
++class MC6809SingleIndexStores : public MachineFunctionPass {
++public:
++  static char ID;
++  MC6809SingleIndexStores() : MachineFunctionPass(ID) {}
++  StringRef getPassName() const override { return "MC6809 single-index stores"; }
++  bool runOnMachineFunction(MachineFunction &MF) override {
++    if (!MF.getTarget().getTargetTriple().isOSOS9() ||
++        !MF.getSubtarget().getRegisterInfo()->hasStackRealignment(MF))
++      return false;
++    MachineRegisterInfo &MRI = MF.getRegInfo();
++    const TargetInstrInfo &TII = *MF.getSubtarget().getInstrInfo();
++    bool Changed = false;
++    SmallVector<MachineInstr *, 8> Calls;
++    for (MachineBasicBlock &MBB : MF)
++      for (MachineInstr &MI : MBB)
++        if (MI.getOpcode() == MC6809::JSRi_o0)
++          Calls.push_back(&MI);
++    for (MachineInstr *Call : Calls) {
++      Register Target = Call->getOperand(0).getReg();
++      if (!Target.isVirtual())
++        continue;
++      MachineInstr *Def = MRI.getVRegDef(Target);
++      if (!Def)
++        continue;
++      // X may carry the first argument at the call. Save the target at
++      // its definition, BEFORE argument copies occupy X, then use the
++      // 6809's indirect-through-stack JSR addressing mode.
++      int FI = MF.getFrameInfo().CreateStackObject(2, Align(1), false);
++      auto At = Def->isPHI() ? Def->getParent()->getFirstNonPHI()
++                            : std::next(Def->getIterator());
++      BuildMI(*Def->getParent(), At, Def->getDebugLoc(), TII.get(MC6809::Store_iPtr_Mem))
++          .addReg(Target).addFrameIndex(FI).addImm(0);
++      MachineInstrBuilder NewCall = BuildMI(*Call->getParent(), *Call,
++          Call->getDebugLoc(), TII.get(MC6809::JSR_iPtr_Mem));
++      NewCall.addFrameIndex(FI).addImm(0);
++      for (unsigned I = 1; I < Call->getNumOperands(); ++I)
++        NewCall.add(Call->getOperand(I));
++      Call->eraseFromParent();
++      Changed = true;
++    }
++    for (MachineBasicBlock &MBB : MF)
++      for (MachineInstr &MI : llvm::make_early_inc_range(MBB)) {
++        // A two-address LEA otherwise creates an INDEX-to-INDEX copy
++        // whose source must remain live. Compute the offset in the word
++        // bank, so its source index can be spilled before the final COPY.
++        if (MI.getOpcode() == MC6809::LEAPtrAdd_Imm) {
++          Register Input = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
++          Register Output = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
++          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Input)
++              .addReg(MI.getOperand(1).getReg());
++          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(MC6809::Add_i16_ImmKeepCC), Output)
++              .addReg(Input).add(MI.getOperand(2));
++          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY),
++                  MI.getOperand(0).getReg()).addReg(Output);
++          MI.eraseFromParent();
++          Changed = true;
++          continue;
++        }
++        unsigned Opc = 0, ValueOp = 0;
++        switch (MI.getOpcode()) {
++        case MC6809::Store_iPtr_Mem: Opc = MC6809::Store_i16_Mem; break;
++        case MC6809::Store_iPtr_MemIndirect: Opc = MC6809::Store_i16_MemIndirect; break;
++        default: continue;
++        }
++        // Keep the address in X and transfer the stored word to D/RS.
++        // This runs after index-bank promotion so it cannot be undone by
++        // the bank-crossing optimization. No pointer bits are changed.
++        Register Value = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
++        BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Value)
++            .addReg(MI.getOperand(ValueOp).getReg());
++        MI.getOperand(ValueOp).setReg(Value);
++        MI.setDesc(TII.get(Opc));
++        Changed = true;
++      }
++    return Changed;
++  }
++};
++char MC6809SingleIndexStores::ID = 0;
++}
++
++MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
++  return new MC6809SingleIndexStores;
++}
+--- a/llvm/lib/Target/MC6809/MC6809InsertCopies.h
++++ b/llvm/lib/Target/MC6809/MC6809InsertCopies.h
+@@ -18,6 +18,7 @@
+ namespace llvm {
+ 
+ MachineFunctionPass *createMC6809InsertCopiesPass();
++MachineFunctionPass *createMC6809SingleIndexStoresPass();
+ 
+ } // namespace llvm
+ 
+--- a/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
++++ b/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
+@@ -206,6 +206,7 @@
+   bool alwaysRequiresMachineScheduler() const override { return true; }
+ 
+   void addMachineSSAOptimization() override;
++  void addPreRegAlloc() override;
+ 
+   // Register pressure is too high to work without optimized register
+   // allocation.
+@@ -337,6 +338,10 @@
+   addPass(createMC6809SinkCallArgsPass());
+ }
+ 
++void MC6809PassConfig::addPreRegAlloc() {
++  addPass(createMC6809SingleIndexStoresPass());
++}
++
+ void MC6809PassConfig::addOptimizedRegAlloc() {
+   if (getOptLevel() != CodeGenOptLevel::None) {
+     // Run the coalescer twice to coalesce RMW patterns revealed by the first
+--- a/llvm/lib/Target/MC6809/MC6809InstrLogical.td
++++ b/llvm/lib/Target/MC6809/MC6809InstrLogical.td
+@@ -330,6 +330,8 @@
+ }
+ 
+ // LEAr n,r or LEAr a,r
++def Add_i16_ImmKeepCC : MC6809PtrAdd<ACC16, (ins i16imm:$offset)>;
++
+ def LEAPtrAdd_Imm : MC6809PtrAdd<INDEX16, (ins i16imm:$offset)>;
+ def LEAPtrAdd_Reg8 : MC6809PtrAdd<INDEX16, (ins ACC8:$offset)>;
+ def LEAPtrAdd_Reg16 : MC6809PtrAdd<INDEX16, (ins ACC16:$offset)>;
+--- a/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
++++ b/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
+@@ -4002,6 +4002,19 @@
+   case MC6809::XOR_i16_RegIdx:
+     expandXORReg(Builder, MI);
+     break;
++  case MC6809::Add_i16_ImmKeepCC: {
++    // Pointer arithmetic must preserve the original LEA flag contract.
++    // Expand after RA so no spill can be scheduled inside this pair.
++    MachineBasicBlock &MBB = *MI.getParent();
++    BuildMI(MBB, MI, MI.getDebugLoc(), get(MC6809::PSHSs))
++        .addReg(MC6809::CC, RegState::Undef);
++    BuildMI(MBB, std::next(MI.getIterator()), MI.getDebugLoc(), get(MC6809::PULSs))
++        .addDef(MC6809::CC);
++    MI.setDesc(get(MC6809::Add_i16_Imm));
++    addMissingImplicitOperands(MI);
++    expandImm(AddImm, Builder, MI);
++    break;
++  }
+   case MC6809::Add_i8_Imm:
+   case MC6809::Add_i16_Imm:
+     expandImm(AddImm, Builder, MI);

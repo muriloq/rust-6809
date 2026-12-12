@@ -1,0 +1,1427 @@
+[
+  {
+    "id": "basic_constant",
+    "requires": [
+      "constant"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 26633
+      },
+      {
+        "input": [
+          65535,
+          1,
+          9
+        ],
+        "expected": 26633
+      }
+    ],
+    "attach_delay": 0.25
+  },
+  {
+    "id": "basic_argument",
+    "requires": [
+      "argument",
+      "cast"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "basic_assignment",
+    "requires": [
+      "local",
+      "add16"
+    ],
+    "vectors": [
+      {
+        "input": [
+          7,
+          9,
+          0
+        ],
+        "expected": 16
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 256
+      }
+    ]
+  },
+  {
+    "id": "basic_call",
+    "requires": [
+      "call",
+      "add16"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 2
+      }
+    ]
+  },
+  {
+    "id": "basic_nested_call",
+    "requires": [
+      "call",
+      "nested_call"
+    ],
+    "vectors": [
+      {
+        "input": [
+          10,
+          20,
+          0
+        ],
+        "expected": 39
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 8
+      }
+    ]
+  },
+  {
+    "id": "abi_arguments",
+    "requires": [
+      "arguments",
+      "mul32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          2,
+          3
+        ],
+        "expected": 22
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 589815
+      }
+    ]
+  },
+  {
+    "id": "abi_live_across_call",
+    "requires": [
+      "call",
+      "preservation",
+      "bitwise",
+      "shift32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 154202
+      },
+      {
+        "input": [
+          65535,
+          23130,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "int_carry",
+    "requires": [
+      "add16"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          32767,
+          1,
+          0
+        ],
+        "expected": 32768
+      }
+    ]
+  },
+  {
+    "id": "int_borrow",
+    "requires": [
+      "sub16"
+    ],
+    "vectors": [
+      {
+        "input": [
+          256,
+          1,
+          0
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "int_wrapping",
+    "requires": [
+      "add16",
+      "wrapping"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 65534
+      }
+    ]
+  },
+  {
+    "id": "int_signed_compare",
+    "requires": [
+      "signed_compare",
+      "branch"
+    ],
+    "vectors": [
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 2
+      }
+    ]
+  },
+  {
+    "id": "int_unsigned_compare",
+    "requires": [
+      "unsigned_compare",
+      "branch"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          255,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "int_sign_extend",
+    "requires": [
+      "cast",
+      "sign_extend"
+    ],
+    "vectors": [
+      {
+        "input": [
+          32768,
+          0,
+          0
+        ],
+        "expected": 4294934528
+      },
+      {
+        "input": [
+          32767,
+          0,
+          0
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 4294967295
+      }
+    ]
+  },
+  {
+    "id": "int_zero_extend",
+    "requires": [
+      "cast",
+      "zero_extend"
+    ],
+    "vectors": [
+      {
+        "input": [
+          32768,
+          0,
+          0
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "int_truncate",
+    "requires": [
+      "cast",
+      "truncate"
+    ],
+    "vectors": [
+      {
+        "input": [
+          256,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          511,
+          0,
+          0
+        ],
+        "expected": 255
+      }
+    ]
+  },
+  {
+    "id": "int_bitwise",
+    "requires": [
+      "bitwise"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          255,
+          240
+        ],
+        "expected": 15
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          65535
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "flow_branch",
+    "requires": [
+      "branch"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          11,
+          22
+        ],
+        "expected": 11
+      },
+      {
+        "input": [
+          1,
+          11,
+          22
+        ],
+        "expected": 22
+      }
+    ]
+  },
+  {
+    "id": "flow_loop",
+    "requires": [
+      "loop",
+      "add32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          10,
+          0,
+          0
+        ],
+        "expected": 45
+      },
+      {
+        "input": [
+          100,
+          0,
+          0
+        ],
+        "expected": 4950
+      }
+    ]
+  },
+  {
+    "id": "flow_match",
+    "requires": [
+      "match"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 10
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 20
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 30
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 40
+      }
+    ]
+  },
+  {
+    "id": "flow_short_circuit",
+    "requires": [
+      "short_circuit"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          1,
+          1,
+          0
+        ],
+        "expected": 3
+      }
+    ]
+  },
+  {
+    "id": "memory_reference",
+    "requires": [
+      "reference",
+      "load",
+      "store"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "memory_array",
+    "requires": [
+      "array",
+      "indexing"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          2,
+          0
+        ],
+        "expected": 334
+      },
+      {
+        "input": [
+          1,
+          2,
+          1
+        ],
+        "expected": 430
+      },
+      {
+        "input": [
+          1,
+          2,
+          2
+        ],
+        "expected": 302
+      }
+    ]
+  },
+  {
+    "id": "memory_slice",
+    "requires": [
+      "slice",
+      "indexing",
+      "loop"
+    ],
+    "vectors": [
+      {
+        "input": [
+          3,
+          5,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          3,
+          5,
+          1
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          3,
+          5,
+          3
+        ],
+        "expected": 15
+      }
+    ]
+  },
+  {
+    "id": "memory_struct",
+    "requires": [
+      "struct",
+      "store"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          255,
+          1
+        ],
+        "expected": 65792
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1
+        ],
+        "expected": 4294901760
+      }
+    ]
+  },
+  {
+    "id": "abi_aggregate",
+    "requires": [
+      "aggregate_return"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          3,
+          0
+        ],
+        "expected": 131074
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "abi_function_pointer",
+    "requires": [
+      "function_pointer"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          0,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "wide_shift",
+    "requires": [
+      "shift32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          255,
+          8
+        ],
+        "expected": 65280
+      },
+      {
+        "input": [
+          32768,
+          1,
+          1
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          0,
+          1,
+          31
+        ],
+        "expected": 2147483648
+      }
+    ]
+  },
+  {
+    "id": "wide_multiply",
+    "requires": [
+      "mul32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          257,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294836225
+      }
+    ]
+  },
+  {
+    "id": "wide_div_rem",
+    "requires": [
+      "div32",
+      "rem32"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          256,
+          0
+        ],
+        "expected": 16711935
+      },
+      {
+        "input": [
+          10,
+          3,
+          0
+        ],
+        "expected": 196609
+      },
+      {
+        "input": [
+          10,
+          0,
+          0
+        ],
+        "expected": 4294967295
+      }
+    ]
+  },
+  {
+    "id": "rust_option",
+    "requires": [
+      "enum",
+      "option"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          42,
+          0
+        ],
+        "expected": 42
+      },
+      {
+        "input": [
+          65535,
+          42,
+          0
+        ],
+        "expected": 65535
+      }
+    ]
+  },
+  {
+    "id": "rust_result",
+    "requires": [
+      "enum",
+      "result"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          2,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          2,
+          1,
+          0
+        ],
+        "expected": 65537
+      }
+    ]
+  },
+  {
+    "id": "rust_generic",
+    "requires": [
+      "generic"
+    ],
+    "vectors": [
+      {
+        "input": [
+          1,
+          2,
+          0
+        ],
+        "expected": 131073
+      },
+      {
+        "input": [
+          255,
+          256,
+          1
+        ],
+        "expected": 16711936
+      }
+    ]
+  },
+  {
+    "id": "rust_trait",
+    "requires": [
+      "trait",
+      "dynamic_dispatch"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          0,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "rust_drop",
+    "requires": [
+      "drop",
+      "reference"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "target_pointer_width",
+    "requires": [
+      "pointer_sized"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          255,
+          0,
+          0
+        ],
+        "expected": 256
+      }
+    ],
+    "target_vectors": [
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          0,
+          0
+        ],
+        "expected": 256
+      }
+    ]
+  },
+  {
+    "id": "abi_assembly",
+    "requires": [
+      "call",
+      "assembly_probe"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          255
+        ],
+        "expected": 16777727
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "flow_long_branch",
+    "requires": [
+      "branch",
+      "long_branch",
+      "rotate16"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          42,
+          3
+        ],
+        "expected": 42
+      },
+      {
+        "input": [
+          1,
+          42,
+          3
+        ],
+        "expected": 41664
+      },
+      {
+        "input": [
+          1,
+          65535,
+          255
+        ],
+        "expected": 17214
+      }
+    ]
+  },
+  {
+    "id": "int_signed_shift",
+    "requires": [
+      "shift16",
+      "signed"
+    ],
+    "vectors": [
+      {
+        "input": [
+          32768,
+          1,
+          0
+        ],
+        "expected": 4294950912
+      },
+      {
+        "input": [
+          65535,
+          15,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          32767,
+          15,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "memory_static",
+    "requires": [
+      "static",
+      "load",
+      "store",
+      "volatile"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          15,
+          0
+        ],
+        "expected": 305398000
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 305463294
+      }
+    ],
+    "os9_relocation": true
+  },
+  {
+    "id": "abi_c_aggregate",
+    "requires": [
+      "aggregate_return",
+      "c_aggregate"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 65792
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 4294901760
+      }
+    ]
+  },
+  {
+    "id": "wide_umulhi",
+    "requires": [
+      "native_mulhi",
+      "mul64"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          0,
+          32768
+        ],
+        "expected": 1073741824
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4294967293
+      },
+      {
+        "input": [
+          1,
+          1,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          65535,
+          1
+        ],
+        "expected": 131070
+      }
+    ]
+  },
+  {
+    "id": "wide_smulhi",
+    "requires": [
+      "native_mulhi",
+      "mul64"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          0,
+          32768
+        ],
+        "expected": 1073741824
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4294967294
+      },
+      {
+        "input": [
+          1,
+          1,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          65535,
+          1
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "int_overflow_flag",
+    "requires": [
+      "overflow",
+      "call"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "int_overflow_phi",
+    "requires": [
+      "overflow",
+      "branch",
+      "call"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          0,
+          1
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "memory_bss",
+    "requires": [
+      "bss",
+      "static",
+      "volatile"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          15,
+          0
+        ],
+        "expected": 240
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 65534
+      }
+    ]
+  },
+  {
+    "id": "abi_aligned_pointer",
+    "requires": [
+      "aligned_pointer",
+      "function_pointer",
+      "reference",
+      "load",
+      "store",
+      "call"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          65535,
+          0
+        ],
+        "expected": 23205
+      },
+      {
+        "input": [
+          255,
+          65535,
+          1
+        ],
+        "expected": 42405
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 55898
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          1
+        ],
+        "expected": 61847
+      }
+    ],
+    "os9_relocation": true
+  },
+  {
+    "id": "memory_static_pointer",
+    "requires": [
+      "static",
+      "static_pointer",
+      "volatile",
+      "load",
+      "store",
+      "wrapping"
+    ],
+    "os9_relocation": true,
+    "vectors": [
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 305402421
+      },
+      {
+        "input": [
+          65535,
+          0,
+          0
+        ],
+        "expected": 305402419
+      },
+      {
+        "input": [
+          60876,
+          0,
+          0
+        ],
+        "expected": 305397760
+      }
+    ]
+  }
+]

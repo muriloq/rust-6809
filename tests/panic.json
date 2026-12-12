@@ -1,0 +1,11 @@
+[
+  {
+    "id": "panic_bounds",
+    "source": "tests/panic/panic_bounds.rs",
+    "requires": ["array", "panic"],
+    "vectors": [
+      {"input": [0, 0, 0], "expected": 13},
+      {"input": [2, 0, 0], "expected": null, "expected_status": "PANIC_OR_TRAP"}
+    ]
+  }
+]
