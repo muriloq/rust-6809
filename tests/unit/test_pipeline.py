@@ -4,6 +4,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -60,6 +61,20 @@ class PacketSocket:
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_coco3_target_description_spans_multiple_packets(self):
+        xml = '<target><feature name="gime">' + ''.join(
+            f'<reg name="register{i}" bitsize="16"/>' for i in range(70)) + '</feature></target>'
+        packets = ['S05'] + [('m' if i + 1024 < len(xml) else 'l') + xml[i:i+1024]
+                            for i in range(0, len(xml), 1024)]
+        sock = PacketSocket('')
+        sock.data = bytearray().join(PacketSocket(packet).data for packet in packets)
+        sock.settimeout = lambda *_: None
+        sock.setsockopt = lambda *_: None
+        with patch('coco.socket.create_connection', return_value=sock):
+            remote = Remote(1234)
+        self.assertEqual(remote.regs['register69'], (69, 16))
+        self.assertTrue(any(b'target.xml:400,400' in packet for packet in sock.sent))
+
     def test_checksum_and_run_length_decoding(self):
         remote = Remote.__new__(Remote)
         remote.sock = PacketSocket('a* ')  # repeat a three more times
@@ -83,6 +98,21 @@ class ProtocolTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_level_two_zero_page_and_physical_relocation(self):
+        prefix = bytes.fromhex('0000000874e00d')
+        first = prefix + bytes([10, 62, 62, 62, 62, 62, 62, 16])
+        second = prefix + bytes([12, 62, 62, 62, 62, 62, 62, 18])
+        normal = validate_locations(first * 2, level=2)
+        moved = validate_locations(second * 2, level=2)
+        self.assertEqual((normal['data_base'], normal['code_entry']), (moved['data_base'], moved['code_entry']))
+        self.assertEqual(normal['physical_data'], 10 * 8192)
+        self.assertNotEqual(normal['physical_code'], moved['physical_code'])
+        self.assertNotEqual(normal['physical_data'], moved['physical_data'])
+        with self.assertRaises(RunnerError):
+            validate_locations(first + second, level=2)
+        with self.assertRaises(RunnerError):
+            validate_locations(bytes.fromhex('0000000874e00d') * 2)
+
     def test_os9_rejects_changed_stack_or_invalid_process_page(self):
         snapshot = bytes.fromhex('1b001b2370820d')
         self.assertEqual(validate_locations(snapshot * 2)['data_base'], 0x1b00)

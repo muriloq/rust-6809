@@ -30,8 +30,18 @@ class Remote:
         self.sock.settimeout(timeout)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.command("?")
-        description = self.command("qXfer:features:read:target.xml:0,ffff")
-        root = ET.fromstring(description[1:])
+        # CoCo 3 GIME/MMU pseudo-registers make this larger than one packet.
+        parts = []
+        offset = 0
+        while True:
+            reply = self.command(f"qXfer:features:read:target.xml:{offset:x},400")
+            if not reply or reply[0] not in "ml" or (reply[0] == "m" and len(reply) == 1):
+                raise RunnerError("invalid GDB target-description chunk")
+            parts.append(reply[1:])
+            offset += len(reply[1:].encode())
+            if reply[0] == "l":
+                break
+        root = ET.fromstring("".join(parts))
         self.regs = {}
         number = 0
         for reg in root.iter("reg"):

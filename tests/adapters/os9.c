@@ -8,6 +8,12 @@
 extern uint32_t rust_entry(uint16_t, uint16_t, uint16_t);
 extern void os9_locations(uint8_t *packet);
 
+#ifdef OS9_COCO3
+enum { LOCATION_WIDTH = 15 };
+#else
+enum { LOCATION_WIDTH = 7 };
+#endif
+
 #ifdef OS9_DEBUG_HOLD
 static volatile uint8_t debug_hold = 1;
 __attribute__((noinline)) void os9_debug_wait(volatile uint8_t *flag) {
@@ -28,7 +34,7 @@ _Noreturn void os9_abort(void) {
 
 int main(void) {
     uint8_t in[6], out[4];
-    uint8_t locations[14];
+    uint8_t locations[LOCATION_WIDTH * 2];
     unsigned offset = 0;
     while (offset < sizeof in) {
         int count = read(0, in + offset, sizeof in - offset);
@@ -42,7 +48,7 @@ int main(void) {
     uint32_t result = rust_entry(((uint16_t)in[0] << 8) | in[1],
                                 ((uint16_t)in[2] << 8) | in[3],
                                 ((uint16_t)in[4] << 8) | in[5]);
-    os9_locations(locations + 7);
+    os9_locations(locations + LOCATION_WIDTH);
     int path = open("/dd/locations", O_WRONLY | O_CREAT | O_TRUNC, 3);
     if (path < 0) return 4;
     offset = 0;

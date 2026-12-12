@@ -15,6 +15,7 @@ import traceback
 
 from coco import CoCo, DONE, MAILBOX, PANIC, READY, RunnerError, TrapError
 from ebdt_disk import disk_image, read_files
+from os9 import PROFILES
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ("PASS", "WRONG_RESULT", "COMPILE_FAIL", "ASSEMBLE_OR_LINK_FAIL",
@@ -196,7 +197,8 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0):
 
 
 def run_case(case, level, args):
-    folder = ROOT / "build/results" / args.target / case["id"] / f"O{level}"
+    report_id = PROFILES[args.os9_profile]["result_id"] if args.target == "os9" else args.target
+    folder = ROOT / "build/results" / report_id / case["id"] / f"O{level}"
     previous = folder / "result.json"
     if folder.exists():
         try:
@@ -204,11 +206,13 @@ def run_case(case, level, args):
         except (OSError, ValueError):
             status = "INTERRUPTED"
         category = "history" if status == "PASS" else "failures"
-        archive = ROOT / "build" / category / args.target / case["id"] / (f"O{level}-" + str(time.time_ns()))
+        archive = ROOT / "build" / category / report_id / case["id"] / (f"O{level}-" + str(time.time_ns()))
         archive.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(folder), archive)
     folder.mkdir(parents=True, exist_ok=True)
-    result = dict(id=case["id"], optimization=level, target=args.target)
+    result = dict(id=case["id"], optimization=level, target=report_id)
+    if args.target == "os9":
+        result["os9_profile"] = args.os9_profile
     try:
         if not args.host_only:
             require_capabilities(case, args.target)
@@ -274,7 +278,11 @@ def run_case(case, level, args):
             artifact = folder / "test.rom"
         else:
             flags = ["-Wl,--gc-sections", "-Wl,--defsym=__heap_size=128", "-Wl,--defsym=__os9_mem_request=4096"]
-            command([args.clang, "-mcpu=mc6809", "-O" + str(level), ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
+            native_flags = ["-DOS9_COCO3=1"] if PROFILES[args.os9_profile]["machine"] == "coco3" else []
+            if PROFILES[args.os9_profile]["completion"] == "native":
+                command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_completion.c", *flags,
+                         "-o", folder / "finish.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
+            command([args.clang, "-mcpu=mc6809", "-O" + str(level), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib", *flags,
                      "-Wl,--os9-name=regression", "-Wl,-Map=" + str(folder / "program.map"), "-o", folder / "test.os9"],
                     folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -282,8 +290,8 @@ def run_case(case, level, args):
                      *flags, "-o", folder / "runner.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             if case.get("os9_relocation"):
                 command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_supervisor.c", ROOT / "runtime/os9_supervisor.S",
-                         "-DOS9_PAD=1", "-Wl,--gc-sections", "-Wl,--os9-name=runner", "-Wl,--defsym=__heap_size=896",
-                         "-Wl,--defsym=__os9_mem_request=6144", "-o", folder / "runner-padded.os9"],
+                         "-DOS9_PAD=1", "-Wl,--gc-sections", "-Wl,--os9-name=runner", "-Wl,--defsym=__heap_size=" + ("16384" if native_flags else "896"),
+                         "-Wl,--defsym=__os9_mem_request=" + ("24576" if native_flags else "6144"), "-o", folder / "runner-padded.os9"],
                         folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
                 command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_padding.c", *flags,
                          "-o", folder / "padding.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -291,7 +299,7 @@ def run_case(case, level, args):
                     folder / "module-check.log", "ASSEMBLE_OR_LINK_FAIL")
         if args.target == "os9":
             from os9 import execute_os9
-            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False))
+            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile)
         else:
             result["vectors"] = execute(folder, case.get("target_vectors", case["vectors"]), args.target, artifact,
                                         attach_delay=case.get("attach_delay", 0))
@@ -311,6 +319,7 @@ def main():
     parser.add_argument("--opt", choices=["0", "2"], action="append")
     parser.add_argument("--target", choices=["decb", "rom", "os9", "all"], default="all")
     parser.add_argument("--host-only", action="store_true")
+    parser.add_argument("--os9-profile", dest="os9_profiles", action="append", choices=list(PROFILES))
     parser.add_argument("--jobs", type=int, default=4, help="parallel OS-9 case workers; disk BASIC/ROM stay sequential")
     parser.add_argument("--panic", action="store_true", help="run the separate intentional-panic suite")
     parser.add_argument("--host-rustc", default=str(ROOT / ".tools/bootstrap/bin/rustc"))
@@ -333,11 +342,24 @@ def main():
     unknown = set(args.case) - {c["id"] for c in selected}
     if unknown:
         parser.error(f"unknown case IDs: {sorted(unknown)}")
-    targets = ["host"] if args.host_only else (["decb", "rom", "os9"] if args.target == "all" else [args.target])
+    requested = args.os9_profiles or ([name for name, config in PROFILES.items() if config["available"]] if args.target == "all" else ["nitros9-l1"])
+    suites = [("host", None)] if args.host_only else (
+        [("decb", None), ("rom", None)] + [("os9", name) for name in requested] if args.target == "all" else
+        [("os9", name) for name in requested] if args.target == "os9" else [(args.target, None)])
     clang_override = args.clang
     success = True
-    for target in targets:
+    for target, profile in suites:
         args.target = target
+        args.os9_profile = profile
+        report_id = PROFILES[profile]["result_id"] if profile else target
+        if profile and not PROFILES[profile]["available"]:
+            detail = PROFILES[profile]["reason"]
+            print(f"{profile} UNSUPPORTED: {detail}", flush=True)
+            path = ROOT / "build/results" / (report_id + "-summary.json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps([dict(target=report_id, status="UNSUPPORTED", detail=detail)], indent=2) + "\n")
+            success = False
+            continue
         args.clang = clang_override or str(ROOT / ".sources/mc6809/bin" / {"decb": "mc6809-decb-clang", "rom": "mc6809-clang", "os9": "mc6809-os9-clang", "host": "mc6809-clang"}[target])
         results = []
         tasks = [(case, level) for case in selected for level in args.opt or ["0", "2"]]
@@ -348,10 +370,10 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs if target == "os9" else 1) as pool:
             for (case, level), result in zip(tasks, pool.map(run_task, tasks)):
                 results.append(result)
-                print(f"{target:5} {result['status']:22} {case['id']} O{level}", flush=True)
+                print(f"{report_id:16} {result['status']:22} {case['id']} O{level}", flush=True)
                 if result.get("detail"):
                     print(result["detail"], flush=True)
-        name = "host" if args.host_only else target
+        name = "host" if args.host_only else report_id
         path = ROOT / "build/results" / (name + ("-panic" if args.panic else "") + "-summary.json")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(results, indent=2) + "\n")

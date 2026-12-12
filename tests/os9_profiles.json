@@ -1,0 +1,27 @@
+{
+  "nitros9-l1": {
+    "result_id": "os9", "level": 1, "machine": "cocous", "ram_kib": 64,
+    "boot": "build/os9/boot.dsk", "startup": "startup", "completion": "echo", "available": true
+  },
+  "nitros9-l2": {
+    "result_id": "nitros9-l2", "level": 2, "machine": "coco3", "ram_kib": 512,
+    "boot": "build/os9/nitros9-l2/boot.dsk", "startup": "startup", "completion": "native", "available": true
+  },
+  "tandy-l2": {
+    "result_id": "tandy-l2", "level": 2, "machine": "coco3", "ram_kib": 512,
+    "boot": "build/os9/tandy-l2/boot.dsk", "startup": "startup", "completion": "native", "available": true
+  },
+  "tandy-l2-beta": {
+    "result_id": "tandy-l2-beta", "level": 2, "machine": "coco3", "ram_kib": 512,
+    "boot": "build/os9/tandy-l2-beta/boot.dsk", "startup": "startup", "completion": "native", "available": true
+  },
+  "tandy-windowing": {
+    "result_id": "tandy-windowing", "level": 2, "machine": "coco3", "ram_kib": 512,
+    "boot": "build/os9/tandy-windowing/boot.dsk", "startup": "v3start", "completion": "native", "available": true
+  },
+  "nitros9-l3": {
+    "result_id": "nitros9-l3", "level": 3, "machine": "coco3", "ram_kib": 512,
+    "available": false,
+    "reason": "The pinned upstream Level 3 sources have no supported boot recipe. The archived Level III distribution is an upgrade kit requiring a compatible NitrOS-9 v1.22 base, not a bootable disk."
+  }
+}
