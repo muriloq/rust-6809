@@ -286,14 +286,15 @@ def run_case(case, level, args):
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib", *flags,
                      "-Wl,--os9-name=regression", "-Wl,-Map=" + str(folder / "program.map"), "-o", folder / "test.os9"],
                     folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
-            command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_supervisor.c", ROOT / "runtime/os9_supervisor.S",
+            mmu_padding = [ROOT / "runtime/os9_mmu_padding.S"] if native_flags else []
+            command([args.clang, "-mcpu=mc6809", "-O2", *native_flags, ROOT / "runtime/os9_supervisor.c", ROOT / "runtime/os9_supervisor.S", *mmu_padding,
                      *flags, "-o", folder / "runner.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             if case.get("os9_relocation"):
-                command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_supervisor.c", ROOT / "runtime/os9_supervisor.S",
-                         "-DOS9_PAD=1", "-Wl,--gc-sections", "-Wl,--os9-name=runner", "-Wl,--defsym=__heap_size=" + ("16384" if native_flags else "896"),
-                         "-Wl,--defsym=__os9_mem_request=" + ("24576" if native_flags else "6144"), "-o", folder / "runner-padded.os9"],
+                command([args.clang, "-mcpu=mc6809", "-O2", *native_flags, ROOT / "runtime/os9_supervisor.c", ROOT / "runtime/os9_supervisor.S", *mmu_padding,
+                         "-DOS9_PAD=1", "-Wl,--gc-sections", "-Wl,--os9-name=runner", "-Wl,--defsym=__heap_size=896",
+                         "-Wl,--defsym=__os9_mem_request=6144", "-o", folder / "runner-padded.os9"],
                         folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
-                command([args.clang, "-mcpu=mc6809", "-O2", ROOT / "runtime/os9_padding.c", *flags,
+                command([args.clang, "-mcpu=mc6809", "-O2", *native_flags, ROOT / "runtime/os9_padding.c", *mmu_padding, *flags,
                          "-o", folder / "padding.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             command([sys.executable, ROOT / ".sources/llvm/tools/os9-module-check", folder / "test.os9", folder / "runner.os9"],
                     folder / "module-check.log", "ASSEMBLE_OR_LINK_FAIL")

@@ -12,3 +12,5 @@
 No CoCo firmware ROMs are included.
 
 - OS-9 execution dependencies: `nitros9project/nitros9`, `nitros9project/toolshed`, and `robert-belleman/lwtools`, each pinned with archive hashes under `toolchain.lock.json:os9`. Their downloaded trees retain their upstream licenses. The LWTOOLS mirror was used because the official release endpoint failed TLS validation and its HTTP endpoint returned HTML; certificate checking was not disabled. These tools build/package the OS, while LLVM-MC6809 continues to assemble/link generated Rust programs.
+
+- CoCo 3 firmware and archived Tandy OS-9/NitrOS-9 media: Color Computer Archive, exact URLs/members/checksums under `toolchain.lock.json:coco3_media`. Only manifests and local preparation code are committed. The beta CC3Go path adaptation retains original/patched hashes in its build-info file. The Level III upgrade kit is retained locally as unavailable evidence, never counted as a booted OS.

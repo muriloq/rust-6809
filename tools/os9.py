@@ -80,7 +80,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1"):
         work.mkdir()
         record = dict(input=vector["input"], expected=vector["expected"], layout="padded" if padded else "normal", profile=profile)
         try:
-            disk = work / "test.dsk"
+            disk = work / ("test" + config.get("disk_suffix", ".dsk"))
             shutil.copyfile(boot, disk)
             (work / "input").write_bytes(b"".join(n.to_bytes(2, "big") for n in vector["input"]))
             completion = b'/dd/cmds/finish\r' if config["completion"] == "native" else b'echo DONE >/dd/done\r'

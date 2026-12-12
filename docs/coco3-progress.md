@@ -1,6 +1,6 @@
-# CoCo 3 bring-up checkpoint
+# Historical CoCo 3 checkpoint: 412a2fd
 
-This is work in progress, separate from the verified Level 1 baseline in
+This records the work-in-progress state at commit `412a2fd`; see [current support](support.md) for subsequent fixes and verification. It is separate from the verified Level 1 baseline in
 commit `c3c1e24`. New profile availability means the adapter can attempt it;
 it does not mean the complete execution suite has passed.
 
