@@ -5,6 +5,13 @@ not scores for an official external benchmark suite. All three compilers target
 the **original 6809 on the same emulated CoCo 1/2**, with SAM fixed to slow mode.
 There is no Z80 comparison and no physical-hardware timing claim.
 
+[Chart gallery](../benchmarks/charts/README.md) ·
+[Five-page PDF](../benchmarks/charts/2026-12-12/benchmarks.pdf) ·
+[O2 execution cycles](../benchmarks/charts/2026-12-12/cycles-o2.svg) ·
+[Optimization gains](../benchmarks/charts/2026-12-12/optimization-gains.svg) ·
+[ROM size](../benchmarks/charts/2026-12-12/rom-size.svg) ·
+[RAM and stack](../benchmarks/charts/2026-12-12/memory-o2.svg)
+
 ## Reproduce
 
 Complete the normal toolchain/core setup in the README first. CMOC is optional

@@ -1,0 +1,22 @@
+{
+  "source_csv": "2026-12-12.csv",
+  "source_csv_sha256": "d9f0b507a62061777bb826b6d61278e00977d03b4e6e9b683ad7301a3382c702",
+  "generator_sha256": "c9a122d39c61bf9e2b241390b87bd4664cf70a42f0b952648474e7f265c06966",
+  "matplotlib": "3.10.8",
+  "numpy": "2.2.6",
+  "measurement_rows": 66,
+  "workloads": 11,
+  "files": {
+    "cycles-o2.png": "1d0f1270f722607ac862a34e2dab8c9bbf96544b414a6efb0015838e9ae440ff",
+    "cycles-o2.svg": "3e21a3339b4cf28c5da03b5eb81a7e9fa5355972da56ec3683eef47bd7022e85",
+    "cycles-o0.png": "2f1ccf4b463347454ef30d5d548b3bdb4ccf0ecd79c9527d09b2a21feb8be94e",
+    "cycles-o0.svg": "812af37457d6948bbfb701ae23f91fe0be69ce67698693b289e3cfc5b4f6f481",
+    "optimization-gains.png": "8de057bf1e6884bdd3039c07864b699f5ffb676cac6ec92052988ea6fc6f9c5f",
+    "optimization-gains.svg": "fbab331d127ca83984105b44aac787a290c866b9748bfdc3dd80fe772fdbba6d",
+    "rom-size.png": "e7ec925aa0878939f7e39a9365d7ef76e528e0929c3701564c4c0f578311a23e",
+    "rom-size.svg": "524ba9ea768c90da6de4617a11ed8e0b7f6dafcdc5b696f18018df75d079b636",
+    "memory-o2.png": "bf897c5971ec0fbbf2c18924ef3d130d8472bd44483a53bd74f00ee35e5a55ed",
+    "memory-o2.svg": "22d56bcc03646825480f44ce5e2199813341c685e7d5164e17088257696c22de",
+    "benchmarks.pdf": "2ddc4ff76fc8d852e78f6b671c1fa708290d9e8c4a93bab7c2e83da4b2217094"
+  }
+}

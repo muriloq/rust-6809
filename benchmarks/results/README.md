@@ -17,3 +17,5 @@ See [methodology, tables and limitations](../../docs/benchmarks.md). No firmware
 compiler binaries, third-party benchmark sources or generated programs are
 committed here. These are same-6809 comparisons, not Z80 or physical-hardware
 measurements.
+
+[Visual chart gallery](../charts/README.md) · [PDF](../charts/2026-12-12/benchmarks.pdf)
