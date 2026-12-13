@@ -3374,7 +3374,5457 @@
       }
     ],
     "groups": [
-      "stress"
+      "stress",
+      "kernels"
+    ]
+  },
+  {
+    "id": "abi_many_arguments",
+    "requires": [
+      "combinations_runtime"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          42330
+        ],
+        "expected": 5962842
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 4278256129
+      },
+      {
+        "input": [
+          255,
+          1,
+          42330
+        ],
+        "expected": 22545495
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 4278320641
+      },
+      {
+        "input": [
+          65535,
+          1,
+          42330
+        ],
+        "expected": 27460183
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147483775
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          42330
+        ],
+        "expected": 2136669913
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 4283869695
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          42330
+        ],
+        "expected": 1062092917
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 16711422
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          42330
+        ],
+        "expected": 22676316
+      }
+    ],
+    "native_codegen": "patched-llvm"
+  },
+  {
+    "id": "abi_aggregate_matrix",
+    "requires": [
+      "combinations_runtime"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 90125
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 155661
+      },
+      {
+        "input": [
+          255,
+          1,
+          2
+        ],
+        "expected": 221197
+      },
+      {
+        "input": [
+          255,
+          1,
+          3
+        ],
+        "expected": 286733
+      },
+      {
+        "input": [
+          255,
+          1,
+          4
+        ],
+        "expected": 352269
+      },
+      {
+        "input": [
+          255,
+          1,
+          5
+        ],
+        "expected": 483341
+      },
+      {
+        "input": [
+          255,
+          1,
+          6
+        ],
+        "expected": 548877
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 614413
+      },
+      {
+        "input": [
+          128,
+          165,
+          0
+        ],
+        "expected": 90125
+      },
+      {
+        "input": [
+          128,
+          165,
+          1
+        ],
+        "expected": 155661
+      },
+      {
+        "input": [
+          128,
+          165,
+          2
+        ],
+        "expected": 221197
+      },
+      {
+        "input": [
+          128,
+          165,
+          3
+        ],
+        "expected": 286733
+      },
+      {
+        "input": [
+          128,
+          165,
+          4
+        ],
+        "expected": 352269
+      },
+      {
+        "input": [
+          128,
+          165,
+          5
+        ],
+        "expected": 483341
+      },
+      {
+        "input": [
+          128,
+          165,
+          6
+        ],
+        "expected": 548877
+      },
+      {
+        "input": [
+          128,
+          165,
+          7
+        ],
+        "expected": 614413
+      }
+    ],
+    "native_codegen": "patched-llvm"
+  },
+  {
+    "id": "abi_recursion",
+    "requires": [
+      "stress_runtime"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 4718593
+      },
+      {
+        "input": [
+          0,
+          0,
+          3
+        ],
+        "expected": 3264779858
+      },
+      {
+        "input": [
+          0,
+          0,
+          7
+        ],
+        "expected": 3490408554
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 150405129
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 26295816
+      },
+      {
+        "input": [
+          255,
+          1,
+          3
+        ],
+        "expected": 1473333323
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 2803646209
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 4294377488
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 14090096
+      },
+      {
+        "input": [
+          65535,
+          1,
+          3
+        ],
+        "expected": 3227820861
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3939173872
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147778555
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 2149875386
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          3
+        ],
+        "expected": 1752484514
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          7
+        ],
+        "expected": 3025217920
+      }
+    ]
+  },
+  {
+    "id": "abi_indirect_nested",
+    "requires": [
+      "function_pointer"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 42330
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 2874469871
+      },
+      {
+        "input": [
+          0,
+          0,
+          2
+        ],
+        "expected": 1195727772
+      },
+      {
+        "input": [
+          0,
+          0,
+          15
+        ],
+        "expected": 1077236532
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 16754085
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 3564498221
+      },
+      {
+        "input": [
+          255,
+          1,
+          2
+        ],
+        "expected": 2860270546
+      },
+      {
+        "input": [
+          255,
+          1,
+          15
+        ],
+        "expected": 505644433
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 4294924965
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 1416294380
+      },
+      {
+        "input": [
+          65535,
+          1,
+          2
+        ],
+        "expected": 1306901721
+      },
+      {
+        "input": [
+          65535,
+          1,
+          15
+        ],
+        "expected": 851273766
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147493210
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 725880865
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 3635567015
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          15
+        ],
+        "expected": 4027350846
+      }
+    ]
+  },
+  {
+    "id": "flow_multi_join",
+    "requires": [
+      "loop",
+      "branch"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          0,
+          0,
+          2
+        ],
+        "expected": 513
+      },
+      {
+        "input": [
+          0,
+          0,
+          15
+        ],
+        "expected": 419290045
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 65793
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          255,
+          1,
+          2
+        ],
+        "expected": 66557
+      },
+      {
+        "input": [
+          255,
+          1,
+          15
+        ],
+        "expected": 3107475055
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 65792
+      },
+      {
+        "input": [
+          65535,
+          1,
+          2
+        ],
+        "expected": 66301
+      },
+      {
+        "input": [
+          65535,
+          1,
+          15
+        ],
+        "expected": 7145040
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147450880
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 2147516158
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2147515904
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          15
+        ],
+        "expected": 2148369383
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 1431677610
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          1
+        ],
+        "expected": 1431634176
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          2
+        ],
+        "expected": 1431634687
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          15
+        ],
+        "expected": 1846120867
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294901761
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1
+        ],
+        "expected": 4294967039
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          2
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          15
+        ],
+        "expected": 917235
+      }
+    ]
+  },
+  {
+    "id": "flow_nested_break_continue",
+    "requires": [
+      "loop",
+      "branch"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          15
+        ],
+        "expected": 215951543
+      },
+      {
+        "input": [
+          0,
+          0,
+          271
+        ],
+        "expected": 21039319
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 16711681
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 16711933
+      },
+      {
+        "input": [
+          255,
+          1,
+          15
+        ],
+        "expected": 146008817
+      },
+      {
+        "input": [
+          255,
+          1,
+          271
+        ],
+        "expected": 146008817
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 4294901761
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 4294967293
+      },
+      {
+        "input": [
+          65535,
+          1,
+          15
+        ],
+        "expected": 129215496
+      },
+      {
+        "input": [
+          65535,
+          1,
+          271
+        ],
+        "expected": 129215496
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147516415
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 2147516415
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          15
+        ],
+        "expected": 2417727782
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          271
+        ],
+        "expected": 2417727782
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 2863289685
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          1
+        ],
+        "expected": 2863879518
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          15
+        ],
+        "expected": 2863879518
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          271
+        ],
+        "expected": 2863879518
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1
+        ],
+        "expected": 262150
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          15
+        ],
+        "expected": 282293560
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          271
+        ],
+        "expected": 2555927
+      }
+    ]
+  },
+  {
+    "id": "flow_call_between_compare_use",
+    "requires": [
+      "stress_runtime"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          42330
+        ],
+        "expected": 2774138898
+      },
+      {
+        "input": [
+          255,
+          1,
+          42330
+        ],
+        "expected": 2774138916
+      },
+      {
+        "input": [
+          65535,
+          1,
+          42330
+        ],
+        "expected": 2774138892
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          42330
+        ],
+        "expected": 2774138892
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          42330
+        ],
+        "expected": 2774138892
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          42330
+        ],
+        "expected": 2774138898
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          42330
+        ],
+        "expected": 2774138913
+      },
+      {
+        "input": [
+          65535,
+          0,
+          42330
+        ],
+        "expected": 2774138892
+      },
+      {
+        "input": [
+          1,
+          0,
+          42330
+        ],
+        "expected": 2774138916
+      },
+      {
+        "input": [
+          0,
+          1,
+          42330
+        ],
+        "expected": 2774138889
+      },
+      {
+        "input": [
+          32768,
+          32768,
+          42330
+        ],
+        "expected": 2774138898
+      }
+    ]
+  },
+  {
+    "id": "memory_unaligned",
+    "requires": [
+      "stress_runtime"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          85
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          85
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          1,
+          85
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          85
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          85
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          85
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "arith_checked_matrix",
+    "requires": [
+      "overflow"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          2
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          3
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          5
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          6
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          7
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          8
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          9
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          10
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          11
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          1,
+          1
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          0,
+          1,
+          2
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          1,
+          3
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          1,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          1,
+          5
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          1,
+          6
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          1,
+          7
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          0,
+          1,
+          8
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          1,
+          9
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          0,
+          1,
+          10
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          0,
+          1,
+          11
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          1,
+          0
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          1,
+          1,
+          1
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          1,
+          2
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          1,
+          1,
+          3
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          1,
+          1,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          1,
+          5
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          1,
+          1,
+          6
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          1,
+          1,
+          7
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          1,
+          8
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          1,
+          1,
+          9
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          1,
+          1,
+          10
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          1,
+          11
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 254
+      },
+      {
+        "input": [
+          255,
+          1,
+          2
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          255,
+          1,
+          3
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          255,
+          1,
+          4
+        ],
+        "expected": 254
+      },
+      {
+        "input": [
+          255,
+          1,
+          5
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          255,
+          1,
+          6
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 254
+      },
+      {
+        "input": [
+          255,
+          1,
+          8
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          255,
+          1,
+          9
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          255,
+          1,
+          10
+        ],
+        "expected": 254
+      },
+      {
+        "input": [
+          255,
+          1,
+          11
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          256,
+          1,
+          0
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          256,
+          1,
+          1
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          256,
+          1,
+          2
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          256,
+          1,
+          3
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          256,
+          1,
+          4
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          256,
+          1,
+          5
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          256,
+          1,
+          6
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          256,
+          1,
+          7
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          256,
+          1,
+          8
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          256,
+          1,
+          9
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          256,
+          1,
+          10
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          256,
+          1,
+          11
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          65535,
+          1,
+          2
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          1,
+          3
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          1,
+          4
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          65535,
+          1,
+          5
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          1,
+          6
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          65535,
+          1,
+          8
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          1,
+          9
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          1,
+          10
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          65535,
+          1,
+          11
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 131070
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          2
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          3
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          5
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          6
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          7
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          8
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          9
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          10
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          11
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          0
+        ],
+        "expected": 98303
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          1
+        ],
+        "expected": 98305
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          2
+        ],
+        "expected": 98304
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          3
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          5
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          6
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          7
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          8
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          9
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          10
+        ],
+        "expected": 32769
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          11
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32767,
+          1,
+          0
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32767,
+          1,
+          1
+        ],
+        "expected": 32766
+      },
+      {
+        "input": [
+          32767,
+          1,
+          2
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32767,
+          1,
+          3
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32767,
+          1,
+          4
+        ],
+        "expected": 32766
+      },
+      {
+        "input": [
+          32767,
+          1,
+          5
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32767,
+          1,
+          6
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32767,
+          1,
+          7
+        ],
+        "expected": 32766
+      },
+      {
+        "input": [
+          32767,
+          1,
+          8
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32767,
+          1,
+          9
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32767,
+          1,
+          10
+        ],
+        "expected": 32766
+      },
+      {
+        "input": [
+          32767,
+          1,
+          11
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32768,
+          1,
+          0
+        ],
+        "expected": 32769
+      },
+      {
+        "input": [
+          32768,
+          1,
+          1
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32768,
+          1,
+          2
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          3
+        ],
+        "expected": 32769
+      },
+      {
+        "input": [
+          32768,
+          1,
+          4
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32768,
+          1,
+          5
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          6
+        ],
+        "expected": 32769
+      },
+      {
+        "input": [
+          32768,
+          1,
+          7
+        ],
+        "expected": 32767
+      },
+      {
+        "input": [
+          32768,
+          1,
+          8
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          9
+        ],
+        "expected": 32769
+      },
+      {
+        "input": [
+          32768,
+          1,
+          10
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          11
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          1
+        ],
+        "expected": 21845
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          2
+        ],
+        "expected": 72818
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          3
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          4
+        ],
+        "expected": 21845
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          5
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          7
+        ],
+        "expected": 21845
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          8
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          9
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          10
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          11
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          256,
+          256,
+          0
+        ],
+        "expected": 512
+      },
+      {
+        "input": [
+          256,
+          256,
+          1
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          256,
+          256,
+          2
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          256,
+          256,
+          3
+        ],
+        "expected": 512
+      },
+      {
+        "input": [
+          256,
+          256,
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          256,
+          256,
+          5
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          256,
+          256,
+          6
+        ],
+        "expected": 512
+      },
+      {
+        "input": [
+          256,
+          256,
+          7
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          256,
+          256,
+          8
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          256,
+          256,
+          9
+        ],
+        "expected": 512
+      },
+      {
+        "input": [
+          256,
+          256,
+          10
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          256,
+          256,
+          11
+        ],
+        "expected": 32767
+      }
+    ]
+  },
+  {
+    "id": "arith_signed_division",
+    "requires": [
+      "div32"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          7,
+          3,
+          0
+        ],
+        "expected": 131073
+      },
+      {
+        "input": [
+          65529,
+          3,
+          0
+        ],
+        "expected": 4294901759
+      },
+      {
+        "input": [
+          7,
+          65533,
+          0
+        ],
+        "expected": 4294836225
+      },
+      {
+        "input": [
+          65529,
+          65533,
+          0
+        ],
+        "expected": 196607
+      },
+      {
+        "input": [
+          32767,
+          7,
+          0
+        ],
+        "expected": 306774016
+      },
+      {
+        "input": [
+          32768,
+          7,
+          0
+        ],
+        "expected": 3988258815
+      },
+      {
+        "input": [
+          32768,
+          65529,
+          0
+        ],
+        "expected": 306839551
+      },
+      {
+        "input": [
+          32768,
+          65535,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 4294901760
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 4294901760
+      }
+    ]
+  },
+  {
+    "id": "arith_wide_matrix",
+    "requires": [
+      "add32",
+      "mul32",
+      "div32"
+    ],
+    "groups": [
+      "combinations"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          32
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          64
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          96
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          97
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          103
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          104
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          111
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          112
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          127
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          128
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          129
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          135
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          136
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          143
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          144
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          159
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          160
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          161
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          167
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          168
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          175
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          176
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          191
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          192
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          224
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          65535,
+          0
+        ],
+        "expected": 16711934
+      },
+      {
+        "input": [
+          255,
+          65535,
+          32
+        ],
+        "expected": 16842496
+      },
+      {
+        "input": [
+          255,
+          65535,
+          64
+        ],
+        "expected": 4278255361
+      },
+      {
+        "input": [
+          255,
+          65535,
+          96
+        ],
+        "expected": 16777215
+      },
+      {
+        "input": [
+          255,
+          65535,
+          97
+        ],
+        "expected": 33554430
+      },
+      {
+        "input": [
+          255,
+          65535,
+          103
+        ],
+        "expected": 2147483520
+      },
+      {
+        "input": [
+          255,
+          65535,
+          104
+        ],
+        "expected": 4294967040
+      },
+      {
+        "input": [
+          255,
+          65535,
+          111
+        ],
+        "expected": 4294934528
+      },
+      {
+        "input": [
+          255,
+          65535,
+          112
+        ],
+        "expected": 4294901760
+      },
+      {
+        "input": [
+          255,
+          65535,
+          127
+        ],
+        "expected": 2147483648
+      },
+      {
+        "input": [
+          255,
+          65535,
+          128
+        ],
+        "expected": 16777215
+      },
+      {
+        "input": [
+          255,
+          65535,
+          129
+        ],
+        "expected": 8388607
+      },
+      {
+        "input": [
+          255,
+          65535,
+          135
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          255,
+          65535,
+          136
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          255,
+          65535,
+          143
+        ],
+        "expected": 511
+      },
+      {
+        "input": [
+          255,
+          65535,
+          144
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          255,
+          65535,
+          159
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          65535,
+          160
+        ],
+        "expected": 16777215
+      },
+      {
+        "input": [
+          255,
+          65535,
+          161
+        ],
+        "expected": 8388607
+      },
+      {
+        "input": [
+          255,
+          65535,
+          167
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          255,
+          65535,
+          168
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          255,
+          65535,
+          175
+        ],
+        "expected": 511
+      },
+      {
+        "input": [
+          255,
+          65535,
+          176
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          255,
+          65535,
+          191
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          65535,
+          192
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          65535,
+          224
+        ],
+        "expected": 16777215
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294967294
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          64
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          96
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          97
+        ],
+        "expected": 4294967294
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          103
+        ],
+        "expected": 4294967168
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          104
+        ],
+        "expected": 4294967040
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          111
+        ],
+        "expected": 4294934528
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          112
+        ],
+        "expected": 4294901760
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          127
+        ],
+        "expected": 2147483648
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          128
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          129
+        ],
+        "expected": 2147483647
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          135
+        ],
+        "expected": 33554431
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          136
+        ],
+        "expected": 16777215
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          143
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          144
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          159
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          160
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          161
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          167
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          168
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          175
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          176
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          191
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          192
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          224
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          1,
+          0
+        ],
+        "expected": 2147581953
+      },
+      {
+        "input": [
+          32768,
+          1,
+          32
+        ],
+        "expected": 2147385345
+      },
+      {
+        "input": [
+          32768,
+          1,
+          64
+        ],
+        "expected": 98304
+      },
+      {
+        "input": [
+          32768,
+          1,
+          96
+        ],
+        "expected": 2147483649
+      },
+      {
+        "input": [
+          32768,
+          1,
+          97
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          32768,
+          1,
+          103
+        ],
+        "expected": 128
+      },
+      {
+        "input": [
+          32768,
+          1,
+          104
+        ],
+        "expected": 256
+      },
+      {
+        "input": [
+          32768,
+          1,
+          111
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          112
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          32768,
+          1,
+          127
+        ],
+        "expected": 2147483648
+      },
+      {
+        "input": [
+          32768,
+          1,
+          128
+        ],
+        "expected": 2147483649
+      },
+      {
+        "input": [
+          32768,
+          1,
+          129
+        ],
+        "expected": 1073741824
+      },
+      {
+        "input": [
+          32768,
+          1,
+          135
+        ],
+        "expected": 16777216
+      },
+      {
+        "input": [
+          32768,
+          1,
+          136
+        ],
+        "expected": 8388608
+      },
+      {
+        "input": [
+          32768,
+          1,
+          143
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          32768,
+          1,
+          144
+        ],
+        "expected": 32768
+      },
+      {
+        "input": [
+          32768,
+          1,
+          159
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          1,
+          160
+        ],
+        "expected": 2147483649
+      },
+      {
+        "input": [
+          32768,
+          1,
+          161
+        ],
+        "expected": 3221225472
+      },
+      {
+        "input": [
+          32768,
+          1,
+          167
+        ],
+        "expected": 4278190080
+      },
+      {
+        "input": [
+          32768,
+          1,
+          168
+        ],
+        "expected": 4286578688
+      },
+      {
+        "input": [
+          32768,
+          1,
+          175
+        ],
+        "expected": 4294901760
+      },
+      {
+        "input": [
+          32768,
+          1,
+          176
+        ],
+        "expected": 4294934528
+      },
+      {
+        "input": [
+          32768,
+          1,
+          191
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          32768,
+          1,
+          192
+        ],
+        "expected": 21845
+      },
+      {
+        "input": [
+          32768,
+          1,
+          224
+        ],
+        "expected": 10924
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          32
+        ],
+        "expected": 1431612075
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          64
+        ],
+        "expected": 7282
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          96
+        ],
+        "expected": 2863289685
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          97
+        ],
+        "expected": 1431612074
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          103
+        ],
+        "expected": 1428859520
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          104
+        ],
+        "expected": 2857719040
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          111
+        ],
+        "expected": 715816960
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          112
+        ],
+        "expected": 1431633920
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          127
+        ],
+        "expected": 2147483648
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          128
+        ],
+        "expected": 2863289685
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          129
+        ],
+        "expected": 1431644842
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          135
+        ],
+        "expected": 22369450
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          136
+        ],
+        "expected": 11184725
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          143
+        ],
+        "expected": 87380
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          144
+        ],
+        "expected": 43690
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          159
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          160
+        ],
+        "expected": 2863289685
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          161
+        ],
+        "expected": 3579128490
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          167
+        ],
+        "expected": 4283782314
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          168
+        ],
+        "expected": 4289374805
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          175
+        ],
+        "expected": 4294923604
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          176
+        ],
+        "expected": 4294945450
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          191
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          192
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          224
+        ],
+        "expected": 1431612074
+      }
+    ]
+  },
+  {
+    "id": "kernel_insertion_sort",
+    "requires": [
+      "array",
+      "loop"
+    ],
+    "groups": [
+      "kernels"
+    ],
+    "vectors": [
+      {
+        "input": [
+          26633,
+          16,
+          0
+        ],
+        "expected": 82515539
+      },
+      {
+        "input": [
+          26633,
+          16,
+          16
+        ],
+        "expected": 816657174
+      },
+      {
+        "input": [
+          26633,
+          16,
+          32
+        ],
+        "expected": 1045186273
+      },
+      {
+        "input": [
+          26633,
+          16,
+          48
+        ],
+        "expected": 1705536580
+      },
+      {
+        "input": [
+          26633,
+          16,
+          64
+        ],
+        "expected": 2556926346
+      },
+      {
+        "input": [
+          26633,
+          16,
+          80
+        ],
+        "expected": 3061829152
+      },
+      {
+        "input": [
+          26633,
+          16,
+          96
+        ],
+        "expected": 3713196238
+      },
+      {
+        "input": [
+          26633,
+          16,
+          112
+        ],
+        "expected": 3870948693
+      },
+      {
+        "input": [
+          26633,
+          16,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          26633,
+          16,
+          17
+        ],
+        "expected": 131075
+      },
+      {
+        "input": [
+          26633,
+          16,
+          33
+        ],
+        "expected": 262149
+      },
+      {
+        "input": [
+          26633,
+          16,
+          49
+        ],
+        "expected": 393223
+      },
+      {
+        "input": [
+          26633,
+          16,
+          65
+        ],
+        "expected": 524297
+      },
+      {
+        "input": [
+          26633,
+          16,
+          81
+        ],
+        "expected": 655371
+      },
+      {
+        "input": [
+          26633,
+          16,
+          97
+        ],
+        "expected": 786445
+      },
+      {
+        "input": [
+          26633,
+          16,
+          113
+        ],
+        "expected": 917519
+      },
+      {
+        "input": [
+          26633,
+          16,
+          2
+        ],
+        "expected": 65538
+      },
+      {
+        "input": [
+          26633,
+          16,
+          18
+        ],
+        "expected": 196612
+      },
+      {
+        "input": [
+          26633,
+          16,
+          34
+        ],
+        "expected": 327686
+      },
+      {
+        "input": [
+          26633,
+          16,
+          50
+        ],
+        "expected": 458760
+      },
+      {
+        "input": [
+          26633,
+          16,
+          66
+        ],
+        "expected": 589834
+      },
+      {
+        "input": [
+          26633,
+          16,
+          82
+        ],
+        "expected": 720908
+      },
+      {
+        "input": [
+          26633,
+          16,
+          98
+        ],
+        "expected": 851982
+      },
+      {
+        "input": [
+          26633,
+          16,
+          114
+        ],
+        "expected": 983056
+      },
+      {
+        "input": [
+          26633,
+          16,
+          3
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          26633,
+          16,
+          19
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          26633,
+          16,
+          35
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          26633,
+          16,
+          51
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          26633,
+          16,
+          67
+        ],
+        "expected": 131074
+      },
+      {
+        "input": [
+          26633,
+          16,
+          83
+        ],
+        "expected": 131074
+      },
+      {
+        "input": [
+          26633,
+          16,
+          99
+        ],
+        "expected": 196611
+      },
+      {
+        "input": [
+          26633,
+          16,
+          115
+        ],
+        "expected": 196611
+      },
+      {
+        "input": [
+          65535,
+          16,
+          0
+        ],
+        "expected": 857224770
+      },
+      {
+        "input": [
+          65535,
+          16,
+          16
+        ],
+        "expected": 1116036369
+      },
+      {
+        "input": [
+          65535,
+          16,
+          32
+        ],
+        "expected": 1570799107
+      },
+      {
+        "input": [
+          65535,
+          16,
+          48
+        ],
+        "expected": 2126285881
+      },
+      {
+        "input": [
+          65535,
+          16,
+          64
+        ],
+        "expected": 2385352454
+      },
+      {
+        "input": [
+          65535,
+          16,
+          80
+        ],
+        "expected": 2663294218
+      },
+      {
+        "input": [
+          65535,
+          16,
+          96
+        ],
+        "expected": 2803345199
+      },
+      {
+        "input": [
+          65535,
+          16,
+          112
+        ],
+        "expected": 3552892523
+      },
+      {
+        "input": [
+          65535,
+          16,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          16,
+          17
+        ],
+        "expected": 131075
+      },
+      {
+        "input": [
+          65535,
+          16,
+          33
+        ],
+        "expected": 262149
+      },
+      {
+        "input": [
+          65535,
+          16,
+          49
+        ],
+        "expected": 393223
+      },
+      {
+        "input": [
+          65535,
+          16,
+          65
+        ],
+        "expected": 524297
+      },
+      {
+        "input": [
+          65535,
+          16,
+          81
+        ],
+        "expected": 655371
+      },
+      {
+        "input": [
+          65535,
+          16,
+          97
+        ],
+        "expected": 786445
+      },
+      {
+        "input": [
+          65535,
+          16,
+          113
+        ],
+        "expected": 917519
+      },
+      {
+        "input": [
+          65535,
+          16,
+          2
+        ],
+        "expected": 65538
+      },
+      {
+        "input": [
+          65535,
+          16,
+          18
+        ],
+        "expected": 196612
+      },
+      {
+        "input": [
+          65535,
+          16,
+          34
+        ],
+        "expected": 327686
+      },
+      {
+        "input": [
+          65535,
+          16,
+          50
+        ],
+        "expected": 458760
+      },
+      {
+        "input": [
+          65535,
+          16,
+          66
+        ],
+        "expected": 589834
+      },
+      {
+        "input": [
+          65535,
+          16,
+          82
+        ],
+        "expected": 720908
+      },
+      {
+        "input": [
+          65535,
+          16,
+          98
+        ],
+        "expected": 851982
+      },
+      {
+        "input": [
+          65535,
+          16,
+          114
+        ],
+        "expected": 983056
+      },
+      {
+        "input": [
+          65535,
+          16,
+          3
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          16,
+          19
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          16,
+          35
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          65535,
+          16,
+          51
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          65535,
+          16,
+          67
+        ],
+        "expected": 131074
+      },
+      {
+        "input": [
+          65535,
+          16,
+          83
+        ],
+        "expected": 131074
+      },
+      {
+        "input": [
+          65535,
+          16,
+          99
+        ],
+        "expected": 196611
+      },
+      {
+        "input": [
+          65535,
+          16,
+          115
+        ],
+        "expected": 196611
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 683990701
+      },
+      {
+        "input": [
+          255,
+          1,
+          16
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          32
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          48
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          64
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          80
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          96
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          112
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 57005
+      },
+      {
+        "input": [
+          255,
+          1,
+          17
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          33
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          49
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          65
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          81
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          97
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          113
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          2
+        ],
+        "expected": 122541
+      },
+      {
+        "input": [
+          255,
+          1,
+          18
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          34
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          50
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          66
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          82
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          98
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          114
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          3
+        ],
+        "expected": 57005
+      },
+      {
+        "input": [
+          255,
+          1,
+          19
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          35
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          51
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          67
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          83
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          99
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          255,
+          1,
+          115
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          16
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          32
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          48
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          64
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          80
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          96
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          112
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          17
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          33
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          49
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          65
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          81
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          97
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          113
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          2
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          18
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          34
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          50
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          66
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          82
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          98
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          114
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          3
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          19
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          35
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          51
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          67
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          83
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          99
+        ],
+        "expected": 3735936685
+      },
+      {
+        "input": [
+          0,
+          0,
+          115
+        ],
+        "expected": 3735936685
+      }
+    ]
+  },
+  {
+    "id": "kernel_sieve",
+    "requires": [
+      "array",
+      "loop"
+    ],
+    "groups": [
+      "kernels"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 721056
+      },
+      {
+        "input": [
+          0,
+          42330,
+          0
+        ],
+        "expected": 763386
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 721056
+      },
+      {
+        "input": [
+          1,
+          42330,
+          0
+        ],
+        "expected": 763386
+      },
+      {
+        "input": [
+          31,
+          0,
+          0
+        ],
+        "expected": 1180149
+      },
+      {
+        "input": [
+          31,
+          42330,
+          0
+        ],
+        "expected": 1221807
+      },
+      {
+        "input": [
+          95,
+          0,
+          0
+        ],
+        "expected": 1967673
+      },
+      {
+        "input": [
+          95,
+          42330,
+          0
+        ],
+        "expected": 2007907
+      },
+      {
+        "input": [
+          223,
+          0,
+          0
+        ],
+        "expected": 3545025
+      },
+      {
+        "input": [
+          223,
+          42330,
+          0
+        ],
+        "expected": 3584667
+      },
+      {
+        "input": [
+          224,
+          0,
+          0
+        ],
+        "expected": 3545025
+      },
+      {
+        "input": [
+          224,
+          42330,
+          0
+        ],
+        "expected": 3584667
+      }
+    ]
+  },
+  {
+    "id": "kernel_fixed_point",
+    "requires": [
+      "array",
+      "loop",
+      "div32"
+    ],
+    "groups": [
+      "kernels"
+    ],
+    "vectors": [
+      {
+        "input": [
+          32767,
+          32768,
+          0
+        ],
+        "expected": 2147451136
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          9
+        ],
+        "expected": 2139062655
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          255
+        ],
+        "expected": 327150948
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          256
+        ],
+        "expected": 2181137154
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          265
+        ],
+        "expected": 2189460353
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          511
+        ],
+        "expected": 3997822766
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          512
+        ],
+        "expected": 2214823172
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          521
+        ],
+        "expected": 2223146371
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          767
+        ],
+        "expected": 4027838719
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          768
+        ],
+        "expected": 2248509190
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          777
+        ],
+        "expected": 2256832389
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1023
+        ],
+        "expected": 4058313417
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1024
+        ],
+        "expected": 2282195208
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1033
+        ],
+        "expected": 2290518406
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1279
+        ],
+        "expected": 4088329370
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1280
+        ],
+        "expected": 2315881226
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1289
+        ],
+        "expected": 2324138888
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1535
+        ],
+        "expected": 4118804068
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1536
+        ],
+        "expected": 2349567244
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1545
+        ],
+        "expected": 2357824906
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1791
+        ],
+        "expected": 4148820021
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1792
+        ],
+        "expected": 2383253262
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          1801
+        ],
+        "expected": 2391510924
+      },
+      {
+        "input": [
+          32767,
+          32768,
+          2047
+        ],
+        "expected": 4179294719
+      },
+      {
+        "input": [
+          255,
+          32767,
+          0
+        ],
+        "expected": 16712192
+      },
+      {
+        "input": [
+          255,
+          32767,
+          9
+        ],
+        "expected": 25035391
+      },
+      {
+        "input": [
+          255,
+          32767,
+          255
+        ],
+        "expected": 1836609124
+      },
+      {
+        "input": [
+          255,
+          32767,
+          256
+        ],
+        "expected": 50398210
+      },
+      {
+        "input": [
+          255,
+          32767,
+          265
+        ],
+        "expected": 58721409
+      },
+      {
+        "input": [
+          255,
+          32767,
+          511
+        ],
+        "expected": 1867083822
+      },
+      {
+        "input": [
+          255,
+          32767,
+          512
+        ],
+        "expected": 84084228
+      },
+      {
+        "input": [
+          255,
+          32767,
+          521
+        ],
+        "expected": 92407427
+      },
+      {
+        "input": [
+          255,
+          32767,
+          767
+        ],
+        "expected": 1897099775
+      },
+      {
+        "input": [
+          255,
+          32767,
+          768
+        ],
+        "expected": 117770246
+      },
+      {
+        "input": [
+          255,
+          32767,
+          777
+        ],
+        "expected": 126093445
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1023
+        ],
+        "expected": 1927574473
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1024
+        ],
+        "expected": 151456264
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1033
+        ],
+        "expected": 159779462
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1279
+        ],
+        "expected": 1957590426
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1280
+        ],
+        "expected": 185142282
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1289
+        ],
+        "expected": 193399944
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1535
+        ],
+        "expected": 1988065124
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1536
+        ],
+        "expected": 218828300
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1545
+        ],
+        "expected": 227085962
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1791
+        ],
+        "expected": 2018081077
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1792
+        ],
+        "expected": 252514318
+      },
+      {
+        "input": [
+          255,
+          32767,
+          1801
+        ],
+        "expected": 260771980
+      },
+      {
+        "input": [
+          255,
+          32767,
+          2047
+        ],
+        "expected": 2048555775
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294902016
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          9
+        ],
+        "expected": 4294902016
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          255
+        ],
+        "expected": 4294901995
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          256
+        ],
+        "expected": 33620738
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          265
+        ],
+        "expected": 33620738
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          511
+        ],
+        "expected": 30409397
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          512
+        ],
+        "expected": 67306756
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          521
+        ],
+        "expected": 67306756
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          767
+        ],
+        "expected": 60425350
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          768
+        ],
+        "expected": 100992774
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          777
+        ],
+        "expected": 100992774
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1023
+        ],
+        "expected": 90900048
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1024
+        ],
+        "expected": 134678792
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1033
+        ],
+        "expected": 134678791
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1279
+        ],
+        "expected": 120916001
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1280
+        ],
+        "expected": 168364810
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1289
+        ],
+        "expected": 168299273
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1535
+        ],
+        "expected": 151390699
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1536
+        ],
+        "expected": 202050828
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1545
+        ],
+        "expected": 201985291
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1791
+        ],
+        "expected": 181406652
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1792
+        ],
+        "expected": 235736846
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1801
+        ],
+        "expected": 235671309
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          2047
+        ],
+        "expected": 211881350
+      }
+    ]
+  },
+  {
+    "id": "kernel_bytecode",
+    "requires": [
+      "array",
+      "loop",
+      "branch"
+    ],
+    "groups": [
+      "kernels"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 327680
+      },
+      {
+        "input": [
+          0,
+          0,
+          4
+        ],
+        "expected": 41943048
+      },
+      {
+        "input": [
+          0,
+          0,
+          8
+        ],
+        "expected": 1074332288
+      },
+      {
+        "input": [
+          0,
+          0,
+          31
+        ],
+        "expected": 3810082825
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 3810082825
+      },
+      {
+        "input": [
+          255,
+          1,
+          0
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 33161217
+      },
+      {
+        "input": [
+          255,
+          1,
+          4
+        ],
+        "expected": 2197684486
+      },
+      {
+        "input": [
+          255,
+          1,
+          8
+        ],
+        "expected": 2261025550
+      },
+      {
+        "input": [
+          255,
+          1,
+          31
+        ],
+        "expected": 3025502663
+      },
+      {
+        "input": [
+          255,
+          1,
+          63
+        ],
+        "expected": 3025502663
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": 65537
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 4294574081
+      },
+      {
+        "input": [
+          65535,
+          1,
+          4
+        ],
+        "expected": 4261281798
+      },
+      {
+        "input": [
+          65535,
+          1,
+          8
+        ],
+        "expected": 8651278
+      },
+      {
+        "input": [
+          65535,
+          1,
+          31
+        ],
+        "expected": 2736062599
+      },
+      {
+        "input": [
+          65535,
+          1,
+          63
+        ],
+        "expected": 2736062599
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          0
+        ],
+        "expected": 2147450879
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 2147123199
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          4
+        ],
+        "expected": 4248829943
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          8
+        ],
+        "expected": 4283432951
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 4110417911
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          63
+        ],
+        "expected": 4110417911
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          0
+        ],
+        "expected": 1431655765
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          1
+        ],
+        "expected": 1431328085
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          4
+        ],
+        "expected": 2821390311
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          8
+        ],
+        "expected": 2852847591
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          31
+        ],
+        "expected": 2695561191
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          63
+        ],
+        "expected": 2695561191
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          0
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          1
+        ],
+        "expected": 327679
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          4
+        ],
+        "expected": 33619960
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          8
+        ],
+        "expected": 4285988336
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          31
+        ],
+        "expected": 1558708089
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          63
+        ],
+        "expected": 1558708089
+      }
     ]
   }
 ]

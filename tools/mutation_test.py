@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated LLVM carry mutant and require a runtime WRONG_RESULT.
+"""Build an isolated LLVM mutant and require a runtime WRONG_RESULT.
 
 The working backend, libraries, and sysroot are never modified. All sources,
 commands, library hashes, assembly, and result packets stay in the output folder.
@@ -39,6 +39,8 @@ def ninja_command(target):
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'build/mutation-carry')
+    parser.add_argument('--kind', choices=['carry','xor-encoding'],default='carry')
+    parser.add_argument('--check-reducer',action='store_true',help='exercise automatic reduction of a real target value discrepancy')
     args = parser.parse_args()
     folder = args.output.resolve()
     if folder.exists():
@@ -46,31 +48,50 @@ def main():
     folder.mkdir(parents=True)
     library = BUILD / 'lib/libLLVM.so.24.0git'
     original_hash = digest(library)
-    source = ROOT / '.sources/llvm/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp'
-    original_source = source.read_text()
-    anchor = '\nbool MC6809InstrInfo::isJumpTableBranch'
-    prefix, suffix = original_source.split(anchor, 1)
-    assert prefix.endswith('}\n'), 'backend map builder moved; review mutant insertion'
-    mutated = prefix[:-2] + '''  // MUTATION EXPERIMENT: discard incoming carry on byte additions.
+    target=ROOT/'.sources/llvm/llvm/lib/Target/MC6809'
+    if args.kind=='carry':
+        source=target/'MC6809InstrInfo.cpp'
+        original_source=source.read_text()
+        anchor='\nbool MC6809InstrInfo::isJumpTableBranch'
+        prefix,suffix=original_source.split(anchor,1)
+        assert prefix.endswith('}\n')
+        mutated=prefix[:-2]+'''  // MUTATION EXPERIMENT: discard incoming carry.
   AddCarryImmediateOpcode = AddImmediateOpcode;
   AddCarryIdxImmOpcode = AddIdxImmOpcode;
 }
-''' + anchor + suffix
+'''+anchor+suffix
+        object_target='lib/Target/MC6809/CMakeFiles/LLVMMC6809CodeGen.dir/MC6809InstrInfo.cpp.o'
+        archive_name='libLLVMMC6809CodeGen.a'
+        case_id='abi_register_pressure'
+    else:
+        source=target/'MCTargetDesc/MC6809MCCodeEmitter.cpp'
+        original_source=source.read_text()
+        anchor='  uint64_t BinaryOpCode = getBinaryCodeForInstr(MI, Fixups, STI);'
+        assert original_source.count(anchor)==1
+        mutated=original_source.replace(anchor,anchor+'''
+  // MUTATION EXPERIMENT: legal EOR assembly is incorrectly encoded as OR.
+  auto Name = MCII.getName(MI.getOpcode());
+  if (Name.starts_with("EORA") || Name.starts_with("EORB"))
+    BinaryOpCode |= 2;
+''')
+        object_target='lib/Target/MC6809/MCTargetDesc/CMakeFiles/LLVMMC6809Desc.dir/MC6809MCCodeEmitter.cpp.o'
+        archive_name='libLLVMMC6809Desc.a'
+        case_id='int_bitwise'
     mutant_source = folder / source.name
     mutant_source.write_text(mutated)
     (folder / 'mutation.diff').write_text(''.join(difflib.unified_diff(original_source.splitlines(True),
         mutated.splitlines(True), fromfile=str(source), tofile=str(mutant_source))))
-    obj = folder / 'MC6809InstrInfo.cpp.o'
-    compile_args = ninja_command('lib/Target/MC6809/CMakeFiles/LLVMMC6809CodeGen.dir/MC6809InstrInfo.cpp.o')
+    obj = folder / (source.name+'.o')
+    compile_args = ninja_command(object_target)
     for flag, replacement in [('-o', obj), ('-MF', folder / 'mutant.d'), ('-MT', obj)]:
         compile_args[compile_args.index(flag) + 1] = str(replacement)
     compile_args[compile_args.index('-c') + 1] = str(mutant_source)
-    archive = folder / 'libLLVMMC6809CodeGen.a'
-    shutil.copyfile(BUILD / 'lib/libLLVMMC6809CodeGen.a', archive)
+    archive = folder / archive_name
+    shutil.copyfile(BUILD / 'lib' / archive_name, archive)
     mutant_library = folder / library.name
     link_args = ninja_command('lib/libLLVM.so.24.0git')
     link_args[link_args.index('-o') + 1] = str(mutant_library)
-    link_args = [str(archive) if item == 'lib/libLLVMMC6809CodeGen.a' else item
+    link_args = [str(archive) if item == 'lib/'+archive_name else item
                  for item in link_args if not item.startswith('-Wl,-rpath,')]
     with (folder / 'build.log').open('w') as log:
         def run(command):
@@ -90,7 +111,7 @@ def main():
     (folder / "loader-libraries.txt").write_text(loader)
     assert str(mutant_library) in loader or str(folder / "libLLVM-24git.so") in loader, "mutant LLVM not selected by loader"
     command = [sys.executable, str(ROOT / 'tools/smoke.py'), '--target', 'rom',
-               '--case', 'abi_register_pressure', '--opt', '0', '--opt', '2',
+               '--case', case_id, '--opt', '0', '--opt', '2',
                '--rustc', str(wrapper), '--llvm-library', str(mutant_library),
                '--results-dir', str(folder / 'results')]
     with (folder / 'execution.log').open('w') as log:
@@ -106,14 +127,35 @@ def main():
     assert set(caught) == {'0', '2'}, 'mutant must execute and produce wrong values at both optimization levels'
     assert all(all(v['status'] in ('PASS', 'WRONG_RESULT') for v in r['vectors']) for r in results), 'trap or runner failure is not a valid mutation proof'
     restored_command = [sys.executable, str(ROOT / 'tools/smoke.py'), '--target', 'rom',
-                        '--case', 'abi_register_pressure', '--results-dir', str(folder / 'restored')]
+                        '--case', case_id, '--results-dir', str(folder / 'restored')]
     with (folder / 'restored.log').open('w') as log:
         subprocess.run(restored_command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=300, check=True)
     restored = json.loads((folder / 'restored/rom-summary.json').read_text())
     assert len(restored) == 2 and all(r['status'] == 'PASS' and r['compiler_llvm_sha256'] == original_hash for r in restored)
     outcome['restored_results'] = restored
     (folder / 'proof.json').write_text(json.dumps(outcome, indent=2) + '\n')
-    print('PASS carry mutant detected as WRONG_RESULT at O0/O2; working LLVM unchanged and rerun passes')
+    if args.check_reducer:
+        command=[sys.executable,str(ROOT/'tools/differential.py'),'--seed','0x6809','--reuse-rom','--minimize-on-failure','--rustc',str(wrapper),'--llvm-library',str(mutant_library),'--output',str(folder/'generated')]
+        with (folder/'reducer.log').open('w') as log:
+            reduction_exit=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,timeout=600).returncode
+        campaign=json.loads((folder/'generated/campaign-summary.json').read_text())
+        seed=campaign['seeds'][0]
+        reduction=json.loads((folder/'generated/seed-00006809/minimized/reduction.json').read_text())
+        assert reduction_exit==1 and seed['reduction_exit']==0
+        assert reduction['final_steps']<reduction['original_steps']
+        from differential import run_program, discrepancies, render
+        reduced=json.loads((folder/'generated/seed-00006809/minimized/program.json').read_text())
+        evidence=Path(reduction['evidence'])
+        observed=json.loads((evidence/'outcome.json').read_text())['results']
+        original=json.loads((folder/'generated/seed-00006809/outcome.json').read_text())['results']
+        assert discrepancies(observed) & discrepancies(original), 'reducer did not preserve the original discrepancy'
+        assert (evidence/'generated.rs').read_text()==render(reduced), 'minimized source was not executed'
+        control,code=run_program(reduced,folder/'minimized-control',reuse_rom=True)
+        assert code==0 and len(control)==2
+        outcome['automatic_reduction']=reduction
+        outcome['minimized_production_control']=control
+        (folder/'proof.json').write_text(json.dumps(outcome,indent=2)+'\n')
+    print(f'PASS {args.kind} mutant detected as WRONG_RESULT at O0/O2; working LLVM unchanged and rerun passes')
     return 0
 
 

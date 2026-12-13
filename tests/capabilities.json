@@ -62,7 +62,8 @@
     "abi_stress",
     "flow_stress",
     "memory_stress",
-    "kernel_crc16"
+    "kernel_crc16",
+    "combinations_runtime"
   ],
   "rom": [
     "add16",
@@ -127,7 +128,8 @@
     "abi_stress",
     "flow_stress",
     "memory_stress",
-    "kernel_crc16"
+    "kernel_crc16",
+    "combinations_runtime"
   ],
   "os9": [
     "add16",
@@ -192,6 +194,7 @@
     "abi_stress",
     "flow_stress",
     "memory_stress",
-    "kernel_crc16"
+    "kernel_crc16",
+    "combinations_runtime"
   ]
 }

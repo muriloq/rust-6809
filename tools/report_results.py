@@ -20,6 +20,43 @@ def sections(path):
     return found
 
 
+def select_evidence(record, folder, case, source_hash, overlays, target):
+    """Replace stale evidence only; a current failure must remain visible."""
+    replacements=[]
+    identity=(record['id'],record['optimization'])
+    for overlay in overlays:
+        metadata=folder/'vectors.json'
+        old_case=json.loads(metadata.read_text()) if metadata.exists() else None
+        reasons=[]
+        if record.get('source_sha256')!=source_hash:reasons.append('stale source')
+        if old_case!=case:reasons.append('stale case configuration')
+        if not reasons:break
+        candidate=overlay/target/record['id']/('O'+record['optimization'])
+        if not (candidate/'result.json').exists():continue
+        selected=json.loads((candidate/'result.json').read_text())
+        assert (selected['id'],selected['optimization'])==identity, 'overlay identity mismatch'
+        replacements.append(dict(target=target,id=record['id'],optimization=record['optimization'],
+            previous_status=record['status'],reasons=reasons,
+            previous_native_codegen=old_case.get('native_codegen') if old_case else None,
+            selected_native_codegen=case.get('native_codegen'),evidence=str(candidate)))
+        record,folder=selected,candidate
+    return record,folder,replacements
+
+
+def check_vectors(actual, expected):
+    if len(actual)!=len(expected):raise ValueError('vector count differs')
+    for index,(value,vector) in enumerate(zip(actual,expected),1):
+        if value.get('input')!=vector['input'] or value.get('expected')!=vector['expected']:
+            raise ValueError(f'vector {index}: input/expected literal differs')
+        status=vector.get('expected_status','PASS')
+        if not value.get('verified') or value.get('status')!=status:
+            raise ValueError(f'vector {index}: outcome was not verified')
+        if status=='PASS' and value.get('actual')!=vector['expected']:
+            raise ValueError(f'vector {index}: actual output differs')
+        if status=='PANIC_OR_TRAP' and not value.get('panic_handler_reached'):
+            raise ValueError(f'vector {index}: Rust panic handler not observed')
+
+
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--results-dir', type=Path, default=ROOT / 'build/results')
@@ -42,26 +79,16 @@ def main():
         if ids != expected_ids or len(records) != len(expected_ids):
             failures.append(f'{target}: missing/duplicate/unexpected configurations: {sorted(expected_ids - ids)}')
         by_id = {c['id']: c for c in cases}
-        vectors = 0
+        vectors,panics = 0,0
         for r in records:
             folder = args.results_dir / target / r["id"] / ("O" + r["optimization"])
-            original_id = (r["id"], r["optimization"])
             current_case = by_id.get(r['id'])
             if not current_case:
                 continue
             current_source = ROOT / current_case.get('source', 'tests/cases/' + r['id'] + '.rs')
             current_hash = hashlib.sha256(current_source.read_bytes()).hexdigest()
-            for overlay in args.overlay:
-                # A passing rerun must never hide a failure of the same current
-                # source in the base run. This option only replaces stale code.
-                if r.get('source_sha256') == current_hash:
-                    break
-                candidate = overlay / target / r["id"] / ("O" + r["optimization"])
-                if (candidate / "result.json").exists():
-                    r = json.loads((candidate / "result.json").read_text())
-                    assert (r["id"], r["optimization"]) == original_id, "overlay identity mismatch"
-                    folder = candidate
-                    overrides.append(dict(target=target, id=r["id"], optimization=r["optimization"], evidence=str(folder)))
+            r,folder,replacements=select_evidence(r,folder,current_case,current_hash,args.overlay,target)
+            overrides.extend(replacements)
             label = f"{target}/{r['id']}/O{r['optimization']}"
             case = by_id.get(r['id'])
             if not case:
@@ -81,17 +108,22 @@ def main():
             actual = r.get('vectors', [])
             if r.get('host') != 'PASS' or r['status'] != 'PASS' or len(actual) != count or not all(v.get('verified') for v in actual):
                 failures.append(label + ': not a complete verified pass')
+            expected=case.get('target_vectors',case['vectors'])
+            if target not in ['decb','rom'] and case.get('os9_relocation'):expected=expected*2
+            try:check_vectors(actual,expected)
+            except ValueError as error:failures.append(label+': '+str(error))
             if target in ['decb', 'rom']:
                 for v in actual:
                     if v['status'] == 'PASS' and not v.get('result_canaries'):
                         failures.append(label + ': result canaries not checked')
                         break
-            if 'stress' in case.get('groups', []):
+            if set(case.get('groups', [])) & {'stress', 'combinations'}:
                 try:
                     check_case(folder, case['id'], r['optimization'])
                 except (AssertionError, OSError, ValueError) as error:
                     failures.append(label + ': retained-operation coverage failed: ' + str(error))
             vectors += sum(bool(v.get('verified')) for v in actual)
+            panics += sum(v.get('status')=='PANIC_OR_TRAP' and bool(v.get('verified')) and bool(v.get('panic_handler_reached')) for v in actual)
             if target == 'rom' and r['id'].startswith('kernel_'):
                 size = sections(folder / 'program.map')
                 kernels.append(dict(id=r['id'], optimization=r['optimization'], target=target,
@@ -100,10 +132,11 @@ def main():
                     direct_page_reserve_bytes=size.get('.dp', 0),
                     padded_rom_bytes=(folder / 'test.rom').stat().st_size,
                     cpu_cycles=None, measured_peak_stack=None))
-        totals.append(dict(target=target, configurations=len(records), verified_vectors=vectors))
+        totals.append(dict(target=target, configurations=len(records), verified_vectors=vectors,verified_rust_panics=panics))
     summary = dict(status='PASS' if not failures else 'INCOMPLETE_OR_FAILED', llvm_sha256=llvm_hash, targets=totals,
                    total_configurations=sum(t['configurations'] for t in totals),
                    total_verified_vectors=sum(t['verified_vectors'] for t in totals),
+                   total_verified_rust_panics=sum(t['verified_rust_panics'] for t in totals),
                    kernels=kernels, evidence_root=str(args.results_dir), targeted_reruns=overrides, failures=failures)
     args.results_dir.mkdir(parents=True, exist_ok=True)
     (args.results_dir / 'verified-summary.json').write_text(json.dumps(summary, indent=2) + '\n')

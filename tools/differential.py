@@ -7,6 +7,8 @@ integer interpreter; host O0/O2 and MC6809 O0/O2 are all checked against them.
 """
 import argparse
 import copy
+import concurrent.futures
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -108,11 +110,13 @@ def write_case(program, folder):
     return manifest
 
 
-def run_program(program, folder, target='rom', profile=None, host_only=False, rustc=None, llvm_library=None):
+def run_program(program, folder, target='rom', profile=None, host_only=False, rustc=None, llvm_library=None, reuse_rom=False):
     manifest = write_case(program, folder)
     args = [sys.executable, str(ROOT / 'tools/smoke.py'), '--manifest', str(manifest),
             '--results-dir', str(folder / 'results'), '--group', 'differential', '--target', target,
             '--overflow-checks', 'on']
+    if reuse_rom and not host_only:
+        args += ["--reuse-rom"]
     if rustc:
         args += ["--rustc", str(rustc)]
     if llvm_library:
@@ -165,6 +169,11 @@ def reduce_steps(program, interesting, budget=24):
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--seed', type=lambda s: int(s, 0), action='append')
+    parser.add_argument('--seed-count', type=int, help='generate a contiguous bounded seed campaign')
+    parser.add_argument('--start-seed', type=lambda s: int(s,0), default=0)
+    parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--reuse-rom', action='store_true')
+    parser.add_argument('--minimize-on-failure', action='store_true', help='automatically reproduce and reduce value discrepancies; retain other failure classes unchanged')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/differential')
     parser.add_argument('--target', choices=['rom', 'decb', 'os9'], default='rom')
     parser.add_argument('--os9-profile')
@@ -174,6 +183,10 @@ def main():
     parser.add_argument('--minimize', type=Path, help='failed seed folder containing program.json and outcome.json')
     parser.add_argument('--budget', type=int, default=24)
     args = parser.parse_args()
+    if args.jobs < 1 or (args.seed_count is not None and args.seed_count < 1):
+        parser.error("jobs and seed-count must be positive")
+    if args.reuse_rom and args.target != "rom":
+        parser.error("--reuse-rom requires --target rom")
     if args.budget < 0:
         parser.error("--budget must be nonnegative")
     if args.minimize:
@@ -184,33 +197,68 @@ def main():
         wanted = discrepancies(json.loads((origin / 'outcome.json').read_text())['results'])
         if not wanted:
             parser.error('reducer requires an observed WRONG_RESULT; inspect other failures directly')
-        fresh, _ = run_program(program, origin / "reduction/baseline", args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library)
+        fresh, _ = run_program(program, origin / "reduction/baseline", args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom)
         if not (discrepancies(fresh) & wanted):
             parser.error("the original value discrepancy no longer reproduces with this compiler/configuration")
         preserved = [str(origin / "reduction/baseline")]
         def interesting(candidate, attempt):
             results, _ = run_program(candidate, origin / 'reduction' / f'attempt-{attempt:03}',
-                                     args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library)
+                                     args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom)
             matches = bool(discrepancies(results) & wanted)
             if matches:
                 preserved[0] = str(origin / "reduction" / f"attempt-{attempt:03}")
             return matches
         reduced, attempts = reduce_steps(program, interesting, args.budget)
+        observed=discrepancies(json.loads((Path(preserved[0])/'outcome.json').read_text())['results'])
         write_case(reduced, origin / 'minimized')
         (origin / 'minimized/reduction.json').write_text(json.dumps(dict(attempts=attempts,
             original_steps=len(program['steps']), final_steps=len(reduced['steps']),
-            preserved_discrepancies=sorted(wanted), evidence=preserved[0], original=str(origin)), indent=2) + '\n')
+            original_discrepancies=sorted(wanted), preserved_discrepancies=sorted(observed & wanted),
+            evidence=preserved[0], original=str(origin)), indent=2) + '\n')
         return 0
-    success = True
-    for seed in args.seed or [1, 0x6809, 0x12345678, 0xffffffff]:
-        if not 0 <= seed <= 0xffffffff:
-            parser.error('seed must fit u32')
-        folder = args.output.resolve() / f'seed-{seed:08x}'
-        if folder.exists():
-            parser.error(f'refusing to overwrite seed evidence: {folder}; choose --output')
-        _, code = run_program(generate(seed), folder, args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library)
-        success &= code == 0
-    return 0 if success else 1
+    if args.seed and args.seed_count is not None:
+        parser.error("choose explicit seeds or a contiguous campaign")
+    seeds = args.seed or (list(range(args.start_seed,args.start_seed+args.seed_count)) if args.seed_count is not None else [1,0x6809,0x12345678,0xffffffff])
+    if len(set(seeds)) != len(seeds) or any(not 0<=s<=0xffffffff for s in seeds):
+        parser.error("seeds must be unique u32 values")
+    root = args.output.resolve()
+    for seed in seeds:
+        if (root/f'seed-{seed:08x}').exists():
+            parser.error(f'refusing to overwrite seed {seed:08x}; choose --output')
+    summaries=[]
+    def worker(seed):
+        program=generate(seed)
+        folder=root/f'seed-{seed:08x}'
+        results,code=run_program(program,folder,args.target,args.os9_profile,args.host_only,args.rustc,args.llvm_library,args.reuse_rom)
+        reduction=None
+        if code and args.minimize_on_failure and discrepancies(results):
+            command=[sys.executable,str(ROOT/'tools/differential.py'),'--minimize',str(folder),'--target',args.target,'--budget',str(args.budget)]
+            if args.os9_profile: command += ['--os9-profile',args.os9_profile]
+            if args.rustc: command += ['--rustc',str(args.rustc)]
+            if args.llvm_library: command += ['--llvm-library',str(args.llvm_library)]
+            if args.host_only: command += ['--host-only']
+            if args.reuse_rom: command += ['--reuse-rom']
+            with (folder/'automatic-reduction.log').open('w') as log:
+                reduction=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT).returncode
+        return dict(seed=seed,exit_code=code,reduction_exit=reduction,
+                    source_body_sha256=hashlib.sha256(render(program).split('\n',1)[1].encode()).hexdigest(),
+                    expected_vectors=6,configurations=len(results),
+                    verified_target_vectors=sum(sum(bool(v.get('verified')) for v in r.get('vectors',[])) for r in results),
+                    statuses=[r['status'] for r in results],folder=str(folder))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        for summary in pool.map(worker,seeds):
+            summaries.append(summary)
+            (root/'campaign-progress.json').write_text(json.dumps(summaries,indent=2)+'\n')
+    passed=all(s['exit_code']==0 and s['configurations']==2 for s in summaries)
+    report=dict(status='PASS' if passed else 'FAIL',seed_count=len(seeds),
+                unique_source_bodies=len({s['source_body_sha256'] for s in summaries}),
+                target=args.target,profile=args.os9_profile,host_only=args.host_only,reuse_rom=args.reuse_rom,
+                overflow_checks='on',optimizations=['0','2'],jobs=args.jobs,
+                verified_target_vectors=sum(s['verified_target_vectors'] for s in summaries),seeds=summaries)
+    (root/'campaign-summary.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(f"Campaign {report['status']}: {len(seeds)} seeds, {report['unique_source_bodies']} distinct source bodies",flush=True)
+    return 0 if passed else 1
+
 
 
 if __name__ == '__main__':

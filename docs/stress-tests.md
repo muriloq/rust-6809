@@ -1,6 +1,6 @@
 # Combined-feature regression coverage
 
-The ten-case `stress` group has **229 committed input vectors per optimization
+The original ten-case `stress` group has **229 committed input vectors per optimization
 level**. [The manifest](../tests/cases.json) contains the actual inputs and
 expected output literals. [Independent Python integer oracles](../tests/oracles/stress.py)
 audit those literals without rewriting them. A case name alone is not a coverage
@@ -23,7 +23,7 @@ python3 tools/smoke.py
 Both O0 and O2 explicitly use `-C overflow-checks=on`. `--overflow-checks off`
 is a separately recorded configuration; optimization level does not choose
 these semantics. Defined-result arithmetic uses wrapping operations where
-needed. The existing intentional bounds-panic case remains separate.
+needed. Intentional bounds, division-by-zero, and signed MIN/-1 panic cases remain separate.
 
 | ID and shared source | Vectors | What the vectors actually check |
 | --- | ---: | --- |
@@ -55,8 +55,8 @@ The cartridge stack reserve is $3510..$3D00 (2,032 bytes), with a separate
 16-byte guard below it. The largest Rust frame allocation currently emitted by
 these cases is the page-crossing case at O0: 1,369 bytes for cartridge and
 1,372 for OS-9. Native adapters and helper frames also consume stack; these
-cases have no recursion, and the remaining call chains fit the configured
-reserve. These numbers describe static frame allocations, not measured peak
+original cases have no recursion, and the remaining call chains fit the configured
+reserve. The new bounded recursion case is described below. These numbers describe static frame allocations, not measured peak
 stack use. The cartridge runner checks the stack guard and restored S/DP.
 Disk/ROM result transport also checks guard bytes immediately before and after
 the result block. OS-9 requires an exact-length result file, supervisor exit
@@ -84,7 +84,8 @@ the working compiler passes 32/32 at each level. Original LLVM SHA-256 remains
 ## Bounded differential generation
 
 ```sh
-python3 tools/differential.py
+python3 tools/differential.py --seed-count 2048 --jobs 8 --reuse-rom --minimize-on-failure --output build/differential-2048
+python3 tools/report_differential.py build/differential-2048
 python3 tools/differential.py --seed 0x6809 --output build/another-run --target os9 --os9-profile nitros9-l2
 python3 tools/differential.py --minimize build/failed-run/seed-00006809 --budget 24
 ```
@@ -95,6 +96,16 @@ branches, calls, mutable locals, and six explicit runtime input vectors. Integer
 arithmetic is fixed-width and wrapping, shift counts are 1..15, and every array
 index is masked to 0..7. There are no pointers, allocation, native-layout
 assumptions, or intentionally undefined operations.
+
+The verified campaign covers seeds 0 through 2047: **2,048 distinct source bodies**,
+24,576 host and 24,576 cartridge vector executions at O0/O2. An audit of all
+2,048 optimized IR files confirms retained calls, indexed memory, and 8–18
+word PHIs. This is bounded coverage of one generator grammar, not arbitrary Rust.
+
+`--jobs` bounds concurrent seeds. `--reuse-rom` restarts the real cartridge CRT
+for every vector, resetting stack, DP, BSS, initialized data, scratch, and guards;
+no code is injected. Normal smoke runs still use fresh emulators for every
+vector. BSS, static pointers, and recursion were checked separately with reuse.
 
 A small integer interpreter produces explicit expected literals. Each generated
 Rust source then goes through host O0, host O2, 6809 O0, and 6809 O2, with the
@@ -107,32 +118,74 @@ removes structured operations within its attempt budget. It preserves the
 optimization level, the same runtime input vector, and whether the discrepancy was in the host or target path. `--rustc` and `--llvm-library` select and record an alternate target compiler for reproduction.
 Compile failures, traps, and runner errors are retained but cannot satisfy its
 value-discrepancy predicate. Every attempt is kept. The reducer has focused unit
-tests; the passing generated programs have provided no real discrepancy to
-minimize. A discrepancy alone does not identify which compiler or oracle is
+tests. Its automatic failure path was also exercised against an isolated LLVM
+encoder mutant that emits OR for EOR. Seed 0x6809 produced WRONG_RESULT at
+both levels and reduced from twelve operations to zero, retaining a failing
+base expression. That minimized source passes O0/O2 with the unchanged working
+backend. All mutation, reduction attempts, and controls remain in
+`build/reducer-proof`. The passing production campaign required no reduction.
+
+```sh
+python3 tools/mutation_test.py --kind xor-encoding --check-reducer --output build/reducer-proof
+``` A discrepancy alone does not identify which compiler or oracle is
 wrong. This is a small in-repository generator, not Rustlantis or RustSmith.
 
-## Remaining coverage and performance work
+## Additional combinations and arithmetic matrices
 
-The ten tests are an initial combination-stress increment. They do not claim
-coverage of every aggregate size, mixed argument matrix, recursion, unaligned
-access, long-branch combination, or arithmetic boundary listed in the broader
-stress proposal. Further independent kernels, signed exceptional-division
-panics, and checked/saturating arithmetic matrices remain to add.
+The `combinations` group adds eleven cases; the `kernels` group contains CRC
+and four new integrated workloads. Sources and all explicit input/expected
+literals are committed. [Independent oracles](../tests/oracles/combinations.py)
+audit 659 added literals without changing them.
 
-CRC is currently a correctness workload. No CMOC performance comparison,
-CPU-cycle measurement, or measured peak-stack claim is made. XRoar's GDB
-`monitor cycles` reports master event ticks, so that value cannot be presented
-as 6809 instruction cycles without additional accounting. The CRC algorithm
-was written independently; no unlicensed C benchmark implementation was copied.
+```sh
+python3 tools/smoke.py --group combinations
+python3 tools/smoke.py --group kernels
+python3 tests/oracles/combinations.py
+```
 
-Cartridge CRC footprint from the verified link maps (compiler/settings above):
+| ID and source | Vectors per level | Coverage |
+| --- | ---: | --- |
+| [abi_many_arguments](../tests/cases/abi_many_arguments.rs) | 12 | Ten mixed byte/word/dword/pointer/3-byte-aggregate arguments. Separate assembly receives eight words plus a witness pointer, checks derived argument relationships individually, and reports placement failures independently of the folded return. |
+| [abi_aggregate_matrix](../tests/cases/abi_aggregate_matrix.rs) | 16 | C calls Rust with aggregates of 1,2,3,4,5,7,8,9 bytes, including nested 4+5 fields. Every returned byte is checked for two runtime seeds. |
+| [abi_recursion](../tests/cases/abi_recursion.rs) | 16 | Depths 0..7, 17-byte address-taken local array checked across recursion using opaque native barriers; non-tail result and two seed pairs. |
+| [abi_indirect_nested](../tests/cases/abi_indirect_nested.rs) | 16 | Volatile function-pointer selection in loops; nested indirect calls and unrelated live values; zero/one/many iterations. |
+| [flow_multi_join](../tests/cases/flow_multi_join.rs) | 24 | Four evolving words through four branch arms, rotations/swaps and common loop joins. |
+| [flow_nested_break_continue](../tests/cases/flow_nested_break_continue.rs) | 24 | Nested bounded loops, both continue levels, break, and data-dependent early return. |
+| [flow_call_between_compare_use](../tests/cases/flow_call_between_compare_use.rs) | 11 | Six signed/unsigned/equality flags captured through volatile memory, opaque clobber call, then packed into observed output. |
+| [memory_unaligned](../tests/cases/memory_unaligned.rs) | 6 | Explicit unaligned u16/u32 reads/writes at odd offsets, all buffer bytes and guards checked; no misaligned references manufactured. Target integer alignment is one byte; host runs also exercise stricter native alignment. |
+| [arith_checked_matrix](../tests/cases/arith_checked_matrix.rs) | 144 | Twelve boundary operand pairs × twelve selectors: unsigned overflowing value+flag, checked and saturating add/sub/mul, signed saturating add/sub/mul. |
+| [arith_signed_division](../tests/cases/arith_signed_division.rs) | 12 | Both quotient and remainder, all sign combinations and nonzero remainders. Defined guards for zero and MIN/-1 are separate from intentional panic tests. |
+| [arith_wide_matrix](../tests/cases/arith_wide_matrix.rs) | 130 | u32 wrapping add/sub/mul, unsigned/signed shifts at 0,1,7,8,15,16,31, and division/remainder with nonzero divisor. |
+| [kernel_insertion_sort](../tests/cases/kernel_insertion_sort.rs) | 128 | Up to sixteen words; random, sorted, reverse and duplicate modes; empty/one/full lengths; selectors report every element, including untouched sentinels. |
+| [kernel_sieve](../tests/cases/kernel_sieve.rs) | 12 | Exclusive limit 32..256; count and sum of primes. Below 256: 54 primes, sum 6081, independently checked by trial division. |
+| [kernel_fixed_point](../tests/cases/kernel_fixed_point.rs) | 72 | Sixteen positions and signed Q8.8 velocities, 0..7 updates, dt 0..31; i32 multiplication/division toward zero, wrapping final u16 positions; selectors inspect all positions. |
+| [kernel_bytecode](../tests/cases/kernel_bytecode.rs) | 36 | Five instructions, bounded 0..63 dispatches, three mutable word registers, data-dependent branch/IP, explicit output. |
 
-| Configuration | Linked code + read-only data, including helpers/startup/adapter | Initialized + zeroed data | Direct-page reserve | Padded ROM |
-| --- | ---: | ---: | ---: | ---: |
-| O0, overflow checks on | 5,560 bytes | 0 bytes | 256 bytes | 16,384 bytes |
-| O2, overflow checks on | 1,210 bytes | 0 bytes | 256 bytes | 16,384 bytes |
+Native sources are [combinations.c](../tests/adapters/combinations.c) and
+[combinations.S](../tests/adapters/combinations.S). These are compiled separately
+without LTO. The two `combinations_runtime` cases declare
+`native_codegen: patched-llvm`: Clang emits IR and the same local patched LLVM
+backend used by rustc compiles it, retaining both IR and assembly. The bundled
+Clang's embedded backend miscompiled a live by-value struct pointer in the mixed
+argument callee. The original failure is retained; the corrected path passes
+without changing inputs or expected values. This is a regression for native
+probe integration as well as Rust argument lowering.
 
-The linked-section RAM figures exclude the separately reserved stack, result
-block, and guards. These are whole-test footprints, not isolated CRC function
-sizes. `tools/report_results.py` exports them with unmeasured cycle/peak-stack
-fields left null.
+Separate [division-by-zero](../tests/panic/panic_div_zero.rs) and
+[signed MIN/-1](../tests/panic/panic_div_overflow.rs) cases each have one normal
+and one expected-panic vector, at both optimization levels. A native trap does
+not count as a Rust panic.
+
+## Performance and remaining limits
+
+[Calibrated benchmark results and reproduction](benchmarks.md) compare the five
+kernels with independently written LLVM C and CMOC versions on the same 6809.
+They include linked helper footprints, static RAM and trace-measured peak stack.
+No third-party benchmark source was copied; these are independent workloads,
+not official scores for an external benchmark suite. There is no Z80 comparison.
+
+This remains a bounded suite. Further work includes broader aggregate layouts,
+more generator grammars and seeds, combined long-branch matrices, and workloads
+using a larger subset of core. Allocation, std, floating point and unwinding
+remain outside the supported scope. Emulator verification is not physical CoCo
+hardware verification.

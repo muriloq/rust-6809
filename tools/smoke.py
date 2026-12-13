@@ -2,6 +2,7 @@
 """Shared Rust host/6809 execution regressions. A missing prerequisite is a failure."""
 import argparse
 import concurrent.futures
+import contextlib
 import hashlib
 import json
 import os
@@ -110,11 +111,19 @@ def verified_outcome(record, vector):
     return record["status"] == expected and (expected != "PANIC_OR_TRAP" or record.get("panic_handler_reached", False))
 
 
-def build_rom(folder, level, clang, libraries, probes):
-    sources = [ROOT / "runtime/cartridge.S", ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes]
+def build_rom(folder, level, clang, libraries, probes, transport=None, patched_c=False):
+    sources = [ROOT / "runtime/cartridge.S", transport or ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes]
     objects = []
     for index, source in enumerate(sources):
+        if Path(source).suffix == ".o":
+            objects.append(source)
+            continue
         output = folder / f"adapter-{index}.o"
+        if patched_c and Path(source).suffix=='.c':
+            from native_cc import compile_c
+            compile_c(clang,source,output,level,folder/'link.log')
+            objects.append(output)
+            continue
         command([clang, "-mcpu=mc6809", "-O" + str(level), "-fno-pic", "-fno-pie",
                  "-ffunction-sections", "-fdata-sections", "-Xclang", "-target-feature", "-Xclang", "-static-stack",
                  "-DROM_TEST_POISON=1", "-c", source, "-o", output], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -132,86 +141,108 @@ def build_rom(folder, level, clang, libraries, probes):
     (folder / "test.rom").write_bytes(raw.ljust(0x4000, b"\xff"))
 
 
-def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_revisits=0):
+def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_revisits=0, reuse_rom=False):
     labels = symbols(folder / "program.map")
     ready, complete = labels["inputs_ready"], labels["results_ready"]
     results = []
-    for sequence, vector in enumerate(vectors, 1):
-        prefix = folder / f"vector-{sequence:03}"
-        record = dict(input=vector["input"], expected=vector["expected"])
-        machine = None
-        try:
-            with CoCo(artifact or folder / "test.dsk", prefix.with_suffix(".xroar.log"), kind, attach_delay) as machine:
-                remote = machine.remote
-                record["attached_after_ready"] = int.from_bytes(remote.read(MAILBOX, 2), "big") == READY
-                if not record["attached_after_ready"]:
-                    remote.until(ready)
-                for _ in range(ready_revisits):
-                    # Advance beyond the current entry before waiting for its
-                    # next visit; a breakpoint at the current PC proves nothing.
-                    if remote.registers()["pc"] == ready:
-                        remote.command("s")
-                    remote.until(ready)
-                record["ready_revisits"] = ready_revisits
-                entry_sp = int.from_bytes(remote.read(labels["__decb_entry_sp"], 2), "big") if kind == "decb" else None
-                entry_dp = remote.read(labels["__decb_entry_dp"], 1)[0] if kind == "decb" else None
-                return_pc = int.from_bytes(remote.read(entry_sp, 2), "big") if kind == "decb" else None
-                if int.from_bytes(remote.read(MAILBOX, 2), "big") != READY:
-                    raise RunnerError("program reached input breakpoint without READY marker")
-                payload = sequence.to_bytes(2, "big") + b"".join(n.to_bytes(2, "big") for n in vector["input"])
-                remote.write(MAILBOX + 2, payload)
-                # Also stop at the Rust panic handler, if linked.
-                panic = labels.get("rust_panic")
-                if panic is not None:
-                    remote.breakpoint(panic)
-                trap = labels.get("native_trap")
-                if trap is not None:
-                    remote.breakpoint(trap)
-                try:
-                    remote.until(complete)
-                except (RunnerError, TimeoutError):
-                    if trap is not None and remote.registers().get("pc") == trap:
-                        raise StageFailure("PANIC_OR_TRAP", "freestanding abort/_exit trap reached")
-                    if int.from_bytes(remote.read(MAILBOX, 2), "big") == PANIC:
-                        record["panic_handler_reached"] = True
-                        raise StageFailure("PANIC_OR_TRAP", "Rust panic handler reached")
-                    raise
-                memory = remote.read(MAILBOX, 32)
-                prefix.with_suffix(".memory.bin").write_bytes(memory)
-                validate_guards(remote.read(0x3df0, 16), memory[16:32])
-                record["result_canaries"] = True
-                record["registers"] = remote.registers()
-                record["actual"], record["status"] = validate_result(memory, sequence, record["expected"])
-                if kind == "decb":
-                    remote.until(return_pc)
-                    restored = remote.registers()
-                    record["returned_to_basic"] = restored["s"] == entry_sp + 2 and restored["dp"] == entry_dp
-                    if not record["returned_to_basic"]:
-                        raise RunnerError("BASIC stack/direct-page restoration failed")
+    if reuse_rom and kind != "rom":
+        raise RunnerError("CRT restart is only supported for cartridge ROM")
+    persistent = None
+    with contextlib.ExitStack() as stack:
+        for sequence, vector in enumerate(vectors, 1):
+            prefix = folder / f"vector-{sequence:03}"
+            record = dict(input=vector["input"], expected=vector["expected"])
+            machine = None
+            try:
+                if reuse_rom:
+                    if persistent is None:
+                        persistent = stack.enter_context(CoCo(artifact, folder / "batch.xroar.log", kind, attach_delay))
+                    context = contextlib.nullcontext(persistent)
                 else:
-                    remote.until(labels["rom_complete"])
-                    restored = remote.registers()
-                    record["returned_from_main"] = restored["s"] == 0x3d00 and restored["dp"] == 0x20
-                    if not record["returned_from_main"]:
-                        raise RunnerError("cartridge stack/direct-page restoration failed")
-                    if remote.read(0x3500, 16) != b"\xa5" * 16:
-                        raise RunnerError("cartridge stack guard overwritten")
-                    expected_rom = Path(artifact).read_bytes()[:0x3f00]
-                    actual_rom = remote.read(0xc000, 0x3f00)
-                    record["rom_sha256"] = hashlib.sha256(actual_rom).hexdigest()
-                    if actual_rom != expected_rom:
-                        raise RunnerError("cartridge ROM mapping/content mismatch")
-        except StageFailure as error:
-            record.update(status=error.status, detail=error.detail)
-        except TrapError as error:
-            record.update(status="PANIC_OR_TRAP", detail=str(error))
-        except TimeoutError as error:
-            record.update(status="TIMEOUT", detail=str(error))
-        except Exception as error:
-            record.update(status="RUNNER_ERROR", detail=str(error))
-        record["verified"] = verified_outcome(record, vector)
-        results.append(record)
-        prefix.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")
+                    context = CoCo(artifact or folder / "test.dsk", prefix.with_suffix(".xroar.log"), kind, attach_delay)
+                with context as machine:
+                    remote = machine.remote
+                    if reuse_rom and sequence > 1:
+                        # Execute the real cartridge CRT again: reset S/DP, scratch,
+                        # BSS, initialized data, and guards. Never inject test code.
+                        remote.set_register("pc", labels["_start"])
+                        remote.until(ready)
+                    record["runtime_reset"] = "cartridge_crt" if reuse_rom else "fresh_machine"
+                    record["attached_after_ready"] = int.from_bytes(remote.read(MAILBOX, 2), "big") == READY
+                    if not record["attached_after_ready"]:
+                        remote.until(ready)
+                    for _ in range(ready_revisits):
+                        # Advance beyond the current entry before waiting for its
+                        # next visit; a breakpoint at the current PC proves nothing.
+                        if remote.registers()["pc"] == ready:
+                            remote.command("s")
+                        remote.until(ready)
+                    record["ready_revisits"] = ready_revisits
+                    entry_sp = int.from_bytes(remote.read(labels["__decb_entry_sp"], 2), "big") if kind == "decb" else None
+                    entry_dp = remote.read(labels["__decb_entry_dp"], 1)[0] if kind == "decb" else None
+                    return_pc = int.from_bytes(remote.read(entry_sp, 2), "big") if kind == "decb" else None
+                    if int.from_bytes(remote.read(MAILBOX, 2), "big") != READY:
+                        raise RunnerError("program reached input breakpoint without READY marker")
+                    payload = sequence.to_bytes(2, "big") + b"".join(n.to_bytes(2, "big") for n in vector["input"])
+                    remote.write(MAILBOX + 2, payload)
+                    # Also stop at the Rust panic handler, if linked.
+                    panic = labels.get("rust_panic")
+                    if panic is not None:
+                        remote.breakpoint(panic)
+                    trap = labels.get("native_trap")
+                    if trap is not None:
+                        remote.breakpoint(trap)
+                    try:
+                        remote.until(complete)
+                    except (RunnerError, TimeoutError):
+                        if trap is not None and remote.registers().get("pc") == trap:
+                            raise StageFailure("PANIC_OR_TRAP", "freestanding abort/_exit trap reached")
+                        if int.from_bytes(remote.read(MAILBOX, 2), "big") == PANIC:
+                            record["panic_handler_reached"] = True
+                            raise StageFailure("PANIC_OR_TRAP", "Rust panic handler reached")
+                        raise
+                    memory = remote.read(MAILBOX, 32)
+                    prefix.with_suffix(".memory.bin").write_bytes(memory)
+                    validate_guards(remote.read(0x3df0, 16), memory[16:32])
+                    record["result_canaries"] = True
+                    record["registers"] = remote.registers()
+                    record["actual"], record["status"] = validate_result(memory, sequence, record["expected"])
+                    if kind == "decb":
+                        remote.until(return_pc)
+                        restored = remote.registers()
+                        record["returned_to_basic"] = restored["s"] == entry_sp + 2 and restored["dp"] == entry_dp
+                        if not record["returned_to_basic"]:
+                            raise RunnerError("BASIC stack/direct-page restoration failed")
+                    else:
+                        remote.until(labels["rom_complete"])
+                        restored = remote.registers()
+                        record["returned_from_main"] = restored["s"] == 0x3d00 and restored["dp"] == 0x20
+                        if not record["returned_from_main"]:
+                            raise RunnerError("cartridge stack/direct-page restoration failed")
+                        if remote.read(0x3500, 16) != b"\xa5" * 16:
+                            raise RunnerError("cartridge stack guard overwritten")
+                        expected_rom = Path(artifact).read_bytes()[:0x3f00]
+                        actual_rom = remote.read(0xc000, 0x3f00)
+                        record["rom_sha256"] = hashlib.sha256(actual_rom).hexdigest()
+                        if actual_rom != expected_rom:
+                            raise RunnerError("cartridge ROM mapping/content mismatch")
+            except StageFailure as error:
+                record.update(status=error.status, detail=error.detail)
+            except TrapError as error:
+                record.update(status="PANIC_OR_TRAP", detail=str(error))
+            except TimeoutError as error:
+                record.update(status="TIMEOUT", detail=str(error))
+            except Exception as error:
+                record.update(status="RUNNER_ERROR", detail=str(error))
+            if reuse_rom and record.get("status") not in ("PASS", "WRONG_RESULT") and machine is not None:
+                try:
+                    regs = machine.remote.registers()
+                    prefix.with_suffix(".crash.json").write_text(json.dumps(dict(registers=regs, mailbox=machine.remote.read(MAILBOX,32).hex()),indent=2)+"\n")
+                except Exception:
+                    pass
+            record["verified"] = verified_outcome(record, vector)
+            results.append(record)
+            prefix.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")
     return results
 
 
@@ -259,6 +290,9 @@ def run_case(case, level, args):
             command(["cc", "-O0", "-ffunction-sections", "-fdata-sections", "-c", ROOT / "tests/adapters/stress.c", "-o", folder / "host-stress.o"],
                     folder / "host-compile.log", "COMPILE_FAIL")
             host_links += ["-Clink-arg=" + str(folder / "host-stress.o")]
+        if "combinations_runtime" in case["requires"]:
+            command(["cc", "-O0", "-ffunction-sections", "-fdata-sections", "-c", ROOT / "tests/adapters/combinations.c", "-o", folder / "host-combinations.o"], folder / "host-compile.log", "COMPILE_FAIL")
+            host_links += ["-Clink-arg=" + str(folder / "host-combinations.o")]
         if "native_mulhi" in case["requires"]:
             command(["cc", "-O0", "-c", ROOT / "runtime/mulhi.c", "-o", folder / "host-mulhi.o"],
                     folder / "host-compile.log", "COMPILE_FAIL")
@@ -287,7 +321,7 @@ def run_case(case, level, args):
                  "-C", "panic=abort", "-C", f"opt-level={level}", "-C", "overflow-checks=" + args.overflow_checks, "-C", "codegen-units=1",
                  "--emit=obj,asm,llvm-ir", "--crate-name", "regression", folder / "target.rs",
                  "--out-dir", folder], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
-        if "stress" in case.get("groups", []):
+        if set(case.get("groups", [])) & {"stress", "combinations"}:
             from stress_checks import check_case
             result["coverage"] = check_case(folder, case["id"], level)
         probes = [ROOT / "tests/adapters/abi.S"] if "assembly_probe" in case["requires"] else []
@@ -297,6 +331,14 @@ def run_case(case, level, args):
             probes += [ROOT / "tests/adapters/aligned.c"]
         if "stress_runtime" in case["requires"]:
             probes += [ROOT / "tests/adapters/stress.c", ROOT / "tests/adapters/stress.S"]
+        if "combinations_runtime" in case["requires"]:
+            c_source=ROOT / "tests/adapters/combinations.c"
+            if case.get('native_codegen')=='patched-llvm':
+                from native_cc import compile_c
+                c_source=folder/'combinations-native.o'
+                compile_c(args.clang,ROOT/'tests/adapters/combinations.c',c_source,level,folder/'link.log',os9=args.target=='os9')
+                result['native_codegen']='Clang IR + project LLVM'
+            probes += [c_source, ROOT / "tests/adapters/combinations.S"]
         libraries = ROOT / "build/sysroot/lib/rustlib" / target.stem / "lib"
         if args.target == "decb":
             command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(level), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
@@ -335,7 +377,7 @@ def run_case(case, level, args):
             result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile, executor=args.vector_executor)
         else:
             result["vectors"] = execute(folder, case.get("target_vectors", case["vectors"]), args.target, artifact,
-                                        attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0))
+                                        attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0), reuse_rom=args.reuse_rom)
         result["status"] = next((r["status"] for r in result["vectors"] if not r["verified"]), "PASS")
     except StageFailure as error:
         result.update(status=error.status, detail=error.detail)
@@ -355,6 +397,7 @@ def main():
     parser.add_argument("--opt", choices=["0", "2"], action="append")
     parser.add_argument("--target", choices=["decb", "rom", "os9", "all"], default="all")
     parser.add_argument("--host-only", action="store_true")
+    parser.add_argument("--reuse-rom", action="store_true", help="reuse one emulator per case, reexecuting cartridge CRT for each input")
     parser.add_argument("--overflow-checks", choices=["on", "off"], default="on")
     parser.add_argument("--os9-profile", dest="os9_profiles", action="append", choices=list(PROFILES))
     parser.add_argument("--jobs", type=int, default=4, help="maximum concurrent OS-9 emulators; case compilation also runs in parallel; disk BASIC/ROM stay sequential")
@@ -364,6 +407,8 @@ def main():
     parser.add_argument("--clang")
     parser.add_argument("--llvm-library", type=Path, default=ROOT / "build/llvm/lib/libLLVM.so.24.0git", help="library provenance; custom rustc wrappers must actually load this library")
     args = parser.parse_args()
+    if args.reuse_rom and args.target != "rom":
+        parser.error("--reuse-rom requires --target rom")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     (ROOT / "build").mkdir(exist_ok=True)

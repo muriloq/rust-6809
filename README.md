@@ -31,11 +31,15 @@ python3 tools/build.py --core-only --target rom
 python3 tools/smoke.py --panic
 python3 tools/test_backend.py
 python3 tools/smoke.py --group stress
-python3 tools/differential.py
+python3 tools/differential.py --seed-count 2048 --jobs 8 --reuse-rom --minimize-on-failure
+python3 tools/setup_cmoc.py --local-parser-tools
+python3 tools/benchmark_host.py
+python3 tools/benchmark.py --jobs 4 --repeat 3
+python3 tools/report_benchmarks.py build/benchmarks
 python3 tools/bringup.py
 ```
 
-The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets retain sequential debugger startup. Each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
+The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets retain sequential debugger startup. By default, each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
 
 `bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built from the pinned upstream sources using their `no_fp_fmt_parse` configuration; floating-point parsing/formatting is excluded. A local `no_i128_fmt` restriction also excludes 128-bit numeric formatting; its formatting trait implementations explicitly panic as unsupported. This is restricted core support.
 
@@ -43,7 +47,11 @@ Results are under `build/results/PROFILE/CASE/OLEVEL/`, including sources, vecto
 
 The [combined-feature stress coverage](docs/stress-tests.md) links every new source, states vector coverage and stack limits, and documents the isolated backend mutation experiment and bounded differential generator. O0 and O2 explicitly enable overflow checks by default; `--overflow-checks off` selects a separately recorded configuration.
 
+The full seven-profile suite has 1,050 configurations and 14,354 target executions, including thousands of private disk boots. Use `--target`, `--case`, or `--group combinations`/`--group kernels` for focused iterations; the complete evidence audit requires all available profiles.
+
 Tests declare capabilities and explicit expected vectors in `tests/cases.json`. Enabled target capabilities are explicit in `tests/capabilities.json`; missing capabilities produce `UNSUPPORTED`. Pointer-width-dependent expectations are separate. No source parsing, source-to-C translation, allocation, formatting, OS service, or unwinding is used by the shared test bodies.
+
+The [6809 benchmark report](docs/benchmarks.md) explains calibrated cycle measurements, linked code/helper sizes, static RAM, and measured stack limits.
 
 See [ABI/runtime](docs/abi-runtime.md) and [source provenance](docs/provenance.md).
 

@@ -106,6 +106,12 @@ class Remote:
         if reply != "OK":
             raise RunnerError(f"GDB breakpoint: {reply}")
 
+    def set_register(self, name, value):
+        number, bits = self.regs[name]
+        reply = self.command(f"P{number:x}={value:0{bits // 4}x}")
+        if reply != "OK":
+            raise RunnerError(f"GDB register write {name}: {reply}")
+
     def registers(self):
         raw = bytes.fromhex(self.command("g"))
         result = {}
@@ -137,11 +143,12 @@ class Remote:
 
 
 class CoCo:
-    def __init__(self, artifact, log, kind="decb", attach_delay=0):
+    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False):
         self.artifact = Path(artifact).resolve()
         self.log = Path(log)
         self.kind = kind
         self.attach_delay = attach_delay
+        self.pseudo_regs = pseudo_regs
         self.remote = None
         self.process = None
 
@@ -158,6 +165,8 @@ class CoCo:
                 "-ram", "64", "-bas", str(roms / "bas13.rom"),
                 "-extbas", str(roms / "extbas11.rom"), "-ui", "null", "-ao", "null",
                 "-no-ratelimit", "-gdb", "-gdb-ip", "127.0.0.1", "-gdb-port", str(port)]
+        if self.pseudo_regs:
+            args += ["-gdb-pseudo-regs"]
         if self.kind == "decb":
             if not (roms / "disk11.rom").is_file():
                 raise RunnerError("missing disk11.rom")

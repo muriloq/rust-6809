@@ -6,7 +6,9 @@ fn update(mut crc: u16, byte: u8) -> u16 {
     for _ in 0..8 { crc = if crc & 0x8000 != 0 { (crc << 1) ^ 0x1021 } else { crc << 1 }; }
     crc
 }
-pub fn run(a: u16, b: u16, c: u16) -> u32 {
+#[inline(never)]
+#[unsafe(export_name="kernel_run")]
+pub extern "C" fn run(a: u16, b: u16, c: u16) -> u32 {
     let mut crc = 0xffff ^ a;
     if c & 1 == 0 {
         for i in 0..(b % 10) { crc = update(crc, CHECK[i as usize]); }

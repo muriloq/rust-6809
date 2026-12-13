@@ -80,6 +80,29 @@ def check_case(folder, name, level):
         assert count >= 3, 'image-initialized pointer reads eliminated'
         assert re.search(r'call[^\n]*i16 %[^ (]+\(', ir), 'indirect callback eliminated'
         evidence['volatile_pointer_reads_and_indirect_call'] = count
+    if name == 'abi_recursion':
+        recursive_calls=re.findall(r'call[^\n]*@([^ (]*7recurse)\(',ir)
+        assert len(recursive_calls)>=2 and len(set(recursive_calls))==1, 'recursive call eliminated'
+        assert '[17 x i8]' in ir and ir.count('call void @stress_observe(')>=2, 'live local array/barriers eliminated'
+        evidence['recursive_calls_and_live_local_array']=True
+    if name == 'abi_indirect_nested':
+        count=len(re.findall(r'call[^\n]*i16 %[^ (]+\(',ir))
+        assert count>=2 and ir.count('load volatile ptr')>=2, 'nested indirect calls eliminated'
+        evidence['indirect_calls']=count
+    if name in ('flow_multi_join','flow_nested_break_continue'):
+        count=len(re.findall(r'\bphi i16\b',ir))
+        assert count>=4, 'multi-value loop joins eliminated'
+        evidence['word_phis']=count
+    if name == 'flow_call_between_compare_use':
+        before,after=ir.split('call noundef i16 @stress_clobber(',1)
+        assert before.count('load volatile i8')>=6, 'comparison capture eliminated'
+        assert re.search(r'\b(?:shl|or|zext)\b',after), 'post-call consumption eliminated'
+        evidence['captured_comparisons_across_call']=6
+    if name == 'memory_unaligned':
+        assert 'call void @stress_observe(' in ir and 'load volatile i8' in ir, 'opaque byte verification eliminated'
+        assert re.search(r'load i16, ptr[^\n]*align 1',ir), 'unaligned word read eliminated'
+        assert re.search(r'load i32, ptr[^\n]*align 1',ir), 'unaligned dword read eliminated'
+        evidence['unaligned_reads_and_byte_checks']=True
     if evidence:
         (folder / 'stress-coverage.json').write_text(json.dumps(evidence, indent=2) + '\n')
     return evidence

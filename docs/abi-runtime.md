@@ -20,7 +20,7 @@ The initial Rust calling convention passes aggregate arguments and returns indir
 - Y and U are callee-saved. A, B, X, condition flags, and compiler direct-page scratch are caller-saved.
 - S is the call stack. U may be the frame pointer. DP selects the compiler's scratch page and is fixed while generated code executes.
 
-The checked subset of `extern "C"` must be described by executed Clang/assembly probes, not by the fact that Rust-to-Rust calls happen to work. Variadics, interrupt functions, and other untested ABI features are not claimed.
+The checked subset of `extern "C"` must be described by executed Clang/assembly probes, not by the fact that Rust-to-Rust calls happen to work. Mixed arguments, eight stack/register words with an independent placement witness, and aggregate sizes 1,2,3,4,5,7,8,9 (including a nested aggregate) have shared execution probes in `tests/adapters/combinations.{c,S}`. These probes use Clang IR followed by the same patched local LLVM code generator as rustc; the bundled Clang has a separate unpatched backend. Variadics, interrupt functions, and other untested ABI features are not claimed.
 
 ## Disk BASIC
 
