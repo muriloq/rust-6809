@@ -1,0 +1,2 @@
+#[macro_use]mod support;
+fn main(){let k=support::input() as f32;assert_eq!((k+0.5).to_bits(),(75.5f32).to_bits());assert_eq!((k*2.0).to_bits(),150f32.to_bits());assert_eq!((k/2.0).to_bits(),37.5f32.to_bits());assert_eq!(((-k) as i32),-75);assert_eq!(f32::NAN as i32,0);assert_eq!((k*1e30) as i16,i16::MAX);let d=k as f64;assert_eq!((d+0.25).to_bits(),75.25f64.to_bits());assert_eq!(d as u32,75);support::done("float_basic");}

@@ -1,0 +1,2 @@
+#[macro_use]mod support;use std::collections::{BTreeMap,BTreeSet};
+fn main(){let k=support::input();let mut m=BTreeMap::new();m.insert(1,k);m.insert(2,k+1);assert_eq!(m.remove(&1),Some(k));assert_eq!(m.get(&2),Some(&(k+1)));drop(m);let mut s=BTreeSet::new();assert!(s.insert(k));assert!(!s.insert(k));assert!(s.insert(2));assert_eq!(s.into_iter().collect::<Vec<_>>(),[2,k]);support::done("collections_tree");}

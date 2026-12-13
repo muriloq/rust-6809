@@ -1,6 +1,7 @@
 """RS-DOS disk writer/reader reused from EBDT CoCo.port.cas_to_dsk.
 Source revision: 629819e6fabc2e5091dc02f315d3b122c7bbabfe.
-The four routines below retain the original implementation.
+The writer and geometry retain the original implementation. The regression
+reader additionally validates raw zero-length (C0) files.
 """
 import struct
 TRACKS,SECTORS,SECTOR_SIZE,GRANULE_SIZE=35,18,256,2304
@@ -37,7 +38,12 @@ def read_files(image):
   while True:
    assert g<68 and g not in allocated;allocated.add(g);chain.append(g);start=granule_offset(g);value=fat[g]
    if value<68:chunks.append(image[start:start+2304]);g=value;continue
-   assert 0xc1<=value<=0xc9;last_bytes=int.from_bytes(entry[14:16],'big');assert 1<=last_bytes<=256
-   length=(value-0xc1)*256+last_bytes;chunks.append(image[start:start+length]);break
+   last_bytes=int.from_bytes(entry[14:16],'big')
+   # Raw empty files use a zero-sector final granule (C0), unlike LOADM files.
+   if value==0xc0:assert last_bytes==0;length=0
+   else:
+    assert 0xc1<=value<=0xc9 and 1<=last_bytes<=256
+    length=(value-0xc1)*256+last_bytes
+   chunks.append(image[start:start+length]);break
   result[name]={'type':entry[11],'ascii':entry[12],'data':b''.join(chunks),'granules':chain}
  assert allocated=={i for i,x in enumerate(fat) if x!=255};return result

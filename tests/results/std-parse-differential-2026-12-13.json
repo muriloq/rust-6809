@@ -1,0 +1,725 @@
+{
+  "scope": "Disk BASIC portable std platform; explicit exclusions and native unsupported operations are documented",
+  "status": "PASS",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "compiler_and_runtime_sha256": {
+    "build/rust/host/stage1/bin/rustc": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+    "build/llvm/lib/libLLVM.so.24.0git": "83b6de41b6a2d5ab11dabd86251cdfb7792559c9b72459f33e727df8a0c4897a",
+    "targets/mc6809-unknown-decb.json": "cf62586508fd2a8825e013439b0284f1eafa2e2459d2606f0e6a2060492807f4",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "patches/llvm-mc6809-rust.patch": "8bdf7a1df97ea38f635aca837675397afcf7b9c0a2e4b158581f88f31f2c7851",
+    "patches/rustc-mc6809.patch": "9021fea1d828b86dd48b92393f2560dae44c9803571c122cba651cf981a472c0",
+    "tools/build_std.py": "93b9ab5fdb394d1e3df8e61fcaa2eb29ecd6aee38b7bb1ab21bd98fc770baa14",
+    "tools/rustc_std.py": "5617bc1504e3eb08934c1a399d7c18121cc6fdab2a60b98a9145e6f3fd8bcae0",
+    "runtime/decb-std.ld": "c92c1c6410691e47a8fe5a2d33b960e96d20e8586d845b7e781f0efd86d7f70e",
+    "runtime/std_native.c": "24e0ab092ef438b608769f49b1c67922b3296346c5b60f118091289bfbd104ac",
+    "runtime/std_core_os_functions.rs": "6fea1d3a2cb754c3b5a319a2b3c080eb396bd7af891a944187e0def4f562e537",
+    "runtime/std_banked.c": "cf757b935694d4e5307d8ff997840323c468cac7cb459789773245efef9bb65a",
+    "runtime/std_banked.S": "db3b95dbab0b02cafcd153321b9ba20de562197b5e2a98e0db961341812bb1de",
+    "runtime/std_bank_stage.S": "b8c3cde6dcea0e4afa280343b95c894af31533583e16ca78c2beafa0e8b55a45",
+    "runtime/decb-std-banked.ld": "5d1924af6b9797d65efe370feaeb52fc765563cddd2d39f5eda94c4f3a6e350b",
+    "runtime/decb-bank-bounds.ld": "aa4c6dc47898c7cf1dd605e17f2345fa661d5e9c9098ceee64c1aa286de1864f",
+    "runtime/decb-bank-stage.ld": "8e19a5e9ebab148814b35071a9aa1d8a224bff7c24c747a868e889d60ae23d42",
+    "runtime/std_decb_fs.c": "aec194c09aabe338f14ef27fd30bc5e5eab1bcfb003e2759eae0277d539280e5",
+    "runtime/decb_fs.c": "31e8a1e78a16ae71f2c0defd56441e3866e89b4f8018b43cceacca178899d424",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services.c": "5a1890674c45784063f37c688f6d1d219e43f3a8d27e7cd35e4e26fa89d181b2",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/std_decb/alloc.rs": "871ebad388a337f5a80fd9459a3ad71f3ee0a82799aec2e055b7743ac01eaf9d",
+    "runtime/std_decb/backtrace.rs": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b",
+    "runtime/std_decb/fd.rs": "67af0d9702c9c3d3683f8361895f2c3ee84d3ece90f3551874ba8395113af238",
+    "runtime/std_decb/fs.rs": "9e87a04837f831e09f3e7b3a1c30d319e426c69ee683383435cbd7dc1f9e1e04",
+    "runtime/std_decb/hash.rs": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9",
+    "runtime/std_decb/io.rs": "2aa5f7afdb64fa1bc605481d35f07322d3b118eb122b7a3e9bf7d6c515264719",
+    "runtime/std_decb/lib.rs": "05a96f2dde3e5de6263a0ca27ad887600c0cd8744fb8f0dddb7f3ebed701fe42",
+    "runtime/std_decb/math.rs": "2533cdae6d49da8242e4f2e82eb5be59fbcbd4c7ecb65f1ef61de1f2b450ea25",
+    "runtime/std_decb/os.rs": "861abf4726d04741bd7172f767ae6ed6972a060f397b2f4c496dedf039bf03ee",
+    "runtime/std_decb/panic.rs": "9ef20dcb2baf0004b17aac77407c2ab295ea5cbf353a82250766e9fcc30b8279",
+    "runtime/std_decb/pipe.rs": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05",
+    "runtime/std_decb/process.rs": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f",
+    "runtime/std_decb/rt.rs": "98324289564f5cca458f351906bba1582b9cb069a665f27ac4935959300d6aae",
+    "runtime/std_decb/sys.rs": "ad20cc14789528fa5a34db17b9b58b4c1e404d7e676f5432dc43287c2c235cb8",
+    "build/rust/host/stage1/lib/librustc_driver-22f389ae35a09ff0.so": "3328472e40dc631dcbc07c3fb9e5da80718b7bd22df637feccaa4ef481bb72c5",
+    "tools/std_paths.py": "9d87b49645fb3a0bad9512360b2fafb0a9031895a8b78a01310d60dcb968bc1b",
+    "tools/compact_float_parse.py": "d6275e0663236316b8c8f33a0ba302d573d3d03a23ff849316e044b24a22dcae"
+  },
+  "test_manifest_sha256": "b9f2fd17504beb232628eba4ae505e4ce61a1857f42bd19e4b2429ca33d68fd2",
+  "sysroot_manifest_sha256": "118efbbfd692dbc45683e218b6084df564719ff0bf4af82e268814bf15d45927",
+  "host_executions": 16,
+  "verified_coco_executions": 16,
+  "optimization_counts": {
+    "0": 8,
+    "2": 8
+  },
+  "debug_profiles": [
+    {
+      "id": "parse32_seed1",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "b2249298079ec5d6751caa79434378d6b1881b192f9c4eef59ce2c8288e4bead"
+    },
+    {
+      "id": "parse64_seed1",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "4477e124881d213f54c8668d7ec37c223cd6689ec261dcd32163009b16b99753"
+    },
+    {
+      "id": "parse32_seed6809",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "863b61fbb2c79842efb93f836f80aac3195437f7153eeddb9de428a395697f55"
+    },
+    {
+      "id": "parse64_seed6809",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "48f837c533d0740f5a41d62b950134fb91d1c18b13239a44d8ade1ad0320d56b"
+    },
+    {
+      "id": "parse32_seed49344",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "b7a3ae48c70efdede3dd8c1f1a3c7b2d72dc626f2cc9afdb99bf53bf2c034c62"
+    },
+    {
+      "id": "parse64_seed49344",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "f54c09fd384175b045a5fd6ae1db63ecf9c95c331be54fe2c50cab379b1b7b23"
+    },
+    {
+      "id": "parse32_seed65535",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "1e1db85ab1e19d238a881558c903d02deb74fb3634f63edb1dfc3c0dee9e124b"
+    },
+    {
+      "id": "parse64_seed65535",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "0894f5576f49c384c2cfdc1c1b9876be165278277780e6bbc288ba9bad817ca2"
+    }
+  ],
+  "negative_control": {
+    "status": "PASS",
+    "observed_status": "WRONG_RESULT",
+    "detail": "missing output [1, 2, 3]",
+    "verified_completion": true,
+    "actual_exit": 0,
+    "mutation": "console write returns successful count without displaying bytes"
+  },
+  "results": [
+    {
+      "id": "parse32_seed1",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed1"
+      ],
+      "source_sha256": "7e69bec62ecf50cd51acae23c9458a8c77c7bedb600b6ef918a0f49658cab9f0",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "d4557ccf27ac65e11f1640e09cf21e5bdb11c9b1e1839ee57b2b0b9a1bd086dd",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f442f0a507cb3210e5ef94668c4cfb92c9ac415e223de29bd1ba78d01a6aee98",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed1",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed1"
+      ],
+      "source_sha256": "7e69bec62ecf50cd51acae23c9458a8c77c7bedb600b6ef918a0f49658cab9f0",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "78740fb967491237e509eaf5b087bb9d0f471f8f6c0a658c223dd40d641064ee",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f442f0a507cb3210e5ef94668c4cfb92c9ac415e223de29bd1ba78d01a6aee98",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed1",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed1"
+      ],
+      "source_sha256": "937f795c257e6f1bf59ef612b37e5f8c2371b3a2b65e0c2908d098cd99b54857",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "7588dfd77a642cbcd7628a774d342c26d19d3000b3ba5177a5b115d3b8f1c912",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "6b18a266ff5becb58e01d3eff765e6855dbdd7300d61c8f8ed138fbaa89aea20",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed1",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed1"
+      ],
+      "source_sha256": "937f795c257e6f1bf59ef612b37e5f8c2371b3a2b65e0c2908d098cd99b54857",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "55924d6f09d545ed7b5fd627735d51fc7ad86df4856e8be887dd46aa72fd3cfd",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "6b18a266ff5becb58e01d3eff765e6855dbdd7300d61c8f8ed138fbaa89aea20",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed6809",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed6809"
+      ],
+      "source_sha256": "5703aea4145d8b5f1c86e6616494949c384642d1be0300b735975db1f3f7b7bf",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "139bd8cced50405c08c96cefcbcdea28474946613b641ec192f796be6b5ad837",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "58679d7999488f8a3c38fadc1dbc08b71e93e503dab850239ac35d7c8302634f",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed6809",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed6809"
+      ],
+      "source_sha256": "5703aea4145d8b5f1c86e6616494949c384642d1be0300b735975db1f3f7b7bf",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "1b90218d70442f2f9bf1e30affe46b3a55993ef620ff03a8d9ab606833cad41c",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "58679d7999488f8a3c38fadc1dbc08b71e93e503dab850239ac35d7c8302634f",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed6809",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed6809"
+      ],
+      "source_sha256": "30fcc44bef5b8d2d91edcb34101597055279b47cf6fb092367d126d188fc186a",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "bfb79b2c05601e0d5237c430266e89170464ac67f64aa6de41644a141c207b5f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0daccab13845066dd852562c014d0be9572d84ae117f0f05e94a6e0e34b7d7e3",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed6809",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed6809"
+      ],
+      "source_sha256": "30fcc44bef5b8d2d91edcb34101597055279b47cf6fb092367d126d188fc186a",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "aa52b6e85c31cfb3ef3fb8a01810583abae1ff8c6e88ccdbdaa3c0e8a9b06ccd",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0daccab13845066dd852562c014d0be9572d84ae117f0f05e94a6e0e34b7d7e3",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed49344",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed49344"
+      ],
+      "source_sha256": "fffaf399767a2354fabd369640c2087e4b2f668f1b93ca9656db2eb52a85a8a4",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "a9c200e2592a6da42ee88af51f135845c99c340e326dfbb4191f924f041fc15f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c58f4265bf0e90d8f73376d45286f2d41162483f79af25eb5531b8ca485081f1",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed49344",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed49344"
+      ],
+      "source_sha256": "fffaf399767a2354fabd369640c2087e4b2f668f1b93ca9656db2eb52a85a8a4",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "5aed78e5afd5aec4eb88f19785abbcb7ec653d97bd1fe2c5e6d388c349a573ee",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c58f4265bf0e90d8f73376d45286f2d41162483f79af25eb5531b8ca485081f1",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed49344",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed49344"
+      ],
+      "source_sha256": "23532d70289e3241f6ac1d4d68d4dd5f69b05f1e0eece39e937f30b1d17e10b7",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "deee663058e1f9a564b1f6c1a3ebcfd6f9cb05d5751fc52167e8414917f37b74",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d432b5648722c09a65d102adbccb7874865c6fc17fe49d38aecfe07e9fb8024d",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed49344",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed49344"
+      ],
+      "source_sha256": "23532d70289e3241f6ac1d4d68d4dd5f69b05f1e0eece39e937f30b1d17e10b7",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "0bfa6b86091e3e13fd177a3cb032a2a5e4c6bc39c5d47b5145fd7f9371f88bf2",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d432b5648722c09a65d102adbccb7874865c6fc17fe49d38aecfe07e9fb8024d",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed65535",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed65535"
+      ],
+      "source_sha256": "d032970ba8783863730d4218176fe7e9d2e0ec294b9a7747d8cf459c88bca411",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "98ce97afd9574ade8ae70dbddd7b3b5d93b97045976a8b6e9e9218d44ad5688e",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0baabe02ecefa0661c9114e2abb932577b2288f622bae94f28b0c277e5f88bb1",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse32_seed65535",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse32_seed65535"
+      ],
+      "source_sha256": "d032970ba8783863730d4218176fe7e9d2e0ec294b9a7747d8cf459c88bca411",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "5e91ae166ff249384a6bc42df563452b5f51157fb425d93410e05538802d31b8",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0baabe02ecefa0661c9114e2abb932577b2288f622bae94f28b0c277e5f88bb1",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed65535",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed65535"
+      ],
+      "source_sha256": "b83708ecb620415b121e6595871b0ea8cb56f37530140b7b34a908b056f6cd0f",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "4cb0f6e9edaaacbb86acee63fe4ec037663b95cb026595e2136891cd2d4c2a1b",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0df0cb252931c5b77521a61a4eff6799149f7957334553662bb2d3e180f81178",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "parse64_seed65535",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "exact-decimal-rounding",
+        "runtime-input",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:parse64_seed65535"
+      ],
+      "source_sha256": "b83708ecb620415b121e6595871b0ea8cb56f37530140b7b34a908b056f6cd0f",
+      "support_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708",
+      "host": "PASS",
+      "artifact_sha256": "f732a5c3cb7c24777bbb1187734fa48fb81db829250be78e0f6f606ba6626573",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0df0cb252931c5b77521a61a4eff6799149f7957334553662bb2d3e180f81178",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    }
+  ],
+  "unoptimized_qualification": [
+    {
+      "id": "parse32_seed1",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse32_seed1/O0/result.json"
+    },
+    {
+      "id": "parse64_seed1",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse64_seed1/O0/result.json"
+    },
+    {
+      "id": "parse32_seed6809",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse32_seed6809/O0/result.json"
+    },
+    {
+      "id": "parse64_seed6809",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse64_seed6809/O0/result.json"
+    },
+    {
+      "id": "parse32_seed49344",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse32_seed49344/O0/result.json"
+    },
+    {
+      "id": "parse64_seed49344",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse64_seed49344/O0/result.json"
+    },
+    {
+      "id": "parse32_seed65535",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse32_seed65535/O0/result.json"
+    },
+    {
+      "id": "parse64_seed65535",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution/parse64_seed65535/O0/result.json"
+    }
+  ],
+  "unoptimized_counts": {
+    "PASS": 8
+  },
+  "evidence_root": "/home/muriloq/rust-6809/build/std-parse-differential-final/execution",
+  "limitations": [
+    "Fixed 64 KiB machine budget; arbitrary combinations can still exceed available RAM",
+    "Compact debug profile keeps application MIR at O0 and LLVM functions optnone; dependencies use Oz; module-level LTO can specialize library calls",
+    "RS-DOS has no subdirectories, links, persistent permissions, OS pipes or stack backtrace service",
+    "Environment/process management, time, synchronization, threads, networking and unwinding excluded",
+    "Not upstream Rust std or a proof of arbitrary-program/compiler correctness"
+  ]
+}

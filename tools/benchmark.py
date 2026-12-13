@@ -16,12 +16,13 @@ import subprocess
 import sys
 
 from bench_measure import calibrate,execute_kernel
+from native_cc import driver
 from coco import CoCo,MAILBOX,READY,RunnerError
 from report_results import sections
 from smoke import build_rom,command,symbols,validate_guards,validate_result
 
 ROOT=Path(__file__).resolve().parents[1]
-CLANG=ROOT/'.sources/mc6809/bin/mc6809-clang'
+CLANG=driver('rom')
 CMOC=ROOT/'.tools/cmoc/bin/cmoc'
 LIBRARIES=ROOT/'build/sysroot/lib/rustlib/mc6809-unknown-none/lib'
 PREFIX=bytes.fromhex('1a5010ce3d0086201f8b') # mask IRQ/FIRQ, S=$3D00, DP=$20

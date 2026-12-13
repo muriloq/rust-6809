@@ -93,6 +93,15 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                     raise RunnerError(f"os9 {args[0]} exited {run.returncode}; see {work / 'disk.log'}")
                 return run.returncode
 
+            # The stock Tandy L2 disk has only 35 KiB free. Large debug
+            # executables otherwise fill it before status/done can be written.
+            # Remove only unused BASIC interpreters from this private copy.
+            if profile == "tandy-l2" and (folder / "test.os9").stat().st_size > 24000:
+                record["media_adjustment"] = {"reason": "reserve room for debug executable and result files",
+                                               "removed": ["CMDS/basic09", "CMDS/runb"]}
+                for name in record["media_adjustment"]["removed"]:
+                    tool("del", str(disk) + "," + name)
+
             for source, dest in [(folder / "test.os9", "CMDS/regression"),
                                  (folder / ("runner-padded.os9" if padded else "runner.os9"), "CMDS/runner"),
                                  (work / "input", "input"), (work / "startup", config["startup"])]:
@@ -122,7 +131,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
             if run.returncode:
                 raise RunnerError(f"XRoar exited {run.returncode}")
             files = {}
-            for name in ["output", "status", "done", "locations"]:
+            for name in ["output", "status", "done", "locations", "panic-log"]:
                 if tool("copy", str(disk) + "," + name, work / name, required=False) == 0:
                     files[name] = (work / name).read_bytes()
                 else:

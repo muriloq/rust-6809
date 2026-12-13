@@ -1,0 +1,2 @@
+#[macro_use]mod support;
+fn main(){let z=support::input() as f32-75.0;assert!((z/z).is_nan());assert_eq!((1.0f32/z).to_bits(),f32::INFINITY.to_bits());assert_eq!((1.0f32/-z).to_bits(),f32::NEG_INFINITY.to_bits());let s=f32::from_bits(std::hint::black_box(1));assert_eq!((s/(1.0+z)).to_bits(),1);let d=f64::from_bits(std::hint::black_box(0x0010000000000000));assert_eq!((d/(2.0+z as f64)).to_bits(),0x0008000000000000);support::done("float_ieee");}

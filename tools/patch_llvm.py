@@ -72,6 +72,22 @@ def main():
         if after.count(old_rule) != 1:
             raise RuntimeError('unexpected pinned scalar legalization rule')
         after = after.replace(old_rule, new_rule)
+    # Rust float casts saturate (including NaN to zero). LLVM's generic
+    # expansion uses ordered comparisons/selects and the existing conversions.
+    after = after.replace('  getActionDefinitionsBuilder({G_FPTOSI, G_FPTOUI})',
+                          '  getActionDefinitionsBuilder({G_FPTOSI_SAT, G_FPTOUI_SAT}).lower();\n  getActionDefinitionsBuilder({G_FPTOSI, G_FPTOUI})')
+    # The pinned load/store custom gate also catches truncating i32 stores.
+    # Preserve the big-endian address/MMO and explicitly truncate the value.
+    after = after.replace('  case G_LOAD:\n', '  case G_STORE: {\n    auto Value = Helper.MIRBuilder.buildTrunc((*MI.memoperands_begin())->getMemoryType(), MI.getOperand(0).getReg());\n    LocObserver.changingInstr(MI);\n    MI.getOperand(0).setReg(Value.getReg(0));\n    LocObserver.changedInstr(MI);\n    return true;\n  }\n  case G_LOAD:\n', 1)
+    # Generic lowerLoad does not support big-endian i24/i40/etc. Split
+    # byte-sized, non-power-of-two accesses using its endian-aware reducer.
+    after = after.replace('  getActionDefinitionsBuilder({G_LOAD, G_STORE})\n', '  getActionDefinitionsBuilder({G_LOAD, G_STORE})\n      .narrowScalarIf([](const LegalityQuery &Q) {\n        if (!Q.Types[0].isScalar() || Q.MMODescrs.empty()) return false;\n        auto Bits = Q.Types[0].getSizeInBits();\n        return Bits == Q.MMODescrs[0].MemoryTy.getSizeInBits() &&\n            Bits % 8 == 0 && !isPowerOf2_64(Bits);\n      }, LegalizeMutations::changeTo(0, S8))\n')
+    after = after.replace('return TypeSize == 32 && MemSize == 16;',
+                          'return (TypeSize == 32 && MemSize == 16) || (TypeSize == 16 && MemSize == 8);')
+    from f128_llvm import legalizer
+    after = legalizer(after)
+    from int128_llvm import legalizer as integer_legalizer
+    after = integer_legalizer(after)
     if path.read_text() != after:
         path.write_text(after)
     patch = list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
@@ -260,6 +276,42 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
         after = transform(before)
         if after == before:
             raise RuntimeError("unexpected pinned flag-preserving add source")
+        if file.read_text() != after:
+            file.write_text(after)
+        patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                         fromfile="a/" + relative, tofile="b/" + relative))
+    for name, transform in [
+        ("MC6809FrameLowering.h", lambda text: text.replace(
+            '  bool hasFP(const MachineFunction &MF) const;',
+            '''  bool hasFP(const MachineFunction &MF) const;
+  // Realigned locals use S, so outgoing argument pushes must remain visible
+  // until frame-index elimination can account for their temporary SP delta.
+  bool canSimplifyCallFramePseudos(const MachineFunction &MF) const override {
+    return !realignsStack(MF) &&
+           TargetFrameLowering::canSimplifyCallFramePseudos(MF);
+  }''')),
+        ("MC6809RegisterInfo.cpp", lambda text: text.replace(
+            '  assert(SPAdj == 0 && "Unexpected non-zero SPAdj");',
+            '  // Realigned frames retain outgoing-call pseudos and nonzero SPAdj.').replace(
+            '  // Fold imm into offset\n  Offset += MI.getOperand(FIOperandNum + 1).getImm();',
+            '''  // Locals in a realigned frame are relative to the current S. An
+  // outgoing call may temporarily push arguments below that frame. Incoming
+  // arguments use the stable frame pointer and must not receive this delta.
+  if (BasePtr == MC6809::SS)
+    Offset += SPAdj;
+
+  // Fold imm into offset
+  Offset += MI.getOperand(FIOperandNum + 1).getImm();''')),
+    ]:
+        relative = "llvm/lib/Target/MC6809/" + name
+        file = ROOT / ".sources/llvm" / relative
+        original = ROOT / ".tools" / (name + ".original")
+        if not original.exists():
+            original.write_bytes(file.read_bytes())
+        before = original.read_text()
+        after = transform(before)
+        if after == before:
+            raise RuntimeError("unexpected pinned realigned-frame source")
         if file.read_text() != after:
             file.write_text(after)
         patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),

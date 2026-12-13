@@ -1,0 +1,1453 @@
+{
+  "scope": "Disk BASIC portable std platform; explicit exclusions and native unsupported operations are documented",
+  "status": "PASS",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "compiler_and_runtime_sha256": {
+    "build/rust/host/stage1/bin/rustc": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+    "build/llvm/lib/libLLVM.so.24.0git": "83b6de41b6a2d5ab11dabd86251cdfb7792559c9b72459f33e727df8a0c4897a",
+    "targets/mc6809-unknown-decb.json": "cf62586508fd2a8825e013439b0284f1eafa2e2459d2606f0e6a2060492807f4",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "patches/llvm-mc6809-rust.patch": "8bdf7a1df97ea38f635aca837675397afcf7b9c0a2e4b158581f88f31f2c7851",
+    "patches/rustc-mc6809.patch": "c788130cc9118f782dc9b537127dbded9a2501676ffac3271bf4a3e695c8d9dc",
+    "tools/build_std.py": "8c589eb2474deeb17fe9bf7feadc528a13cf2370b975803de9fb87675c2bb07a",
+    "tools/rustc_std.py": "8752641ac7e8256c516b21a0ff55ddaab483d596fab6b292c3af90cce8be10cd",
+    "runtime/decb-std.ld": "c92c1c6410691e47a8fe5a2d33b960e96d20e8586d845b7e781f0efd86d7f70e",
+    "runtime/std_native.c": "24e0ab092ef438b608769f49b1c67922b3296346c5b60f118091289bfbd104ac",
+    "runtime/std_core_os_functions.rs": "6fea1d3a2cb754c3b5a319a2b3c080eb396bd7af891a944187e0def4f562e537",
+    "runtime/std_banked.c": "cf757b935694d4e5307d8ff997840323c468cac7cb459789773245efef9bb65a",
+    "runtime/std_banked.S": "db3b95dbab0b02cafcd153321b9ba20de562197b5e2a98e0db961341812bb1de",
+    "runtime/std_bank_stage.S": "b8c3cde6dcea0e4afa280343b95c894af31533583e16ca78c2beafa0e8b55a45",
+    "runtime/decb-std-banked.ld": "5d1924af6b9797d65efe370feaeb52fc765563cddd2d39f5eda94c4f3a6e350b",
+    "runtime/decb-bank-bounds.ld": "aa4c6dc47898c7cf1dd605e17f2345fa661d5e9c9098ceee64c1aa286de1864f",
+    "runtime/decb-bank-stage.ld": "8e19a5e9ebab148814b35071a9aa1d8a224bff7c24c747a868e889d60ae23d42",
+    "runtime/std_decb_fs.c": "aec194c09aabe338f14ef27fd30bc5e5eab1bcfb003e2759eae0277d539280e5",
+    "runtime/decb_fs.c": "31e8a1e78a16ae71f2c0defd56441e3866e89b4f8018b43cceacca178899d424",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services.c": "5a1890674c45784063f37c688f6d1d219e43f3a8d27e7cd35e4e26fa89d181b2",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/std_decb/alloc.rs": "871ebad388a337f5a80fd9459a3ad71f3ee0a82799aec2e055b7743ac01eaf9d",
+    "runtime/std_decb/backtrace.rs": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b",
+    "runtime/std_decb/fd.rs": "67af0d9702c9c3d3683f8361895f2c3ee84d3ece90f3551874ba8395113af238",
+    "runtime/std_decb/fs.rs": "9e87a04837f831e09f3e7b3a1c30d319e426c69ee683383435cbd7dc1f9e1e04",
+    "runtime/std_decb/hash.rs": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9",
+    "runtime/std_decb/io.rs": "2aa5f7afdb64fa1bc605481d35f07322d3b118eb122b7a3e9bf7d6c515264719",
+    "runtime/std_decb/lib.rs": "05a96f2dde3e5de6263a0ca27ad887600c0cd8744fb8f0dddb7f3ebed701fe42",
+    "runtime/std_decb/math.rs": "2533cdae6d49da8242e4f2e82eb5be59fbcbd4c7ecb65f1ef61de1f2b450ea25",
+    "runtime/std_decb/os.rs": "861abf4726d04741bd7172f767ae6ed6972a060f397b2f4c496dedf039bf03ee",
+    "runtime/std_decb/panic.rs": "9ef20dcb2baf0004b17aac77407c2ab295ea5cbf353a82250766e9fcc30b8279",
+    "runtime/std_decb/pipe.rs": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05",
+    "runtime/std_decb/process.rs": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f",
+    "runtime/std_decb/rt.rs": "98324289564f5cca458f351906bba1582b9cb069a665f27ac4935959300d6aae",
+    "runtime/std_decb/sys.rs": "ad20cc14789528fa5a34db17b9b58b4c1e404d7e676f5432dc43287c2c235cb8"
+  },
+  "test_manifest_sha256": "419c2ee21a392907ace6eb2bf3a93a88070c76d1e447d91fb8e2ae40a1d3b9d0",
+  "sysroot_manifest_sha256": "0516cf1d54ef9acfc4acb964dc95542445ecd69cbb87467e960ea81c70499d59",
+  "host_executions": 38,
+  "verified_coco_executions": 38,
+  "negative_control": {
+    "status": "PASS",
+    "observed_status": "WRONG_RESULT",
+    "detail": "missing output [1, 2, 3]",
+    "verified_completion": true,
+    "actual_exit": 0,
+    "mutation": "console write returns successful count without displaying bytes"
+  },
+  "results": [
+    {
+      "id": "main_vec",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "[1, 2, 3]"
+      ],
+      "source_sha256": "1c007626a994af1f38c872ab9f4e68c559cd1e7d078464a7d2be81667cd15b4c",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "82bdff22c0221a8813cf95f69a58e5c913f957be80adb8c4afcde37e71a33561",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "3bb7193e1ff63a1d6dc9af9248dc98b40ce32c3dd1ee5a1872d117fe427a9cac",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "collections_seq",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_seq"
+      ],
+      "source_sha256": "1cc89502b921bacdc14a7d50be79fb118104440eb19bb62d6085b835d4defc59",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "6350049ae1b0ecf21f9bda21bb27adeda45dbc620389005c2f2ff0d1579cc3a2",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "175ba72643f9f61dcc7e3c3df4291d967d79bc176d8a581c81475f460e5a3293",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "collections_tree",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_tree"
+      ],
+      "source_sha256": "57336100ee2ee739e6b20b97cae0a9e02c121b5068db265f280708b2cc8eac62",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "25dacaf54644c9165855c7342d05e7827ddf43b6da66471edd3be6b554c1c242",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bff56515125dace9c8cc3c3ef017ff6f492ac623e32a3e82a9e59ad989ecde7a",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "collections_hash",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hash"
+      ],
+      "source_sha256": "4e1c6fe980d178ed19992882313f568b8c05b8db941c1ab225d44dfa891cb396",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "7379221abb3f5e613fac2cdb35c48253485eba257ba71e86f411005e645c6c7f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f9497fa064bd0ec2b863604e388d9b4ab2ccfeba7212d90b7b7fabcc9056d016",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "strings_rc",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:strings_rc"
+      ],
+      "source_sha256": "8c3b6151c787b91ac093b6a30de49c16b3dc233e55ad7c7a0c5e4fc80268475c",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "4245de6198c0b8f97eff8fd1472e5eb2673905dcc61633bc31429cac7b7078ae",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0aa7592d7e72e07b60f0c47d1795446fb08b2d1005c76ff2908f058603b92272",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "path_ffi",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "absolute-paths",
+        "drive-prefixes"
+      ],
+      "expected_output": [
+        "PASS:path_ffi"
+      ],
+      "source_sha256": "eb1a30517445027b64f901f13d2dfa3031fe99700fcd97b31139dd377ed6b087",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "28417a1c16112c9be448e2950c41d15643b38f1160c674b95c8bc864f3b105ce",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d77cbf916c61c20cb075205521e5af8b0117946a4ee96e791ac99a76a2a08ec8",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "io_buffers",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:io_buffers"
+      ],
+      "source_sha256": "d2a929eafa1584945bd28ff117c1e05249b8866505c829775268fa4d105f683f",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "c7cead6ddd3610dd630681f8a6b09ebb178fa858fb86ee79dd6ed7cb5d172857",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "23d9e3c0c9bbe1ebb3951e76e3b2beb2e683e0572a07d4f95dda7bef668e70bd",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "fs_update",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_update"
+      ],
+      "source_sha256": "a411572da1ad3cc5ff3275e84c00a64c99bc5d4b58990739150a201b360ec022",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "281825f7cbac10122eb9316518e05b9fde4b967b3fc526dd9f35f1fd9e3988cc",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "505f6fa76ffedd8a770761509d44e1c1504dbae3e4e64cd4cdcb637b6b0a5289",
+      "files_verified": {
+        "STD.BIN": "014c"
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "fs_paths",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_paths"
+      ],
+      "source_sha256": "ca32525db7e578d768336ca50d616a35d8016beb563e452dd8e9921ce5c6ab3a",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "a9e74d5872f684d6f66bba87fa4417f1560e4a8356b87e4beafd425a84345460",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9067f60f2c4130d81987710b1bdee783fced822aaff822c70b3a3dbcd30c9ca0",
+      "files_verified": {
+        "NEW.BIN": "4b02"
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_basic",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_basic"
+      ],
+      "source_sha256": "d568bc3f245d845421408a957d9cd5df28ba1cdf67a1d54e28386a7c584a8358",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "9da129a8da7a483c3daeb99edfabd3e16cdea14b6a312321685668bb240ce74b",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "44e87caa48c537678a2192059fec14e5c0392c3fbe836b4fd736224afec33033",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_math",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_math"
+      ],
+      "source_sha256": "24f39e827868c2719b068703cd661cd0095f4f0cf27e67a54c1a1f5e36578c9a",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "7697f37daea05224b69b3dc0aac964fc7347a55e660078ed3e70ac0257956199",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "42adff23f4beee0edf457fafcc6f5d98329de47aa549a2a9b239de374d2a6964",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_text",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_text"
+      ],
+      "source_sha256": "90c46bd2eeb624bf79930969f5a6ef90a09c285e7700239be044ee67a65a9dd0",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "63ddac5c8f0c1ca10860b05772977eb43ac6a54ee0486bdc54d8f8d7496098af",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "28296022d6e1102f35a73c686997d29fa6daae67b5b0636f020740438d9dd0f7",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "panic_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_hook"
+      ],
+      "source_sha256": "0611e346688617778076e47ea8f4c17bb70e58bdcd5c393895ff6dac8448f5cf",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "c9cc5ef60359cc7b20a12201213f4ed0cf3194205e9e80c8736ea489d391f344",
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "4000586f5ce35a429cfb23e8cdad37c3c278c66156ef36f3dad68295a3af6e38",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "input_lines",
+      "opt": "2",
+      "input_hex": "4b4c0d",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:input_lines"
+      ],
+      "source_sha256": "cb38369bb3c40c74202fed7991bd98c3f1ea35bd0748a7af09138ac628cfa803",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "5cb280114f269b0c91f16c0831afdf7a79ef44e7143ee4b0e58ce12643c1c21a",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "19986975b6c48435fcc8bf9200dbd6baa3184aa78add23dcac2c2cbfb94d97ff",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "platform",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:platform"
+      ],
+      "source_sha256": "c385afb5fc7225c3420f55575a3a61e982e7d2a57331bd24bbb38984ccc986a3",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "dff548eef226b752926a6eea5496dac209b1b9b8c9e4e78e06ea0a4834ce99b1",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f60aaabdea9b461aef79864114a9b6ba42c1cf8907b8f8015984c988e9cd9a2a",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "collections_hashset",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hashset"
+      ],
+      "source_sha256": "0f02f5f4a28fc38500a836db9d9a1503c15386418b1c52c7f750942cd32ba5b6",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "e07d9de8a6c1f0015b461729f5dd8f17e89cc082771b498f6d698ff47370adfc",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7a88691b487553a67ee33f67641010ee80dfb530927c6ef974ee497aa0e5366e",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "io_errors",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:io_errors"
+      ],
+      "source_sha256": "0c71085410046d1f6d7e7d6287063170ec0ccce32a4cb69a489158fbfd43ce13",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "9f78b1aad5b8e87f1abdac50982c4c0ebda668bdb172392c476f13877e6a789d",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "5d876fa0fefb8043103cc2b60682e0bed5deefed912358d775035ad5b84d1392",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "fs_copy",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_copy"
+      ],
+      "source_sha256": "707cbd53bd3dcbf60fda5e4d9bb20dd23cd3d8774fd94ff6bb9564ef9d7b6d00",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "7208653b6756077e0f061b34bbfe143cc053fc2a65010cb71fc43b7d446d0adc",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bb68f8bba9969ba10da46badc84cc3326d466e81a5cd675733269b719893ab8e",
+      "files_verified": {
+        "SRC.BIN": "4b02",
+        "DST.BIN": "4b02"
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_format",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_format"
+      ],
+      "source_sha256": "c75a6523b703d974772588368f865a4f3aec427d5ea23436bca5f94470ee0472",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "b472f906374c2916ad941561d52ca558017bb6ca045a2240e6336f64c90b1be5",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "53e32efe04a757f5cda3a7f557bd921dbd05d011d371f8664ff59b18dd1ad8e0",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_parse64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_parse64"
+      ],
+      "source_sha256": "77f9396fa27ec031e00095190d7211b32b4b2f129e52438b45d386274cce7db9",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "28a648683ae18a8db2ca79357618850e33b5f7030b900514ac0f7c14de40fc9b",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f8d7d3f0620dd329a5c5855f9ee0d27ae7a87888b0c3ca3087c086dfce70f34e",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_trig",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_trig"
+      ],
+      "source_sha256": "ea4029f0186e0e94e7197ba2a6a8cf94e66f1254f2fd7f61b05ae7d03200d81e",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "80f8647f7709f4ef7ab47ffd64dfa7737443c46871e3a00aca360a5864351464",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "ae8294ce74bdf9570735940580758b168020e76eaff6e559e43f25dbc0bea68f",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_log",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_log"
+      ],
+      "source_sha256": "531a6ab1cd37ec63aa536c8b55cec7895794529e421a85de7df19c5bfc75cc68",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "55fd4b84296bc7cbfaef458c1bdcabf78ed3035e19170f9fdea8217f0cbb2469",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c8cbb29a6c0eb6499ad25b83888846a2f5225d2012765ded4f9a5c2fea1334e6",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_powi",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_powi"
+      ],
+      "source_sha256": "347f97d90cb4e822eeeb0651c591e449a21173fcc633da329eb2158b594e58a7",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "a3cd1cb8a9a4f0b55487afea9a9d414a2201b7bc29f38605491cda46e8d166f9",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c7aee32d3c4a6612a3c830a4a6032582387e42a6be85d42b0359e9aabc333e59",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_cast",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_cast"
+      ],
+      "source_sha256": "cb66a686cad8d20280a00aa5ab764cbc2d03636faabba3dee1ce30f01a8493e4",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "6a7ba764fff6c40c987671a229fd7d7ca0def138e8eb728e072a255fad601848",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f6582a26eedf4112f3574134246548fd572927fbeeb8addf12608e15178131c9",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_round",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_round"
+      ],
+      "source_sha256": "2acf94e491d84a4d67413404cb7367797c94b8d30f4fc2278b437dd15c4fed72",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "3f8a881bc1791cb9089e073e203ca502b11527cd5a2cba3e0f6adc5b29e3649e",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "2d0023620483550b7a307400f842384fda47376301a85436c04ebbeb771935d3",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_power",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_power"
+      ],
+      "source_sha256": "7f59f086079c001cac9e9add94cf3d046bd45f1a84a4003aaec402787afd0043",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "8df4f8b7a68c1951b97594ebf7cea6492929e7cbd16b688ed18aba8e25886b0c",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "68c83e1afb7e18be95c5f0431219cdf8d0310b990b216875792e8d2bba96d5ff",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_ieee",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_ieee"
+      ],
+      "source_sha256": "243081e2c3b396505208202c15cebc906249978c962ed0aa03fa22d5f119bbb7",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "89e8f2c132b60a42145a08ad9c651f53b16255d6fbd0020578151865701988a4",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "22319f3bca9799967a0015a5fc46e57c4de4a4350ce502072c21e11fcc10ea2d",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_fma",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_fma"
+      ],
+      "source_sha256": "4ba78406401e88b8917102c596c820fe52dfbcc89c8ac22a1676523bd94f688f",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "8cc965817a0f41da75036932433045b221699e08d8ec14aef39000e99b684a2f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9440a2c67d1cac7a191aab2da1d53136673815ddc1f0d60c5ea4dcbed2ac3d15",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "float_fma64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_fma64"
+      ],
+      "source_sha256": "05326ebac0b614e465a33e0b1855bad2193ca61be04fd45a5cb3156b2689961a",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "604c3e4208fa711aee918ad367e968566b179186866b2146340e82a4ffe588ff",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "90a3cca6a22f125c7519f9ec9b8f7261e279bf3bd9ca60f4b1e8fc87032a142a",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "fd_ownership",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fd_ownership"
+      ],
+      "source_sha256": "ae8ce0482df37b0b1938beeaa93b96d1d899c053dd70eab9a236d5f770e55301",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "7d71e011acceed46f0c912e1b854630bd214ae57958ad55b5563182bea67c56f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "6f2ecf6665fc6898927726285d6c14cf03720f5b340b85851179d025e9f97aa4",
+      "files_verified": {
+        "RAW.BIN": "4b02"
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "io_errno",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:io_errno"
+      ],
+      "source_sha256": "462d54f0dc2386ff21b2733c239c4c91d8e8d82abab34cf05c52cebe7e6c857c",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "1e30f0978b7eaee62fd2763b448f3eb7cf2f38121179ff9d81e89ffc7a2d694f",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a73a43cf645784e653a64b82b497ad0f97b91d1eb196d057a7ebe60f06cf9277",
+      "files_verified": {
+        "EXIST.X": "4b"
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "alloc_api",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:alloc_api"
+      ],
+      "source_sha256": "c442510f876b360b4977a75fa8132e007c4dedb4ed56b19c108b2e253830130a",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "a5024f2f2447ad1bdb90935283bb83b2ad9c7773fa772cbb281fe7171b6cd3d8",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7adecb865daa76deb43fd2e65d6c3526fcd1ed18c07fd575ce6550e3bbb6ff1e",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "oom_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:oom_hook"
+      ],
+      "source_sha256": "e8c837cdabc781d1e57ba6c711c96a57381602c24bf760c5b68de63c73fe5e42",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "e4613be39e902d026025a46382e208e48aa3c2ba8d7ff3378e0dc43d48ad5a37",
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "89ad7cb11aa633b9f51af9ee12e58becdba8a764b07228c573c1e6360b66cd43",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "panic_format",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_format"
+      ],
+      "source_sha256": "eccfc6703ad5f35fca82df37d65ab6c2289da12543654655fecb9856ed83c266",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "810e41b03d31cedf605baa74d941689309e70da24c6f13e1bb6bffacbdd7d287",
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ad62774cd9f23a03be8f56f1aa582b49f820a6635b54135ea27ff1543012910e",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "fs_modes",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_modes"
+      ],
+      "source_sha256": "a7d8095750fb8188355811e70024c9b2d99c71f0a69494e95781fba5a2939bbe",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "f0b13ebcb8d586bdf2e5a059f8885e617bc2aeacfdf846943f36ba8087cf1435",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7b99b1869746ea34f070ce89507fc991e288b75d1dcf1ccea59e3e894491fcac",
+      "files_verified": {
+        "MODES.BIN": ""
+      },
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "panic_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "default value 75",
+        "panic_default.rs:"
+      ],
+      "source_sha256": "a03c5b3e157a96032554cb132fd09f06fed2ffc9a8e838fdd1693e0809424b2e",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "e3369c68a38f6f41da5d613d487d9fd887e50538b706bd3ac789b0f85940070a",
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "3fbf7f7069d2f9ede6121c62176cceb91a825455615e45b981420b56c8304907",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "oom_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "allocation failed: 30000 bytes, alignment 1"
+      ],
+      "source_sha256": "a8daa9d8e50551c75cbc52221d266d80892466d7bf16fcf73daacb22b2f6745b",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "bc4d6fcc7ec9b6e908c662e570f9b5fdd1766d14e4f621189e251c1990224a0a",
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "0a5ac0bada654549cdb76bbaee63149494a6618710230c528821046dfe85a2c3",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    },
+    {
+      "id": "io_platform",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "explicit-unsupported-ipc"
+      ],
+      "expected_output": [
+        "PASS:io_platform"
+      ],
+      "source_sha256": "a63163db3f1c5a2b67d11578b25d03114ea15876aa96836be270d679ac20f684",
+      "support_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "host": "PASS",
+      "artifact_sha256": "11a6c9e6a691047736c64e3c15b51ebd82681c70a92a89c4fcb653abc43da0db",
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a2ad882d3218557b562d7fe64c97db0bb0a2ca336ef2e30ed484516d92527071",
+      "files_verified": {},
+      "status": "PASS",
+      "verified": true
+    }
+  ],
+  "unoptimized_qualification": [
+    {
+      "id": "main_vec",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/main_vec/O0/result.json"
+    },
+    {
+      "id": "collections_seq",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/collections_seq/O0/result.json"
+    },
+    {
+      "id": "collections_tree",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/collections_tree/O0/result.json"
+    },
+    {
+      "id": "collections_hash",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/collections_hash/O0/result.json"
+    },
+    {
+      "id": "strings_rc",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/strings_rc/O0/result.json"
+    },
+    {
+      "id": "path_ffi",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/path_ffi/O0/result.json"
+    },
+    {
+      "id": "io_buffers",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/io_buffers/O0/result.json"
+    },
+    {
+      "id": "fs_update",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/fs_update/O0/result.json"
+    },
+    {
+      "id": "fs_paths",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/fs_paths/O0/result.json"
+    },
+    {
+      "id": "float_basic",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_basic/O0/result.json"
+    },
+    {
+      "id": "float_math",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_math/O0/result.json"
+    },
+    {
+      "id": "float_text",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_text/O0/result.json"
+    },
+    {
+      "id": "panic_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/panic_hook/O0/result.json"
+    },
+    {
+      "id": "input_lines",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/input_lines/O0/result.json"
+    },
+    {
+      "id": "platform",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/platform/O0/result.json"
+    },
+    {
+      "id": "collections_hashset",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/collections_hashset/O0/result.json"
+    },
+    {
+      "id": "io_errors",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/io_errors/O0/result.json"
+    },
+    {
+      "id": "fs_copy",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/fs_copy/O0/result.json"
+    },
+    {
+      "id": "float_format",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_format/O0/result.json"
+    },
+    {
+      "id": "float_parse64",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_parse64/O0/result.json"
+    },
+    {
+      "id": "float_trig",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_trig/O0/result.json"
+    },
+    {
+      "id": "float_log",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_log/O0/result.json"
+    },
+    {
+      "id": "float_powi",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_powi/O0/result.json"
+    },
+    {
+      "id": "float_cast",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_cast/O0/result.json"
+    },
+    {
+      "id": "float_round",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_round/O0/result.json"
+    },
+    {
+      "id": "float_power",
+      "status": "ASSEMBLE_OR_LINK_FAIL",
+      "diagnosis": "MEMORY_LIMIT; linker rejected oversized executable",
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_power/O0/result.json"
+    },
+    {
+      "id": "float_ieee",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_ieee/O0/result.json"
+    },
+    {
+      "id": "float_fma",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_fma/O0/result.json"
+    },
+    {
+      "id": "float_fma64",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/float_fma64/O0/result.json"
+    },
+    {
+      "id": "fd_ownership",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/fd_ownership/O0/result.json"
+    },
+    {
+      "id": "io_errno",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/io_errno/O0/result.json"
+    },
+    {
+      "id": "alloc_api",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/alloc_api/O0/result.json"
+    },
+    {
+      "id": "oom_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/oom_hook/O0/result.json"
+    },
+    {
+      "id": "panic_format",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/panic_format/O0/result.json"
+    },
+    {
+      "id": "fs_modes",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/fs_modes/O0/result.json"
+    },
+    {
+      "id": "panic_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/panic_default/O0/result.json"
+    },
+    {
+      "id": "oom_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/oom_default/O0/result.json"
+    },
+    {
+      "id": "io_platform",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/std-final-O0-complete/io_platform/O0/result.json"
+    }
+  ],
+  "unoptimized_counts": {
+    "PASS": 27,
+    "ASSEMBLE_OR_LINK_FAIL": 11
+  },
+  "evidence_root": "/home/muriloq/rust-6809/build/std-final-available",
+  "limitations": [
+    "Fixed 64 KiB machine budget; not every combination or unoptimized executable fits",
+    "RS-DOS has no subdirectories, links, persistent permissions, OS pipes or stack backtrace service",
+    "Environment/process management, time, synchronization, threads, networking and unwinding excluded",
+    "Not upstream Rust std or a proof of arbitrary-program/compiler correctness"
+  ]
+}

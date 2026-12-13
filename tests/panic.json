@@ -77,5 +77,32 @@
         "expected_status": "PANIC_OR_TRAP"
       }
     ]
+  },
+  {
+    "id": "panic_native_i128",
+    "requires": [
+      "native_int128",
+      "panic"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0,
+        "expected_status": "PANIC_OR_TRAP"
+      },
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 0,
+        "expected_status": "PANIC_OR_TRAP"
+      }
+    ]
   }
 ]

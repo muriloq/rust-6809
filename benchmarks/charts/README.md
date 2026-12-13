@@ -1,10 +1,10 @@
 # Benchmark charts
 
-These charts visualize the fingerprint-verified [2026-12-12 measurement CSV](../results/2026-12-12.csv).
+These charts visualize the fingerprint-verified [2026-12-13 measurement CSV](../results/2026-12-13.csv).
 They compare Rust, LLVM C and CMOC on the same emulated 6809. No benchmarks
 were rerun to generate the figures.
 
-[Download all five pages as PDF](2026-12-12/benchmarks.pdf).
+[Download all five pages as PDF](2026-12-13/benchmarks.pdf).
 Each figure is also available as a PNG and an editable, scalable SVG.
 
 ## Execution cycles
@@ -16,15 +16,15 @@ represents three repetitions with identical counts, not a statistical average.
 
 ### O2
 
-[SVG](2026-12-12/cycles-o2.svg) · [PNG](2026-12-12/cycles-o2.png)
+[SVG](2026-12-13/cycles-o2.svg) · [PNG](2026-12-13/cycles-o2.png)
 
-![O2 execution cycles for every measured input](2026-12-12/cycles-o2.png)
+![O2 execution cycles for every measured input](2026-12-13/cycles-o2.png)
 
 ### O0
 
-[SVG](2026-12-12/cycles-o0.svg) · [PNG](2026-12-12/cycles-o0.png)
+[SVG](2026-12-13/cycles-o0.svg) · [PNG](2026-12-13/cycles-o0.png)
 
-![O0 execution cycles for every measured input](2026-12-12/cycles-o0.png)
+![O0 execution cycles for every measured input](2026-12-13/cycles-o0.png)
 
 ## Optimization gains
 
@@ -33,9 +33,9 @@ Higher values mean a larger improvement at O2. Colors use a logarithmic scale;
 the numeric ratios are printed in every cell. No workloads are averaged together.
 Dataset A/B inputs are printed on the cycle charts above.
 
-[SVG](2026-12-12/optimization-gains.svg) · [PNG](2026-12-12/optimization-gains.png)
+[SVG](2026-12-13/optimization-gains.svg) · [PNG](2026-12-13/optimization-gains.png)
 
-![Cycle-count improvement from O0 to O2](2026-12-12/optimization-gains.png)
+![Cycle-count improvement from O0 to O2](2026-12-13/optimization-gains.png)
 
 ## ROM size
 
@@ -45,9 +45,9 @@ constants; the 16 KiB cartridge padding is excluded. Incremental size includes
 new helper dependencies and link-layout effects, and is not an isolated function
 size. ROM size is invariant across runtime inputs for each compiled image.
 
-[SVG](2026-12-12/rom-size.svg) · [PNG](2026-12-12/rom-size.png)
+[SVG](2026-12-13/rom-size.svg) · [PNG](2026-12-13/rom-size.png)
 
-![Whole and incremental linked ROM sizes](2026-12-12/rom-size.png)
+![Whole and incremental linked ROM sizes](2026-12-13/rom-size.png)
 
 ## Stack and static RAM
 
@@ -59,9 +59,9 @@ separate static-RAM panel includes the reserved direct page; it does not measure
 how many reserved bytes were touched. Stack, mailbox and guards are excluded
 from that static-RAM panel.
 
-[SVG](2026-12-12/memory-o2.svg) · [PNG](2026-12-12/memory-o2.png)
+[SVG](2026-12-13/memory-o2.svg) · [PNG](2026-12-13/memory-o2.png)
 
-![Measured O2 stack and linked static RAM reserves](2026-12-12/memory-o2.png)
+![Measured O2 stack and linked static RAM reserves](2026-12-13/memory-o2.png)
 
 ## Regenerate
 
@@ -82,4 +82,4 @@ Existing chart exports in the selected directory are regenerated.
 versions, and the SHA-256 of every exported artifact. The original measurements
 and expected outputs are unchanged. [Full methodology and source limitations](../../docs/benchmarks.md)
 include Rust bounds/panic support, CRC inlining-policy differences, build-path
-effects on cold data, and the absence of Z80 or physical-hardware measurements.
+effects on cold data, and the absence of physical-hardware measurements. A separate [Z80 scenario chart](../../docs/z80-benchmarks.md) preserves the different compilers, clocks and CPU timing units.

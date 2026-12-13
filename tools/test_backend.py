@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Focused backend-interface tests against actual rustc output, without snapshots."""
 import json
+import argparse
 import os
 from pathlib import Path
 import re
@@ -10,9 +11,51 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def compact_std_debug(compiler, target, folder, env):
+    """Check real DefId-based optimization policy, including local generics."""
+    reports = []
+    for level, enabled in [('0', False), ('0', True), ('2', True)]:
+        out = folder / ('compact-debug-O' + level + ('-enabled' if enabled else '-plain'))
+        out.mkdir(exist_ok=True)
+        cmd = [str(compiler), '-Zunstable-options', '--edition=2024', '--crate-type=lib',
+               '--crate-name=debug_profile', '--target', str(target), '--sysroot', str(ROOT/'build/sysroot'),
+               '-Cpanic=abort', '-Copt-level='+level, '-Ctarget-feature=-static-stack',
+               '--emit=llvm-ir,obj,asm', '--out-dir', str(out), str(ROOT/'tests/compiler/compact-std-debug.rs')]
+        if enabled: cmd.append('-Zmc6809-compact-std')
+        with (out/'compile.log').open('w') as log:
+            subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+        ir = (out/'debug_profile.ll').read_text()
+        attributes = {n: value for n,value in re.findall(r'^attributes #(\d+) = \{([^\n]*)\}', ir, re.M)}
+        definitions = {name: (attributes[group], body) for name,group,body in re.findall(
+            r'^define[^\n]*?@("[^"\n]+"|[^ (]+)\([^\n]*#(\d+)[^\n]*\{\n(.*?)^\}', ir, re.M|re.S)}
+        protected = enabled and level == '0'
+        for name in ['debug_application', 'debug_dependency', 'debug_explicit_size']:
+            attr, body = definitions[name]
+            assert ('optnone' in attr) == protected, (name, attr)
+            if protected:
+                assert 'noinline' in attr and 'minsize' not in attr and 'optsize' not in attr, (name,attr)
+        if protected:
+            local_generics = [a for n,(a,b) in definitions.items() if 'local_generic' in n]
+            assert local_generics and all('optnone' in a and 'noinline' in a and 'alwaysinline' not in a for a in local_generics)
+            assert any('minsize' in a and 'optnone' not in a for n,(a,b) in definitions.items()), 'no optimized upstream generic'
+            assert 'call ' in definitions['debug_application'][1], 'local generic call disappeared'
+        reports.append(dict(opt=level, compact_std=enabled, application_optnone=protected))
+    (folder/'compact-debug-checks.json').write_text(json.dumps(reports,indent=2)+'\n')
+
+
 def main():
-    folder = ROOT / "build/backend-tests"
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "build/backend-tests")
+    folder = parser.parse_args().output.resolve()
     folder.mkdir(parents=True, exist_ok=True)
+    bounds = subprocess.run([str(ROOT / 'tools/mc6809-decb-clang'), '-mcpu=mc6809',
+                             str(ROOT / 'tests/compiler/decb-bss.S'), '-o', str(folder / 'overflow.bin')],
+                            capture_output=True, text=True)
+    (folder / 'decb-bss.log').write_text(bounds.stdout + bounds.stderr)
+    assert bounds.returncode != 0 and 'DECB BSS exceeds writable CoCo RAM' in bounds.stderr, 'missing DECB BSS limit'
+    subprocess.run([str(ROOT / ".tools/bootstrap/bin/rustc"), "--edition=2024", "--test", "-Copt-level=2",
+                    str(ROOT / "tests/compiler/int128-host.rs"), "-o", str(folder / "int128-host")], check=True)
+    subprocess.run([str(folder / "int128-host")], check=True, timeout=30)
     # Check the oracle-quality property independently of the copy operation.
     # A page-periodic fill must fail this permanent regression.
     subprocess.run([str(ROOT / ".tools/bootstrap/bin/rustc"), "--edition=2024", "-Copt-level=2",
@@ -21,7 +64,34 @@ def main():
     compiler = ROOT / "build/rust/host/stage1/bin/rustc"
     target = ROOT / "targets/mc6809-unknown-decb.json"
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")
+    compact_std_debug(compiler, target, folder, env)
     for level in ["0", "2"]:
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
+                        "-trap-unreachable", "-filetype=obj", str(ROOT / "tests/compiler/trap.ll"),
+                        "-o", str(folder / ("trap-O" + level + ".o"))], check=True)
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
+                        "-filetype=obj", str(ROOT / "tests/compiler/int128.ll"),
+                        "-o", str(folder / ("int128-O" + level + ".o"))], check=True)
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
+                        "-filetype=obj", str(ROOT / "tests/compiler/odd-shift.ll"),
+                        "-o", str(folder / ("odd-shift-O" + level + ".o"))], check=True)
+        wide = folder / ("f128-O" + level)
+        wide.mkdir(exist_ok=True)
+        subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--target", str(target),
+                        "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", "-Copt-level=" + level,
+                        "--emit=obj,asm,llvm-ir", "--out-dir", str(wide), str(ROOT / "tests/compiler/f128.rs")], check=True, env=env)
+        wide_ir = (wide / "f128.ll").read_text()
+        wide_asm = (wide / "f128.s").read_text()
+        for op in ["add", "sub", "mul", "div"]:
+            assert "f" + op + " fp128" in wide_ir
+            assert "__rust6809_f128_" + op in wide_asm
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                        "-verify-machineinstrs", "-filetype=obj", str(wide / "f128.ll"),
+                        "-o", str(wide / "verified.o")], check=True)
+    for level in ["0", "2"]:
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
+                        "-filetype=obj", str(ROOT / "tests/compiler/aligned-call.ll"),
+                        "-o", str(folder / ("aligned-call-O" + level + ".o"))], check=True)
         subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
                         "-filetype=obj", str(ROOT / "tests/compiler/os9-single-index.ll"),
                         "-o", str(folder / ("os9-single-index-O" + level + ".o"))], check=True)
@@ -30,6 +100,13 @@ def main():
     subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--target", str(target), "--sysroot", str(ROOT / "build/sysroot"),
                     "-Cpanic=abort", "-Copt-level=0", "--emit=obj,asm,llvm-ir", "--out-dir", str(folder),
                     str(ROOT / "tests/compiler/probe.rs")], check=True, env=env)
+    # Permanent probes for saturating float casts and truncating word stores.
+    for level in ("0", "2"):
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mtriple=mc6809-unknown-decb", "-mcpu=mc6809",
+                        "-O" + level, "-filetype=obj", str(ROOT / "tests/compiler/fp-cast-saturate.ll"),
+                        "-o", str(folder / ("fp-cast-saturate-O" + level + ".o"))], check=True)
+    cfg = subprocess.check_output([str(compiler), "-Zunstable-options", "--target", str(ROOT / "targets/mc6809-unknown-decb.json"), "--print=cfg"],env=env,text=True)
+    assert "target_has_reliable_f16" not in cfg and "target_has_reliable_f128" not in cfg, cfg
     ir = (folder / "probe.ll").read_text()
     asm = (folder / "probe.s").read_text()
     subprocess.run([str(ROOT / ".sources/mc6809/bin/mc6809-decb-clang"), "-mcpu=mc6809", "-c",

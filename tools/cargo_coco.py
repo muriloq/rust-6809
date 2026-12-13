@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Build a no_std Cargo static library and package it through the existing CoCo pipeline."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from smoke import ROOT, build_rom, command, pack_disk
+from native_cc import driver, compile_c
+
+
+def main():
+    parser=argparse.ArgumentParser(__doc__)
+    parser.add_argument('--manifest-path',type=Path,required=True)
+    parser.add_argument('--target',choices=['decb','rom','os9'],default='rom')
+    parser.add_argument('--release',action='store_true')
+    parser.add_argument('--irq',action='store_true',help='ROM only: link the VSYNC handler; application exports coco_irq_callback')
+    parser.add_argument('--output',type=Path,default=ROOT/'build/application')
+    args=parser.parse_args()
+    if args.irq and args.target!='rom':parser.error('--irq requires cartridge ROM')
+    folder=args.output.resolve();folder.mkdir(parents=True,exist_ok=True)
+    manifest=args.manifest_path.resolve()
+    triple={'rom':'mc6809-unknown-none','decb':'mc6809-unknown-decb','os9':'mc6809-unknown-os9'}[args.target]
+    target=ROOT/'targets'/(triple+'.json')
+    env=dict(os.environ,RUSTC=str(ROOT/'tools/rustc_coco.py'),RUSTC_BOOTSTRAP='1',
+             CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(folder/'cargo'),
+             RUSTFLAGS='-Zunstable-options --sysroot '+str(ROOT/'build/sysroot')+' -Cpanic=abort')
+    cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
+         '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2']
+    if args.release:cmd.append('--release')
+    run=subprocess.run(cmd,cwd=manifest.parent,env=env,text=True,capture_output=True)
+    (folder/'cargo.log').write_text(run.stdout+run.stderr)
+    if run.returncode:raise RuntimeError('Cargo failed; see '+str(folder/'cargo.log'))
+    archives=[]
+    for line in run.stdout.splitlines():
+        item=json.loads(line)
+        if item.get('reason')=='compiler-artifact' and 'staticlib' in item.get('target',{}).get('crate_types',[]):
+            archives.extend(Path(p) for p in item['filenames'] if p.endswith('.a'))
+    if len(archives)!=1:raise RuntimeError('application must produce exactly one staticlib exporting coco_main() -> u16')
+    shutil.copyfile(archives[0],folder/'regression.o') # lld recognizes the archive magic.
+    adapter=folder/'entry.c';adapter.write_text('extern unsigned int coco_main(void);\nint main(void) {return (int)coco_main();}\n')
+    clang=driver(args.target)
+    libraries=ROOT/'build/sysroot/lib/rustlib'/triple/'lib'
+    level='2' if args.release else '0'
+    if args.target=='rom':
+        probes=[ROOT/'runtime/services.c',ROOT/'runtime/rom_abort.S',*([ROOT/'runtime/irq.S'] if args.irq else [])]
+        build_rom(folder,level,str(clang),libraries,probes,adapter,patched_c=True)
+        artifact=folder/'test.rom'
+    else:
+        artifact=folder/('test.bin' if args.target=='decb' else 'test.os9')
+        if args.target=='decb':compile_c(clang,ROOT/'runtime/decb_fs.c',folder/'decb_fs.o','2',folder/'link.log',extra_flags=['-Oz'])
+        flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
+        if args.target=='os9':flags+=['-Wl,--os9-name=application','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
+        command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',ROOT/'runtime/services.c',
+                 *([ROOT/'runtime/os9_api.S'] if args.target=='os9' else [folder/'decb_fs.o',ROOT/'runtime/services_decb.S']),
+                 folder/'regression.o',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
+        if args.target=='decb':
+            pack_disk(artifact,folder/'test.dsk');artifact=folder/'test.dsk'
+    (folder/'application.json').write_text(json.dumps(dict(manifest=str(manifest),target=triple,release=args.release,
+                                                         artifact=str(artifact),execution='NOT_RUN'),indent=2)+'\n')
+    print(artifact)
+
+
+if __name__=='__main__':main()

@@ -1,0 +1,8 @@
+{
+  "m6809": "/home/muriloq/rust-6809/benchmarks/results/2026-12-13.csv",
+  "m6809_sha256": "4f63c734e37c581965910932d72fd985b89969bcaea754dec03fabf05ef7ebc8",
+  "z80": "/home/muriloq/rust-6809/benchmarks/results/2026-12-13-z80.csv",
+  "z80_sha256": "8642450bf3fefb84ad5da8a4e701c70eb10f9309029606148d6b8fec8d726c2d",
+  "m6809_hz": 894886.25,
+  "z80_hz": 3250000
+}

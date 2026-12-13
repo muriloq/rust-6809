@@ -4,13 +4,13 @@
 
 The pinned rustc is built against LLVM-MC6809 directly. Its LLVM 24 APIs predate some APIs expected by the pinned Rust revision. The integration patch registers the MC6809 component and uses the fork's existing target-options, legacy emission, and ThinLTO interfaces. `patches/rustc-mc6809.patch` records all changes; `tools/patch_rust.py` reproduces them from the pinned source archive.
 
-The target builds upstream `core` with its existing `no_fp_fmt_parse` configuration and a local `no_i128_fmt` restriction. Floating-point parsing/formatting and 128-bit numeric formatting are outside the initial scope; this is not unrestricted core support. The 128-bit formatting traits explicitly panic with an unsupported-operation message, and 128-bit `format_into` methods are unavailable. No formatting operation returns a placeholder value. The isolated `tests/bringup/constant_no_core.rs` probe is only for testing the compiler/loader independently of core bring-up.
+The target builds upstream `core` with `no_fp_fmt_parse` and full upstream `alloc` with application-defined allocation-failure handling. Floating-point parsing/formatting remain excluded. Native u128/i128 arithmetic and decimal Display are now available; the MC6809 decimal adapter uses byte limbs and standard Formatter padding to fit cartridge ROM. The earlier `no_i128_fmt` fallback is retained as an optional configuration, but is no longer enabled by the normal build. This remains restricted core/alloc support. The isolated `tests/bringup/constant_no_core.rs` probe is only for testing the compiler/loader independently of core bring-up.
 
 Custom target descriptions use `arch = "mc6809"`. Rust represents this as its explicit extensible architecture variant. This preserves `cfg(target_arch = "mc6809")` without borrowing another CPU's layout or behavior. Rust inline assembly is not yet implemented for this architecture; external assembly probes use LLVM's assembler.
 
 ## Layout and calls
 
-The LLVM layout is big-endian, 16-bit ordinary pointers, byte alignment for integers, and an 8-bit stack alignment. LLVM's special address space 1 has 8-bit direct-page pointers; ordinary Rust references remain in address space 0. Rust field offsets, niches, and enum layout come from rustc. `repr(Rust)` layout is not assumed to match the host or C.
+The LLVM layout is big-endian, 16-bit ordinary pointers, byte alignment for 8–64-bit integers, and an 8-bit stack alignment. Native i128/u128/f128 retain 16-byte alignment. LLVM's special address space 1 has 8-bit direct-page pointers; ordinary Rust references remain in address space 0. Rust field offsets, niches, and enum layout come from rustc. `repr(Rust)` layout is not assumed to match the host or C.
 
 The initial Rust calling convention passes aggregate arguments and returns indirectly. Scalars retain their LLVM types, with extension attributes for integers narrower than the 16-bit C `int`. LLVM-MC6809 performs physical lowering:
 
@@ -20,13 +20,13 @@ The initial Rust calling convention passes aggregate arguments and returns indir
 - Y and U are callee-saved. A, B, X, condition flags, and compiler direct-page scratch are caller-saved.
 - S is the call stack. U may be the frame pointer. DP selects the compiler's scratch page and is fixed while generated code executes.
 
-The checked subset of `extern "C"` must be described by executed Clang/assembly probes, not by the fact that Rust-to-Rust calls happen to work. Mixed arguments, eight stack/register words with an independent placement witness, and aggregate sizes 1,2,3,4,5,7,8,9 (including a nested aggregate) have shared execution probes in `tests/adapters/combinations.{c,S}`. These probes use Clang IR followed by the same patched local LLVM code generator as rustc; the bundled Clang has a separate unpatched backend. Variadics, interrupt functions, and other untested ABI features are not claimed.
+The checked subset of `extern "C"` must be described by executed Clang/assembly probes, not by the fact that Rust-to-Rust calls happen to work. Mixed arguments, eight stack/register words with an independent placement witness, and aggregate sizes 1,2,3,4,5,7,8,9 (including a nested aggregate) have shared execution probes in `tests/adapters/combinations.{c,S}`. These probes now use the locally built patched Clang and the same LLVM library as rustc. Before that compiler is built, the release Clang frontend can feed patched llc as a bootstrap fallback. Variadics, interrupt functions, and other untested ABI features are not claimed.
 
 ## Disk BASIC
 
 The upstream DECB linker script reserves `$3F00–$3FFF` for direct-page storage and places startup/code from `$4000`. It initializes BSS, calls C `main`, and restores BASIC's entry stack and DP on return. The C adapter calls the separately compiled Rust entry using runtime operands and serializes the result.
 
-The BASIC launcher executes `CLEAR 200,&H3DEF`, reserving the lower canary at `$3DF0–$3DFF` and the test mailbox at `$3E00–$3EFF` as well as the program above it. No test heap is used. Inputs and outputs use explicit big-endian byte encoding:
+The BASIC launcher executes `CLEAR 200,&H3DEF`, reserving the lower canary at `$3DF0–$3DFF` and the test mailbox at `$3E00–$3EFF` as well as the program above it. Allocation cases use their bounded static Rust arena. The supplemental `runtime/decb-bounds.ld` asserts BSS ends at or below $8000; NOLOAD BSS is absent from the DECB envelope and must be bounded separately. Inputs and outputs use explicit big-endian byte encoding:
 
 | Offset | Meaning |
 | --- | --- |
@@ -46,7 +46,7 @@ Rust panic aborts through the marked handler. Freestanding C `abort` and `_exit`
 
 The bare-metal target emits a 16 KiB `.rom`, mapped at `$C000`. Firmware transfers control to the cartridge; startup, generated code, and runtime make no BASIC calls afterward. Only `$C000–$FEFF` is used for code/constants/data images because `$FF00–$FFFF` contains CoCo I/O and vectors. The remaining physical ROM bytes are padded to 16 KiB.
 
-`runtime/cartridge.ld` places DP scratch at `$2000–$20FF`, initialized data from `$2100`, and BSS after data. Writable storage must end below `$3500`. A 16-byte guard starts at `$3500`; S starts at `$3D00` and grows downward. The mailbox remains `$3E00`. Linker assertions reject overflow and unsupported initialized direct-page sections. Startup masks IRQ/FIRQ, sets DP to `$20`, clears BSS and scratch, copies initialized data from ROM, initializes the guard, and calls `main`. Returning reaches the explicit `rom_complete` loop. This target does not install interrupt handlers or claim standalone power-on reset support without CoCo firmware entry.
+`runtime/cartridge.ld` places DP scratch at `$2000–$20FF`, initialized data from `$2100`, and BSS after data. Writable storage must end below `$3500`. A 16-byte guard starts at `$3500`; S starts at `$3D00` and grows downward. The mailbox remains `$3E00`. Linker assertions reject overflow and unsupported initialized direct-page sections. Startup masks IRQ/FIRQ, sets DP to `$20`, clears BSS and scratch, copies initialized data from ROM, initializes the guard, and calls `main`. Returning reaches the explicit `rom_complete` loop. Startup leaves interrupts masked. Applications may explicitly install the tested VSYNC handler in runtime/irq.S, which saves all 24 compiler scratch bytes as well as relying on the hardware IRQ frame; see runtime-library.md. Standalone power-on reset without CoCo firmware entry remains outside scope.
 
 Tests deliberately poison data/BSS before initialization. After return, the runner verifies S=`$3D00`, DP=`$20`, the guard, and exact mapped ROM contents. Linking first creates an ELF with distinct data VMA/LMA; standard objcopy emits the load image. This avoids treating writable RAM addresses as positions in the cartridge file.
 
@@ -60,7 +60,7 @@ For native completion profiles, the test adapter builds `finish` with `OS9_EMULA
 
 A native supervisor uses F$Fork/F$Wait to record the child exit status independently of its output. On the CoCo 3 profiles, the shell starts a separate native completion program after the supervisor exits; this avoids relying on a legacy standalone echo utility. A normal vector requires exit zero, exactly four matching result bytes, valid location snapshots, and the shell's completion file. A panic vector requires the Rust handler's `PNIC` packet and exit 101; an unrelated nonzero exit cannot satisfy it. Startup/runtime failures, malformed packets, missing completion, and wrong results remain distinct failures.
 
-The test linker reserves a 128-byte static heap and the upstream 2 KiB stack, with a 4 KiB runtime memory request. Tests do not allocate. Selected relocation checks use a larger parent allocation and hold a valid padding module resident while the child runs. They reuse the exact child module and vectors. Level 1 requires different virtual code and process-data addresses, then unlinks the padding module. Level 2 forks a sleeping padding process, requires different physical code/data mappings, and terminates/reaps the padding process with F$Send/F$Wait after the tested child exits.
+The test linker reserves a 128-byte static heap and the upstream 2 KiB stack, with a 4 KiB runtime memory request. Most tests avoid allocation; the separate Vec/Box cases use a static 512-byte Rust arena, independently of this small C heap. Selected relocation checks use a larger parent allocation and hold a valid padding module resident while the child runs. They reuse the exact child module and vectors. Level 1 requires different virtual code and process-data addresses, then unlinks the padding module. Level 2 forks a sleeping padding process, requires different physical code/data mappings, and terminates/reaps the padding process with F$Send/F$Wait after the tested child exits.
 
 `build/os9/boot.dsk` is a minimal pinned NitrOS-9 Level 1 disk for the original 6809 CoCo 1/2. Upstream lld produces program modules; upstream `os9-module-check` validates headers and CRC before execution. XRoar boots through Disk BASIC's DOS entry, then the OS kernel provides process and filesystem services. No 6309 code generation, Unix fork semantics, Rust signal handlers/unwinding, or broad C-library compatibility is claimed.
 
@@ -73,3 +73,16 @@ Level II processes have private 16-bit address spaces. U/DP zero is valid and mu
 Available profiles cover current pinned NitrOS-9 Level 2, Tandy OS-9 Level II 02.00.01, the archived 03.00.02 beta, and the unreleased Tandy windowing distribution. The beta's floppy startup path and DMK image format are recorded configuration adaptations, not changes to its kernel or Rust computation. `tests/os9_profiles.json` records hardware, process model, media path, and completion transport for each profile.
 
 NitrOS-9 Level III's historical file-manager mapping experiment is distinct from the Tandy archive's “Level 3” windowing label. A compatible Level III kernel has not been booted, so that profile is explicitly UNSUPPORTED.
+
+## 128-bit arithmetic interfaces
+
+Native Rust i128/u128 and f128 values retain the data layout's 16-byte alignment. Compiler-private arithmetic calls use output/input/input pointers to three 16-byte big-endian buffers, with one-byte buffer alignment. Callers allocate temporaries on the stack; register preservation follows the existing pointer C ABI. No C __int128 or C binary128 value ABI is claimed. Native integer helpers are Rust byte-limb code; floating helpers use the pinned portable SoftFloat subset. Both lower to original 6809 operations, including MUL for byte products. See [binary128](f128.md) and [runtime library](runtime-library.md) for supported operations, flags and limits.
+
+The aligned-frame regression establishes that temporary outgoing arguments move S: frame-index elimination applies SPAdj only to S-relative locals. Incoming arguments continue through the stable U/Y frame pointer. The reduced ABI test fails with the saved old backend and passes with the fix.
+
+The allocation-free services API uses a native C bridge in
+`runtime/services.c` for DECB console and OS-9 sequential I/O; it does not define
+an additional Rust/C ABI. Path lifetimes and native signed 16-bit transfer counts
+are handled inside `coco_runtime::{io,fs,time}`. ROM text is direct volatile
+screen access. See [services](services.md) for ownership, error behavior and
+platform limitations.

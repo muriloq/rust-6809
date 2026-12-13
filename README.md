@@ -2,7 +2,7 @@
 
 Rust compiler integration using [Mark Murray's LLVM-MC6809](https://github.com/markrvmurray/llvm-mc6809), with shared host/CoCo execution regressions. Rust's frontend and LLVM backend compile the Rust functions; C is used only for runtime transport and independent ABI checks.
 
-The target order is **Disk BASIC → cartridge ROM → OS-9**. The original targets use a 64 KiB CoCo 1/2; later OS-9 profiles use a 512 KiB CoCo 3. Generated programs use the original 6809 instruction set on both. See [support and verification](docs/support.md) for current limitations; building a file alone never counts as a passing execution test.
+The target order is **Disk BASIC → cartridge ROM → OS-9**. The original targets use a 64 KiB CoCo 1/2; later OS-9 profiles use a 512 KiB CoCo 3. Generated programs use the original 6809 instruction set on both. The latest source audit verifies **1,330 O0/O2 configurations and 31,056 target executions**. See [support and verification](docs/support.md) for current limitations; building a file alone never counts as a passing execution test.
 
 ## Reproduce
 
@@ -26,6 +26,7 @@ The LLVM build is substantial. It uses Release mode with `-O1` for host compiler
 ```sh
 python3 tools/smoke.py --host-only
 python3 tools/smoke.py --target decb --case int_carry --opt 0
+python3 tools/smoke.py --target decb --parallel-machines --jobs 8
 python3 tools/smoke.py --target rom --case memory_static
 python3 tools/build.py --core-only --target rom
 python3 tools/smoke.py --panic
@@ -39,17 +40,17 @@ python3 tools/report_benchmarks.py build/benchmarks
 python3 tools/bringup.py
 ```
 
-The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets retain sequential debugger startup. By default, each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
+The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets run cases sequentially unless `--parallel-machines` explicitly enables concurrent cases with private images, logs and debugger ports. By default, each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
 
-`bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built from the pinned upstream sources using their `no_fp_fmt_parse` configuration; floating-point parsing/formatting is excluded. A local `no_i128_fmt` restriction also excludes 128-bit numeric formatting; its formatting trait implementations explicitly panic as unsupported. This is restricted core support.
+`bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built from the pinned upstream sources using their `no_fp_fmt_parse` configuration; floating-point parsing/formatting is excluded. Native u128/i128 arithmetic and decimal Display are now included, with a small MC6809 byte-limb formatter. Upstream alloc is built with fallible allocation APIs and a bounded arena. This remains restricted core/alloc support.
 
 Results are under `build/results/PROFILE/CASE/OLEVEL/`, including sources, vectors, host output, compiler diagnostics, LLVM IR, assembly, object files, DECB binaries/disks or cartridge ELF/ROMs, XRoar logs, and result memory. Failures retain registers and nearby stack memory where the debugger remains available. Summary JSON records the actual execution status; an expected panic is retained as `PANIC_OR_TRAP` with a separate `verified` field.
 
 The [combined-feature stress coverage](docs/stress-tests.md) links every new source, states vector coverage and stack limits, and documents the isolated backend mutation experiment and bounded differential generator. O0 and O2 explicitly enable overflow checks by default; `--overflow-checks off` selects a separately recorded configuration.
 
-The full seven-profile suite has 1,050 configurations and 14,354 target executions, including thousands of private disk boots. Use `--target`, `--case`, or `--group combinations`/`--group kernels` for focused iterations; the complete evidence audit requires all available profiles.
+The current seven-profile manifest contains 1,330 configurations and 31,056 target executions, including thousands of private disk boots. See the support document for audited results. Use `--target`, `--case`, or `--group combinations`/`--group kernels` for focused iterations; the complete evidence audit requires all available profiles.
 
-Tests declare capabilities and explicit expected vectors in `tests/cases.json`. Enabled target capabilities are explicit in `tests/capabilities.json`; missing capabilities produce `UNSUPPORTED`. Pointer-width-dependent expectations are separate. No source parsing, source-to-C translation, allocation, formatting, OS service, or unwinding is used by the shared test bodies.
+Tests declare capabilities and explicit expected vectors in `tests/cases.json`. Enabled target capabilities are explicit in `tests/capabilities.json`; missing capabilities produce `UNSUPPORTED`. Pointer-width-dependent expectations are separate. There is no source-to-C translation or custom Rust parser. Separate groups now exercise bounded allocation and real core integer formatting. Runtime-specific hardware/OS service tests have their own adapters; unwinding remains unsupported.
 
 The [6809 benchmark report](docs/benchmarks.md) explains calibrated cycle measurements, linked code/helper sizes, static RAM, and measured stack limits.
 
@@ -82,3 +83,36 @@ True NitrOS-9 Level III remains explicitly unavailable: the pinned sources have 
 `tools/os9_probe.py` preserves the earlier isolated no_core structural probes. They report execution as `UNSUPPORTED` and exit 2; use the shared smoke commands above for core-backed execution.
 
 See [implementation notes](docs/implementation.md), [ABI/runtime](docs/abi-runtime.md), and [support matrix](docs/support.md).
+
+## New compiler and application support
+
+See [software binary128](docs/f128.md), [Cargo application builds](docs/applications.md), [bounded runtime/core/alloc additions](docs/runtime-library.md), and the [Z80 benchmark baseline and charts](docs/z80-benchmarks.md). These documents separate executed coverage from unsupported scope. The support document retains the 2026-12-12 baseline separately.
+
+Console I/O, formatting, OS-9 files and scheduler services are documented in
+[CoCo platform services](docs/services.md). Build the example in `examples/services`
+and run its shared platform regressions with
+`python3 tools/test_services.py --output build/services-check --jobs 8`.
+
+The expanded `std`-style services include real alloc collections, configurable
+heaps and panic/OOM reports, standard console handles/macros, and Disk BASIC /
+OS-9 files and directory iteration. Run
+`python3 tools/test_expanded_services.py --output build/expanded-check --jobs 8`.
+See [platform services](docs/services.md) for the supported optimization matrix
+and current compiler/memory limitations.
+
+### Disk BASIC standard library
+
+A real `std` sysroot now supports ordinary `fn main()` programs on a 64 KiB CoCo,
+including collections, allocation, software floating point, buffered I/O,
+RS-DOS files, paths, descriptors and panic reporting. Process/environment,
+time, synchronization, threads, networking and unwinding remain excluded.
+
+```sh
+python3 tools/build_std.py
+python3 tools/rustc_std.py tests/std/main_vec.rs --output build/std-hello
+python3 tools/test_std.py --output build/std-regression
+```
+
+Load the resulting `.dsk` in XRoar and `RUN"TEST"`. See
+[the std port](docs/std-diskbasic.md) for Cargo, the RAM-mode staging adapter,
+optimization profiles, platform limits and verified execution evidence.

@@ -1,0 +1,39 @@
+[
+  {
+    "id": "runtime_os9",
+    "source": "tests/cases/runtime_os9.rs",
+    "requires": [
+      "runtime_library",
+      "os9_api"
+    ],
+    "groups": [
+      "runtime"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 4294934528
+      }
+    ]
+  }
+]

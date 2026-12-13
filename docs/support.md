@@ -16,19 +16,72 @@ no_std Rust toolchain**, not a complete Rust platform or a std implementation.
 | Actual page crossing | Runtime address/length checked independently; page-distinguishing fill, all copied/untouched bytes and guards |
 | ABI pressure and stack | Sixteen live mixed-width values across calls/helpers; decoded positive/negative frame addressing boundaries; 1,024–3,071 calls with independent S/U/return checks; bounded recursive local-array preservation |
 | Mixed arguments and aggregate ABI | Ten mixed arguments; independent eight-word-plus-witness assembly probe; byte aggregates 1,2,3,4,5,7,8,9 including nested 4+5, C caller checks every returned byte; arbitrary layouts/variadics are not claimed |
-| Wider arithmetic | u32 boundary/shift/division matrices plus existing u64/helper cases; 128-bit arithmetic unsupported |
+| Wider arithmetic | u32 boundary/shift/division matrices plus existing u64/helper cases; native u128/i128 basic arithmetic, comparisons, shifts/rotations, casts and helper-call chains; all 128 result bits checked |
 | Option, Result, generics, traits, drop | Explicit shared lowering cases; no exhaustive Rust language coverage claim |
 | Pointer width, native layout, endianness | Separate target expectations; no assumed host/target default struct equivalence |
 | Panic | Separate bounds, division-by-zero and signed MIN/-1 cases; Rust handler marker required, plus exit 101 on OS-9 |
 | Layout, ABI IR, instruction subset | Compiler-interface checks, retained-operation checks, and actual generated-code execution |
 | Integrated kernels | CRC-16, insertion sort, sieve, fixed-point update and bounded bytecode interpreter; all have literal expected vectors |
-| Differential generation | 2,048 distinct bounded programs through host O0/O2 and cartridge O0/O2; independent integer oracle; real mutant discrepancy automatically reduced and replayed with the working backend |
-| Restricted core | Real core with floating parsing/formatting and 128-bit formatting excluded; unrestricted core is not claimed |
-| Unsupported scope | Allocation, formatting, floating point, unwinding, interrupts, threads, std, 128-bit arithmetic, Rust inline assembly |
+| Differential generation | Historical 2,048-program integer campaign; current grammar v2 adds references, aggregates, payload enums, cross-crate and indirect calls: 256 ROM programs, with the first 32 replayed on each of DECB and OS-9; 320 program/transport combinations and 3,840 target executions audited on the current compiler |
+| Restricted core/alloc | Real core with floating parsing/formatting excluded; tested native 128-bit decimal Display; real fallible alloc with bounded Vec/Box heap; unrestricted core/std is not claimed |
+| Software binary128 | Native Rust add/sub/mul/div and standalone four-mode/exception API; see [full-bit verification](f128.md); no native floating instructions |
+| Runtime library/hardware | [Bounded wide integers, decimal formatting, reclaimable heap, ROM VSYNC IRQ/text/keyboard/DAC and OS-9 services](runtime-library.md); scope and test limits are explicit |
+| Unsupported scope | Unverified integer intrinsics/layouts, some aggressively inlined aligned OS-9 frames (the arena retains call boundaries), floating comparisons/conversions/formatting, unwinding, threads, std, Rust inline assembly |
 | OS-9 scope | Startup, binary file I/O, fork/wait/signal, process storage/MMU preservation and relocation probes; broad OS API compatibility is not claimed |
 | True NitrOS-9 Level III | UNSUPPORTED: archived upgrade kit needs a compatible bootable base; the Tandy windowing archive's Level 3 label is not Level III kernel support |
 
-## Verification, 2026-12-12
+## Current verification, 2026-12-13
+
+The current-source audit passes **1,330 configurations and 31,056 target
+executions** at O0/O2, with overflow checks enabled at both levels. These include
+70 verified expected Rust panics and 130 unchanged-module relocation replays.
+All 75 pipeline unit tests, five runtime-library host tests, and focused backend
+checks pass. Patch generation reproduces the built Rust/LLVM sources exactly
+from pinned inputs and is idempotent; this was checked in an isolated directory.
+
+| Target/profile | Configurations | Verified vectors |
+| --- | ---: | ---: |
+| Disk BASIC, CoCo 1/2 | 190 | 4,418 |
+| Cartridge ROM, CoCo 1/2 | 190 | 4,418 |
+| NitrOS-9 Level I, CoCo 1/2 | 190 | 4,444 |
+| NitrOS-9 Level II, CoCo 3 | 190 | 4,444 |
+| Tandy Level II, CoCo 3 | 190 | 4,444 |
+| Tandy beta, CoCo 3 | 190 | 4,444 |
+| Tandy windowing, CoCo 3 (Level II ABI) | 190 | 4,444 |
+
+Additional checks pass separately: 12,800 full-bit binary128 target calls;
+6,420,480 portable host comparisons, 1,605,120 GCC comparisons and 2,560 native
+Rust comparisons; 256 distinct generated bodies over 320 program/transport
+combinations (3,840 target executions); six Cargo body checks and six actual
+packaged-product entry checks; and the dedicated hardware/OS-service cases.
+Deliberate binary128 result corruption, IRQ scratch-restore corruption and
+allocator deallocation omission are detected. All 128 contended debugger
+startup executions pass with the port-reservation lease.
+
+The five-kernel benchmark refresh passes 1,572 correctness and 198 calibrated
+timed executions across Rust/LLVM C/CMOC. The independent Z80 C baseline passes
+786 correctness and 99 timed executions; [charts and limitations](z80-benchmarks.md)
+preserve the different CPUs, compilers and clock scenarios.
+
+```sh
+python3 tools/smoke.py --parallel-machines --jobs 8
+```
+
+The [compact verification record](../tests/results/2026-12-13.json) preserves
+counts, source fingerprints, known limitations and evidence paths. Full local
+artifacts remain under `build/verified-smoke`, with explicit library/source
+refreshes in `build/library-final` and `build/reclaim-final`. Original BSS
+WRONG_RESULTs, the inlined OS-9 register-allocation diagnostic, 51 wall-timeout
+vectors and two proven debugger bind failures remain intact. The audit lists
+all 41 source refresh/retry selections; current semantic failures cannot be
+hidden by an unchanged-source passing rerun. Timeout/bind retries use identical
+binaries and unchanged limits.
+
+```sh
+python3 tools/report_results.py --results-dir build/verified-smoke --overlay build/library-overlays --overlay build/reclaim-final --runner-retry build/runner-retries-final
+```
+
+## Historical verification, 2026-12-12
 
 The suite has **72 ordinary cases and three separate panic cases** at O0/O2,
 with overflow checks explicitly enabled at both levels. Each target has 150
@@ -38,7 +91,7 @@ virtual locations; Level II compares physical MMU mappings while retaining
 16-bit process pointers. All **36 pipeline unit tests** and focused compiler
 checks pass.
 
-The complete available suite passes the current-source audit.
+The complete available suite passed the source audit at that revision. Later compiler/library changes require fresh evidence, recorded separately in the new runtime documents.
 
 | Target/profile | Passed configurations | Verified target vectors |
 | --- | ---: | ---: |
@@ -67,7 +120,7 @@ probe reruns in `build/patched-native-abi`. The bundled Clang's embedded backend
 miscompiled a live by-value struct pointer in the new mixed-argument C callee.
 The corrected path uses Clang IR and the same patched LLVM backend as Rust;
 inputs and expected results are unchanged. The initial failures remain intact.
-The audit only replaces stale source or case configuration with an explicitly
+The audit only replaces stale source, runtime dependency or case configuration with an explicitly
 supplied rerun, lists every replacement, and checks the current source/vector
 hashes, compiler library, flags, completion, outputs and retained operations.
 It refuses to replace a failure for the same current source and configuration.
@@ -94,7 +147,7 @@ retaining a failing base expression with the same inputs/optimization. The exact
 minimized source was executed with the mutant and then passes with the original
 backend. Every attempt remains in `build/reducer-proof`. The earlier isolated
 carry mutant still demonstrates pressure-vector failures at both levels.
-The production LLVM library remains unchanged:
+The historical campaign used this LLVM library (before binary128 lowering):
 `59333cd414f5c0d6e80a66be109a2bbc3e573f3b63175e6da23f35a5414011c6`.
 
 These are bounded tests, not a proof that every supported Rust program is
@@ -106,5 +159,63 @@ branches and a larger core subset remain useful next work.
 [The benchmark report](benchmarks.md) compares the five kernels with independent
 LLVM C and CMOC 0.1.102 implementations on the same emulated 6809. It documents
 calibration, actual operands/results, O0/O2, code/helpers/static RAM and traced
-peak stack during kernel execution. There is **no Z80 benchmark**, physical CoCo
-hardware validation or true NitrOS-9 Level III runtime success claim.
+peak stack during kernel execution. A [Z80 SDCC baseline](z80-benchmarks.md) now covers the same C kernels. Physical CoCo
+hardware validation and true NitrOS-9 Level III runtime success remain unverified.
+
+## Explicit infrastructure retries
+
+Concurrent profile campaigns have separate compiler-check directories. XRoar
+startup now holds a cross-process lease from port reservation through debugger
+acknowledgement and selects listener ports outside the usual client ephemeral
+range. This fixes the two captured bind collisions from the first parallel disk
+run. The permanent contention regression executes dynamic-input code 128 times
+at O0/O2 with eight workers; every result, return and guard is checked.
+
+Host load can still exhaust the existing emulator wall timeout. Original failures
+remain in their evidence directories. These explicit commands replay only failed
+vectors, preserving binaries, inputs, flags, simulated budgets and wall limits:
+
+```sh
+python3 tools/retry_os9_execution.py build/results/os9/CASE/O2 --output build/retries --jobs 2
+python3 tools/retry_decb_bind.py build/results/decb/CASE/O2 --output build/retries
+python3 tools/report_results.py --results-dir build/results --runner-retry build/retries
+python3 tools/test_parallel_startup.py --source-results build/results --output build/startup-check --jobs 8
+```
+
+OS-9 retries accept recorded TIMEOUTs. DECB retries require original XRoar logs
+proving a debugger bind failure; generic RUNNER_ERRORs cannot be replaced. The
+audit fingerprints every original failure, module/disk and retry vector file.
+Already verified vectors stay unchanged; paired relocation cases rerun both
+layouts. All normal completion, output and ABI checks still apply. WRONG_RESULT,
+unexpected PANIC_OR_TRAP, changed flags/compiler/binaries, and failed retries
+cannot pass through this mechanism.
+
+`--overlay` handles changed source, runtime dependencies or case configuration,
+and explicit refreshes of previous PASS records. A refreshed failure stays a
+failure. Every replacement is listed, and current dependencies are fingerprinted.
+
+Platform services are available through `coco_runtime::{io,fs,time}`; see
+[services.md](services.md) for the per-platform matrix, limitations, and execution
+command. This is a restricted `std`-style API for `no_std` programs, not an
+upstream Rust `std` implementation. Disk BASIC sequential files, whole-file
+helpers and flat directory iteration are now available; see the documented
+64 KiB machine/16 KiB application-region limits and supported optimization matrix.
+
+## Disk BASIC std platform
+
+The isolated [std sysroot](std-diskbasic.md) adds ordinary Rust entry points,
+real upstream core/alloc/collections/path/ffi/I/O modules, scalar software math,
+reclaiming allocation, native RS-DOS files/descriptors and abort diagnostics.
+The selected exclusions are environment/process management, time,
+synchronization (including Arc), threads, networking and unwinding. Flat-volume
+operations that RS-DOS cannot represent return explicit errors; backtraces
+report Unsupported. This is a constrained platform port, not upstream Rust
+support or a guarantee that arbitrary Rust software fits in CoCo memory.
+
+O0/O2 executions, explicit input/oracle data and capability requirements are
+recorded by `tests/std/cases.json` and `tools/test_std.py`. The O0 application
+uses the compact debug profile: local functions retain O0 MIR and LLVM optnone,
+while dependencies and upstream generic instantiations use Oz. Ordinary O0
+without that policy remains available through `--no-compact-std`. Debug builds
+disable the optional static-stack optimization. All builds retain the same
+memory limits; no link or runner failure counts as execution success.

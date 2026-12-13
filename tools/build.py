@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from setup import run
+from build_f128 import build as build_f128
 
 
 def main():
@@ -29,10 +30,12 @@ def main():
              "-DCMAKE_BUILD_TYPE=Release", "-DLLVM_TARGETS_TO_BUILD=", "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=MC6809",
              "-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG", "-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG",
              "-DLLVM_BUILD_LLVM_DYLIB=ON", "-DLLVM_LINK_LLVM_DYLIB=ON", "-DLLVM_ENABLE_ASSERTIONS=OFF",
+             "-DLLVM_ENABLE_PROJECTS=clang",
+             "-DCLANG_ENABLE_CIR=OFF", "-DCLANG_ENABLE_STATIC_ANALYZER=OFF",
              "-DLLVM_APPEND_VC_REV=OFF",
              "-DLLVM_INCLUDE_TESTS=OFF", "-DLLVM_INCLUDE_EXAMPLES=OFF", "-DLLVM_INCLUDE_BENCHMARKS=OFF",
              "-DLLVM_ENABLE_TERMINFO=OFF", "-DLLVM_ENABLE_ZSTD=OFF", "-DLLVM_ENABLE_LIBXML2=OFF"], env=env)
-        run([ROOT / ".tools/venv/bin/ninja", "-C", ROOT / "build/llvm", f"-j{args.jobs}", "LLVM", "llvm-config", "llc"], env=env)
+        run([ROOT / ".tools/venv/bin/ninja", "-C", ROOT / "build/llvm", f"-j{args.jobs}", "LLVM", "llvm-config", "llc", "clang"], env=env)
         # llvm-config uses the installed compatibility name, which this LLVM
         # snapshot's build target does not create until installation.
         alias = ROOT / "build/llvm/lib/libLLVM-24git.so"
@@ -74,11 +77,12 @@ llvm-has-rust-patches = false
     names = {"decb": "mc6809-unknown-decb", "rom": "mc6809-unknown-none", "os9": "mc6809-unknown-os9"}
     selected = ["decb", "rom", "os9"] if args.target == "all" else [args.target]
     for target in [names[name] for name in selected]:
+        quad_archive = build_f128("os9" if target.endswith("os9") else "rom", jobs=args.jobs)
         directory = sysroot / "lib/rustlib" / target / "lib"
         directory.mkdir(parents=True, exist_ok=True)
         run([compiler, "-Zunstable-options", "--crate-name", "core", "--edition=2024", "--crate-type=rlib",
              "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
-             "--cfg", "no_fp_fmt_parse", "--cfg", "no_i128_fmt",
+             "--cfg", "no_fp_fmt_parse",
              "-Cpanic=abort", "-Copt-level=2", "-Ccodegen-units=1", "-Zforce-unstable-if-unmarked",
              "--out-dir", directory, rust / "library/core/src/lib.rs"], env=env)
         # Bind Rust's expected sysroot crate to the upstream native helper
@@ -87,9 +91,17 @@ llvm-has-rust-patches = false
         run([compiler, "-Zunstable-options", "--crate-name", "compiler_builtins", "--edition=2024", "--crate-type=rlib",
              "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
              "-Cpanic=abort", "-Copt-level=2", "-Lnative=" + str(ROOT / ".sources/mc6809/lib/clang/24/lib" / ("mc6809-unknown-os9" if target.endswith("os9") else "mc6809-unknown-unknown")),
+             "-Lnative=" + str(quad_archive.parent),
              "--out-dir", directory, ROOT / "runtime/native_builtins.rs"], env=env)
+        run([compiler, "-Zunstable-options", "--crate-name", "alloc", "--edition=2024", "--crate-type=rlib",
+             "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
+             "-Cpanic=abort", "-Copt-level=2", "-Zforce-unstable-if-unmarked",
+             "--out-dir", directory, rust / "library/alloc/src/lib.rs"], env=env)
     paths = [compiler, ROOT / "patches/rustc-mc6809.patch", ROOT / "patches/llvm-mc6809-rust.patch", ROOT / "toolchain.lock.json",
-             ROOT / "build/llvm/lib/libLLVM.so.24.0git", *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib"))]
+             ROOT / "build/llvm/lib/libLLVM.so.24.0git", ROOT / "runtime/native_builtins.rs", ROOT / "runtime/int128.rs",
+             ROOT / "runtime/core_decimal128.rs", ROOT / "runtime/f128.c", ROOT / "runtime/f128.h",
+             ROOT / "runtime/softfloat/SOURCES.json", ROOT / "crates/coco-runtime/src/wide.rs",
+             *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib"))]
     hashes = {}
     for path in paths:
         digest = hashlib.sha256()

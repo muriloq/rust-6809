@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "application_region_capacity_bytes": 55040,
+  "measurements": [
+    {
+      "opt": "0",
+      "before_region_bytes": 54645,
+      "after_region_bytes": 38165,
+      "saved_bytes": 16480,
+      "free_region_bytes": 16875,
+      "large_power_cache_retained": false,
+      "source_sha256": "77f9396fa27ec031e00095190d7211b32b4b2f129e52438b45d386274cce7db9",
+      "before_adapter_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "after_adapter_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708"
+    },
+    {
+      "opt": "2",
+      "before_region_bytes": 53269,
+      "after_region_bytes": 36789,
+      "saved_bytes": 16480,
+      "free_region_bytes": 18251,
+      "large_power_cache_retained": false,
+      "source_sha256": "77f9396fa27ec031e00095190d7211b32b4b2f129e52438b45d386274cce7db9",
+      "before_adapter_sha256": "c390fdf9071cc0935cf5f8c70395a81911368a8ace762f904de469acbf1bdd59",
+      "after_adapter_sha256": "e3cf8d0e3ebde2a654c4c89cddb80c7e1968a665da64499c4c15478ce5a4a708"
+    }
+  ],
+  "execution_audit": "tests/results/std-small-parser-2026-12-13-execution.json",
+  "execution_audit_sha256": "4df638c0e9e4e687b04e5242509b69230824d294126a2fecac835ba0c73331c6",
+  "algorithm": "upstream core correctly-rounded parse_long_mantissa fallback for all finite decimal inputs",
+  "tradeoff": "slower conversion; no target cycle benchmark claimed",
+  "notes": [
+    "Original parser program bodies, runtime inputs and expected results are identical.",
+    "The shared adapter gained a platform heap-capacity query for the new allocator stress test; both adapter hashes are retained.",
+    "Region includes code/data/direct page/BSS/heap; stack is reserved separately."
+  ]
+}

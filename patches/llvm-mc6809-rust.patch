@@ -1,15 +1,43 @@
 --- a/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
 +++ b/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
-@@ -83,7 +83,7 @@
+@@ -45,6 +45,7 @@
+   LLT S16 = LLT::scalar(16);
+   LLT S32 = LLT::scalar(32);
+   LLT S64 = LLT::scalar(64);
++  LLT S128 = LLT::scalar(128);
+   LLT SMax = IsHD6309 ? S32 : S16;
+   LLT SMaxLogic = IsHD6309 ? S16 : S8;
+   // LLT sOther = IsHD6309 ? s16 : s32;
+@@ -83,15 +84,15 @@
    // "unable to legalize instruction: %X:_(s32) = G_IMPLICIT_DEF".
    // s64 is treated the same way — both sit above the per-target
    // `LegalTypesWithOne` ceiling but are required for picolibc compilation.
 -  getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64});
-+  getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64}).widenScalarToNextPow2(0, /*Min=*/8);
- 
-   getActionDefinitionsBuilder(G_MERGE_VALUES).legalForCartesianProduct({S16, S32, S64}, {S8, S16, S32});
+-
+-  getActionDefinitionsBuilder(G_MERGE_VALUES).legalForCartesianProduct({S16, S32, S64}, {S8, S16, S32});
++  getActionDefinitionsBuilder(G_IMPLICIT_DEF).legalFor(LegalTypesWithOne).legalFor({S32, S64, S128}).widenScalarToNextPow2(0, /*Min=*/8);
++
++  getActionDefinitionsBuilder(G_MERGE_VALUES).legalForCartesianProduct({S16, S32, S64, S128}, {S8, S16, S32, S64});
    //.clampScalar(0, *NotMin.begin(), *std::prev(NotMin.end()))
-@@ -163,7 +163,7 @@
+   //.clampScalar(1, *NotMax.begin(), *std::prev(NotMax.end()))
+   //.lower();
+   //.unsupported();
+ 
+-  getActionDefinitionsBuilder(G_UNMERGE_VALUES).legalForCartesianProduct({S8, S16, S32}, {S16, S32, S64});
++  getActionDefinitionsBuilder(G_UNMERGE_VALUES).legalForCartesianProduct({S8, S16, S32, S64}, {S16, S32, S64, S128});
+   //.clampScalar(0, *NotMax.begin(), *std::prev(NotMax.end()))
+   //.clampScalar(1, *NotMin.begin(), *std::prev(NotMin.end()))
+   //.lower();
+@@ -132,7 +133,7 @@
+     auto &B = getActionDefinitionsBuilder(G_SEXT).legalFor({{S8, S1}, {S16, S8}});
+     if (IsHD6309)
+       B.legalFor({{S32, S16}}); // Bug #161 Phase 4: SEXW single instruction
+-    B.lowerFor({{S32, S16}, {S32, S8}, {S64, S16}, {S64, S8}}).customFor({{S16, S1}, {S32, S1}, {S64, S1}, {S64, S32}});
++    B.lowerFor({{S128, S8}, {S128, S16}, {S128, S32}, {S128, S64}, {S32, S16}, {S32, S8}, {S64, S16}, {S64, S8}}).customFor({{S16, S1}, {S32, S1}, {S64, S1}, {S64, S32}, {S128, S1}});
+   }
+ 
+   getActionDefinitionsBuilder({G_SEXTLOAD, G_ZEXTLOAD}).custom();
+@@ -163,7 +164,7 @@
      TruncBuilder.customFor({{S1, S32}}); // Bug #243 Class B
    TruncBuilder.clampScalar(1, *LegalScalars.begin(), *std::prev(LegalScalars.end())).clampScalar(0, *NotMaxWithOne.begin(), *std::prev(NotMaxWithOne.end()));
  
@@ -18,7 +46,7 @@
  
    // Bug #239 / Bug #317 (2026-05-21): PHI legalisation.
    //
-@@ -186,9 +186,9 @@
+@@ -186,11 +187,11 @@
    // On plain MC6809 the s16-narrowing is kept because there's no
    // ACC32 register class.
    if (IsHD6309)
@@ -26,22 +54,45 @@
 +    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16, S32}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S32);
    else
 -    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).clampScalar(0, S8, S16);
+-
+-  getActionDefinitionsBuilder(G_FCONSTANT).customFor({S32, S64});
 +    getActionDefinitionsBuilder(G_PHI).legalFor({P, S1, S8, S16}).widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S16);
++
++  getActionDefinitionsBuilder(G_FCONSTANT).customFor({S32, S64, S128});
  
-   getActionDefinitionsBuilder(G_FCONSTANT).customFor({S32, S64});
+   getActionDefinitionsBuilder(G_PTRTOINT)
+       .legalIf(IsScalarPointer(0, 1, std::equal_to<>{}))
+@@ -301,12 +302,14 @@
+         .legalFor({S8})
+         .customFor({S16}) // a byte times a byte is MUL; see legalizeMul
+         .libcallFor({S32, S64})
++        .customFor({S128})
+         .clampScalar(0, S1, SMaxLogic);
+   } else {
+     getActionDefinitionsBuilder(G_MUL)
+         .legalFor({S8})
+         .customFor({S16}) // a byte times a byte is MUL; see legalizeMul
+         .libcallFor({S32, S64})
++        .customFor({S128})
+         .clampScalar(0, S8, S64);
+   }
  
-@@ -315,8 +315,8 @@
+@@ -315,10 +318,10 @@
    // came from, which does have one. s64 would need an s128 multiply, which
    // this target does not have. MUL is unsigned, so only G_UMULH is native at
    // s8.
 -  getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).minScalar(0, S8);
 -  getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).minScalar(0, S8);
-+  getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).customFor({S64}).minScalar(0, S8);
-+  getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).customFor({S64}).minScalar(0, S8);
+-
+-  getActionDefinitionsBuilder({G_SDIV, G_UDIV, G_SREM, G_UREM}).libcallFor(LegalLibcallScalars).clampScalar(0, S16, S32);
++  getActionDefinitionsBuilder(G_UMULH).legalFor({S8}).lowerFor({S16, S32}).customFor({S64, S128}).minScalar(0, S8);
++  getActionDefinitionsBuilder(G_SMULH).lowerFor({S8, S16, S32}).customFor({S64, S128}).minScalar(0, S8);
++
++  getActionDefinitionsBuilder({G_SDIV, G_UDIV, G_SREM, G_UREM}).libcallFor(LegalLibcallScalars).customFor({S128}).clampScalar(0, S16, S32);
  
-   getActionDefinitionsBuilder({G_SDIV, G_UDIV, G_SREM, G_UREM}).libcallFor(LegalLibcallScalars).clampScalar(0, S16, S32);
- 
-@@ -332,7 +332,15 @@
+   // Bitwise AND/OR/XOR: s8 and s16 legal on all targets.
+   // On 6809, i16 pseudos expand post-RA into ANDA+ANDB byte pairs.
+@@ -332,7 +335,15 @@
    // s1 G_AND/G_OR/G_XOR must have a clean lowering path. The custom
    // handler widens to s8 via G_ZEXT, performs the bitwise op, and
    // truncates back to s1.
@@ -58,7 +109,80 @@
  
    // Shifts/rotates: shift-by-1 is a native instruction (ASL/LSR/ASR).
    // Constant shifts (s8 amount) are handled in the instruction selector
-@@ -532,7 +540,7 @@
+@@ -350,6 +361,7 @@
+   // clampScalar(0) can narrow the value from s64 to s32.
+   // Rotates don't have i64 libcalls, so they stay on the old path.
+   getActionDefinitionsBuilder({G_SHL, G_LSHR, G_ASHR})
++      .customForCartesianProduct({S128}, {S1, S8, S16, S32, S64, S128})
+       .customForCartesianProduct({S64}, {S8})
+       .legalForCartesianProduct(LegalScalars, {S1})
+       .customForCartesianProduct(LegalScalars, {S8})
+@@ -359,7 +371,7 @@
+       // and clamping alone leaves it between them with no rule to match.
+       .widenScalarToNextPow2(1, /*Min=*/8)
+       .clampScalar(1, S1, S8)
+-      .clampScalar(0, S8, S32);
++      .widenScalarToNextPow2(0, /*Min=*/8).clampScalar(0, S8, S32);
+   // Rotates: s8/s16 by 1 = legal (native ROL/ROR). s8/s16 by s8 =
+   // custom (legalizeShiftRotate). s32 = lower to FSHL/FSHR (which
+   // the G_FSHL/G_FSHR custom handler decomposes to shifts + OR).
+@@ -380,7 +392,7 @@
+   // decompose to compare + negate + select (branch-based).
+   // G_ABS: custom legalization decomposes to compare + negate + select,
+   // avoiding the default ASHR+XOR pattern that creates massive shift chains.
+-  getActionDefinitionsBuilder(G_ABS).customFor({S8, S16, S32, S64});
++  getActionDefinitionsBuilder(G_ABS).customFor({S8, S16, S32, S64, S128});
+ 
+   // G_FSHL/G_FSHR: decompose to two shifts + OR via legalizeFunnelShift.
+   // The custom handler produces G_SHL + G_LSHR + G_OR, all of which
+@@ -401,9 +413,15 @@
+   // (sinhf/sinh, atanf/atan, etc.). Without these the legalizer aborts at
+   // -Og / -Ofast where less inlining preserves the bare opcode.
+   getActionDefinitionsBuilder(
+-      {G_INTRINSIC_TRUNC, G_INTRINSIC_ROUND, G_INTRINSIC_ROUNDEVEN, G_FADD,  G_FSUB, G_FMUL, G_FMA,  G_FMAD,    G_FDIV,  G_FREM,  G_FMODF, G_FPOW,   G_FEXP,  G_FEXP2, G_FLOG, G_FLOG2, G_FLOG10, G_FMINNUM, G_FMAXNUM, G_FMINIMUMNUM, G_FMAXIMUMNUM, G_FCEIL,
++      {G_INTRINSIC_TRUNC, G_INTRINSIC_ROUND, G_INTRINSIC_ROUNDEVEN, G_FMA,  G_FMAD,    G_FREM,  G_FMODF, G_FPOW,   G_FEXP,  G_FEXP2, G_FLOG, G_FLOG2, G_FLOG10, G_FMINNUM, G_FMAXNUM, G_FMINIMUMNUM, G_FMAXIMUMNUM, G_FCEIL,
+        G_FFLOOR,          G_FRINT,           G_FNEARBYINT,          G_FSQRT, G_FCOS, G_FSIN, G_FTAN, G_FSINCOS, G_FACOS, G_FASIN, G_FATAN, G_FATAN2, G_FCOSH, G_FSINH, G_FTANH})
+       .libcallFor({S32, S64});
++
++  // Native binary128 is software arithmetic through a byte-buffer ABI.
++  // Temporary 128-bit values are split to ordinary byte/word loads/stores;
++  // there is no imaginary 128-bit physical register or C __int128 dependency.
++  getActionDefinitionsBuilder({G_FADD, G_FSUB, G_FMUL, G_FDIV})
++      .libcallFor({S32, S64}).customFor({S128});
+ 
+   // G_FABS / G_FNEG go via the MC6839 ROM dispatchers (Bug #254 follow-up):
+   // the default `lowerFor` produces a bit-AND with 0x7FFFFFFF / a bit-XOR
+@@ -429,6 +447,7 @@
+ 
+   getActionDefinitionsBuilder(G_FPTRUNC).libcallFor({{S32, S64}});
+ 
++  getActionDefinitionsBuilder({G_FPTOSI_SAT, G_FPTOUI_SAT}).lower();
+   getActionDefinitionsBuilder({G_FPTOSI, G_FPTOUI}).libcallForCartesianProduct({S32, S64}, {S32, S64}).clampScalar(0, S32, S64);
+ 
+   getActionDefinitionsBuilder({G_SITOFP, G_UITOFP}).libcallForCartesianProduct({S32, S64}, {S32, S64}).clampScalar(1, S32, S64);
+@@ -480,6 +499,12 @@
+   // emit G_ZEXT for safety (defined high bytes; selector handles
+   // G_ZEXT cleanly).
+   getActionDefinitionsBuilder({G_LOAD, G_STORE})
++      .narrowScalarIf([](const LegalityQuery &Q) {
++        if (!Q.Types[0].isScalar() || Q.MMODescrs.empty()) return false;
++        auto Bits = Q.Types[0].getSizeInBits();
++        return Bits == Q.MMODescrs[0].MemoryTy.getSizeInBits() &&
++            Bits % 8 == 0 && !isPowerOf2_64(Bits);
++      }, LegalizeMutations::changeTo(0, S8))
+       .customIf([=](const LegalityQuery &Query) {
+         // Bug #310 (2026-05-19) narrowed gate (2026-05-19 PM):
+         // the original gate `MemSize < TypeSize` over-fired on
+@@ -502,7 +527,7 @@
+           return false;
+         uint64_t TypeSize = Query.Types[0].getSizeInBits();
+         uint64_t MemSize = Query.MMODescrs[0].MemoryTy.getSizeInBits();
+-        return TypeSize == 32 && MemSize == 16;
++        return (TypeSize == 32 && MemSize == 16) || (TypeSize == 16 && MemSize == 8);
+       })
+       .legalForCartesianProduct(LegalTypes, {P, P1})
+       .lowerIfMemSizeNotByteSizePow2()
+@@ -532,7 +557,7 @@
    // corrupting the branch at runtime (bug #158). Routing to a libcall
    // replaces that whole sequence with one LBSR, which is a hard barrier
    // against regalloc inserting spills in the compare→branch gap.
@@ -67,7 +191,61 @@
  
    // G_FCMP: no native FP compare — lower to GNU comparison libcalls
    // (__cmpsf2/__cmpdf2 and predicate variants). LegalizerHelper::libcall()
-@@ -615,6 +623,19 @@
+@@ -611,10 +636,73 @@
+ bool MC6809LegalizerInfo::legalizeCustom(LegalizerHelper &Helper, MachineInstr &MI, LostDebugLocObserver &LocObserver) const {
+   MachineRegisterInfo &MRI = MI.getMF()->getRegInfo();
+   Helper.MIRBuilder.setInstrAndDebugLoc(MI);
++  const char *Name = nullptr;
++  if (MI.getNumOperands() && MI.getOperand(0).isReg() &&
++      MI.getOperand(0).isDef() &&
++      MRI.getType(MI.getOperand(0).getReg()) == LLT::scalar(128)) {
++    switch (MI.getOpcode()) {
++    default: break;
++    case G_FADD: Name = "__rust6809_f128_add"; break;
++    case G_FSUB: Name = "__rust6809_f128_sub"; break;
++    case G_FMUL: Name = "__rust6809_f128_mul"; break;
++    case G_FDIV: Name = "__rust6809_f128_div"; break;
++    case G_MUL: Name = "__rust6809_u128_mul"; break;
++    case G_UMULH: Name = "__rust6809_u128_umulh"; break;
++    case G_SMULH: Name = "__rust6809_u128_smulh"; break;
++    case G_UDIV: Name = "__rust6809_u128_udiv"; break;
++    case G_UREM: Name = "__rust6809_u128_urem"; break;
++    case G_SDIV: Name = "__rust6809_u128_sdiv"; break;
++    case G_SREM: Name = "__rust6809_u128_srem"; break;
++    case G_SHL: Name = "__rust6809_u128_shl"; break;
++    case G_LSHR: Name = "__rust6809_u128_lshr"; break;
++    case G_ASHR: Name = "__rust6809_u128_ashr"; break;
++    }
++  }
++  if (Name) {
++    MachineIRBuilder &B = Helper.MIRBuilder;
++    MachineFunction &MF = *MI.getMF();
++    auto &Ctx = MF.getFunction().getContext();
++    LLT P = LLT::pointer(0, 16);
++    Type *PtrTy = PointerType::getUnqual(Ctx);
++    int FI[3];
++    Register Ptr[3];
++    for (unsigned I = 0; I != 3; ++I) {
++      FI[I] = MF.getFrameInfo().CreateStackObject(16, Align(1), false);
++      Ptr[I] = B.buildFrameIndex(P, FI[I]).getReg(0);
++    }
++    for (unsigned I = 1; I != 3; ++I) {
++      Register Value = MI.getOperand(I).getReg();
++      if (MRI.getType(Value) != LLT::scalar(128))
++        Value = B.buildZExt(LLT::scalar(128), Value).getReg(0);
++      B.buildStore(Value, Ptr[I],
++          MachinePointerInfo::getFixedStack(MF, FI[I]), Align(1));
++    }
++    if (!Helper.createLibcall(Name, {{}, Type::getVoidTy(Ctx), 0},
++          {{Ptr[0], PtrTy, 0}, {Ptr[1], PtrTy, 1}, {Ptr[2], PtrTy, 2}},
++          CallingConv::C, LocObserver))
++      return false;
++    B.buildLoad(MI.getOperand(0).getReg(), Ptr[0],
++        MachinePointerInfo::getFixedStack(MF, FI[0]), Align(1));
++    MI.eraseFromParent();
++    return true;
++  }
+   switch (MI.getOpcode()) {
    default:
      // No idea what to do.
      return false;
@@ -87,7 +265,21 @@
    case G_FMINIMUM:
    case G_FMAXIMUM: {
      Register Dst = MI.getOperand(0).getReg();
-@@ -1543,7 +1564,9 @@
+@@ -639,6 +727,13 @@
+   case G_SEXTLOAD:
+   case G_ZEXTLOAD:
+     return legalizeLoad(Helper, MRI, cast<GAnyLoad>(MI), LocObserver);
++  case G_STORE: {
++    auto Value = Helper.MIRBuilder.buildTrunc((*MI.memoperands_begin())->getMemoryType(), MI.getOperand(0).getReg());
++    LocObserver.changingInstr(MI);
++    MI.getOperand(0).setReg(Value.getReg(0));
++    LocObserver.changedInstr(MI);
++    return true;
++  }
+   case G_LOAD:
+     // Bug #310 (2026-05-19): a G_LOAD whose dst type is larger
+     // than its MMO memory type (partial-width load) reaches the
+@@ -1543,7 +1638,9 @@
      return true;
    }
  
@@ -322,3 +514,42 @@
    case MC6809::Add_i8_Imm:
    case MC6809::Add_i16_Imm:
      expandImm(AddImm, Builder, MI);
+--- a/llvm/lib/Target/MC6809/MC6809FrameLowering.h
++++ b/llvm/lib/Target/MC6809/MC6809FrameLowering.h
+@@ -49,6 +49,12 @@
+   void emitPrologue(MachineFunction &MF, MachineBasicBlock &MBB) const override;
+   void emitEpilogue(MachineFunction &MF, MachineBasicBlock &MBB) const override;
+   bool hasFP(const MachineFunction &MF) const;
++  // Realigned locals use S, so outgoing argument pushes must remain visible
++  // until frame-index elimination can account for their temporary SP delta.
++  bool canSimplifyCallFramePseudos(const MachineFunction &MF) const override {
++    return !realignsStack(MF) &&
++           TargetFrameLowering::canSimplifyCallFramePseudos(MF);
++  }
+   // Whether the frame is realigned: a local is aligned more strictly than
+   // the stack (alignas). The prologue then rounds S down after allocating
+   // the locals, which are addressed from S, and keeps the frame pointer --
+--- a/llvm/lib/Target/MC6809/MC6809RegisterInfo.cpp
++++ b/llvm/lib/Target/MC6809/MC6809RegisterInfo.cpp
+@@ -206,7 +206,7 @@
+ }
+ 
+ bool MC6809RegisterInfo::eliminateFrameIndex(MachineBasicBlock::iterator II, int SPAdj, unsigned FIOperandNum, RegScavenger *RS) const {
+-  assert(SPAdj == 0 && "Unexpected non-zero SPAdj");
++  // Realigned frames retain outgoing-call pseudos and nonzero SPAdj.
+ 
+   MachineInstr &MI = *II;
+   MachineBasicBlock &MBB = *MI.getParent();
+@@ -317,6 +317,12 @@
+     if (TFI->hasFP(MF) || IsIncomingArg)
+       Offset += CalleeSavedSize;
+   }
++
++  // Locals in a realigned frame are relative to the current S. An
++  // outgoing call may temporarily push arguments below that frame. Incoming
++  // arguments use the stable frame pointer and must not receive this delta.
++  if (BasePtr == MC6809::SS)
++    Offset += SPAdj;
+ 
+   // Fold imm into offset
+   Offset += MI.getOperand(FIOperandNum + 1).getImm();

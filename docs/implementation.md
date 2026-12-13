@@ -25,13 +25,22 @@ The lock file pins both compiler revisions and downloaded archives. `setup.py` i
 | Initial OS-9 run stopped before final floppy writes completed | Increase the simulated-time budget to 120 seconds while retaining the 30-second wall limit and strict completion checks; preserve the failed disks with correct output/exit status but incomplete sentinels |
 | Assembly ABI probe used an absolute call in an OS-9 module | Use LBSR for OS-9 and keep U fixed as the process data base; the independent assembly ABI case passes at O0/O2 on all three targets |
 
+Additional backend regressions cover native binary128/integer128 legalization,
+realigned-frame outgoing stack arguments (`abi_aligned_outgoing` and
+`aligned-call.ll`), signed i128 extension/absolute value (`int128.ll`), optimized
+i24 shifts inside a supported public ABI (`odd-shift.ll`), and operand-free
+G_TRAP (`trap.ll`). The wide-op dispatch originally queried operand zero on the
+zero-operand trap instruction; the fixed guard preserves normal trap lowering.
+The realigned outgoing-call fix is also executed against a preserved old backend
+to confirm the reduced case fails before the correction.
+
 Focused checks inspect IR/layout, scalar extension, aggregate placement, forced indirect arguments, runtime arithmetic, pointer width, static byte order, emitted instruction subset, assembly reassembly, and unsupported inline-assembly diagnostics. Execution tests additionally check ABI preservation and restored stack pointers. Pipeline unit tests distinguish stale/missing/wrong results, checksum errors, timeouts, compilation failures, and unsupported capabilities. Assertions are structural or behavioral, rather than complete assembly snapshots.
 
 The intentional-panic verifier also requires the Rust panic marker. An unrelated CPU trap with the same broad status category cannot satisfy an expected Rust panic; a permanent unit regression enforces this.
 
 ## Available execution suite
 
-`python3 tools/smoke.py` runs the available suite in milestone order: Disk BASIC, cartridge ROM, then five available OS-9 profiles on CoCo 1/2 and CoCo 3. The manifest has 72 ordinary shared Rust cases plus three separate panic cases, at O0/O2 with explicit overflow checks: 150 configurations and 2,032 base runtime vectors per target. OS-9 adds 26 relocation executions with unchanged child modules and inputs. Ordinary cases have literal expected outputs; the host is an additional oracle. Expected panics require the observed Rust panic path. Test operands arrive after compilation, through debugger transport or a process-owned input file. [Stress coverage](stress-tests.md) describes the stress and combination matrices, native ABI probes, object-mode/PHI checks, the isolated carry mutant, and bounded differential generation.
+`python3 tools/smoke.py` runs the available suite in milestone order: Disk BASIC, cartridge ROM, then five available OS-9 profiles on CoCo 1/2 and CoCo 3. The manifest has 91 ordinary shared Rust cases plus four separate panic cases, at O0/O2 with explicit overflow checks: 190 configurations and 4,418 base runtime vectors per target. OS-9 adds 26 relocation executions with unchanged child modules and inputs. Ordinary cases have literal expected outputs; the host is an additional oracle. Expected panics require the observed Rust panic path. Test operands arrive after compilation, through debugger transport or a process-owned input file. [Stress coverage](stress-tests.md) describes the stress and combination matrices, native ABI probes, object-mode/PHI checks, the isolated carry mutant, and bounded differential generation.
 
 The first constant milestone also remains independently reproducible with `python3 tools/bringup.py`. Later tests use real core, with the explicit formatting restrictions described in the ABI document. Shared vectors cover calls, byte boundaries, signed extrema, branches, loops, memory, arrays/slices, aggregates, C/assembly ABI probes, function pointers, wider integer operations, enums, generics, dynamic dispatch, and observable drop. This is evidence for those tested cases, not a claim that arbitrary Rust programs or every core API work.
 
@@ -41,6 +50,10 @@ Every attempt saves its source, inputs/expectations, diagnostics, LLVM IR, assem
 
 - OS-9 Level 1 now builds restricted core and has an execution adapter. The initial `core::time` allocator failure and subsequent formatter/UTF-8/IPv6 failures were reduced to the shared one-index-register constraint and fixed in LLVM. Historical failures are retained under `build/os9-debug`; none of these core modules was disabled to make the build pass.
 - The early isolated OS-9 `no_core` probes remain separately reproducible; their structural validation is excluded from runtime pass totals. The shared suite uses core and a real NitrOS-9 boot.
-- The available CoCo 3 profiles exercise Level II process addressing and physical MMU relocation; true NitrOS-9 Level III remains unsupported because a compatible bootable base is missing. General OS services beyond startup, binary file I/O, fork/wait/signal, and padding-module management remain outside the suite's claims.
-- Unrestricted core, 128-bit arithmetic/formatting, floating point, allocation, unwinding, interrupts, threads, and std are outside the supported/tested scope. Unsupported instructions/operations fail compilation or linking; the explicitly excluded 128-bit formatting traits panic with a clear unsupported message.
-- Setup currently supports Linux x86-64/WSL2. CoCo firmware must be supplied locally. Cartridge startup assumes firmware entry and masks interrupts; standalone reset/interrupt support is not claimed.
+- The available CoCo 3 profiles exercise Level II process addressing and physical MMU relocation; true NitrOS-9 Level III remains unsupported because a compatible bootable base is missing. General OS services beyond startup, binary file I/O, fork/wait/signal, process ID, tick sleep, calendar time, and padding-module management remain outside the suite's claims.
+- [Software binary128](f128.md), [bounded integer/heap/hardware services](runtime-library.md), and [Cargo packaging](applications.md) now extend the original restricted scope. Unverified integer intrinsics/ABIs, some aggressively inlined aligned OS-9 frames, floating parsing/formatting/conversions, threads, unwinding and std remain unsupported. Native basic u128/i128 arithmetic and decimal Display are now tested alongside the standalone memory-limb API; this is not unrestricted core/std support.
+- Setup currently supports Linux x86-64/WSL2. CoCo firmware must be supplied locally. Cartridge startup assumes firmware entry and masks interrupts. An optional tested VSYNC IRQ handler is now available; reset-vector, FIRQ and arbitrary interrupt ownership remain outside scope.
+
+Steps 1-5 of platform services now include full alloc, standard stream handles,
+reporting abort handlers, DECB and OS-9 files/directories, and pinned HashMap;
+see [services](services.md) for execution scope and compiler workarounds.

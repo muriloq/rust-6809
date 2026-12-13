@@ -1,0 +1,3 @@
+#[macro_use]mod support;
+use std::os::fd::{OwnedFd,AsFd,IntoRawFd,FromRawFd};use std::{fs::{self,File},io::{Read,IsTerminal}};
+fn main(){let k=support::input();support::must(fs::write("RAW.BIN",[k,2]));let fd:OwnedFd=support::must(File::open("RAW.BIN")).into();let other=support::must(fd.try_clone());let mut f=File::from(fd);let mut g=unsafe{File::from_raw_fd(other.into_raw_fd())};let mut b=[0];support::must(f.read_exact(&mut b));assert_eq!(b,[k]);support::must(g.read_exact(&mut b));assert_eq!(b,[2]);assert!(!f.is_terminal());drop(g);drop(f);let out=support::must(std::io::stdout().as_fd().try_clone_to_owned());drop(out);support::done("fd_ownership");}

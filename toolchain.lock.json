@@ -87,5 +87,40 @@
         "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
       }
     ]
+  },
+  "softfloat": {
+    "project": "Berkeley SoftFloat Release 3e",
+    "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+    "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+    "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+    "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+    "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+    "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+  },
+  "z80_baseline": {
+    "sdcc": "4.0.0 #11528",
+    "z80ex": "1.1.21",
+    "packages": [
+      {
+        "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+        "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+      },
+      {
+        "filename": "libz80ex1_1.1.21-2_amd64.deb",
+        "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+      },
+      {
+        "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+        "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+      },
+      {
+        "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+        "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+      }
+    ]
   }
 }

@@ -1,0 +1,1319 @@
+{
+  "status": "PASS",
+  "expanded": {
+    "status": "PASS",
+    "configurations": 65,
+    "verified_target_executions": 182,
+    "failures": [],
+    "results": [
+      {
+        "profile": "decb",
+        "id": "services_decb_files",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "b31ec72614dd12387e6a171fb9ead052a65631c4d65dbfa951468353fbbe46d1",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_stdio",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "92ae86e395c311da772bd098291b31f75cb211ccdbc9dd885c963f03ff70916d",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_stdio",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "92ae86e395c311da772bd098291b31f75cb211ccdbc9dd885c963f03ff70916d",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "decb",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "os9",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_string",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_btree",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_hashmap",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_fs_alloc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_hashmap_keys",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_string",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_btree",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_hashmap",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_fs_alloc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_hashmap_keys",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_string",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_btree",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_hashmap",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_fs_alloc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_hashmap_keys",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_string",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_string",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "47a7ee8f911e5db5fabe62aca8fd7d598ff814c75d6fdc9918cdb025c38b74ef",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_rc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_rc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "c4226b4513e7d1dd22549146c5b25e8233bf37140a508b6cd9c64b68b9b7f2f9",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_btree",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_btree",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "9a372e691161087b635b8916093549e1f1310c4829d923eceaf8f43d04df5e3f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_hashmap",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_hashmap",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "e57366c4b0479c87448c19244c966f82bd60210ed78a8a0ae8babacdcd942373",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_fs_alloc",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_fs_alloc",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 2,
+        "verified": 2,
+        "source_sha256": "902b0ed67ae28ed46746152fb47f3a67a5001cb2ce5633bca1b981b2de41ada6",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_hashmap_keys",
+        "optimization": "0",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "services_hashmap_keys",
+        "optimization": "2",
+        "status": "PASS",
+        "executions": 3,
+        "verified": 3,
+        "source_sha256": "a4a352d9e2b348e49045ca5d7659d926a4fb53aabf0361e404ed768ed7925c2f",
+        "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+      }
+    ]
+  },
+  "runtime_rust_unit_tests": 15,
+  "python_unit_tests": 85,
+  "host_decb_filesystem": "exact C implementation with UBSan",
+  "source_sha256": {
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "crates/coco-runtime/src/collections.rs": "58b454a8394684e81aa403a1173f2b6249565794ab1ba0eb31ffe3183cc2c853",
+    "crates/coco-runtime/src/time.rs": "ec4dfcabbe6c37662bea2714e6b106935a423533ff125a09566583818da67ee7",
+    "crates/coco-runtime/src/arena.rs": "9213f1df5bcb2a41b60abb41c3a8f9041e61c669730883edddcd93e64b2013a3",
+    "crates/coco-runtime/src/process.rs": "b62a34deab204c1b573a97444e5dd1b98d628f7ca3e71af8abe62003790197b3",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/fs.rs": "b69424e6433f44b2e3fc64bdb48886b11423e99ba026c99e719fea8798cef1ae",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/io.rs": "f9b7c87438820e96839bd07f66a27858cd327b4680474f5892edb8ef2e62ff4b",
+    "crates/coco-runtime/src/lib.rs": "b0de19beeee2fd34d291eccdecfabe62344c2313849f6e5a270c206ee1caed73",
+    "crates/coco-runtime/Cargo.toml": "2249719563b41a2b2173a1eb60125625c1fc352dbba92388eb99ae3cc0348a4b",
+    "crates/coco-runtime/vendor/hashbrown/ORIGIN.json": "6c53219a02d41f085343bdfa1c41f1e751c69f3b6e4c41aba485aa5feb3b6bdb",
+    "runtime/services.c": "5a1890674c45784063f37c688f6d1d219e43f3a8d27e7cd35e4e26fa89d181b2",
+    "runtime/decb_fs.c": "d1271c09c1edf49ce825cf2741b036b433dbec08f9463badbb1dadfc0315f416",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "tools/build.py": "c571605cddc6ea18f608369d411bf4a9a97be1976d6dfef50df39960ebf04cfb",
+    "tools/build_alloc.py": "d57ea67b7ecc9186134ac1763978fb39c192001eb7868c2041c99961b105428f",
+    "tools/cargo_coco.py": "b6199bd9a8f9376fb19f2c91046dc28beabfd2c0947da23281804ff1496727fe",
+    "tools/clang_coco.py": "d200ddca2982f512e78e5dc7e2cac68d0cd6d4487afe411b3a4a29e0096334e4",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/smoke.py": "6b3be0fd9f7d91f72276504afce0ef819c362d5d7516b1ed03c5c8b05cc57805",
+    "tools/coco.py": "10a496af98b03c56259cde8cf1921038cb66aa90a58a5c0f5f083410305f5870",
+    "tools/os9.py": "38b3df0d1db04e840b4eaa946d1d9d7bb17d725e4781dadbb1bbf988e78e7f56",
+    "tools/test_expanded_services.py": "0e4e2f8632d7a80a2219a9dac729da7379332931bf13dab28a5d16af776122bb",
+    "tools/test_standard_products.py": "86566cf6c433f540cb9761258be01e21e47673e62f88d044b35ec64f809ab27f",
+    "tools/test_product_entries.py": "10b813e5a8327248e364ff2c1a73d3fb89a23bd96d5d2529c937d94ce20ad5a5",
+    "tests/expanded-services.json": "2d9a7e3448a71d6f15a7bfe3b196016e3e8e65da94b1bbdd90f8e969daf91116",
+    "tests/services.json": "6dd8fe5a3bb2a54cf33975fb0aca67cdd78adbe4f6d62cf46e2b146f4b3bc353",
+    "examples/standard/Cargo.toml": "e4d7cf1501e36b5eb2643be8f7e561c928e9d5912f9205b5070caf3f90867c1c",
+    "examples/standard/src/lib.rs": "558cacce25ba40eac862358a29547f6960c73c937d55b5a7b96ce8ca7a539adc",
+    "tests/unit/test_runtime_services.py": "6118c7bd70a8565042ee08a777106ebe760e4726518082d2d28476d81cca272c",
+    "tests/unit/test_decb_files.py": "bf2a736a121ae48fbf8d6bc37044a98d7710557f5c9f7cf3d393a7c5ef8f1176",
+    "tests/unit/test_hashbrown_vendor.py": "79e0ab2b9bc303e04c405f1b47bb20213e77dd4fa718baf2df438a660a429da7",
+    "tools/ebdt_disk.py": "bdb195c9d6442eb9ad2b86bb5f2e8f40d49497e83c71533fdf1c99e56f08e92b",
+    "docs/services.md": "cdb6a0c9710a0ece9ccf243c522cfccbdf2d105f02d5d54e607017a39e794d4c"
+  },
+  "regressions": {
+    "services-regression": {
+      "status": "PASS",
+      "configurations": 42,
+      "verified_target_executions": 112,
+      "results": [
+        {
+          "target": "nitros9-l2",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "nitros9-l2",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "nitros9-l2",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "nitros9-l2",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "nitros9-l2",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "nitros9-l2",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-l2",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-l2-beta",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "os9",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "os9",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "os9",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "os9",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "os9",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "os9",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "rom",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "rom",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "rom",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "rom",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "rom",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "rom",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "tandy-windowing",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "decb",
+          "id": "services_files",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "decb",
+          "id": "services_files",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "8aa9b8fabcd2cb3d6145c618756198d97f5b2aed190bbfac8907e18eecd79428"
+        },
+        {
+          "target": "decb",
+          "id": "services_io",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "decb",
+          "id": "services_io",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c"
+        },
+        {
+          "target": "decb",
+          "id": "services_console",
+          "optimization": "2",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        },
+        {
+          "target": "decb",
+          "id": "services_console",
+          "optimization": "0",
+          "executions": 2,
+          "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638"
+        }
+      ]
+    },
+    "allocation-regression": {
+      "status": "PASS",
+      "configurations": 18,
+      "verified_target_executions": 120,
+      "results": [
+        {
+          "target": "os9",
+          "id": "library_alloc",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "os9",
+          "id": "library_alloc",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "os9",
+          "id": "library_arena",
+          "optimization": "2",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "os9",
+          "id": "library_arena",
+          "optimization": "0",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "os9",
+          "id": "library_box",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        },
+        {
+          "target": "os9",
+          "id": "library_box",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        },
+        {
+          "target": "rom",
+          "id": "library_alloc",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "rom",
+          "id": "library_alloc",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "rom",
+          "id": "library_arena",
+          "optimization": "2",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "rom",
+          "id": "library_arena",
+          "optimization": "0",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "rom",
+          "id": "library_box",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        },
+        {
+          "target": "rom",
+          "id": "library_box",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        },
+        {
+          "target": "decb",
+          "id": "library_alloc",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "decb",
+          "id": "library_alloc",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e"
+        },
+        {
+          "target": "decb",
+          "id": "library_arena",
+          "optimization": "2",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "decb",
+          "id": "library_arena",
+          "optimization": "0",
+          "executions": 12,
+          "source_sha256": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc"
+        },
+        {
+          "target": "decb",
+          "id": "library_box",
+          "optimization": "2",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        },
+        {
+          "target": "decb",
+          "id": "library_box",
+          "optimization": "0",
+          "executions": 4,
+          "source_sha256": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f"
+        }
+      ]
+    }
+  },
+  "products": {
+    "status": "PASS",
+    "results": [
+      {
+        "target": "decb",
+        "opt": "2",
+        "input": "K",
+        "expected_exit": 0,
+        "artifact_sha256": "2dee1b9d43f0a3a39ce0e05882331fc1795eba84fab3ca3b4c22a09c9512f732",
+        "completed": true,
+        "exit_status": 0,
+        "returned_to_basic": true,
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "decb",
+        "opt": "2",
+        "input": "P",
+        "expected_exit": 101,
+        "artifact_sha256": "2dee1b9d43f0a3a39ce0e05882331fc1795eba84fab3ca3b4c22a09c9512f732",
+        "completed": true,
+        "exit_status": 101,
+        "returned_to_basic": true,
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "decb",
+        "opt": "2",
+        "input": "M",
+        "expected_exit": 102,
+        "artifact_sha256": "2dee1b9d43f0a3a39ce0e05882331fc1795eba84fab3ca3b4c22a09c9512f732",
+        "completed": true,
+        "exit_status": 102,
+        "returned_to_basic": true,
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "os9",
+        "opt": "0",
+        "input": "K",
+        "expected_exit": 0,
+        "artifact_sha256": "651925ab044b0efd8a97f36aa1b04bcd584915a0d505c0d9cd82d142b0f2c75e",
+        "completed": true,
+        "result": 0,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540000",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      },
+      {
+        "target": "os9",
+        "opt": "0",
+        "input": "P",
+        "expected_exit": 101,
+        "artifact_sha256": "651925ab044b0efd8a97f36aa1b04bcd584915a0d505c0d9cd82d142b0f2c75e",
+        "completed": true,
+        "result": 101,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540065",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      },
+      {
+        "target": "os9",
+        "opt": "0",
+        "input": "M",
+        "expected_exit": 102,
+        "artifact_sha256": "651925ab044b0efd8a97f36aa1b04bcd584915a0d505c0d9cd82d142b0f2c75e",
+        "completed": true,
+        "result": 102,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540066",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      },
+      {
+        "target": "os9",
+        "opt": "2",
+        "input": "K",
+        "expected_exit": 0,
+        "artifact_sha256": "e26c8e0b86e018894c4db18578da0e9ac8f4afebe402b7612eb6687e9aa1bd5e",
+        "completed": true,
+        "result": 0,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540000",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      },
+      {
+        "target": "os9",
+        "opt": "2",
+        "input": "P",
+        "expected_exit": 101,
+        "artifact_sha256": "e26c8e0b86e018894c4db18578da0e9ac8f4afebe402b7612eb6687e9aa1bd5e",
+        "completed": true,
+        "result": 101,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540065",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      },
+      {
+        "target": "os9",
+        "opt": "2",
+        "input": "M",
+        "expected_exit": 102,
+        "artifact_sha256": "e26c8e0b86e018894c4db18578da0e9ac8f4afebe402b7612eb6687e9aa1bd5e",
+        "completed": true,
+        "result": 102,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540066",
+        "status": "PASS",
+        "verified": true,
+        "profile": "nitros9-l2"
+      }
+    ],
+    "negative_control": {
+      "status": "PASS",
+      "observed_status": "WRONG_RESULT",
+      "detail": "screen diagnostic missing: OUT=75",
+      "completed": true,
+      "exit_status": 0,
+      "mutation": "native console write returns count without output",
+      "production_source_sha256": "5a1890674c45784063f37c688f6d1d219e43f3a8d27e7cd35e4e26fa89d181b2",
+      "mutant_source_sha256": "6a25dfdce81185d434f3c89138be757f77c8559062d47cdd0e147e58ce785c31"
+    }
+  },
+  "limitations": [
+    "std-style API in coco-runtime and upstream alloc, not upstream std",
+    "64 KiB DECB retains BASIC ROMs and 16 KiB application region; larger workloads require O2",
+    "larger NitrOS-9 Level I workloads require O2",
+    "hashbrown non-generic runtime pinned O2 even for O0 applications; fully O0 OS-9 dependency failure has no isolated root cause",
+    "Rc workload requires a non-inlined allocation call on OS-9 to avoid register allocation failure",
+    "fixed heaps, three DECB handles, 8.3 flat directory, no journaling or seek",
+    "Arc, threads, unwinding and true NitrOS-9 Level III not implemented"
+  ],
+  "total_verified_execution_count": 423,
+  "failed_bringup_artifacts": [
+    "build/expanded-collections-both",
+    "build/expanded-os9-bringup",
+    "build/expanded-os9-diagnostics",
+    "build/expanded-hash-heap-diagnostic",
+    "build/expanded-full-campaign",
+    "build/standard-products/decb-O0"
+  ],
+  "host_filesystem_tests": 8,
+  "cargo_hashmap_build_checks": {
+    "decb": "PASS",
+    "os9": "PASS"
+  },
+  "unit_log": "build/expanded-final/expanded/unit-tests-all.log",
+  "verification_notes": [
+    "Earlier bring-up failures retained, not counted as passing",
+    "DECB and NitrOS-9 Level I oversized O0 cases remain outside the explicit supported matrix",
+    "Tandy L2 private-media change fixes demonstrated disk-full errors; original boot image untouched",
+    "Application O0 HashMap tests use O2 dependency code; fully O0 dependency is still a unresolved allocation regression",
+    "Final complete suite rerun after replacing host-only exit stub with explicit unsupported panic; all dependency hashes match current sources"
+  ],
+  "evidence_root": "build/expanded-final",
+  "runtime_unit_log": "build/expanded-final/runtime-unit.log",
+  "assembly_inspection": {
+    "services_string": {
+      "ll": "2c6e0edb2ae59f73e801bbf99f60f7c91743908c561376ebf859a6a994dfba53",
+      "s": "e92117e1745572f0bfb8338b60aef14d50bcc8e38577b52a2f1a3ecac4472ca5",
+      "observed": "String push/pop control flow, heap byte loads and copies retained in optimized IR"
+    },
+    "services_hashmap_keys": {
+      "ll": "c826cb328f75a74a861730db4c5100afe61bf63036648ef580845b98b9482c4a",
+      "s": "f2db170bd4f1c4c8e125cfb5b202b8bf767f677e23ec2954b7e1aa9adf5ec2ec",
+      "observed": "runtime hash calculation retains __mulsi3 calls in optimized assembly"
+    }
+  },
+  "cargo_hashmap_build_evidence": "build/hashbrown-cargo-final"
+}

@@ -1,0 +1,1176 @@
+{
+  "date": "2026-12-13",
+  "timezone": "America/Sao_Paulo",
+  "status": "PASS",
+  "smoke_audit": {
+    "status": "PASS",
+    "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc",
+    "targets": [
+      {
+        "target": "decb",
+        "configurations": 190,
+        "verified_vectors": 4418,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "rom",
+        "configurations": 190,
+        "verified_vectors": 4418,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "os9",
+        "configurations": 190,
+        "verified_vectors": 4444,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "nitros9-l2",
+        "configurations": 190,
+        "verified_vectors": 4444,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "tandy-l2",
+        "configurations": 190,
+        "verified_vectors": 4444,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "tandy-l2-beta",
+        "configurations": 190,
+        "verified_vectors": 4444,
+        "verified_rust_panics": 10
+      },
+      {
+        "target": "tandy-windowing",
+        "configurations": 190,
+        "verified_vectors": 4444,
+        "verified_rust_panics": 10
+      }
+    ],
+    "total_configurations": 1330,
+    "total_verified_vectors": 31056,
+    "total_verified_rust_panics": 70,
+    "kernels": [
+      {
+        "id": "kernel_crc16",
+        "optimization": "0",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 5563,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_crc16",
+        "optimization": "2",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 1217,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_insertion_sort",
+        "optimization": "0",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 5856,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_insertion_sort",
+        "optimization": "2",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 1202,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_sieve",
+        "optimization": "0",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 5350,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_sieve",
+        "optimization": "2",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 3980,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_fixed_point",
+        "optimization": "0",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 8153,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_fixed_point",
+        "optimization": "2",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 1092,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_bytecode",
+        "optimization": "0",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 5986,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      },
+      {
+        "id": "kernel_bytecode",
+        "optimization": "2",
+        "target": "rom",
+        "linked_code_and_rodata_bytes": 3850,
+        "initialized_ram_bytes": 0,
+        "zeroed_ram_bytes": 0,
+        "direct_page_reserve_bytes": 256,
+        "padded_rom_bytes": 16384,
+        "cpu_cycles": null,
+        "measured_peak_stack": null
+      }
+    ],
+    "evidence_root": "build/verified-smoke",
+    "targeted_reruns": [
+      {
+        "target": "decb",
+        "id": "native_u128_shift",
+        "optimization": "2",
+        "previous_status": "RUNNER_ERROR",
+        "original_evidence": "build/verified-smoke/decb/native_u128_shift/O2",
+        "original_result_sha256": "e7f334cd2800214678661470ee7b2af21ff1f52bf307d90723f8009edda96daa",
+        "replayed_vectors": 1,
+        "reasons": [
+          "explicit infrastructure retry with identical binaries and unchanged timeout limits"
+        ],
+        "evidence": "build/runner-retries-final/decb/native_u128_shift/O2"
+      },
+      {
+        "target": "decb",
+        "id": "abi_native128_chain",
+        "optimization": "2",
+        "previous_status": "RUNNER_ERROR",
+        "original_evidence": "build/verified-smoke/decb/abi_native128_chain/O2",
+        "original_result_sha256": "4d070e179a01da0c42fbe1e64b34c4ad5990718998d695c4959bb7bedd17b444",
+        "replayed_vectors": 1,
+        "reasons": [
+          "explicit infrastructure retry with identical binaries and unchanged timeout limits"
+        ],
+        "evidence": "build/runner-retries-final/decb/abi_native128_chain/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_wide",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_wide/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_wide",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_wide/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_arena",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_arena/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_arena",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_arena/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_format",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_format/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_format",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_format/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_alloc/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "explicit refresh of previous PASS"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/rom/library_alloc/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_alloc/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "explicit refresh of previous PASS"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/rom/library_alloc/O2"
+      },
+      {
+        "target": "rom",
+        "id": "library_box",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_box/O0"
+      },
+      {
+        "target": "rom",
+        "id": "library_box",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/rom/library_box/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_wide",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_wide/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_wide",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_wide/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_arena",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_arena/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_arena",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_arena/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_format",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_format/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_format",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_format/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_alloc/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/os9/library_alloc/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_alloc/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/os9/library_alloc/O2"
+      },
+      {
+        "target": "os9",
+        "id": "library_box",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_box/O0"
+      },
+      {
+        "target": "os9",
+        "id": "library_box",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/os9/library_box/O2"
+      },
+      {
+        "target": "os9",
+        "id": "native_u128_shift",
+        "optimization": "2",
+        "previous_status": "TIMEOUT",
+        "original_evidence": "build/verified-smoke/os9/native_u128_shift/O2",
+        "original_result_sha256": "0ca117588b9c74502b40e4cd81da8efa762e0bb594f1c994b899868bb1a32bcc",
+        "replayed_vectors": 47,
+        "reasons": [
+          "explicit infrastructure retry with identical binaries and unchanged timeout limits"
+        ],
+        "evidence": "build/runner-retries-final/os9/native_u128_shift/O2"
+      },
+      {
+        "target": "os9",
+        "id": "native_u128_div10",
+        "optimization": "2",
+        "previous_status": "TIMEOUT",
+        "original_evidence": "build/verified-smoke/os9/native_u128_div10/O2",
+        "original_result_sha256": "1d05399b8c6b7d86487ca8a7f6b0ee159968c4ce58b6353d1c0e1091cf52dd3f",
+        "replayed_vectors": 3,
+        "reasons": [
+          "explicit infrastructure retry with identical binaries and unchanged timeout limits"
+        ],
+        "evidence": "build/runner-retries-final/os9/native_u128_div10/O2"
+      },
+      {
+        "target": "os9",
+        "id": "panic_bounds",
+        "optimization": "0",
+        "previous_status": "TIMEOUT",
+        "original_evidence": "build/verified-smoke/os9/panic_bounds/O0",
+        "original_result_sha256": "cd02a44b0a89e579633eebefadff3ad4a93dd5a3f68eb7b98d09308c9f3101c4",
+        "replayed_vectors": 1,
+        "reasons": [
+          "explicit infrastructure retry with identical binaries and unchanged timeout limits"
+        ],
+        "evidence": "build/runner-retries-final/os9/panic_bounds/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_wide",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_wide/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_wide",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_wide/O2"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_arena",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_arena/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_arena",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_arena/O2"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_format",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_format/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_format",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_format/O2"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_alloc/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_alloc",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "explicit refresh of previous PASS"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/nitros9-l2/library_alloc/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale source",
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_alloc/O2"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_alloc",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "explicit refresh of previous PASS"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/reclaim-final/nitros9-l2/library_alloc/O2"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_box",
+        "optimization": "0",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_box/O0"
+      },
+      {
+        "target": "nitros9-l2",
+        "id": "library_box",
+        "optimization": "2",
+        "previous_status": "PASS",
+        "reasons": [
+          "stale dependency: crates/coco-runtime/src/arena.rs"
+        ],
+        "previous_native_codegen": null,
+        "selected_native_codegen": null,
+        "evidence": "build/library-overlays/nitros9-l2/library_box/O2"
+      }
+    ],
+    "failures": []
+  },
+  "unit_tests": 75,
+  "runtime_host_tests": 5,
+  "f128": {
+    "status": "PASS",
+    "host": {
+      "status": "PASS",
+      "literal_vectors": 5120,
+      "portable_comparisons": 6420480,
+      "gcc_comparisons": 1605120,
+      "rust_comparisons": 2560,
+      "random_vectors": 1600000,
+      "rust_nan_policy_variations": 284,
+      "alias_checks": 48,
+      "state_preservation_checks": 64,
+      "seed": "0x1286809",
+      "random_pairs": 100000,
+      "python": "3.10.12",
+      "native_rust_flags_observed": false,
+      "policy": "IEEE binary128; nearest/zero/down/up; tininess after rounding; canonical NaNs"
+    },
+    "target_configurations": 16,
+    "verified_target_calls": 12800,
+    "negative_control": {
+      "status": "PASS",
+      "deliberately_corrupted_byte": "least significant result byte",
+      "detected_vectors": 1
+    },
+    "hardware_mul_traces": [
+      {
+        "path": "standalone",
+        "optimization": "0",
+        "runtime_optimization": "2",
+        "instructions": 14016,
+        "scope": "one traced 32-call batch"
+      },
+      {
+        "path": "standalone",
+        "optimization": "2",
+        "runtime_optimization": "2",
+        "instructions": 9408,
+        "scope": "one traced 32-call batch"
+      },
+      {
+        "path": "native",
+        "optimization": "0",
+        "runtime_optimization": "2",
+        "instructions": 16320,
+        "scope": "one traced 32-call batch"
+      },
+      {
+        "path": "native",
+        "optimization": "2",
+        "runtime_optimization": "2",
+        "instructions": 11712,
+        "scope": "one traced 32-call batch"
+      }
+    ],
+    "evidence": "build/f128-frozen/summary.json",
+    "evidence_sha256": "f6042400025fd215b9397732a043e15a70bc4a053af513f44ff08c5ddecdcee3"
+  },
+  "allocator_mutation": {
+    "status": "PASS",
+    "configurations": 2,
+    "detected_vectors": 8,
+    "evidence": "build/allocator-mutation/summary.json"
+  },
+  "product_entries": {
+    "status": "PASS",
+    "configurations": 6,
+    "evidence": "build/product-entries/summary.json"
+  },
+  "applications": {
+    "status": "PASS",
+    "configurations": 6,
+    "evidence": "build/applications-verified/summary.json"
+  },
+  "differential": {
+    "rom": {
+      "status": "PASS",
+      "seeds": 256,
+      "verified_target_vectors": 3072,
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc",
+      "optimized_cases_with_calls_indexed_memory_and_loop_joins": 256,
+      "word_phi_range": [
+        10,
+        14
+      ]
+    },
+    "decb": {
+      "status": "PASS",
+      "seeds": 32,
+      "verified_target_vectors": 384,
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc",
+      "optimized_cases_with_calls_indexed_memory_and_loop_joins": 32,
+      "word_phi_range": [
+        10,
+        12
+      ]
+    },
+    "os9": {
+      "status": "PASS",
+      "seeds": 32,
+      "verified_target_vectors": 384,
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc",
+      "optimized_cases_with_calls_indexed_memory_and_loop_joins": 32,
+      "word_phi_range": [
+        10,
+        12
+      ]
+    }
+  },
+  "differential_distinct_source_bodies": 256,
+  "differential_program_transport_combinations": 320,
+  "runtime": [
+    {
+      "evidence": "build/runtime-final/rom-summary.json",
+      "configurations": 4,
+      "verified_vectors": 12
+    },
+    {
+      "evidence": "build/os9-runtime-final/nitros9-l2-summary.json",
+      "configurations": 2,
+      "verified_vectors": 6
+    },
+    {
+      "evidence": "build/os9-runtime-final/tandy-l2-summary.json",
+      "configurations": 2,
+      "verified_vectors": 6
+    }
+  ],
+  "irq": {
+    "status": "PASS",
+    "cycles": [
+      {
+        "adapter": "byte-copy",
+        "opt": "0",
+        "cycles": 7653
+      },
+      {
+        "adapter": "byte-copy",
+        "opt": "2",
+        "cycles": 2490
+      },
+      {
+        "adapter": "word-stack",
+        "opt": "0",
+        "cycles": 7097
+      },
+      {
+        "adapter": "word-stack",
+        "opt": "2",
+        "cycles": 1934
+      }
+    ],
+    "mutation": {
+      "status": "PASS",
+      "mutation": "omit twelve scratch-bank stores; retain stack pops and RTI",
+      "caught_completed_wrong_results": {
+        "0": 1,
+        "2": 3
+      },
+      "child_exit": 1
+    }
+  },
+  "benchmark_audit": {
+    "status": "PASS",
+    "configurations": 30,
+    "verified_correctness_vectors": 1572,
+    "verified_timed_vectors": 198,
+    "distinct_workload_configurations": 66,
+    "repeat": 3,
+    "auditor_sha256": "dbb703fd9487494661a3e50cc515f602591ad326f8c8d6cf0b14cb4505c957a8",
+    "stack_auditor_sha256": "aa8b96d5f54311037dc250be130c3b7f3eb0de3dc0cfe03b091625e30b0d015b"
+  },
+  "z80": {
+    "status": "PASS",
+    "cpu": "original Z80",
+    "configurations": 15,
+    "correctness_vectors": 786,
+    "timed_vectors": 99,
+    "calibration": [
+      {
+        "name": "nop_ret",
+        "status": "PASS",
+        "actual": 0,
+        "expected": 0,
+        "tstates": 14,
+        "steps": 2,
+        "peak_stack_bytes": 0,
+        "stack_restored": true,
+        "guards": true,
+        "illegal_writes_or_io": 0,
+        "input": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "call_ret_ret",
+        "status": "PASS",
+        "actual": 0,
+        "expected": 0,
+        "tstates": 37,
+        "steps": 3,
+        "peak_stack_bytes": 2,
+        "stack_restored": true,
+        "guards": true,
+        "illegal_writes_or_io": 0,
+        "input": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "indexed_store_ret",
+        "status": "PASS",
+        "actual": 0,
+        "expected": 0,
+        "tstates": 43,
+        "steps": 5,
+        "peak_stack_bytes": 0,
+        "stack_restored": true,
+        "guards": true,
+        "illegal_writes_or_io": 0,
+        "input": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "versions": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "startup_contention": {
+    "status": "PASS",
+    "verified_executions": 128,
+    "evidence": "build/parallel-startup/summary.json"
+  },
+  "backend_interface": {
+    "status": "PASS",
+    "evidence": "build/backend-verified",
+    "log_sha256": "3d4779bd65769419a259ce6156580ccbcc867c22f93f403289c2f1508cbacdef"
+  },
+  "retained_failures": {
+    "decb_oom": "build/final-smoke/decb/library_alloc/O0/result.json",
+    "os9_inlined_arena": "build/arena-regressions/os9/library_arena/O2/rust-compile.log",
+    "infrastructure_timeout": "build/final-smoke/os9/native_u128_shift/O2/result.json"
+  },
+  "patch_reproducibility": {
+    "llvm": {
+      "status": "PASS",
+      "source_files": 9,
+      "patch_sha256": "6d6fada34603ae2ae61105aa617915f7356b010dfcc38a19a8740afe23e0f12f",
+      "idempotent": true
+    },
+    "rust": {
+      "status": "PASS",
+      "source_files": 8,
+      "patch_sha256": "dd0f634f0dcf062547071ec5eb0022d9363140be2858dd5ac9486e1e60cf4b10",
+      "idempotent": true
+    }
+  },
+  "build_info": {
+    "build/rust/host/stage1/bin/rustc": "ef9329061e2fd17c2b867abaacad5373d059150493c542a04ca78302e4b081e3",
+    "patches/rustc-mc6809.patch": "dd0f634f0dcf062547071ec5eb0022d9363140be2858dd5ac9486e1e60cf4b10",
+    "patches/llvm-mc6809-rust.patch": "6d6fada34603ae2ae61105aa617915f7356b010dfcc38a19a8740afe23e0f12f",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "build/llvm/lib/libLLVM.so.24.0git": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc",
+    "runtime/native_builtins.rs": "b3d5a3180828fe65cb47fba585143bc06f1b09bdb735177a56dafe0e9bac4b60",
+    "runtime/int128.rs": "6a7f96b9a6a038bb7b7e14a91ef3c4c94aea7f829659c29d18982ad81fb0c967",
+    "runtime/core_decimal128.rs": "c23685c8094bc95c972123454efe08f60825facfce53f3ea248c3f4ce8c7b05b",
+    "runtime/f128.c": "7e3d9c62201984b184d3725a90c52908f91adcadf5b267c0a92aff8ba2ca8a51",
+    "runtime/f128.h": "bcb7801a496bef7eb1f6ead77705141ff0c7cb698477fe7d93fec72410cdd394",
+    "runtime/softfloat/SOURCES.json": "839deaf856250caf1499c7f87ef74467a959baa2194f49b384e9ca5c7bf68763",
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "build/sysroot/lib/rustlib/mc6809-unknown-decb/lib/liballoc.rlib": "ca1a4242391495fb9a659318f891e0c3ae7087ddf01f89740af1fee5730a720a",
+    "build/sysroot/lib/rustlib/mc6809-unknown-decb/lib/libcompiler_builtins.rlib": "31b5d33a9b9b4098f9cdbb96bb7a11530511fc5a725510618cfbc486f6c083a8",
+    "build/sysroot/lib/rustlib/mc6809-unknown-decb/lib/libcore.rlib": "ce8363756ce6941992e33f0241b0435e2ce288bc32de6f8b5721cba88c2039ed",
+    "build/sysroot/lib/rustlib/mc6809-unknown-none/lib/liballoc.rlib": "311e168e047a180a456c679046e2c4b77e6d38e5ad666db9281e2b29c7b9f822",
+    "build/sysroot/lib/rustlib/mc6809-unknown-none/lib/libcompiler_builtins.rlib": "4f86ac55c644324c79d14c84716518f7a89bbb5eb4325d5c8d9a5d6f09a24b11",
+    "build/sysroot/lib/rustlib/mc6809-unknown-none/lib/libcore.rlib": "d12d5edc2f8c56190bd9757af5b4e6554a6fb6a50e815386eaec81366bd93d67",
+    "build/sysroot/lib/rustlib/mc6809-unknown-os9/lib/liballoc.rlib": "bdbfad3251c15ce1685b060a575fa6c1db42b2bbf6c9b64bf74e23b67510e0fa",
+    "build/sysroot/lib/rustlib/mc6809-unknown-os9/lib/libcompiler_builtins.rlib": "c2d53e85337b55fea85e64bc70ec8671cb169c2ee32e4878c0374eb40eab4789",
+    "build/sysroot/lib/rustlib/mc6809-unknown-os9/lib/libcore.rlib": "8cc471c3a1fdf82be016715b0dd000bfa7ac57dca59be8006f514b59e7a63f13"
+  },
+  "limitations": [
+    "Restricted no_std core/alloc; no full std, unwinding, threads or infallible allocation",
+    "Binary128 comparisons, numerical conversions, formatting, sqrt and FMA are not verified/supported by this increment",
+    "Some aggressively inlined aligned OS9 frames exhaust register allocation; arena calls stay out of line",
+    "Cargo proc macros lack a matching stage1 host backend/std",
+    "True NitrOS9 Level III lacks a compatible bootable base",
+    "No physical hardware, pressed-key or audible-waveform validation"
+  ],
+  "source_sha256": {
+    "tests/cases.json": "0e4e9c39d6abcad5667d9b2c8fc2dd1304da4a0ad02b8d53a56c2e315683d96f",
+    "tests/panic.json": "28b27f89afbb29dae41cdaf920d1de758de2344d09e4742ca72189615462a1f3",
+    "tests/runtime_cases.json": "e133554cd0420ffaa4a77d02d659683ae9d30ccc5f55205c5efce5931165e17c",
+    "tests/os9_runtime_cases.json": "029343473c7aabfdfb14a95254f7e120a7c26dbece6584f41c4f78aeb3e43968",
+    "tests/capabilities.json": "d197932a5406a8d3ba47f9ac58ea785a23c268ee7c85660abf6c58e8dd86198a",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "tests/cases/abi_aggregate.rs": "9eb2ff172a7e74dfed97ba8f93d7b8901726b81f151b0529adce5953fa44039a",
+    "tests/cases/abi_aggregate_matrix.rs": "23ebd0beced25550b0462969183c0153ea2fd588addf4486d7b73ae3a2aaa1f7",
+    "tests/cases/abi_aligned_outgoing.rs": "9f51f491450971c608888acf1bcb10d2116e5f00dadbee5fada5e9e6fbc9f089",
+    "tests/cases/abi_aligned_pointer.rs": "575d109731975e84fc24f11167edecff96510d0f4096231191a7528b7187436d",
+    "tests/cases/abi_arguments.rs": "11a978a940f3c5e9f3289df143f67f7b63d6ea76d9fc84aa722c7a222d079aed",
+    "tests/cases/abi_assembly.rs": "70d80a08b6bc372ad4b4ce2625dc47630668154da5de480d27f2b2e9e05a3c00",
+    "tests/cases/abi_c_aggregate.rs": "aa2e88c7eee0f1aefc042ee0f32ccfe35aea55165a2fe19212475a01332ddcaf",
+    "tests/cases/abi_function_pointer.rs": "5521d1e7210618c8c47f6f4166047d41d3293c766ce285abfa98fcc7f1e37040",
+    "tests/cases/abi_helper_clobber.rs": "f46b2642ca44c13bcd62135fd9ae4ce3245a49a40099b4ac1ec59cbe4f6e1cdd",
+    "tests/cases/abi_indirect_nested.rs": "76353a11f56735ae2e0f7f31fe0bb376854dd326423163f3f950b5e31f56da13",
+    "tests/cases/abi_large_frame.rs": "81e4286b7300b1fcac6d810aa598ec9b61fa03b8a1234f8261da7bbf0da0e05c",
+    "tests/cases/abi_live_across_call.rs": "13014a75784f958a61c9627c680f849947ebd15ff2c1e1e192b1a0da3247acb7",
+    "tests/cases/abi_many_arguments.rs": "f7fc13d3ec5abf593e1a0a122326b7898b5620b1cfbcbb8d02a76a9ad0c9b92e",
+    "tests/cases/abi_native128_chain.rs": "54ccd56dbe19a16750dbf922d416d86ada341e3dc6ebbc0dcaf512c4ee3924cb",
+    "tests/cases/abi_recursion.rs": "122c9ec7ffd4b61774ff94fd3c811c4450daef06445bf6a38784976a3f34d63d",
+    "tests/cases/abi_register_pressure.rs": "1d7bccd47753f9a3552b9a26aa9c19e31c28ede7b954e47e430c0f1fd2b092be",
+    "tests/cases/abi_stack_balance.rs": "ded372fcdd9f2e1bf795094a88155a1256ab54f2aa4c38fcf9a08901e1cc4e0c",
+    "tests/cases/arith_checked_matrix.rs": "c1acede85061ea6660138da6a0bfa56ffeda6a3df5078f02d2fdbe4240209ad0",
+    "tests/cases/arith_signed_division.rs": "2698f216cc82e58b806164c11cf15c1e112649773d8f017f9ba76d3f072a1803",
+    "tests/cases/arith_wide_matrix.rs": "ecba43bc4f8b82818254d46109cbf01f3612c56e853d30a638532f494c8e8cb0",
+    "tests/cases/basic_argument.rs": "8d0f78485750621cd8595faa8c98bc06a9b97b214225b9fd01a2f3e947baaf02",
+    "tests/cases/basic_assignment.rs": "0d973cf9920df922769eee5d345d82e44cdd16061adccdda9a4d0f868b8b42da",
+    "tests/cases/basic_call.rs": "3218531ab1d32d4fb93b5d86fe5971fb786df6b135de6a61e83d3de760f8d5bd",
+    "tests/cases/basic_constant.rs": "38784d7d7838fb550e079b05c220bbddef07bf6bb0dc6abeda0bd4811dbccfdf",
+    "tests/cases/basic_nested_call.rs": "e6294b08c925ea0a03ad05df2b064c488868aed3ae7cec3e1f2deb5551f7b8d8",
+    "tests/cases/f128_add.rs": "f9d3ee9c1a7272aa632abbbf88c64b2d07c4f926d32c5e8fbb7d00f2ac56c2a6",
+    "tests/cases/f128_div.rs": "b682981c8fd45bf564f7f0244d4ee91359a369f8fc867f9c16dedfe37379715f",
+    "tests/cases/f128_mul.rs": "104202d7f8206944d861b9c014dc9c31037f489e3b5f6e7d37f9908826aacfc7",
+    "tests/cases/f128_sub.rs": "4bcd60f09681d8d1b38eaa2e6054ce1973a29a72880526f8aaabc4e53cbd99b4",
+    "tests/cases/flow_branch.rs": "1b8cc619283bd6a52d972f910020bf0cab62c026b27e978aa4000afea27ee9f7",
+    "tests/cases/flow_call_between_compare_use.rs": "11da1e24057dc5ccbd9a2da8ff4acc69e7adc8e2e9b497faaa29d5112104cf62",
+    "tests/cases/flow_long_branch.rs": "1970d6f450e06b880d1b348851ebe4a876e504e799e60608e159a5218144cc69",
+    "tests/cases/flow_loop.rs": "96757090a70c35fe930ff6ce0c069b89c7a9a9aac0c7954d65b1d3e8ccf97876",
+    "tests/cases/flow_match.rs": "801f81a08fa1b79b299d1b1b16e19fc4b9703e22f9f849c1426fe1a2d2e2f04f",
+    "tests/cases/flow_multi_join.rs": "192e7d9d4ce33afca9a1a0a4ee5db59767b8da9e07e142bf8ad8b08ce88f5fd8",
+    "tests/cases/flow_nested_break_continue.rs": "cba27cb8202516f5dc57a42ed84e89f5bde2082a58351d05edc9a50bea952626",
+    "tests/cases/flow_phi_rotate.rs": "7b70cb1aa90fb402a9cd930a273b7896cbf8d0b59b39c932bad1580826907829",
+    "tests/cases/flow_phi_swap.rs": "a840a7b9006d8506e68c814f56ffd06615d8cdeedfb1616820df4e51663e258f",
+    "tests/cases/flow_short_circuit.rs": "bdcf29a59cf3090bd5cb918b4ccb063de54973ee0f30e0cd3f73ce2c4e8538d1",
+    "tests/cases/int_bitwise.rs": "8d98d038add7a1ab6985560c7b980a4d15240353179008608b4beeb148ac5555",
+    "tests/cases/int_borrow.rs": "7ab635cdc1fd95d1c3e2c191593005796e26f22af16f41dd385852f669933905",
+    "tests/cases/int_carry.rs": "89720c29a9403a494801e262070d2fab8f5e02ed5c191a44c22a719865fe6fe9",
+    "tests/cases/int_overflow_flag.rs": "a0f2314c94a8d22f594ecc237b86c1e9316860ee18adde6a4579520a12c9c14d",
+    "tests/cases/int_overflow_phi.rs": "b7edb274660edd90af4deff21594c1c7f39979de442a04e52ae80de6f23f8513",
+    "tests/cases/int_sign_extend.rs": "41579d9ac3a4ca91a74b454ab19c44af05a58fe5f43868923c6afaeed627421a",
+    "tests/cases/int_signed_compare.rs": "304a0a26cfcb6356e0e618e3951d0fb4d6abaa3c8047f05cfff7a9fa79ad41bd",
+    "tests/cases/int_signed_shift.rs": "52a7f12902927d38ea130ff63a08821c12fb77d1bab35fc9bf43688680c3bde8",
+    "tests/cases/int_truncate.rs": "eea8c856df61101d608064ce8f58deec2f05edd36d4ed585d0fe239973b256fb",
+    "tests/cases/int_unsigned_compare.rs": "56f41cf75dbe70ba80a6acba0c2c66570e796fd517628aca09b70a9ca57e3116",
+    "tests/cases/int_wrapping.rs": "89720c29a9403a494801e262070d2fab8f5e02ed5c191a44c22a719865fe6fe9",
+    "tests/cases/int_zero_extend.rs": "8d0f78485750621cd8595faa8c98bc06a9b97b214225b9fd01a2f3e947baaf02",
+    "tests/cases/kernel_bytecode.rs": "72d5f4eb32b7fe9069864a55fd404c58789c3bfa46eaa273725b1c83a53b2689",
+    "tests/cases/kernel_crc16.rs": "559ec4db63c998225040e361c0f6c8653f49bf6355859935b183b5f44d2ac933",
+    "tests/cases/kernel_fixed_point.rs": "7a3b7157fd3958306f85b5351e581e1be54e0268a0abee983e09e270a74c5d17",
+    "tests/cases/kernel_insertion_sort.rs": "74916b5e5e008d295e3f167df15635275c5ea8f515d2ea8ec6fb0e9863734318",
+    "tests/cases/kernel_sieve.rs": "f3eae7302858510c604f3785c0503ce5c58e90dfe370072db5b0b2675de6274e",
+    "tests/cases/library_alloc.rs": "d34f51215defa9fa39349c5710be9afc11e628f6578042e0b79d21e73278e53e",
+    "tests/cases/library_arena.rs": "5f9a88b386fcf994219666311c70fa441ff0b3228bf23032c6c6980b267a13cc",
+    "tests/cases/library_box.rs": "3aa7331813f8af4d91eb01c3628c502745be551133681d22b7949999d39c941f",
+    "tests/cases/library_core_format.rs": "dc052894504e191533693de916724d6e8252f064dfc90c698b859220ecedbbdf",
+    "tests/cases/library_format.rs": "dd9c95de50a4df67b9190ee7931238396b5d73cce58462377ff9d2ceb2434e19",
+    "tests/cases/library_wide.rs": "eba9bdae61d631d502b509ffba1e90669d3bf32546fe4712b4bd52343f4ccab4",
+    "tests/cases/memory_array.rs": "64f7f02bd452d8058ae01ccb46b2ee58e06933b418e25d184192185085dae5db",
+    "tests/cases/memory_bss.rs": "01911b4aa8b5ae4f2987d6e49807281d6d2e4be83d8f59f9502d43c487672ed8",
+    "tests/cases/memory_overlap.rs": "6df67231775c66a306ad3a3a5e0fa22832c79a6d2a4f3abbf627c782a04c7b2c",
+    "tests/cases/memory_page_crossing.rs": "427d6047dd49511dafe7bb723924ec0f78e5033291a6d84544f683c0201682f5",
+    "tests/cases/memory_reference.rs": "f19cfd2265d2fc32b96006fb69243fc25d1f855c55b9c1f20817f07334e273f2",
+    "tests/cases/memory_slice.rs": "81cd56113db4661bbe02d842332c263f56452b0f257c51944ce0542d0dd8d3af",
+    "tests/cases/memory_static.rs": "8984ea498b853281fe880c911e5c402dfe37d977cc95fa6cdaa13cdd263718de",
+    "tests/cases/memory_static_pointer.rs": "50a25d371967664f14bceab3d6cc109d30e52a740074f245b7b335a6304a62d0",
+    "tests/cases/memory_static_relocation.rs": "da3cd65d13b6e5d854b1d4114ce91c078840538031b86f01e1ac5b2cc55ffa42",
+    "tests/cases/memory_struct.rs": "1ec7dfca9f8ca0b19578dbbecbfce7741fcedfc73f8f398802856c89a553dd14",
+    "tests/cases/memory_unaligned.rs": "92350c5e6297517c0330a92a70fe5b50fe2f3ecdc09784a504b90cba75bbbac6",
+    "tests/cases/native_i128.rs": "b4da8422f8c81976054732ee3675cc9e5ae1a97cd7b819a76642bdcedcf5fd61",
+    "tests/cases/native_i128_cast.rs": "97dc6b332a49fce33b70226bea242c2070c03a26bf723b56ddd8cda20ae3d16a",
+    "tests/cases/native_u128.rs": "6f84c773964dc926f5c6b173826f2603048640046cb26e54da9a2e1a575e57ea",
+    "tests/cases/native_u128_compare.rs": "20821fcbcd85cba3f61dac4230d93622b08e850805c0f0bde263836e744df122",
+    "tests/cases/native_u128_div10.rs": "3c361623c96361d563a935d0d93aa4a69d89d3b82cd8161d8f55dff2b26c678b",
+    "tests/cases/native_u128_format.rs": "39984b3ca1ec4e3e87f4ffd309e6ce2682eb334ce76ed25535e479d82562febb",
+    "tests/cases/native_u128_shift.rs": "3672d7bb3cd4e80d7d89e5f3f7054522b04762cea13c328d6ceb795389e01226",
+    "tests/cases/panic_native_i128.rs": "affd86f29032d7aedc2fc40f46acc9350f944bb2a23a34b080f00c1bc9360959",
+    "tests/cases/runtime_hardware.rs": "126354b36ef95fd441a4c337bca137cd1d8da11572bddea5bea7373035aca0ee",
+    "tests/cases/runtime_irq.rs": "1748b3dedb4c6f2f98f862735092af476c3320b438d89a95b36da1c2633e390d",
+    "tests/cases/runtime_os9.rs": "92ab325d92ebcb2046e66a9a31aa751b78b934a0ba4adc1508b3c43495fad0a6",
+    "tests/cases/rust_drop.rs": "94bc309d1a391aa9d0b74b923c8fdeb6275dded0eff60341bad833013125105d",
+    "tests/cases/rust_generic.rs": "fe8538c73bcf36d1a4733c86c3c4f26d21af1272efda9ec7a4d0a5cffddbe7b2",
+    "tests/cases/rust_option.rs": "fc9bd88ddb7ac5ac378b9dffe8bf6a0cc27bc7d631533a2fd49b4d13c7db875a",
+    "tests/cases/rust_result.rs": "a3e9072627c571621ea6539274649a934f71a233b8d4ba0efe78b75b2640e006",
+    "tests/cases/rust_trait.rs": "250553d9943e51d1e751cb54b96ea5cf10dbfc0a9af215a951add21b978669b1",
+    "tests/cases/target_pointer_width.rs": "8b2d997d26a656dfd258cd076dda49286d95750adc13e447804669aa9fece48c",
+    "tests/cases/wide_div_rem.rs": "8b45451d065f8b2a4667ef0fe31dd6decc642363a54a98f537a53bba1d66d705",
+    "tests/cases/wide_multiply.rs": "05f878b6af7be3a91a7c3b6d8fc63e460ca6c5add9cebcdfaab3fcdc9800d035",
+    "tests/cases/wide_shift.rs": "cc0f9b26de27fc23e647dcccc8cdd5c4f1c4fb408321f090c4cab1cad9e9f85a",
+    "tests/cases/wide_smulhi.rs": "240df6d43acf43d100a234970aec5827bb4774477b053e0758948189166c880a",
+    "tests/cases/wide_umulhi.rs": "17b5a8d572c0b944c353968521f294f483abf8bc3bd3ddc3f3298cf8f9a659d2",
+    "tools/bench_measure.py": "aa8b96d5f54311037dc250be130c3b7f3eb0de3dc0cfe03b091625e30b0d015b",
+    "tools/benchmark.py": "f698ff4ac7c1e18be4b34ad4ae0b69e0f3283ea70fc760536b5041c7833d19e2",
+    "tools/benchmark_host.py": "76da9e30541dc3b6fe8facac184a62e42d9ffdb36c4ab7f2ab31d06b07e54e4f",
+    "tools/benchmark_irq.py": "f6ba526ffe559c801a8a179ce21cf988d37a79443eb89091ac64cf63bf5e3363",
+    "tools/benchmark_z80.py": "bcfdd98261c4896b941433dfd073ac0384cde6edbbdf9383a928626c76f79659",
+    "tools/bringup.py": "0dff12b2817b8fa2d4db5051553fe48535365072db10fe5881f3b8f49b88b9bc",
+    "tools/build.py": "ea8665e001ef61f6ee1a154f7171e51b32f244220149912df88da51a3f5a8cef",
+    "tools/build_f128.py": "f64a6fca4037e1e646d25c6233a0297168d73a6bebefea1462b7418bc6f9a5a4",
+    "tools/cargo_coco.py": "f84b6480202cc6380af4b3b8165b199d7589428f80d4dba29f423aed81aed604",
+    "tools/clang_coco.py": "a95565531513e1f245e6af51839d3344bbc68ce081feab6b218c7531f559347c",
+    "tools/coco.py": "e544a4cf81717207f421b176f522029c4334e9ad1c5bca7b8417845d9773725b",
+    "tools/differential.py": "bd41b8c5fa98a769e18229c356547c08fe5985c353f279e3a59b5338d4317e95",
+    "tools/ebdt_disk.py": "bbe36d44bd4974e52ee975e65501374f87c6b7ff6d0b410637852b4d6b7a8507",
+    "tools/f128_llvm.py": "182350df76dacdcf4738947a87ca8a1b0694cb51b3b1496b6854d8c881b98da8",
+    "tools/int128_llvm.py": "8d7ba339bf5880a99f4bc2190f16fd5359fe318b037dbab23b1d592928f312d7",
+    "tools/mutation_test.py": "9506e09de2d17db0d7b341e6360300838b9256c98e1247703e2ced424d9ae6dc",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/os9.py": "1ff44cb22ebd23592921362a713b69facdb8d1abef563af17f78b8f9573559c2",
+    "tools/os9_probe.py": "934819a41fca981e395fbdd35fd7f8ef899ea63eba4b716d0f5220c0b42f08f1",
+    "tools/patch_llvm.py": "d84733fc72d113e49c4b39a2c1d8a9c6a9a332ae93a00eaa49cdf4a49c40d704",
+    "tools/patch_rust.py": "06c78eb33468a165af919be7b71e14517fee090027dcca3db33d8eef436fae58",
+    "tools/plot_benchmarks.py": "6ae73583942a46f1b79ee5c8813fb9fd9474128e1528271103e9930c993c31ec",
+    "tools/plot_z80_comparison.py": "b7807eef70e238bbf4d5c4c65ef3d71f55e04ac9dbf072cee5e82d24abe99c3e",
+    "tools/report_benchmarks.py": "dbb703fd9487494661a3e50cc515f602591ad326f8c8d6cf0b14cb4505c957a8",
+    "tools/report_differential.py": "bfcc899b2cdceb8c3fd3048ebdf967ba16b3a2a228c1829356e95e78562437f5",
+    "tools/report_results.py": "1f0fbb49c37f9b087e966254c524eaef2513dc5a954117a790c2d6249e1595b1",
+    "tools/retry_decb_bind.py": "e1f7733110a14cda09bf2f6e5169a7603bc5b19974bab26016f28ca671a0495d",
+    "tools/retry_os9_execution.py": "9effbf4d832656298d139f991d4f5a3468585f736f5b513431d40a619f2b4d5c",
+    "tools/rustc_coco.py": "d7149d4c56e8379c7a453773ff188c0e21f111419972160867972413edc97bdb",
+    "tools/setup.py": "e505882759b7850e5503efec0b298c52937c272455afff510f8b66719d23e3b6",
+    "tools/setup_cmoc.py": "081d53dd5ccd8114a4d9adee97647226a23c760e22f55b2222e2e77d5d3087bb",
+    "tools/setup_os9.py": "ba526888ec327ae36e2fd5bce47373adeaa554477b7428acc02e72b046a2b5dc",
+    "tools/setup_z80.py": "ff55f440d1587a820ec7d3800a5c4a5dce45e1d5f594bcf2b1771c737f4930c9",
+    "tools/smoke.py": "227089971c8c28d21bc0055f191f8f179ea1d90c1715a4f32257377e1126b20a",
+    "tools/stress_checks.py": "a1d27f579c499dafe0d35ed108c0f1d479167a84fc7feb23fc6d0ae9c56fa7c3",
+    "tools/test_allocator_mutation.py": "8c331b3d019ec3466f1a3e362324f8bdc8b80c3b32024016e147d5e414a1984d",
+    "tools/test_applications.py": "c6a109c386b5f23fb44ad8ab38fd53b22e337821018afbd919304d1118d821f9",
+    "tools/test_backend.py": "dd10f5ec6129ba2aeaea2b849f98baf8b70fcb6dd8791e6230c625cace55f8dc",
+    "tools/test_f128.py": "99b48a507010d159fba27cdd5152568883fe283c1b9018b7d63f840cc7669811",
+    "tools/test_irq_mutation.py": "60684c20c61925395ce7f2fc8d3822d844f61f03bfbbb0d8eb29817ff58d22ec",
+    "tools/test_parallel_startup.py": "3bcfeb3644e93c4ff439d45598cc681406f76874455679b453efc7b94ecf4f00",
+    "tools/test_product_entries.py": "6d57e6ee0c2472f57e5f2922d3679524b366ec0052a72e9b5a24045f9e2d32e0",
+    "crates/coco-runtime/src/arena.rs": "63c06188e0df0219199357f6a6155bdc4e9100afc30bef684d5df351b4bc0eb7",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/lib.rs": "6fecf6a720e7f93e43550d8c008b82de126cb6a00229ba96843ac6ee5f181a2f",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "tests/f128/corpus.py": "7764bf907df5e66cb034bd650b139201209b026b0a957d889225fc1bbe4fef0b",
+    "tests/f128/native.rs": "8955d8d40aec7dbfec8819002296c9472fd706752b76126f1eceb3e685f01a4d",
+    "tests/f128/operations.rs": "4e9154d00ed7d1cdcfe40f7c2a112e9f0f5c7b8f5a60f0f7599079d4a553a6a9",
+    "tests/f128/oracle.py": "774cc94fb6ac73f1698e89fcf82d9cbbcd859a22fd648f42156fe13ca4abf60f",
+    "tests/f128/reference.c": "437395d6f7a07ba6b78b937876458d49e58566e80df4d7aefcedace50df52976",
+    "tests/f128/reference_ops.c": "506b00364086d548bc63145a668757649c6c34ee0660ad507ce6d0a856ae88ef",
+    "tests/f128/standalone.c": "d98ce736fbbce612f8377baac2b168893dd668c1eb272a0532bf9bad372a489b",
+    "tests/f128/transport.c": "08dc062746415ee25d3ef14f8f32e91d8deb45038e7d97bd01e5e470b45f30bf",
+    "tests/f128/vectors.jsonl": "64ee8f2eac74fcc8bb1ec9d69ecd225f0815f1e49b3a899d7b4463f5fa4809b7",
+    "runtime/f128.h": "bcb7801a496bef7eb1f6ead77705141ff0c7cb698477fe7d93fec72410cdd394",
+    "runtime/os9_api.S": "5145cad043602e54b5338d13345bf743dd885311cc81b69adfc746955acff6db",
+    "runtime/rom_abort.S": "5e68aeb9d0118200947e6361229658dee57a618d2aacdbda291ff6ff686398c6",
+    "runtime/softfloat/SOURCES.json": "839deaf856250caf1499c7f87ef74467a959baa2194f49b384e9ca5c7bf68763",
+    "runtime/softfloat/platform.h": "057df73554b7fbfc0dd15c3e16c3b64c82dbcc80d05c7387c74c8f839cf7cbdf",
+    "runtime/irq.S": "2e6cade9acf419fa10b3242173a55f6f79dc46891235992eabd241c66cff33ac",
+    "runtime/decb-bounds.ld": "120b318f84e7792d5743f0ff5a00099f68c18ba019327024efce5c64e6cbf9c4",
+    "runtime/f128.c": "7e3d9c62201984b184d3725a90c52908f91adcadf5b267c0a92aff8ba2ca8a51",
+    "runtime/int128.rs": "6a7f96b9a6a038bb7b7e14a91ef3c4c94aea7f829659c29d18982ad81fb0c967",
+    "runtime/core_decimal128.rs": "c23685c8094bc95c972123454efe08f60825facfce53f3ea248c3f4ce8c7b05b",
+    "patches/llvm-mc6809-rust.patch": "6d6fada34603ae2ae61105aa617915f7356b010dfcc38a19a8740afe23e0f12f",
+    "patches/rustc-mc6809.patch": "dd0f634f0dcf062547071ec5eb0022d9363140be2858dd5ac9486e1e60cf4b10"
+  }
+}

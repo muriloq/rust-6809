@@ -6,7 +6,7 @@
     "ram_kib": 64,
     "boot": "build/os9/boot.dsk",
     "startup": "startup",
-    "completion": "echo",
+    "completion": "native",
     "available": true
   },
   "nitros9-l2": {

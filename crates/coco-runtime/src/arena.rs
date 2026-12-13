@@ -1,0 +1,67 @@
+//! Reclaimable fixed-block arena. Caller supplies exclusive access, including ISRs.
+use core::{alloc::Layout,ptr::NonNull};
+use core::{alloc::GlobalAlloc,cell::UnsafeCell};
+#[repr(align(16))]
+struct Storage<const BYTES:usize>([u8;BYTES]);
+pub struct Arena<const BYTES:usize,const SLOTS:usize>{data:Storage<BYTES>,runs:[u16;SLOTS]}
+impl<const B:usize,const S:usize>Arena<B,S>{
+ pub const fn new()->Self{Self{data:Storage([0;B]),runs:[0;S]}}
+ #[inline(never)]
+ pub fn allocate(&mut self,layout:Layout)->Option<NonNull<u8>>{
+  if S==0||B%S!=0||B/S==0||S>=65535{return None;}
+  let block=B/S;let count=layout.size().max(1).checked_add(block-1)?/block;
+  if count>S{return None;}
+  let base=self.data.0.as_mut_ptr();
+  let mut start=0;
+  while start<=S-count {
+   if (base as usize+start*block)%layout.align()==0 {
+    let mut free=0;
+    while free<count && self.runs[start+free]==0 {free+=1;}
+    if free==count {
+     self.runs[start]=count as u16;
+     let mut i=start+1;while i<start+count {self.runs[i]=65535;i+=1;}
+     return NonNull::new(unsafe{base.add(start*block)});
+    }
+   }
+   start+=1;
+  }
+  None
+ }
+ /// # Safety
+ /// `pointer` must be a live allocation returned by this arena; never move the
+ /// arena while allocations exist. All accesses to freed storage must cease.
+ #[inline(never)]
+ pub unsafe fn deallocate(&mut self,pointer:NonNull<u8>){
+  let index=(pointer.as_ptr() as usize-self.data.0.as_ptr() as usize)/(B/S);
+  let count=self.runs[index] as usize;
+  assert!(count>0&&count<65535&&index+count<=S);
+  let mut i=index;while i<index+count {self.runs[i]=0;i+=1;}
+ }
+}
+/// Global allocator for a single-threaded application whose IRQ handlers never allocate.
+pub struct GlobalArena<const BYTES:usize,const SLOTS:usize>{inner:UnsafeCell<Arena<BYTES,SLOTS>>}
+unsafe impl<const B:usize,const S:usize>Sync for GlobalArena<B,S>{}
+impl<const B:usize,const S:usize>GlobalArena<B,S>{
+ /// # Safety
+ /// Keep this object at a fixed address. All allocation/deallocation must be
+ /// serialized: no threads, signal handlers, or IRQ handlers may allocate.
+ pub const unsafe fn new()->Self{Self{inner:UnsafeCell::new(Arena::new())}}
+ /// # Safety
+ /// Exclude allocation/deallocation while inspecting metadata, including IRQs.
+ pub unsafe fn used_bytes(&self)->usize {let a=unsafe{&*self.inner.get()};let mut used=0;let mut i=0;while i<S {if a.runs[i]!=0 {used+=1;}i+=1;}used*(B/S)}
+ pub const fn capacity(&self)->usize {B}
+}
+unsafe impl<const B:usize,const S:usize>GlobalAlloc for GlobalArena<B,S>{
+ #[inline(never)]
+ unsafe fn alloc(&self,layout:Layout)->*mut u8{unsafe{(&mut *self.inner.get()).allocate(layout).map_or(core::ptr::null_mut(),|p|p.as_ptr())}}
+ #[inline(never)]
+ unsafe fn dealloc(&self,pointer:*mut u8,_:Layout){unsafe{(&mut *self.inner.get()).deallocate(NonNull::new_unchecked(pointer));}}
+}
+#[cfg(test)]mod tests{
+ use super::*;
+ #[test]fn reuse_and_exhaustion(){let mut a=Arena::<256,16>::new();let l=Layout::from_size_align(17,1).unwrap();
+ let mut p=[NonNull::dangling();8];for v in &mut p{*v=a.allocate(l).unwrap();}
+ assert!(a.allocate(l).is_none());unsafe{a.deallocate(p[3]);}assert_eq!(a.allocate(l),Some(p[3]));}
+ #[test]fn global_usage_and_exhaustion(){let heap=unsafe{GlobalArena::<128,8>::new()};let layout=Layout::from_size_align(17,4).unwrap();unsafe{let p=GlobalAlloc::alloc(&heap,layout);assert!(!p.is_null());assert_eq!(heap.capacity(),128);assert_eq!(heap.used_bytes(),32);assert!(GlobalAlloc::alloc(&heap,Layout::from_size_align(256,1).unwrap()).is_null());GlobalAlloc::dealloc(&heap,p,layout);assert_eq!(heap.used_bytes(),0);}}
+ #[test]fn alignment_and_reclamation(){let mut a=Arena::<512,32>::new();for align in [1,2,4,8,16,32,64,128]{let l=Layout::from_size_align(33,align).unwrap();let p=a.allocate(l).unwrap();assert_eq!(p.as_ptr() as usize%align,0);unsafe{a.deallocate(p);}}}
+}

@@ -1,0 +1,15 @@
+[package]
+name = "coco-runtime"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+alloc = []
+hashmap = ["alloc", "dep:hashbrown"]
+
+[dependencies]
+hashbrown = {path="vendor/hashbrown",default-features=false,optional=true}

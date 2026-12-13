@@ -1,0 +1,13 @@
+[package]
+name="coco-standard"
+version="0.1.0"
+edition="2024"
+[lib]
+crate-type=["staticlib"]
+[dependencies]
+coco-runtime={path="../../crates/coco-runtime",features=["alloc"]}
+[profile.dev]
+panic="abort"
+[profile.release]
+panic="abort"
+opt-level=2

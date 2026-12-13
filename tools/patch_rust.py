@@ -17,7 +17,12 @@ def main():
                      "compiler/rustc_target/src/callconv/mod.rs",
                      "library/core/src/ffi/primitives.rs",
                      "library/core/src/fmt/num.rs",
-                     "compiler/rustc_llvm/llvm-wrapper/PassWrapper.cpp"]:
+                     "compiler/rustc_llvm/llvm-wrapper/PassWrapper.cpp",
+                     "compiler/rustc_codegen_llvm/src/llvm_util.rs",
+                     "compiler/rustc_codegen_llvm/src/attributes.rs",
+                     "compiler/rustc_codegen_llvm/src/back/write.rs",
+                     "compiler/rustc_codegen_ssa/src/back/write.rs",
+                     "compiler/rustc_session/src/options.rs"]:
             originals[name] = archive.extractfile(prefix + '/' + name).read().decode()
 
     def edit(name, old, new):
@@ -30,6 +35,55 @@ def main():
             raise RuntimeError(f"unexpected pinned source: {name}: {old!r}")
         changes[name] = (changes.get(name, (text, text))[0], text.replace(old, new))
 
+    # Debug applications still need a size-optimized standard library on a
+    # 64 KiB machine. Keep rustc/MIR at O0, protect functions owned by the
+    # application using LLVM optnone+noinline, and run Oz on dependencies.
+    # DefId ownership also handles generic functions and application closures;
+    # no symbol-name heuristic or source rewriting is involved.
+    compact_files = ["compiler/rustc_session/src/options.rs",
+                     "compiler/rustc_codegen_ssa/src/back/write.rs",
+                     "compiler/rustc_codegen_llvm/src/attributes.rs",
+                     "compiler/rustc_codegen_llvm/src/back/write.rs"]
+    edit(compact_files[0], '    maximal_hir_to_mir_coverage: bool =',
+         '''    mc6809_compact_std: bool = (false, parse_bool, [TRACKED],
+        "at MC6809 O0, optimize dependencies for size while preserving local functions with optnone"),
+    maximal_hir_to_mir_coverage: bool =''')
+    predicate = '''sess.opts.unstable_opts.mc6809_compact_std
+            && sess.opts.optimize == rustc_session::config::OptLevel::No
+            && matches!(&sess.target.arch, rustc_target::spec::Arch::Other(name) if name == "mc6809")'''
+    edit(compact_files[1], '        let opt_level_and_size = if_regular!(Some(sess.opts.optimize), None);',
+         '''        let llvm_level = if ''' + predicate + ''' {
+            config::OptLevel::SizeMin
+        } else { sess.opts.optimize };
+        let opt_level_and_size = if_regular!(Some(llvm_level), None);''')
+    edit(compact_files[3], '    let opt_level = to_llvm_opt_level(optlvl);',
+         '''    let optlvl = if ''' + predicate + ''' {
+        config::OptLevel::SizeMin
+    } else { optlvl };
+    let opt_level = to_llvm_opt_level(optlvl);''')
+    edit(compact_files[2], '    match codegen_fn_attrs.optimize {',
+         '''    let compact_debug = ''' + predicate + ''';
+    let protect_application = compact_debug && instance.is_some_and(|i| i.def_id().is_local());
+    match if protect_application { OptimizeAttr::DoNotOptimize } else { codegen_fn_attrs.optimize } {''')
+    edit(compact_files[2], '''    if let Some(instance) = instance {
+        to_add.extend(inline_attr(cx, tcx, instance, codegen_fn_attrs));
+    }''', '''    if protect_application {
+        // Preserve application bodies even during the shared LTO Oz pipeline.
+        // LLVM's optnone also selects unoptimized machine code generation.
+        to_add.push(llvm::AttributeKind::NoInline.create_attr(cx.llcx));
+    } else {
+        if compact_debug && codegen_fn_attrs.optimize != OptimizeAttr::DoNotOptimize {
+            to_add.push(llvm::AttributeKind::MinSize.create_attr(cx.llcx));
+            to_add.push(llvm::AttributeKind::OptimizeForSize.create_attr(cx.llcx));
+        }
+        if let Some(instance) = instance {
+            to_add.extend(inline_attr(cx, tcx, instance, codegen_fn_attrs));
+        }
+    }''')
+    reliable = "compiler/rustc_codegen_llvm/src/llvm_util.rs"
+    for kind in ["f16", "f128"]:
+        edit(reliable, "    cfg.has_reliable_" + kind + " = match (target_arch, target_os) {",
+             "    cfg.has_reliable_" + kind + " = match (target_arch, target_os) {\n        (Arch::Other(name), _) if name == \"mc6809\" => false,")
     edit("compiler/rustc_llvm/build.rs", '    "msp430",', '    "msp430",\n    "mc6809",')
     edit("library/core/src/ffi/primitives.rs", '                target_arch = "msp430",',
          '                target_arch = "msp430",\n                target_arch = "mc6809",')
@@ -68,7 +122,13 @@ mod unsupported_wide_format {
     for marker in ['impl_Exp!(i128, u128; as u128 into exp_u128);',
                    'impl fmt::Display for u128 {', 'impl fmt::Display for i128 {',
                    'impl u128 {', 'impl i128 {']:
-        edit(numeric, marker, '#[cfg(not(no_i128_fmt))]\n' + marker)
+        cfg = 'all(not(no_i128_fmt), not(target_arch="mc6809"))' if marker.startswith('impl fmt::Display') else 'not(no_i128_fmt)'
+        edit(numeric, marker, '#[cfg(' + cfg + ')]\n' + marker)
+    decimal_name = "library/core/src/fmt/mc6809_decimal128.rs"
+    changes[decimal_name] = ("", (ROOT / "runtime/core_decimal128.rs").read_text())
+    base, text = changes[numeric]
+    text += '\n#[cfg(all(target_arch="mc6809", not(no_i128_fmt)))]\nmod mc6809_decimal128 { include!("mc6809_decimal128.rs"); }\n'
+    changes[numeric] = (base, text)
     edit("compiler/rustc_llvm/src/lib.rs", '    init_target!(\n        llvm_component = "msp430",', '''    init_target!(
         llvm_component = "mc6809",
         LLVMInitializeMC6809TargetInfo,
@@ -173,7 +233,7 @@ where Ty: TyAbiInterface<'a, C> + Copy,
             path.write_text(after)
     names = ["compiler/rustc_llvm/build.rs", "compiler/rustc_llvm/src/lib.rs",
              "compiler/rustc_target/src/callconv/mod.rs", "library/core/src/ffi/primitives.rs",
-             "library/core/src/fmt/num.rs", new_name, wrapper]
+             "library/core/src/fmt/num.rs", decimal_name, new_name, wrapper, reliable, *compact_files]
     patch = []
     with tarfile.open(ROOT / ".tools/rust.tar.gz") as archive:
         prefix = archive.getnames()[0].split('/')[0]

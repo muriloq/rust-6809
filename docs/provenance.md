@@ -18,3 +18,12 @@ No CoCo firmware ROMs are included.
 - Benchmark C kernels and Python algorithm oracles are independent implementations written for this repository. No source from the referenced 6809 C benchmark collections was imported. They are not official benchmark-suite ports or scores.
 - CMOC 0.1.102 is built from Pierre Sarrazin's pinned source archive (SHA-256 and URL under `toolchain.lock.json:benchmarks`). Its GPLv3 and per-file exceptions remain in the ignored local source tree; its separately licensed usim subtree is not used for execution. Optional Ubuntu x86-64 Flex/Bison packages are extracted locally with pinned checksums, without installing system packages. Compiler/runtime binaries and firmware remain local build artifacts.
 - Native combination probes and LLVM C benchmark kernels use the pinned Clang frontend followed by the project's patched LLVM-MC6809 `llc`, rather than the bundled Clang executable's unpatched embedded code generator. Per-configuration logs retain both commands and generated IR/assembly. Benchmark evidence also retains source snapshots, actual compiler/emulator/firmware hashes, and the toolchain lock.
+
+- Optional HashMap uses vendored hashbrown 0.17.1 under MIT OR Apache-2.0.
+  Source files are unmodified; the minimal manifest disables dependencies and
+  selects an explicit application hasher. ORIGIN.json records hashes, including
+  verification against the cached upstream .crate archive. Licenses are retained.
+- The DECB sequential filesystem and firmware-call shim are original code. The
+  disk geometry/FAT/directory and DSKCON interfaces are documented in
+  [Disk BASIC Unravelled II](https://techheap.packetizer.com/computers/coco/unravelled_series/disk-basic-unravelled.pdf).
+  No BASIC ROM source is copied into the runtime.

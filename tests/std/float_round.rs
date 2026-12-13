@@ -1,0 +1,2 @@
+#[macro_use]mod support;
+fn main(){let x=support::input() as f32/2.0;assert_eq!(x.floor().to_bits(),37f32.to_bits());assert_eq!(x.ceil().to_bits(),38f32.to_bits());assert_eq!(x.trunc().to_bits(),37f32.to_bits());assert_eq!(x.round().to_bits(),38f32.to_bits());assert_eq!(x.round_ties_even().to_bits(),38f32.to_bits());assert_eq!((-x).floor().to_bits(),(-38f32).to_bits());assert_eq!(x.min(f32::NAN).to_bits(),x.to_bits());assert_eq!(x.max(1.0).to_bits(),x.to_bits());assert_eq!((x as f64/15.0).round_ties_even().to_bits(),2f64.to_bits());support::done("float_round");}

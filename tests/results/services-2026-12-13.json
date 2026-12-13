@@ -1,0 +1,579 @@
+{
+  "status": "PASS",
+  "configurations": 42,
+  "verified_target_executions": 112,
+  "profiles": [
+    "decb",
+    "rom",
+    "os9",
+    "nitros9-l2",
+    "tandy-l2",
+    "tandy-l2-beta",
+    "tandy-windowing"
+  ],
+  "failures": [],
+  "results": [
+    {
+      "profile": "decb",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "decb",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "decb",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "decb",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "decb",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "decb",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "rom",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "os9",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_io",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_io",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 4,
+      "source_sha256": "3103e89db2eaaa96363da3b8b7c5d60ba5b4c830a73e1877e00c7d9d491a3c1c",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_files",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_files",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "3caa0ded96beb76b725a309ed356308439aef747a0265eea26b317c8ab727511",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_console",
+      "optimization": "0",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    },
+    {
+      "profile": "tandy-windowing",
+      "id": "services_console",
+      "optimization": "2",
+      "status": "PASS",
+      "executions": 2,
+      "source_sha256": "cd455a229c21840ce768b5fe5db9faef661b62af091e3a0d7bd224b75fca2638",
+      "llvm_sha256": "65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc"
+    }
+  ],
+  "runtime_rust_unit_tests": 12,
+  "python_unit_tests": 76,
+  "products": {
+    "status": "PASS",
+    "results": [
+      {
+        "target": "rom",
+        "opt": "0",
+        "artifact_sha256": "9a595b3c77c690d4f6af884495cac22afc3a74f6afd32b297732d6a44a669662",
+        "completed": true,
+        "screen_hex": "030f030f20130512160903051320363830396060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060",
+        "result": 0,
+        "result_transport": "X at rom_complete",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "rom",
+        "opt": "2",
+        "artifact_sha256": "73ea687729649171a8c4fac323a8c5fd2de03be2f61da1ec04584769bea24f75",
+        "completed": true,
+        "screen_hex": "030f030f20130512160903051320363830396060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060",
+        "result": 0,
+        "result_transport": "X at rom_complete",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "decb",
+        "opt": "0",
+        "artifact_sha256": "a894521847f5ab66fba7c0f4955cb4b62e6c55eb9ccfc7e302690c389e4ff85d",
+        "completed": true,
+        "screen_hex": "4449534b60455854454e44454460434f4c4f5260424153494360716e71606060434f505952494748546068436960717978726042596054414e44596060606060554e444552604c4943454e53456046524f4d604d4943524f534f46546060606060606060606060606060606060606060606060606060606060606060606060604f4b60606060606060606060606060606060606060606060606060606060606052554e6254455354626060606060606060606060606060606060606060606060434f434f60534552564943455360767870796060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060",
+        "result": null,
+        "result_transport": "display plus existing BASIC return strobe",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "decb",
+        "opt": "2",
+        "artifact_sha256": "5c9980e9ea3cefea50e683ba7ba6c6c63fc9b6525ccb94b767980694a43edb3b",
+        "completed": true,
+        "screen_hex": "4449534b60455854454e44454460434f4c4f5260424153494360716e71606060434f505952494748546068436960717978726042596054414e44596060606060554e444552604c4943454e53456046524f4d604d4943524f534f46546060606060606060606060606060606060606060606060606060606060606060606060604f4b60606060606060606060606060606060606060606060606060606060606052554e6254455354626060606060606060606060606060606060606060606060434f434f605345525649434553607678707960606060606060606060606060604f4b606060606060606060606060606060606060606060606060606060606060af606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060606060",
+        "result": null,
+        "result_transport": "display plus existing BASIC return strobe",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "os9",
+        "opt": "0",
+        "artifact_sha256": "e818fdcd88090710c757f7205c0e554b5aa8d06cb4ef316ce470f1b61832483a",
+        "completed": true,
+        "result": 0,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540000",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "os9",
+        "opt": "2",
+        "artifact_sha256": "44f64d42bbec4cbc8ece2eeb33f9f8cc9637a1cef6376d74197dbfde7d01d696",
+        "completed": true,
+        "result": 0,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540000",
+        "status": "PASS",
+        "verified": true
+      }
+    ],
+    "negative_control": {
+      "status": "PASS",
+      "observed_status": "WRONG_RESULT",
+      "address": "0xc2e4",
+      "mutation": "ANDA #63 changed to ANDA #0",
+      "detail": "product display bytes differ",
+      "original_sha256": "73ea687729649171a8c4fac323a8c5fd2de03be2f61da1ec04584769bea24f75",
+      "mutant_sha256": "2412c1ebdaf92a68e6b7cf5dbdacb8303a5dbca67c15acdb14c7a86e9c393ee1"
+    }
+  },
+  "minimal_product_regression": {
+    "status": "PASS",
+    "results": [
+      {
+        "target": "decb",
+        "opt": "0",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/decb/O0/package/test.dsk",
+        "artifact_sha256": "e43f402c218030a9304527da68bea12b469ab63971e562e925b39422267d4e73",
+        "completed": true,
+        "screen_hex": "12151314200f0e2014080520030f030f",
+        "result": null,
+        "result_transport": "display plus existing BASIC return strobe",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "decb",
+        "opt": "2",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/decb/O2/package/test.dsk",
+        "artifact_sha256": "49fdd70d55343b3ccaa1c2636c06ad1f92e7d0ce50bbd0b093516cddaf9b1348",
+        "completed": true,
+        "screen_hex": "12151314200f0e2014080520030f030f",
+        "result": null,
+        "result_transport": "display plus existing BASIC return strobe",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "rom",
+        "opt": "0",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/rom/O0/package/test.rom",
+        "artifact_sha256": "106424d7243ccbce3c48dfe2afa5de6095fbc6002ad26b9194f47c86a3e1fee4",
+        "completed": true,
+        "screen_hex": "12151314200f0e2014080520030f030f",
+        "result": 42,
+        "result_transport": "X at rom_complete",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "rom",
+        "opt": "2",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/rom/O2/package/test.rom",
+        "artifact_sha256": "983c1e5c6f18f941e77886b3c1d6294df4f9d770946a6ff6fd765419eeb3450d",
+        "completed": true,
+        "screen_hex": "12151314200f0e2014080520030f030f",
+        "result": 42,
+        "result_transport": "X at rom_complete",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "os9",
+        "opt": "0",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/os9/O0/package/test.os9",
+        "artifact_sha256": "6a069f5b279762d29d346abb405b48eea75d7d6ba37d3609d058ab40ee2c9987",
+        "completed": true,
+        "result": 42,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "45584954002a",
+        "status": "PASS",
+        "verified": true
+      },
+      {
+        "target": "os9",
+        "opt": "2",
+        "artifact": "/home/muriloq/rust-6809/build/applications-verified/os9/O2/package/test.os9",
+        "artifact_sha256": "e404ffdd51c3725a44210b7dff44cb3e2d2c9cafdbe4348feb83ea8d8d22361f",
+        "completed": true,
+        "result": 42,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "45584954002a",
+        "status": "PASS",
+        "verified": true
+      }
+    ]
+  },
+  "limitations": [
+    "Restricted std-style library, not upstream std",
+    "DECB and ROM files unsupported",
+    "ROM console input unsupported",
+    "Interactive console input not execution-verified",
+    "No monotonic ROM/DECB clock; no threads, networking, seek or fsync"
+  ],
+  "source_sha256": {
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "crates/coco-runtime/src/time.rs": "ec4dfcabbe6c37662bea2714e6b106935a423533ff125a09566583818da67ee7",
+    "crates/coco-runtime/src/arena.rs": "63c06188e0df0219199357f6a6155bdc4e9100afc30bef684d5df351b4bc0eb7",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/fs.rs": "e41702d088cea09fcb3532bfb85133467343b576d0b65bc197a4465365f3fb4f",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/io.rs": "d24d3b0c861a1fdae784d717bb4a88200de3017eadc367569ca4cd93a6e874de",
+    "crates/coco-runtime/src/lib.rs": "b379f78e92fa9af3ba0c751232fcd2926e81df7462a4f8e9d2a78ae643ac87b6",
+    "runtime/services.c": "2b34d76afa95737a937cf5ee0ce86c214d84a704e8aba3fdb7211c3535d624ed",
+    "tools/cargo_coco.py": "ac5a1a8003d499d2d80092c43630051398ec4607185303aeba861076a344a7d0",
+    "tools/test_services.py": "9aa4ae4ba4db97775f9d4dde88aa61956fd21ee6e9befb75533c135fe2a1cad4",
+    "tools/test_service_products.py": "82f9e317b79e57663e78a54876705682b207ccf1337031ddc13cadc74c2b6828",
+    "tools/test_product_entries.py": "13690c040e75f4a41befc9a3fe47c9b3f9907e042dad5e525b53cfce2c96c392",
+    "tests/services.json": "20338e02ed028cbc29aee84955d0ef677486a366a9163c1e5e889a56189ba53a",
+    "examples/services/src/lib.rs": "ddb3820bcb7edb60af75b6c548623114c425aa727dd60642c493f3b53524dd96",
+    "examples/services/Cargo.toml": "3b923fd66480b74bd43ecc22c2e4f1468b10ed4acf6ff2da0f1a9d848aa99c10"
+  }
+}

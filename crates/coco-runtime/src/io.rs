@@ -1,0 +1,147 @@
+//! Small, allocation-free I/O interfaces. Errors are explicit; text and binary
+//! I/O are separate. These APIs do not require, or claim to implement, Rust std.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error { Unsupported, InvalidInput, UnexpectedEof, WriteZero, OutOfMemory, TooLarge, Os(i16) }
+pub type Result<T> = core::result::Result<T, Error>;
+pub trait Read {
+ fn read(&mut self, bytes: &mut [u8]) -> Result<usize>;
+ fn read_exact(&mut self, mut bytes: &mut [u8]) -> Result<()> {
+  while !bytes.is_empty() {
+   let n = self.read(bytes)?;
+   if n == 0 { return Err(Error::UnexpectedEof); }
+   if n > bytes.len() { return Err(Error::InvalidInput); }
+   bytes = &mut bytes[n..];
+  }
+  Ok(())
+ }
+}
+pub trait Write {
+ fn write(&mut self, bytes: &[u8]) -> Result<usize>;
+ fn write_all(&mut self, mut bytes: &[u8]) -> Result<()> {
+  while !bytes.is_empty() {
+   let n = self.write(bytes)?;
+   if n == 0 { return Err(Error::WriteZero); }
+   if n > bytes.len() { return Err(Error::InvalidInput); }
+   bytes = &bytes[n..];
+  }
+  Ok(())
+ }
+}
+/// Exclusive text console. ROM uses the 32x16 text screen; DECB uses its ROM
+/// console via libdecb; OS-9 uses inherited paths 0 and 1 (including redirection).
+/// LF is translated to CR on DECB/OS-9. File writes remain byte-exact.
+pub struct Console { row: usize, column: usize, file: Option<crate::fs::File>, error: bool }
+impl Console {
+ /// # Safety
+ /// Own the text console exclusively. ROM requires the standard text mapping
+ /// at $0400; DECB requires live BASIC firmware and no competing PIA owner.
+ /// OS-9 requires valid inherited paths; concurrent readers must be excluded.
+ pub unsafe fn new() -> Self { Self { row: 0, column: 0, file: None, error: false } }
+ /// Send text to an owned OS-9 file instead of inherited terminal paths.
+ #[cfg(target_os="os9")]
+ pub fn from_file(file: crate::fs::File) -> Self {Self {row:0,column:0,file:Some(file),error:false}}
+ fn output_path(&self) -> i16 {self.file.as_ref().map_or(if self.error {2} else {1}, |f|f.fd)}
+ fn input_path(&self) -> i16 {self.file.as_ref().map_or(0, |f|f.fd)}
+ #[cfg(all(target_arch="mc6809", target_os="none"))]
+ fn byte(&mut self, byte: u8) {
+  use core::ptr::{read_volatile, write_volatile};
+  if byte == b'\n' || byte == b'\r' {
+   self.column = 0; self.row += 1;
+  } else {
+   unsafe { write_volatile((0x400+self.row*32+self.column) as *mut u8, byte.to_ascii_uppercase() & 63); }
+   self.column += 1;
+   if self.column == 32 { self.column = 0; self.row += 1; }
+  }
+  if self.row == 16 {
+   unsafe {
+    for i in 0..480 { write_volatile((0x400+i) as *mut u8, read_volatile((0x420+i) as *const u8)); }
+    for i in 480..512 { write_volatile((0x400+i) as *mut u8, 32); }
+   }
+   self.row = 15;
+  }
+ }
+}
+impl Write for Console {
+ fn write(&mut self, bytes: &[u8]) -> Result<usize> {
+  #[cfg(all(target_arch="mc6809", target_os="none"))]
+  { for &byte in bytes { self.byte(byte); } return Ok(bytes.len()); }
+  #[cfg(all(target_arch="mc6809", any(target_os="decb", target_os="os9")))]
+  { for &byte in bytes { let b = if byte == b'\n' { b'\r' } else { byte }; let n = native::console_write(self.output_path(), core::slice::from_ref(&b))?; if n != 1 { return Err(Error::WriteZero); } } return Ok(bytes.len()); }
+  #[allow(unreachable_code)]
+  { let _ = (bytes, self.row, self.column, self.output_path(), self.input_path()); Err(Error::Unsupported) }
+ }
+}
+impl Read for Console {
+ fn read(&mut self, bytes: &mut [u8]) -> Result<usize> {
+  if bytes.is_empty() { return Ok(0); }
+  #[cfg(all(target_arch="mc6809", any(target_os="decb", target_os="os9")))]
+  { return native::console_read(self.input_path(), bytes); }
+  #[allow(unreachable_code)] Err(Error::Unsupported)
+ }
+}
+impl core::fmt::Write for Console {
+ fn write_str(&mut self, s: &str) -> core::fmt::Result {
+  self.write_all(s.as_bytes()).map_err(|_| core::fmt::Error)
+ }
+}
+#[cfg(all(target_arch="mc6809", any(target_os="decb", target_os="os9")))]
+pub(crate) mod native {
+ use super::{Error, Result};
+ unsafe extern "C" {
+  fn coco_console_read(fd:i16,bytes:*mut u8,count:u16)->i16;
+  fn coco_console_write(fd:i16,bytes:*const u8,count:u16)->i16;
+  fn coco_service_read(fd: i16, bytes: *mut u8, count: u16) -> i16;
+  fn coco_service_write(fd: i16, bytes: *const u8, count: u16) -> i16;
+  fn coco_service_errno() -> i16;
+ }
+ pub fn count(n: i16) -> Result<usize> { if n < 0 { Err(Error::Os(unsafe { coco_service_errno() })) } else { Ok(n as usize) } }
+ pub fn console_read(fd:i16,bytes:&mut[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_read(fd,bytes.as_mut_ptr(),bytes.len().min(32767) as u16)})}
+ pub fn console_write(fd:i16,bytes:&[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_write(fd,bytes.as_ptr(),bytes.len().min(32767) as u16)})}
+ pub fn read(fd: i16, bytes: &mut [u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_read(fd, bytes.as_mut_ptr(), bytes.len().min(32767) as u16) }) }
+ pub fn write(fd: i16, bytes: &[u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_write(fd, bytes.as_ptr(), bytes.len().min(32767) as u16) }) }
+}
+#[cfg(test)]
+mod tests {
+ use super::*;
+ struct Partial { position: usize, zero: bool }
+ impl Write for Partial { fn write(&mut self, b: &[u8]) -> Result<usize> { let n=if self.zero {0} else { b.len().min(2) }; self.position+=n; Ok(n) } }
+ impl Read for Partial { fn read(&mut self,b:&mut[u8])->Result<usize> {let n=if self.zero{0}else{b.len().min(2)}; for x in &mut b[..n]{*x=self.position as u8;self.position+=1;} Ok(n)} }
+ struct Invalid;
+ impl Read for Invalid {fn read(&mut self,b:&mut[u8])->Result<usize>{Ok(b.len()+1)}}
+ impl Write for Invalid {fn write(&mut self,b:&[u8])->Result<usize>{Ok(b.len()+1)}}
+ #[test] fn invalid_counts() {assert_eq!(Invalid.read_exact(&mut[0]),Err(Error::InvalidInput));assert_eq!(Invalid.write_all(&[0]),Err(Error::InvalidInput));}
+ #[test] fn partial_write() { let mut p=Partial{position:0,zero:false}; assert_eq!(p.write_all(&[1;7]),Ok(()));assert_eq!(p.position,7); }
+ #[test] fn partial_read() { let mut p=Partial{position:0,zero:false};let mut b=[0;7];assert_eq!(p.read_exact(&mut b),Ok(()));assert_eq!(b,[0,1,2,3,4,5,6]); }
+ #[test] fn zero_progress() {let mut p=Partial{position:0,zero:true};assert_eq!(p.write_all(&[1]),Err(Error::WriteZero));assert_eq!(p.read_exact(&mut[0]),Err(Error::UnexpectedEof));assert_eq!(p.read_exact(&mut[]),Ok(()));assert_eq!(p.write_all(&[]),Ok(()));}
+}
+
+/// Single-process inherited standard streams. No shared Rust cursor or buffer.
+pub struct Stdin;
+pub struct Stdout;
+pub struct Stderr;
+pub fn stdin()->Stdin{Stdin}
+pub fn stdout()->Stdout{Stdout}
+pub fn stderr()->Stderr{Stderr}
+impl Read for Stdin {
+ fn read(&mut self,b:&mut[u8])->Result<usize>{
+  #[cfg(all(target_arch="mc6809",any(target_os="decb",target_os="os9")))] {return native::console_read(0,b);}
+  #[allow(unreachable_code)] {let _=b;Err(Error::Unsupported)}
+ }
+}
+fn stream_write(error:bool,b:&[u8])->Result<usize>{
+ #[cfg(all(target_arch="mc6809",any(target_os="decb",target_os="os9")))]
+ {let mut c=unsafe{Console::new()};c.error=error;return c.write(b);}
+ #[allow(unreachable_code)] {let _=(error,b);Err(Error::Unsupported)}
+}
+impl Write for Stdout {fn write(&mut self,b:&[u8])->Result<usize>{stream_write(false,b)}}
+impl Write for Stderr {fn write(&mut self,b:&[u8])->Result<usize>{stream_write(true,b)}}
+impl core::fmt::Write for Stdout {fn write_str(&mut self,s:&str)->core::fmt::Result{self.write_all(s.as_bytes()).map_err(|_|core::fmt::Error)}}
+impl core::fmt::Write for Stderr {fn write_str(&mut self,s:&str)->core::fmt::Result{self.write_all(s.as_bytes()).map_err(|_|core::fmt::Error)}}
+pub fn print(args:core::fmt::Arguments<'_>)->core::fmt::Result{core::fmt::write(&mut stdout(),args)}
+pub fn print_error(args:core::fmt::Arguments<'_>)->core::fmt::Result{core::fmt::write(&mut stderr(),args)}
+#[doc(hidden)] pub fn _print(args:core::fmt::Arguments<'_>){if print(args).is_err(){panic!("stdout write failed");}}
+#[doc(hidden)] pub fn _eprint(args:core::fmt::Arguments<'_>){if print_error(args).is_err(){panic!("stderr write failed");}}
+#[macro_export] macro_rules! print {($($arg:tt)*)=>{{$crate::io::_print(core::format_args!($($arg)*));}};}
+#[macro_export] macro_rules! println {()=>{$crate::print!("\n")};($($arg:tt)*)=>{$crate::print!("{}\n",core::format_args!($($arg)*))};}
+#[macro_export] macro_rules! eprint {($($arg:tt)*)=>{{$crate::io::_eprint(core::format_args!($($arg)*));}};}
+#[macro_export] macro_rules! eprintln {()=>{$crate::eprint!("\n")};($($arg:tt)*)=>{$crate::eprint!("{}\n",core::format_args!($($arg)*))};}

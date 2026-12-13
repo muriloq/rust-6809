@@ -1,0 +1,17 @@
+[package]
+name="hashbrown"
+version="0.17.1"
+edition="2024"
+license="MIT OR Apache-2.0"
+[features]
+default=[]
+inline-more=[]
+nightly=[]
+raw-entry=[]
+allocator-api2=[]
+equivalent=[]
+default-hasher=[]
+serde=[]
+rayon=[]
+rustc-dep-of-std=[]
+rustc-internal-api=[]

@@ -26,7 +26,7 @@ def mix(x, y):
     return rotate((x * 257) & MASK, 3) ^ ((y + 0xa55a) & MASK)
 
 
-def generate(seed, count=12):
+def generate(seed, count=12, version=1):
     state = seed & 0xffffffff or 0x6809
 
     def draw():
@@ -36,11 +36,13 @@ def generate(seed, count=12):
         state ^= (state << 5) & 0xffffffff
         return state
 
-    # The six guaranteed operations precede seed-dependent combinations.
+    if version not in [1, 2]:raise ValueError('unknown generator version')
+    operations=6 if version==1 else 10
+    # Every grammar production is guaranteed before seed-dependent combinations.
     steps = []
     for i in range(count):
-        steps.append(dict(op=i if i < 6 else draw() % 6, k=1 + draw() % 15, imm=draw() & MASK))
-    return dict(version=1, seed=seed, steps=steps)
+        steps.append(dict(op=i if i < operations else draw() % operations, k=1 + draw() % 15, imm=draw() & MASK))
+    return dict(version=version, seed=seed, steps=steps)
 
 
 def evaluate(program, a, b, c):
@@ -64,6 +66,17 @@ def evaluate(program, a, b, c):
                 z ^= cells[y & 7]
             elif op == 5:
                 x, y = y, x
+            elif op == 6:
+                x,y=(y+imm)&MASK,rotate(x,5)^imm
+            elif op == 7:
+                if (z ^ round_)&1:x=(x+y)&MASK
+                else:y=(y-z)&MASK
+            elif op == 8:
+                index=(x^y)&7
+                cells[index]=(cells[index]+z+imm)&MASK
+                z^=cells[index]
+            elif op == 9:
+                z=mix(x,y) if (round_^imm)&1 else mix(y,x)
             else:
                 raise ValueError(op)
     return ((x ^ cells[a & 7]) << 16) | (y ^ z ^ cells[b & 7])
@@ -79,6 +92,11 @@ def render(program):
              '    let (mut x, mut y, mut z) = (a, b, a ^ b);',
              '    let mut cells = [a, b, c, a ^ b, 0xffff, 0, 0xaaaa, 0x5555];',
              '    for round in 0..(c & 7) {']
+    if program['version']==2:
+        lines[1:1]=['extern crate cross_support;',
+                    'enum Choice {Add(u16), Sub(u16)}',
+                    '#[inline(never)] fn mutate(cell:&mut u16,z:u16,k:u16)->u16 { *cell=cell.wrapping_add(z).wrapping_add(k); *cell }',
+                    '#[inline(never)] extern "C" fn reverse_mix(x:u16,y:u16)->u16 {differential_mix(y,x)}']
     for step in program['steps']:
         k, imm = step['k'], step['imm']
         lines.append('        ' + [
@@ -88,6 +106,10 @@ def render(program):
             'cells[(x & 7) as usize] = y.wrapping_add(round);',
             'z ^= cells[(y & 7) as usize];',
             '(x, y) = (y, x);',
+            f'{{ let pair=cross_support::combine(cross_support::Pair{{left:x,right:y}},{imm}); x=pair.left;y=pair.right; }}',
+            'match if (z ^ round)&1!=0 {Choice::Add(y)} else {Choice::Sub(z)} {Choice::Add(v)=>x=x.wrapping_add(v),Choice::Sub(v)=>y=y.wrapping_sub(v)}',
+            f'{{let index=((x^y)&7) as usize; z^=mutate(&mut cells[index],z,{imm});}}',
+            f'{{let pointer:extern "C" fn(u16,u16)->u16=if (round^{imm})&1!=0 {{differential_mix}} else {{reverse_mix}}; let pointer=unsafe {{core::ptr::read_volatile(&pointer)}}; z=pointer(x,y);}}',
         ][step['op']])
     lines += ['    }', '    (((x ^ cells[(a & 7) as usize]) as u32) << 16) | (y ^ z ^ cells[(b & 7) as usize]) as u32', '}']
     return '\n'.join(lines) + '\n'
@@ -105,6 +127,7 @@ def write_case(program, folder):
     case = dict(id=f'differential_{seed:08x}', source=str(source.resolve()),
                 requires=['flow_stress', 'array', 'call', 'wrapping'], seed=seed,
                 groups=['differential'], vectors=[dict(input=list(v), expected=evaluate(program, *v)) for v in inputs])
+    if program['version']==2:case['requires']+=['cross_crate','enum','reference','aggregate_return','function_pointer']
     manifest = folder / 'cases.json'
     manifest.write_text(json.dumps([case], indent=2) + '\n')
     return manifest
@@ -172,6 +195,7 @@ def main():
     parser.add_argument('--seed-count', type=int, help='generate a contiguous bounded seed campaign')
     parser.add_argument('--start-seed', type=lambda s: int(s,0), default=0)
     parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--grammar',type=int,choices=[1,2],default=1)
     parser.add_argument('--reuse-rom', action='store_true')
     parser.add_argument('--minimize-on-failure', action='store_true', help='automatically reproduce and reduce value discrepancies; retain other failure classes unchanged')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/differential')
@@ -227,7 +251,7 @@ def main():
             parser.error(f'refusing to overwrite seed {seed:08x}; choose --output')
     summaries=[]
     def worker(seed):
-        program=generate(seed)
+        program=generate(seed,version=args.grammar)
         folder=root/f'seed-{seed:08x}'
         results,code=run_program(program,folder,args.target,args.os9_profile,args.host_only,args.rustc,args.llvm_library,args.reuse_rom)
         reduction=None

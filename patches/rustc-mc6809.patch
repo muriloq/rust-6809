@@ -118,7 +118,7 @@
  const U128_MAX_DEC_N: usize = u128::MAX.ilog10() as usize + 1;
  
  #[stable(feature = "rust1", since = "1.0.0")]
-+#[cfg(not(no_i128_fmt))]
++#[cfg(all(not(no_i128_fmt), not(target_arch="mc6809")))]
  impl fmt::Display for u128 {
      fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
          let mut buf = [MaybeUninit::<u8>::uninit(); U128_MAX_DEC_N];
@@ -126,7 +126,7 @@
  }
  
  #[stable(feature = "rust1", since = "1.0.0")]
-+#[cfg(not(no_i128_fmt))]
++#[cfg(all(not(no_i128_fmt), not(target_arch="mc6809")))]
  impl fmt::Display for i128 {
      fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
          // This is not a typo, we use the maximum number of digits of `u128`, hence why we use
@@ -146,6 +146,50 @@
  impl i128 {
      /// Formats this integer as a signed decimal number, using the memory pointed to by
      /// `buf` as storage for the returned string slice.
+@@ -942,3 +967,6 @@
+     let rem = n - quot * D;
+     (quot, rem as u64)
+ }
++
++#[cfg(all(target_arch="mc6809", not(no_i128_fmt)))]
++mod mc6809_decimal128 { include!("mc6809_decimal128.rs"); }
+--- /dev/null
++++ b/library/core/src/fmt/mc6809_decimal128.rs
+@@ -0,0 +1,34 @@
++// MC6809 core decimal adapter. Avoid pulling a full native 128-bit divider
++// and reciprocal multiplier into every integer-printing cartridge.
++use crate::fmt;
++
++fn decimal(mut bytes:[u8;16],non_negative:bool,f:&mut fmt::Formatter<'_>)->fmt::Result {
++    let mut digits=[0u8;39];let mut start=39;
++    loop {
++        let mut remainder=0u16;
++        for byte in &mut bytes {
++            let value=(remainder<<8)|*byte as u16;
++            *byte=(value/10) as u8;remainder=value%10;
++        }
++        start-=1;digits[start]=b'0'+remainder as u8;
++        if bytes.iter().all(|&b|b==0){break;}
++    }
++    // Every initialized byte in this suffix is an ASCII decimal digit.
++    let text=unsafe{crate::str::from_utf8_unchecked(&digits[start..])};
++    f.pad_integral(non_negative,"",text)
++}
++#[stable(feature="i128",since="1.26.0")]
++impl fmt::Display for u128 {
++    fn fmt(&self,f:&mut fmt::Formatter<'_>)->fmt::Result {decimal(self.to_be_bytes(),true,f)}
++}
++#[stable(feature="i128",since="1.26.0")]
++impl fmt::Display for i128 {
++    fn fmt(&self,f:&mut fmt::Formatter<'_>)->fmt::Result {
++        let mut bytes=self.to_be_bytes();let negative=bytes[0]&128!=0;
++        if negative {
++            let mut carry=1u16;
++            for byte in bytes.iter_mut().rev(){let value=(!*byte) as u16+carry;*byte=value as u8;carry=value>>8;}
++        }
++        decimal(bytes,!negative,f)
++    }
++}
 --- /dev/null
 +++ b/compiler/rustc_target/src/callconv/mc6809.rs
 @@ -0,0 +1,35 @@
@@ -283,4 +327,99 @@
 +// pinned LLVM-MC6809: no LibraryOptions parameter
        conf, Ret->Index, isPrevailing, recordNewLinkage,
        Ret->GUIDPreservedSymbols);
+ 
+--- a/compiler/rustc_codegen_llvm/src/llvm_util.rs
++++ b/compiler/rustc_codegen_llvm/src/llvm_util.rs
+@@ -427,6 +427,7 @@
+     let (major, _, _) = version;
+ 
+     cfg.has_reliable_f16 = match (target_arch, target_os) {
++        (Arch::Other(name), _) if name == "mc6809" => false,
+         // MinGW ABI bugs <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=115054> resolved in GCC 16
+         // but our toolchain hasn't been updated.
+         (Arch::X86_64, Os::Windows) if *target_env == Env::Gnu && *target_abi != CfgAbi::Llvm => {
+@@ -457,6 +458,7 @@
+     };
+ 
+     cfg.has_reliable_f128 = match (target_arch, target_os) {
++        (Arch::Other(name), _) if name == "mc6809" => false,
+         // Unsupported https://github.com/llvm/llvm-project/issues/121122
+         (Arch::AmdGpu, _) => false,
+         (Arch::Arm64EC, _) if major < 23 => false, // (fixed in llvm23)
+--- a/compiler/rustc_session/src/options.rs
++++ b/compiler/rustc_session/src/options.rs
+@@ -2771,6 +2771,8 @@
+         "show macro backtraces (default: no)"),
+     macro_stats: bool = (false, parse_bool, [UNTRACKED],
+         "print some statistics about macro expansions (default: no)"),
++    mc6809_compact_std: bool = (false, parse_bool, [TRACKED],
++        "at MC6809 O0, optimize dependencies for size while preserving local functions with optnone"),
+     maximal_hir_to_mir_coverage: bool = (false, parse_bool, [TRACKED],
+         "save as much information as possible about the correspondence between MIR and HIR \
+         as source scopes (default: no)"),
+--- a/compiler/rustc_codegen_ssa/src/back/write.rs
++++ b/compiler/rustc_codegen_ssa/src/back/write.rs
+@@ -125,7 +125,12 @@
+         }
+ 
+         let sess = tcx.sess;
+-        let opt_level_and_size = if_regular!(Some(sess.opts.optimize), None);
++        let llvm_level = if sess.opts.unstable_opts.mc6809_compact_std
++            && sess.opts.optimize == rustc_session::config::OptLevel::No
++            && matches!(&sess.target.arch, rustc_target::spec::Arch::Other(name) if name == "mc6809") {
++            config::OptLevel::SizeMin
++        } else { sess.opts.optimize };
++        let opt_level_and_size = if_regular!(Some(llvm_level), None);
+ 
+         let save_temps = sess.opts.cg.save_temps;
+ 
+--- a/compiler/rustc_codegen_llvm/src/attributes.rs
++++ b/compiler/rustc_codegen_llvm/src/attributes.rs
+@@ -528,7 +528,11 @@
+     let sess = tcx.sess;
+     let mut to_add = SmallVec::<[_; 16]>::new();
+ 
+-    match codegen_fn_attrs.optimize {
++    let compact_debug = sess.opts.unstable_opts.mc6809_compact_std
++            && sess.opts.optimize == rustc_session::config::OptLevel::No
++            && matches!(&sess.target.arch, rustc_target::spec::Arch::Other(name) if name == "mc6809");
++    let protect_application = compact_debug && instance.is_some_and(|i| i.def_id().is_local());
++    match if protect_application { OptimizeAttr::DoNotOptimize } else { codegen_fn_attrs.optimize } {
+         OptimizeAttr::Default => {
+             to_add.extend(default_optimisation_attrs(cx, sess));
+         }
+@@ -542,8 +546,18 @@
+         OptimizeAttr::Speed => {}
+     }
+ 
+-    if let Some(instance) = instance {
+-        to_add.extend(inline_attr(cx, tcx, instance, codegen_fn_attrs));
++    if protect_application {
++        // Preserve application bodies even during the shared LTO Oz pipeline.
++        // LLVM's optnone also selects unoptimized machine code generation.
++        to_add.push(llvm::AttributeKind::NoInline.create_attr(cx.llcx));
++    } else {
++        if compact_debug && codegen_fn_attrs.optimize != OptimizeAttr::DoNotOptimize {
++            to_add.push(llvm::AttributeKind::MinSize.create_attr(cx.llcx));
++            to_add.push(llvm::AttributeKind::OptimizeForSize.create_attr(cx.llcx));
++        }
++        if let Some(instance) = instance {
++            to_add.extend(inline_attr(cx, tcx, instance, codegen_fn_attrs));
++        }
+     }
+ 
+     if sess.must_emit_unwind_tables() {
+--- a/compiler/rustc_codegen_llvm/src/back/write.rs
++++ b/compiler/rustc_codegen_llvm/src/back/write.rs
+@@ -189,6 +189,11 @@
+ 
+     let reloc_model = to_llvm_relocation_model(sess.relocation_model());
+ 
++    let optlvl = if sess.opts.unstable_opts.mc6809_compact_std
++            && sess.opts.optimize == rustc_session::config::OptLevel::No
++            && matches!(&sess.target.arch, rustc_target::spec::Arch::Other(name) if name == "mc6809") {
++        config::OptLevel::SizeMin
++    } else { optlvl };
+     let opt_level = to_llvm_opt_level(optlvl);
+     let float_abi = to_llvm_float_abi(sess.target.llvm_floatabi);
  

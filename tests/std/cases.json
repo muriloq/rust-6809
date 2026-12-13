@@ -1,0 +1,1148 @@
+[
+  {
+    "id": "main_vec",
+    "source": "tests/std/main_vec.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "[1, 2, 3]"
+        ],
+        "host_output_contains": [
+          "[1, 2, 3]"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "collections_seq",
+    "source": "tests/std/collections_seq.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:collections_seq"
+        ],
+        "host_output_contains": [
+          "PASS:collections_seq"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "collections_tree",
+    "source": "tests/std/collections_tree.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:collections_tree"
+        ],
+        "host_output_contains": [
+          "PASS:collections_tree"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "collections_hash",
+    "source": "tests/std/collections_hash.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "hashbrown"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:collections_hash"
+        ],
+        "host_output_contains": [
+          "PASS:collections_hash"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "strings_rc",
+    "source": "tests/std/strings_rc.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:strings_rc"
+        ],
+        "host_output_contains": [
+          "PASS:strings_rc"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "path_ffi",
+    "source": "tests/std/path_ffi.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "absolute-paths",
+      "drive-prefixes"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:path_ffi"
+        ],
+        "host_output_contains": [
+          "PASS:path_ffi"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "io_buffers",
+    "source": "tests/std/io_buffers.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "buffered-io",
+      "utf8"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:io_buffers"
+        ],
+        "host_output_contains": [
+          "PASS:io_buffers"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "fs_update",
+    "source": "tests/std/fs_update.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fs_update"
+        ],
+        "host_output_contains": [
+          "PASS:fs_update"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "fs_paths",
+    "source": "tests/std/fs_paths.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fs_paths"
+        ],
+        "host_output_contains": [
+          "PASS:fs_paths"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_basic",
+    "source": "tests/std/float_basic.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_basic"
+        ],
+        "host_output_contains": [
+          "PASS:float_basic"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_math",
+    "source": "tests/std/float_math.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_math"
+        ],
+        "host_output_contains": [
+          "PASS:float_math"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_text",
+    "source": "tests/std/float_text.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_text"
+        ],
+        "host_output_contains": [
+          "PASS:float_text"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "panic_hook",
+    "source": "tests/std/panic_hook.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "abort-return-to-basic"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 101,
+        "target_output_contains": [
+          "PASS:panic_hook"
+        ],
+        "host_output_contains": [
+          "PASS:panic_hook"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "input_lines",
+    "source": "tests/std/input_lines.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "buffered-io",
+      "utf8"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b4c0d",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:input_lines"
+        ],
+        "host_output_contains": [
+          "PASS:input_lines"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "platform",
+    "source": "tests/std/platform.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:platform"
+        ],
+        "host_output_contains": [
+          "PASS:platform"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "collections_hashset",
+    "source": "tests/std/collections_hashset.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "hashbrown"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:collections_hashset"
+        ],
+        "host_output_contains": [
+          "PASS:collections_hashset"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "io_errors",
+    "source": "tests/std/io_errors.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:io_errors"
+        ],
+        "host_output_contains": [
+          "PASS:io_errors"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "fs_copy",
+    "source": "tests/std/fs_copy.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fs_copy"
+        ],
+        "host_output_contains": [
+          "PASS:fs_copy"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_format",
+    "source": "tests/std/float_format.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_format"
+        ],
+        "host_output_contains": [
+          "PASS:float_format"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_parse64",
+    "source": "tests/std/float_parse64.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_parse64"
+        ],
+        "host_output_contains": [
+          "PASS:float_parse64"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_trig",
+    "source": "tests/std/float_trig.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_trig"
+        ],
+        "host_output_contains": [
+          "PASS:float_trig"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_log",
+    "source": "tests/std/float_log.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_log"
+        ],
+        "host_output_contains": [
+          "PASS:float_log"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_powi",
+    "source": "tests/std/float_powi.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_powi"
+        ],
+        "host_output_contains": [
+          "PASS:float_powi"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_cast",
+    "source": "tests/std/float_cast.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_cast"
+        ],
+        "host_output_contains": [
+          "PASS:float_cast"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_round",
+    "source": "tests/std/float_round.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_round"
+        ],
+        "host_output_contains": [
+          "PASS:float_round"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_power",
+    "source": "tests/std/float_power.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_power"
+        ],
+        "host_output_contains": [
+          "PASS:float_power"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_ieee",
+    "source": "tests/std/float_ieee.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_ieee"
+        ],
+        "host_output_contains": [
+          "PASS:float_ieee"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_fma",
+    "source": "tests/std/float_fma.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_fma"
+        ],
+        "host_output_contains": [
+          "PASS:float_fma"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_fma64",
+    "source": "tests/std/float_fma64.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_fma64"
+        ],
+        "host_output_contains": [
+          "PASS:float_fma64"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "fd_ownership",
+    "source": "tests/std/fd_ownership.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fd_ownership"
+        ],
+        "host_output_contains": [
+          "PASS:fd_ownership"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "io_errno",
+    "source": "tests/std/io_errno.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:io_errno"
+        ],
+        "host_output_contains": [
+          "PASS:io_errno"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "alloc_api",
+    "source": "tests/std/alloc_api.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:alloc_api"
+        ],
+        "host_output_contains": [
+          "PASS:alloc_api"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "oom_hook",
+    "source": "tests/std/oom_hook.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "abort-return-to-basic"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 102,
+        "target_output_contains": [
+          "PASS:oom_hook"
+        ],
+        "host_output_contains": [
+          "PASS:oom_hook"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "panic_format",
+    "source": "tests/std/panic_format.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "abort-return-to-basic"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 101,
+        "target_output_contains": [
+          "PASS:panic_format"
+        ],
+        "host_output_contains": [
+          "PASS:panic_format"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "fs_modes",
+    "source": "tests/std/fs_modes.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "rsdos"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fs_modes"
+        ],
+        "host_output_contains": [
+          "PASS:fs_modes"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "panic_default",
+    "source": "tests/std/panic_default.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "abort-return-to-basic"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 101,
+        "target_output_contains": [
+          "default value 75",
+          "panic_default.rs:"
+        ],
+        "host_output_contains": [
+          "default value 75",
+          "panic_default.rs:"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "oom_default",
+    "source": "tests/std/oom_default.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "abort-return-to-basic"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 102,
+        "target_output_contains": [
+          "allocation failed: 30000 bytes, alignment 1"
+        ],
+        "host_output_contains": [
+          "memory allocation of 30000 bytes failed"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "io_platform",
+    "source": "tests/std/io_platform.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "explicit-unsupported-ipc"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:io_platform"
+        ],
+        "host_output_contains": [
+          "PASS:io_platform"
+        ]
+      }
+    ],
+    "host_adapter": "Host checks real pipe I/O; RS-DOS requires Unsupported because there is no OS pipe service",
+    "oracle": "explicit assertions and independent completion/output checks"
+  },
+  {
+    "id": "float_math_runtime",
+    "source": "tests/std/float_math_runtime.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32",
+      "runtime-math-operands"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_math_runtime"
+        ],
+        "host_output_contains": [
+          "PASS:float_math_runtime"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_math_runtime64",
+    "source": "tests/std/float_math_runtime64.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f32",
+      "runtime-math-operands"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_math_runtime64"
+        ],
+        "host_output_contains": [
+          "PASS:float_math_runtime64"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_parse_boundaries32",
+    "source": "tests/std/float_parse_boundaries32.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64",
+      "alloc",
+      "exact-decimal-rounding",
+      "subnormals",
+      "nearest-even",
+      "long-mantissa",
+      "invalid-decimal-input"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_parse_boundaries32"
+        ],
+        "host_output_contains": [
+          "PASS:float_parse_boundaries32"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "float_parse_boundaries64",
+    "source": "tests/std/float_parse_boundaries64.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "software-float",
+      "f64",
+      "alloc",
+      "exact-decimal-rounding",
+      "subnormals",
+      "nearest-even",
+      "long-mantissa",
+      "invalid-decimal-input"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_parse_boundaries64"
+        ],
+        "host_output_contains": [
+          "PASS:float_parse_boundaries64"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "stress_heap",
+    "source": "tests/std/stress_heap.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "heap-512",
+      "allocator-fragmentation",
+      "allocator-exhaustion",
+      "reclamation"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:stress_heap"
+        ],
+        "host_output_contains": [
+          "PASS:stress_heap"
+        ]
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "stress_collections_file",
+    "source": "tests/std/stress_collections_file.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "heap-512",
+      "collections",
+      "files",
+      "live-values-across-io",
+      "repeated-allocation"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:stress_collections_file"
+        ],
+        "host_output_contains": [
+          "PASS:stress_collections_file"
+        ],
+        "expected_files": {
+          "STRESS.BIN": "6a6968676e6d6c6b6261605f666564637a7978777e7d7c7b7271706f767574738a8988878e8d8c8b8281807f868584839a9998979e9d9c9b9291908f969594932a2928272e2d2c2b2221201f262524233a3938373e3d3c3b3231302f363534335233314b3735"
+        }
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  },
+  {
+    "id": "stress_disk_full",
+    "source": "tests/std/stress_disk_full.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "files",
+      "storage-exhaustion",
+      "file-offsets-over-64k",
+      "truncate-reclamation",
+      "file-canaries"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:stress_disk_full"
+        ],
+        "host_output_contains": [
+          "PASS:stress_disk_full"
+        ],
+        "expected_files": {
+          "GUARD.BIN": "4bb455aa",
+          "FULL.BIN": "",
+          "REUSED.BIN": "7265636c61696d6564"
+        }
+      }
+    ],
+    "host_adapter": "x86 standard library; root/case/flat-volume/backtrace/OOM expectations in support.rs",
+    "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
+  }
+]

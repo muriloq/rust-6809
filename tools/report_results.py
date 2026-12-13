@@ -11,6 +11,11 @@ from stress_checks import check_case
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def stale_dependencies(record):
+    return [name for name, digest in record.get('dependency_sha256', {}).items()
+            if not (ROOT / name).is_file() or hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest]
+
+
 def sections(path):
     found = {}
     for line in path.read_text().splitlines():
@@ -21,7 +26,7 @@ def sections(path):
 
 
 def select_evidence(record, folder, case, source_hash, overlays, target):
-    """Replace stale evidence only; a current failure must remain visible."""
+    """Select stale evidence or refresh a pass; current failures remain visible."""
     replacements=[]
     identity=(record['id'],record['optimization'])
     for overlay in overlays:
@@ -30,8 +35,11 @@ def select_evidence(record, folder, case, source_hash, overlays, target):
         reasons=[]
         if record.get('source_sha256')!=source_hash:reasons.append('stale source')
         if old_case!=case:reasons.append('stale case configuration')
-        if not reasons:break
+        reasons += ['stale dependency: '+name for name in stale_dependencies(record)]
         candidate=overlay/target/record['id']/('O'+record['optimization'])
+        if not reasons:
+            if record.get('status') != 'PASS' or not (candidate/'result.json').exists():break
+            reasons=['explicit refresh of previous PASS']
         if not (candidate/'result.json').exists():continue
         selected=json.loads((candidate/'result.json').read_text())
         assert (selected['id'],selected['optimization'])==identity, 'overlay identity mismatch'
@@ -57,10 +65,61 @@ def check_vectors(actual, expected):
             raise ValueError(f'vector {index}: Rust panic handler not observed')
 
 
+def select_runner_retry(record, folder, roots, target):
+    """Only explicit infrastructure retries of identical binaries may replace a run."""
+    allowed = {'TIMEOUT', 'RUNNER_ERROR'}
+    if record.get('status') not in allowed:
+        return record, folder, []
+    assert all(v.get('verified') or v.get('status') in allowed for v in record.get('vectors', [])), 'retry contains a semantic failure'
+    for root in roots:
+        candidate = root / target / record['id'] / ('O' + record['optimization'])
+        if not (candidate / 'result.json').exists():
+            continue
+        selected = json.loads((candidate / 'result.json').read_text())
+        proof = selected['infrastructure_retry']
+        original_hash = hashlib.sha256((folder / 'result.json').read_bytes()).hexdigest()
+        assert proof['original_result_sha256'] == original_hash, 'retry original differs'
+        for key in ['id', 'target', 'optimization', 'source_sha256', 'compiler_llvm_sha256', 'dependency_sha256', 'overflow_checks', 'host', 'os9_profile']:
+            assert selected.get(key) == record.get(key), 'retry changed ' + key
+        assert (candidate / 'vectors.json').read_bytes() == (folder / 'vectors.json').read_bytes(), 'retry changed vectors'
+        allowed_binaries = {'test.bin', 'test.dsk'} if target == 'decb' else {'test.os9', 'runner.os9', 'runner-padded.os9', 'padding.os9', 'finish.os9'}
+        expected_binaries = allowed_binaries if target == 'decb' else {p.name for p in folder.glob('*.os9')}
+        assert set(proof['binary_sha256']) == expected_binaries, 'incomplete retry binary fingerprints'
+        for name, digest in proof['binary_sha256'].items():
+            assert name in allowed_binaries, 'unexpected retry binary'
+            assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == digest
+            assert hashlib.sha256((candidate / name).read_bytes()).hexdigest() == digest
+        if target != 'decb':
+            assert 'test.os9' in proof['binary_sha256'] and 'runner.os9' in proof['binary_sha256'], 'missing retry binaries'
+        bind_logs=proof.get('bind_failure_logs',{})
+        for i,value in enumerate(record.get('vectors',[])):
+            if not value.get('verified') and value.get('status')=='RUNNER_ERROR':
+                assert target=='decb' and str(i) in bind_logs, 'unproven runner failure cannot be replaced'
+                log=folder/f'vector-{i+1:03}.xroar.log'
+                assert hashlib.sha256(log.read_bytes()).hexdigest()==bind_logs[str(i)]
+                assert '[gdb] WARNING: bind 127.0.0.1:' in log.read_text() and ' failed' in log.read_text(), 'missing bind failure evidence'
+        assert selected['status'] == 'PASS', 'retry did not pass'
+        indices=proof['replayed_original_vector_indices']
+        assert len(indices)==len(set(indices)), 'duplicate retry vector'
+        assert set(indices) <= set(range(len(selected['vectors']))), 'invalid retry vector index'
+        for i,value in enumerate(selected['vectors']):
+            if i not in indices:
+                assert value == record['vectors'][i] and value.get('verified'), 'retry altered unreplayed vector'
+        for sequence,i in enumerate(indices,1):
+            evidence = candidate / (f'vector-{sequence:03}.json' if target=='decb' else f'vector-{sequence:03}/result.json')
+            assert json.loads(evidence.read_text()) == selected['vectors'][i], 'retry vector evidence differs'
+        return selected, candidate, [dict(target=target, id=record['id'], optimization=record['optimization'],
+            previous_status=record['status'], original_evidence=str(folder), original_result_sha256=original_hash,
+            replayed_vectors=len(indices),
+            reasons=['explicit infrastructure retry with identical binaries and unchanged timeout limits'], evidence=str(candidate))]
+    return record, folder, []
+
+
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--results-dir', type=Path, default=ROOT / 'build/results')
-    parser.add_argument('--overlay', type=Path, action='append', default=[], help='explicit roots containing current-source reruns to replace stale-source evidence; every selected record undergoes all checks')
+    parser.add_argument('--overlay', type=Path, action='append', default=[], help='explicit reruns for stale sources/dependencies/configurations or previous passes; every selected record is audited')
+    parser.add_argument('--runner-retry', type=Path, action='append', default=[], help='explicit identical-binary timeout or proven debugger-bind retries; semantic failures cannot be replaced')
     args = parser.parse_args()
     cases = json.loads((ROOT / 'tests/cases.json').read_text()) + json.loads((ROOT / 'tests/panic.json').read_text())
     profiles = json.loads((ROOT / 'tests/os9_profiles.json').read_text())
@@ -89,6 +148,8 @@ def main():
             current_hash = hashlib.sha256(current_source.read_bytes()).hexdigest()
             r,folder,replacements=select_evidence(r,folder,current_case,current_hash,args.overlay,target)
             overrides.extend(replacements)
+            r,folder,retries=select_runner_retry(r,folder,args.runner_retry,target)
+            overrides.extend(retries)
             label = f"{target}/{r['id']}/O{r['optimization']}"
             case = by_id.get(r['id'])
             if not case:
@@ -100,6 +161,7 @@ def main():
                 failures.append(label + ": stale/different LLVM library")
             if r.get('overflow_checks') != 'on':
                 failures.append(label + ': wrong overflow-check configuration')
+            failures += [label + ': stale dependency: ' + name for name in stale_dependencies(r)]
             if json.loads((folder / 'vectors.json').read_text()) != case:
                 failures.append(label + ': stale vector metadata')
             count = len(case.get('target_vectors', case['vectors']))
@@ -117,6 +179,12 @@ def main():
                     if v['status'] == 'PASS' and not v.get('result_canaries'):
                         failures.append(label + ': result canaries not checked')
                         break
+            if target == 'decb':
+                # Unlike loaded bytes, NOLOAD BSS is absent from the envelope.
+                end=next((int(line.split()[0],16) for line in (folder / 'program.map').read_text().splitlines()
+                          if line.rstrip().endswith('__bss_end = .')), None)
+                if end is None or end > 0x8000:
+                    failures.append(label + ': BSS exceeds writable DECB RAM')
             if set(case.get('groups', [])) & {'stress', 'combinations'}:
                 try:
                     check_case(folder, case['id'], r['optimization'])

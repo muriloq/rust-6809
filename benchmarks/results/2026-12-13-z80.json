@@ -1,0 +1,1843 @@
+{
+  "status": "PASS",
+  "cpu": "original Z80",
+  "measurement": "entry through RET, T-states; no wait states or interrupts",
+  "configurations": 15,
+  "correctness_vectors": 786,
+  "timed_vectors": 99,
+  "calibration": [
+    {
+      "name": "nop_ret",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0,
+      "tstates": 14,
+      "steps": 2,
+      "peak_stack_bytes": 0,
+      "stack_restored": true,
+      "guards": true,
+      "illegal_writes_or_io": 0,
+      "input": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "call_ret_ret",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0,
+      "tstates": 37,
+      "steps": 3,
+      "peak_stack_bytes": 2,
+      "stack_restored": true,
+      "guards": true,
+      "illegal_writes_or_io": 0,
+      "input": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "indexed_store_ret",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0,
+      "tstates": 43,
+      "steps": 5,
+      "peak_stack_bytes": 0,
+      "stack_restored": true,
+      "guards": true,
+      "illegal_writes_or_io": 0,
+      "input": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "versions": {
+    "sdcc": "4.0.0 #11528",
+    "z80ex": "1.1.21",
+    "packages": [
+      {
+        "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+        "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+      },
+      {
+        "filename": "libz80ex1_1.1.21-2_amd64.deb",
+        "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+      },
+      {
+        "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+        "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+      },
+      {
+        "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+        "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+      }
+    ]
+  },
+  "source_hashes": {
+    "tools/benchmark_z80.py": "bcfdd98261c4896b941433dfd073ac0384cde6edbbdf9383a928626c76f79659",
+    "benchmarks/z80/runner.c": "86b2292725b203b4f27a29ef0c405027d9b3ef09ed0eb5e8b214b274181c21a6",
+    "tests/cases.json": "0e4e9c39d6abcad5667d9b2c8fc2dd1304da4a0ad02b8d53a56c2e315683d96f"
+  },
+  "results": [
+    {
+      "kernel": "kernel_crc16",
+      "optimization": "default",
+      "status": "PASS",
+      "correctness_vectors": 14,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        }
+      ],
+      "source_sha256": "e0f0cc2a40de883c8223c7c83a6c824cb072b35737a8d82f0d5751bedb75a916",
+      "binary_sha256": "22ee07454f4ff16e0f47cb262b22eaac2657b723987893f3eec43421698398fd"
+    },
+    {
+      "kernel": "kernel_crc16",
+      "optimization": "speed",
+      "status": "PASS",
+      "correctness_vectors": 14,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 21847,
+          "steps": 3058,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 587656,
+          "steps": 82101,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        }
+      ],
+      "source_sha256": "e0f0cc2a40de883c8223c7c83a6c824cb072b35737a8d82f0d5751bedb75a916",
+      "binary_sha256": "22ee07454f4ff16e0f47cb262b22eaac2657b723987893f3eec43421698398fd"
+    },
+    {
+      "kernel": "kernel_crc16",
+      "optimization": "size",
+      "status": "PASS",
+      "correctness_vectors": 14,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 22157,
+          "steps": 3088,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 22157,
+          "steps": 3088,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 10673,
+          "expected": 10673,
+          "tstates": 22157,
+          "steps": 3088,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            9,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 595623,
+          "steps": 82872,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 595623,
+          "steps": 82872,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 61321,
+          "expected": 61321,
+          "tstates": 595623,
+          "steps": 82872,
+          "peak_stack_bytes": 17,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            0,
+            256,
+            1
+          ]
+        }
+      ],
+      "source_sha256": "e0f0cc2a40de883c8223c7c83a6c824cb072b35737a8d82f0d5751bedb75a916",
+      "binary_sha256": "3780f4318dcfecd06a47d6ceb1b0222b0703d74911cba61d7f59c6f29d426c9c"
+    },
+    {
+      "kernel": "kernel_insertion_sort",
+      "optimization": "default",
+      "status": "PASS",
+      "correctness_vectors": 128,
+      "timed_vectors": 9,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        }
+      ],
+      "source_sha256": "c314896ff7393a7e24703140b15a6f9f66964a019c4762fb8cb5465a9468e072",
+      "binary_sha256": "ebb55c73380cebdd2dc720dfbb2adfc8447ab90e0b43d7e19ee4d57092d6cade"
+    },
+    {
+      "kernel": "kernel_insertion_sort",
+      "optimization": "speed",
+      "status": "PASS",
+      "correctness_vectors": 128,
+      "timed_vectors": 9,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58046,
+          "steps": 6923,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96081,
+          "steps": 11507,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58615,
+          "steps": 7019,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        }
+      ],
+      "source_sha256": "c314896ff7393a7e24703140b15a6f9f66964a019c4762fb8cb5465a9468e072",
+      "binary_sha256": "ebb55c73380cebdd2dc720dfbb2adfc8447ab90e0b43d7e19ee4d57092d6cade"
+    },
+    {
+      "kernel": "kernel_insertion_sort",
+      "optimization": "size",
+      "status": "PASS",
+      "correctness_vectors": 128,
+      "timed_vectors": 9,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58131,
+          "steps": 6931,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58131,
+          "steps": 6931,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 82515539,
+          "expected": 82515539,
+          "tstates": 58131,
+          "steps": 6931,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96166,
+          "steps": 11515,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96166,
+          "steps": 11515,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 65538,
+          "expected": 65538,
+          "tstates": 96166,
+          "steps": 11515,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            2
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58700,
+          "steps": 7027,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58700,
+          "steps": 7027,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 0,
+          "expected": 0,
+          "tstates": 58700,
+          "steps": 7027,
+          "peak_stack_bytes": 54,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            26633,
+            16,
+            3
+          ]
+        }
+      ],
+      "source_sha256": "c314896ff7393a7e24703140b15a6f9f66964a019c4762fb8cb5465a9468e072",
+      "binary_sha256": "6fe379ed8f05963ffc6dcd5abe9c61fdfd0c5cd27564df93999a1da7ec584c3f"
+    },
+    {
+      "kernel": "kernel_sieve",
+      "optimization": "default",
+      "status": "PASS",
+      "correctness_vectors": 12,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        }
+      ],
+      "source_sha256": "8f38e234664df1e16b4bb19c4b1a9acb8b0121196f2c76dcc2f8a7b4ef6ebfff",
+      "binary_sha256": "79e87e38fb88d84f2b1157c1637977c55e91e3e7b5c054b90ec0c52a47473cec"
+    },
+    {
+      "kernel": "kernel_sieve",
+      "optimization": "speed",
+      "status": "PASS",
+      "correctness_vectors": 12,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231124,
+          "steps": 25978,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140776,
+          "steps": 15716,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        }
+      ],
+      "source_sha256": "8f38e234664df1e16b4bb19c4b1a9acb8b0121196f2c76dcc2f8a7b4ef6ebfff",
+      "binary_sha256": "79e87e38fb88d84f2b1157c1637977c55e91e3e7b5c054b90ec0c52a47473cec"
+    },
+    {
+      "kernel": "kernel_sieve",
+      "optimization": "size",
+      "status": "PASS",
+      "correctness_vectors": 12,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231155,
+          "steps": 25981,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231155,
+          "steps": 25981,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3545025,
+          "expected": 3545025,
+          "tstates": 231155,
+          "steps": 25981,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            224,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140807,
+          "steps": 15719,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140807,
+          "steps": 15719,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1967673,
+          "expected": 1967673,
+          "tstates": 140807,
+          "steps": 15719,
+          "peak_stack_bytes": 276,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            95,
+            0,
+            0
+          ]
+        }
+      ],
+      "source_sha256": "8f38e234664df1e16b4bb19c4b1a9acb8b0121196f2c76dcc2f8a7b4ef6ebfff",
+      "binary_sha256": "5deaf67182fc46e3fa4411633162e79a28a72a06f07758db61ec7289a0ce95c5"
+    },
+    {
+      "kernel": "kernel_fixed_point",
+      "optimization": "default",
+      "status": "PASS",
+      "correctness_vectors": 72,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        }
+      ],
+      "source_sha256": "1a2cca1bb70b402c9ad85c1734780a46fad55a8b69f9ae13cd83a499073297ac",
+      "binary_sha256": "00a4741d4f4d661100bb35d970352b9c8267e41fb9611fd922b25479a60eeab1"
+    },
+    {
+      "kernel": "kernel_fixed_point",
+      "optimization": "speed",
+      "status": "PASS",
+      "correctness_vectors": 72,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 754675,
+          "steps": 85542,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 750461,
+          "steps": 85017,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        }
+      ],
+      "source_sha256": "1a2cca1bb70b402c9ad85c1734780a46fad55a8b69f9ae13cd83a499073297ac",
+      "binary_sha256": "00a4741d4f4d661100bb35d970352b9c8267e41fb9611fd922b25479a60eeab1"
+    },
+    {
+      "kernel": "kernel_fixed_point",
+      "optimization": "size",
+      "status": "PASS",
+      "correctness_vectors": 72,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 757547,
+          "steps": 85773,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 757547,
+          "steps": 85773,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 327150948,
+          "expected": 327150948,
+          "tstates": 757547,
+          "steps": 85773,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32767,
+            32768,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 753333,
+          "steps": 85248,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 753333,
+          "steps": 85248,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 1836609124,
+          "expected": 1836609124,
+          "tstates": 753333,
+          "steps": 85248,
+          "peak_stack_bytes": 118,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            32767,
+            255
+          ]
+        }
+      ],
+      "source_sha256": "1a2cca1bb70b402c9ad85c1734780a46fad55a8b69f9ae13cd83a499073297ac",
+      "binary_sha256": "4a255d4374db3abf34a5d675f7c3616244e6ca0ffd49e1e01f3414e6ad639ebf"
+    },
+    {
+      "kernel": "kernel_bytecode",
+      "optimization": "default",
+      "status": "PASS",
+      "correctness_vectors": 36,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169679,
+          "steps": 23889,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169679,
+          "steps": 23889,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169679,
+          "steps": 23889,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177309,
+          "steps": 25004,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177309,
+          "steps": 25004,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177309,
+          "steps": 25004,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        }
+      ],
+      "source_sha256": "a92532f128afe5e4d5b68ccadc7578430e54b8faa6bb68593258a69ff87d6b04",
+      "binary_sha256": "9b1eb46f2405b01452bd2e16693d667615371a5a4459a4f3b89da79e8bdd87dd"
+    },
+    {
+      "kernel": "kernel_bytecode",
+      "optimization": "speed",
+      "status": "PASS",
+      "correctness_vectors": 36,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 164492,
+          "steps": 23280,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 164492,
+          "steps": 23280,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 164492,
+          "steps": 23280,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 172052,
+          "steps": 24381,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 172052,
+          "steps": 24381,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 172052,
+          "steps": 24381,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        }
+      ],
+      "source_sha256": "a92532f128afe5e4d5b68ccadc7578430e54b8faa6bb68593258a69ff87d6b04",
+      "binary_sha256": "00b25223007a8224fe1ef9977e4ceb376b2715c3fcffab860d409bad94464c62"
+    },
+    {
+      "kernel": "kernel_bytecode",
+      "optimization": "size",
+      "status": "PASS",
+      "correctness_vectors": 36,
+      "timed_vectors": 6,
+      "measured": [
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169710,
+          "steps": 23892,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169710,
+          "steps": 23892,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 3025502663,
+          "expected": 3025502663,
+          "tstates": 169710,
+          "steps": 23892,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            255,
+            1,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177340,
+          "steps": 25007,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177340,
+          "steps": 25007,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        },
+        {
+          "status": "PASS",
+          "actual": 4110417911,
+          "expected": 4110417911,
+          "tstates": 177340,
+          "steps": 25007,
+          "peak_stack_bytes": 24,
+          "stack_restored": true,
+          "guards": true,
+          "illegal_writes_or_io": 0,
+          "input": [
+            32768,
+            32767,
+            63
+          ]
+        }
+      ],
+      "source_sha256": "a92532f128afe5e4d5b68ccadc7578430e54b8faa6bb68593258a69ff87d6b04",
+      "binary_sha256": "f504dd0389e99cdbb640b41642f6ab9e4aeff2148c61905128f778c4519a085c"
+    }
+  ]
+}

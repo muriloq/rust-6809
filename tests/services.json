@@ -1,0 +1,100 @@
+[
+  {
+    "id": "services_io",
+    "requires": [
+      "runtime_library"
+    ],
+    "groups": [
+      "services"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          250,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          511,
+          2,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65500,
+          7,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "services_files",
+    "requires": [
+      "runtime_library"
+    ],
+    "groups": [
+      "services"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          17,
+          0
+        ],
+        "expected": 1
+      }
+    ],
+    "disk_writes": true
+  },
+  {
+    "id": "services_console",
+    "requires": [
+      "runtime_library"
+    ],
+    "groups": [
+      "services"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          6809,
+          0,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  }
+]

@@ -114,7 +114,7 @@ def cycles_figure(lookup,opt):
     note.text(0,.76,'Lower is faster. Each panel starts at zero\nand uses its own labeled cycle scale.\n\nThree identical repetitions per bar.\nFixed-point datasets: dt = 31, 7 updates.\nBytecode datasets: 63 dispatches.\n\nAll inputs are supplied at runtime.\nNo average across different workloads.',
               va='top',fontsize=10,linespacing=1.5)
     heading(fig,f'6809 execution cycles · O{opt}',
-            'All 11 measured inputs · CoCo 1/2, SAM slow mode · 2026-12-12 verified run',
+            'All 11 measured inputs · CoCo 1/2, SAM slow mode · audited measurements',
             'Function entry through return, including helpers; caller setup/transport excluded. Rust overflow checks on.\n'
             'Rust retains bounds/panic support and a no-inline CRC helper; C may inline. Same-6809 emulator measurements; no Z80/hardware comparison.')
     return fig
@@ -221,8 +221,8 @@ def memory_figure(rows):
 
 def main():
     parser=argparse.ArgumentParser(__doc__)
-    parser.add_argument('--input',type=Path,default=ROOT/'benchmarks/results/2026-12-12.csv')
-    parser.add_argument('--output',type=Path,default=ROOT/'benchmarks/charts/2026-12-12')
+    parser.add_argument('--input',type=Path,default=ROOT/'benchmarks/results/2026-12-13.csv')
+    parser.add_argument('--output',type=Path,default=ROOT/'benchmarks/charts/2026-12-13')
     args=parser.parse_args()
     rows,lookup,metadata=load_data(args.input)
     args.output.mkdir(parents=True,exist_ok=True)
@@ -231,7 +231,7 @@ def main():
              ('optimization-gains',gains_figure(lookup)),('rom-size',rom_figure(rows)),('memory-o2',memory_figure(rows))]
     files=[]
     with PdfPages(args.output/'benchmarks.pdf',metadata={'Title':'Rust-6809 benchmark charts',
-                  'Subject':'Verified 2026-12-12 CoCo 1/2 benchmark run','CreationDate':None,'ModDate':None}) as pdf:
+                  'Subject':'Verified '+metadata['date']+' CoCo 1/2 benchmark run','CreationDate':None,'ModDate':None}) as pdf:
         for name,fig in figures:
             for extension in ['png','svg']:
                 path=args.output/(name+'.'+extension)

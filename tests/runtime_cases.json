@@ -1,0 +1,75 @@
+[
+  {
+    "id": "runtime_irq",
+    "source": "tests/cases/runtime_irq.rs",
+    "requires": [
+      "runtime_irq"
+    ],
+    "groups": [
+      "runtime"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 869166345
+      },
+      {
+        "input": [
+          65535,
+          1,
+          1
+        ],
+        "expected": 921721495
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          255
+        ],
+        "expected": 2163262136
+      }
+    ]
+  },
+  {
+    "id": "runtime_hardware",
+    "source": "tests/cases/runtime_hardware.rs",
+    "requires": [
+      "runtime_library",
+      "bare_hardware"
+    ],
+    "groups": [
+      "runtime"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          63
+        ],
+        "expected": 2774162074
+      },
+      {
+        "input": [
+          65535,
+          0,
+          32
+        ],
+        "expected": 4294901792
+      }
+    ]
+  }
+]

@@ -63,7 +63,17 @@
     "flow_stress",
     "memory_stress",
     "kernel_crc16",
-    "combinations_runtime"
+    "combinations_runtime",
+    "f128_add",
+    "f128_sub",
+    "f128_mul",
+    "f128_div",
+    "cross_crate",
+    "runtime_library",
+    "alloc",
+    "core_format",
+    "library_runtime",
+    "native_int128"
   ],
   "rom": [
     "add16",
@@ -129,7 +139,19 @@
     "flow_stress",
     "memory_stress",
     "kernel_crc16",
-    "combinations_runtime"
+    "combinations_runtime",
+    "f128_add",
+    "f128_sub",
+    "f128_mul",
+    "f128_div",
+    "cross_crate",
+    "runtime_library",
+    "runtime_irq",
+    "alloc",
+    "core_format",
+    "library_runtime",
+    "native_int128",
+    "bare_hardware"
   ],
   "os9": [
     "add16",
@@ -195,6 +217,17 @@
     "flow_stress",
     "memory_stress",
     "kernel_crc16",
-    "combinations_runtime"
+    "combinations_runtime",
+    "f128_add",
+    "f128_sub",
+    "f128_mul",
+    "f128_div",
+    "cross_crate",
+    "runtime_library",
+    "os9_api",
+    "alloc",
+    "core_format",
+    "library_runtime",
+    "native_int128"
   ]
 }

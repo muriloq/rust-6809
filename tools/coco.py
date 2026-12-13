@@ -4,9 +4,13 @@ EBDT source revision: 629819e6fabc2e5091dc02f315d3b122c7bbabfe.
 Generated code is loaded from disk/cartridge, never injected through GDB.
 """
 from pathlib import Path
+from contextlib import contextmanager
+import errno
 import os
+import random
 import socket
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -14,6 +18,29 @@ MAILBOX = 0x3E00
 READY = 0x6809
 DONE = 0x600D
 PANIC = 0xDEAD
+
+
+@contextmanager
+def startup_lease():
+    """Serialize port reservation through listener acknowledgement across processes."""
+    uid = os.getuid() if hasattr(os, "getuid") else 0
+    path = Path(tempfile.gettempdir()) / f"rust6809-xroar-startup-{uid}.lock"
+    with path.open("a+b") as lease:
+        if os.name == "nt":
+            import msvcrt
+            if lease.seek(0, 2) == 0:
+                lease.write(b"\0"); lease.flush()
+            lease.seek(0); msvcrt.locking(lease.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lease.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                lease.seek(0); msvcrt.locking(lease.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(lease.fileno(), fcntl.LOCK_UN)
 
 
 class RunnerError(RuntimeError):
@@ -143,24 +170,40 @@ class Remote:
 
 
 class CoCo:
-    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False):
+    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text=""):
         self.artifact = Path(artifact).resolve()
         self.log = Path(log)
         self.kind = kind
         self.attach_delay = attach_delay
         self.pseudo_regs = pseudo_regs
+        self.input_text = input_text
         self.remote = None
         self.process = None
 
     def __enter__(self):
+        with startup_lease():
+            return self._start()
+
+    def _start(self):
         binary = Path(os.environ.get("XROAR", "~/xroar/bin/xroar")).expanduser()
         roms = Path(os.environ.get("COCO_ROMS", "/home/muriloq/ebdt/web-emulators/coco"))
         for filename in ("bas13.rom", "extbas11.rom"):
             if not (roms / filename).is_file():
                 raise RunnerError(f"missing local ROM: {roms / filename}; set COCO_ROMS")
-        with socket.socket() as reserve:
-            reserve.bind(("127.0.0.1", 0))
-            port = reserve.getsockname()[1]
+        # Keep listeners outside the usual client ephemeral range. bind(0)
+        # followed by close allowed another startup's client to steal the port.
+        # The lease stays held until XRoar accepts and acknowledges this client.
+        for attempt in range(100):
+            port = random.randrange(20000, 30000)
+            try:
+                with socket.socket() as reserve:
+                    reserve.bind(("127.0.0.1", port))
+                break
+            except OSError as error:
+                if error.errno != errno.EADDRINUSE:
+                    raise
+        else:
+            raise RunnerError("no free XRoar debugger listener port")
         args = [str(binary), "-c", "/dev/null", "-machine", "cocous", "-machine-cpu", "6809",
                 "-ram", "64", "-bas", str(roms / "bas13.rom"),
                 "-extbas", str(roms / "extbas11.rom"), "-ui", "null", "-ao", "null",
@@ -171,10 +214,11 @@ class CoCo:
             if not (roms / "disk11.rom").is_file():
                 raise RunnerError("missing disk11.rom")
             args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"),
-                     "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r']
+                     "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r'+self.input_text]
         else:
             args += ["-run", str(self.artifact)]
         self.output = self.log.open("w")
+        self.output.write(repr(args) + "\n"); self.output.flush()
         try:
             self.process = subprocess.Popen(args, stdout=self.output, stderr=subprocess.STDOUT)
             if self.attach_delay:
