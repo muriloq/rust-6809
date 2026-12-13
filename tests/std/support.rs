@@ -30,6 +30,9 @@ pub fn backtrace_expected()->std::backtrace::BacktraceStatus{if cfg!(target_arch
 pub fn arm_oom(){#[cfg(not(target_arch="mc6809"))]host_oom::ARMED.store(true,std::sync::atomic::Ordering::Relaxed);}
 // Host malloc is unbounded for these small probes; the target uses a 512-byte arena.
 pub fn bounded_heap()->bool{cfg!(target_arch="mc6809")}
+pub fn volume_path(unit:u8)->String{if cfg!(target_arch="mc6809"){format!("VOL{}.BIN:{}",unit,unit)}else{format!("VOL{}.BIN",unit)}}
+#[cfg(target_arch="mc6809")]pub fn drive_limit_probe(unit:u8){assert_eq!(std::fs::File::open(format!("LIMIT.BIN:{}",unit)).err().unwrap().kind(),std::io::ErrorKind::InvalidInput);}
+#[cfg(not(target_arch="mc6809"))]pub fn drive_limit_probe(unit:u8){assert_eq!(unit,4);}
 
 #[cfg(target_arch="mc6809")]pub fn path_prefix_probe(){
  assert!(must(std::path::absolute("0:/FILE")).is_absolute());

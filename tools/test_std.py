@@ -11,10 +11,15 @@ SPEC={c['id']:c for c in MANIFEST}
 if len(SPEC)!=len(MANIFEST):raise RuntimeError('duplicate std test ID')
 CASES=list(SPEC)
 
-def execute(folder,package,test,expected=0,vector=None):
+def execute(folder,package,test,expected=0,vector=None,storage=None):
  shutil.copyfile(package/'test.dsk',folder/'test.dsk')
  vector=SPEC[test]['vectors'][0] if vector is None else vector;input_text=bytes.fromhex(vector['stdin_hex']).decode()
- with CoCo(folder/'test.dsk',folder/'xroar.log','decb',input_text=input_text) as machine:
+ media=folder/'test.dsk';kind='decb';machine_options={}
+ if storage:
+  from hdbdos import ide_image
+  media=folder/'test.img';media.write_bytes(ide_image({0:(folder/'test.dsk').read_bytes()},storage.get('volumes',4),storage.get('sector_offset',0)))
+  kind='hdbdos';machine_options=dict(firmware_rom=storage['rom'],ide_base=storage.get('ide_base',0xff50))
+ with CoCo(media,folder/'xroar.log',kind,input_text=input_text,**machine_options) as machine:
   r=machine.remote;firmware_signature=r.read(0x8000,64);labels=symbols(package/'program.map')
   # In the expanded profile $3e10 contains application code during LOADM.
   # Install the return watchpoint only after the actual CRT entry is reached.
@@ -47,6 +52,9 @@ def execute(folder,package,test,expected=0,vector=None):
   for text in vector['target_output_contains']:
    if not any(bytes(b&63 for b in t.encode()) in glyphs for t in (text,text.upper())):raise StageFailure('WRONG_RESULT','missing output '+text)
 
+ if storage:
+  from hdbdos import extract_volume
+  (folder/'test.dsk').write_bytes(extract_volume(media.read_bytes(),0,storage.get('sector_offset',0)))
  from ebdt_disk import read_files
  expected_files={'fs_update':{'STD.BIN':bytes([1,76])},'fs_paths':{'NEW.BIN':bytes([75,2])},'fs_copy':{'SRC.BIN':bytes([75,2]),'DST.BIN':bytes([75,2])},'fs_modes':{'MODES.BIN':b''},'fd_ownership':{'RAW.BIN':bytes([75,2])},'io_errno':{'EXIST.X':bytes([75])}}.get(test,{})
  expected_files={**expected_files,**{k:bytes.fromhex(v) for k,v in vector.get('expected_files',{}).items()}}
@@ -55,14 +63,24 @@ def execute(folder,package,test,expected=0,vector=None):
   for name,data in expected_files.items():
    actual_file=files.get(name,{}).get('data');(folder/(name+'.actual')).write_bytes(actual_file or b'')
    if actual_file!=data:raise StageFailure('WRONG_RESULT','independent disk read-back failed: '+name)
- return dict(completed=True,exit_status=actual,returned_to_basic=True,screen_sha256=hashlib.sha256(screen).hexdigest(),files_verified={k:v.hex() for k,v in expected_files.items()})
+ verified_volumes={}
+ if vector.get('expected_volume_files'):
+  if not storage:raise StageFailure('UNSUPPORTED','volume-image oracle requires HDB-DOS storage')
+  for volume,volume_files in vector['expected_volume_files'].items():
+   disk=extract_volume(media.read_bytes(),int(volume),storage.get('sector_offset',0));(folder/('volume-'+volume+'.dsk')).write_bytes(disk)
+   files=read_files(disk)
+   for name,data in volume_files.items():
+    if files.get(name,{}).get('data')!=bytes.fromhex(data):raise StageFailure('WRONG_RESULT','IDE volume '+volume+' file '+name+' differs')
+   verified_volumes[volume]=volume_files
+ return dict(completed=True,exit_status=actual,returned_to_basic=True,screen_sha256=hashlib.sha256(screen).hexdigest(),files_verified={k:v.hex() for k,v in expected_files.items()},volume_files_verified=verified_volumes,storage_image_sha256=hashlib.sha256(media.read_bytes()).hexdigest() if storage else None)
 
-def case(out,sysroot,test,opt,run):
+def case(out,sysroot,test,opt,run,storage=None):
  folder=out/test/('O'+opt);folder.mkdir(parents=True);source=out/'sources'/Path(SPEC[test]['source']).name;expected=SPEC[test]['vectors'][0]['expected_exit']
  row=dict(id=test,opt=opt,input_hex=SPEC[test]['vectors'][0]['stdin_hex'],expected_exit=expected,requires=SPEC[test]['requires'],expected_output=SPEC[test]['vectors'][0]['target_output_contains'],source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),support_sha256=hashlib.sha256((out/'sources/support.rs').read_bytes()).hexdigest())
  shutil.copyfile(source,folder/'source.rs');shutil.copyfile(out/'sources/support.rs',folder/'support.rs')
  try:
   if 'heap-512' in SPEC[test]['requires'] and json.loads((out/'build.json').read_text())['heap_bytes']!=512:raise StageFailure('UNSUPPORTED','this allocator stress case requires the declared 512-byte heap')
+  if 'hdbdos' in SPEC[test]['requires'] and not storage:raise StageFailure('UNSUPPORTED','this case requires the declared HDB-DOS controller profile')
   env=dict(os.environ,RUSTC_BOOTSTRAP='1',RUST_BACKTRACE='0',RUST_LIB_BACKTRACE='0')
   with (folder/'host-compile.log').open('w') as log:subprocess.run([str(ROOT/'.tools/bootstrap/bin/rustc'),'--edition=2024','-Cpanic=abort','-Copt-level='+opt,str(source),'-o',str(folder/'host')],check=True,stdout=log,stderr=subprocess.STDOUT,env=env)
   host=subprocess.run([str(folder/'host')],input=bytes.fromhex(row['input_hex']).replace(b'\r',b'\n'),capture_output=True,cwd=folder,timeout=30)
@@ -76,14 +94,14 @@ def case(out,sysroot,test,opt,run):
    info=folder/'package/build-status.json';stage=json.loads(info.read_text()).get('status','COMPILE_FAIL') if info.exists() else 'COMPILE_FAIL'
    raise StageFailure(stage,'see package/compile.log and driver.log')
   row['artifact_sha256']=hashlib.sha256((folder/'package/test.dsk').read_bytes()).hexdigest()
-  if run:row.update(execute(folder,folder/'package',test,expected),status='PASS',verified=True)
+  if run:row.update(execute(folder,folder/'package',test,expected,storage=storage),status='PASS',verified=True,storage='hdbdos' if storage else 'decb')
   else:row.update(status='NOT_RUN',verified=False)
  except Exception as e:
   row.update(status=getattr(e,'status','TIMEOUT' if isinstance(e,(TimeoutError,subprocess.TimeoutExpired)) else 'PANIC_OR_TRAP' if isinstance(e,TrapError) else 'RUNNER_ERROR'),detail=getattr(e,'detail',str(e)),verified=False)
   (folder/'exception.log').write_text(traceback.format_exc())
  (folder/'result.json').write_text(json.dumps(row,indent=2)+'\n');print(test,'O'+opt,row['status'],row.get('detail',''),flush=True);return row
 
-def negative_console(out,sysroot):
+def negative_console(out,sysroot,storage=None):
  from native_cc import driver,compile_c
  folder=out/'negative-console';folder.mkdir()
  source=folder/'mutant.c';source.write_text('int __wrap_coco_console_write(int fd,const void *p,unsigned n){(void)fd;(void)p;return n;}\n')
@@ -91,7 +109,7 @@ def negative_console(out,sysroot):
  package=folder/'package'
  with (folder/'driver.log').open('w') as log:
   subprocess.run([sys.executable,str(ROOT/'tools/rustc_std.py'),str(ROOT/'tests/std/main_vec.rs'),'--sysroot',str(sysroot),'--output',str(package),'--link-arg='+str(obj),'--link-arg=-Wl,--wrap=coco_console_write'],stdout=log,stderr=subprocess.STDOUT,check=True)
- try:execute(folder,package,'main_vec',vector=next(c for c in MANIFEST if c['id']=='main_vec')['vectors'][0])
+ try:execute(folder,package,'main_vec',vector=next(c for c in MANIFEST if c['id']=='main_vec')['vectors'][0],storage=storage)
  except StageFailure as e:
   if e.status!='WRONG_RESULT' or not e.detail.startswith('missing output'):raise
   state=json.loads((folder/'state.json').read_text());assert state['actual_exit']==0
@@ -101,8 +119,10 @@ def negative_console(out,sysroot):
 
 def main():
  global SPEC
- p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--manifest',type=Path,default=ROOT/'tests/std/cases.json');p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2','z'],default=['0','2']);p.add_argument('--jobs',type=int,default=2);p.add_argument('--compile-only',action='store_true');args=p.parse_args()
- manifest=json.loads(args.manifest.read_text());SPEC={c['id']:c for c in manifest}
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--manifest',type=Path,default=ROOT/'tests/std/cases.json');p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2','z'],default=['0','2']);p.add_argument('--jobs',type=int,default=2);p.add_argument('--compile-only',action='store_true');p.add_argument('--storage',choices=['decb','hdbdos'],default='decb');p.add_argument('--hdbdos-rom',type=Path);p.add_argument('--ide-base',type=lambda v:int(v,0),choices=[0xff50,0xff70],default=0xff50);p.add_argument('--sector-offset',type=lambda v:int(v,0),default=0);p.add_argument('--volumes',type=int,default=4);args=p.parse_args()
+ manifest=json.loads(args.manifest.read_text())
+ if args.storage=='hdbdos' and args.manifest.resolve()==(ROOT/'tests/std/cases.json').resolve():manifest+=json.loads((ROOT/'tests/std/hdbdos.json').read_text())
+ SPEC={c['id']:c for c in manifest}
  if len(SPEC)!=len(manifest):p.error('duplicate std case ID')
  args.cases=args.cases or list(SPEC)
  if set(args.cases)-SPEC.keys():p.error('unknown std case ID')
@@ -110,6 +130,12 @@ def main():
  out=args.output.resolve()
  if out.exists():p.error('use a fresh output directory')
  out.mkdir(parents=True)
+ storage=None
+ if args.storage=='hdbdos':
+  if not 4<=args.volumes<=256:p.error('the HDB-DOS regression profile requires 4..256 volumes')
+  from hdbdos import firmware
+  rom=args.hdbdos_rom.resolve() if args.hdbdos_rom else firmware(out/'firmware',args.ide_base,args.sector_offset)
+  storage=dict(rom=rom,ide_base=args.ide_base,sector_offset=args.sector_offset,volumes=args.volumes)
  source_snapshot=out/'sources';source_snapshot.mkdir()
  for test in args.cases:shutil.copyfile(ROOT/SPEC[test]['source'],source_snapshot/Path(SPEC[test]['source']).name)
  shutil.copyfile(ROOT/'tests/std/support.rs',source_snapshot/'support.rs')
@@ -117,10 +143,13 @@ def main():
  original=args.sysroot.resolve();snapshot=out/'sysroot'
  shutil.copytree(original,snapshot,ignore=shutil.ignore_patterns('rmeta*'))
  info=json.loads((original.parent/'build.json').read_text());info['snapshot_of']=str(original)
+ info['execution_sources_sha256']={str((ROOT/'tools'/n).relative_to(ROOT)):hashlib.sha256((ROOT/'tools'/n).read_bytes()).hexdigest() for n in ['test_std.py','coco.py','ebdt_disk.py','hdbdos.py']}
+ info['storage']=dict(kind=args.storage,**({k:str(v) if isinstance(v,Path) else v for k,v in storage.items()} if storage else {}))
+ if storage:info['storage']['rom_sha256']=hashlib.sha256(storage['rom'].read_bytes()).hexdigest()
  info['snapshot_sha256']={str(f.relative_to(snapshot)):hashlib.sha256(f.read_bytes()).hexdigest() for f in snapshot.rglob('*') if f.is_file()}
  (out/'build.json').write_text(json.dumps(info,indent=2)+'\n');args.sysroot=snapshot
- with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:rows=list(pool.map(lambda pair:case(out,args.sysroot.resolve(),*pair,not args.compile_only),[(t,o) for t in args.cases for o in args.opt]))
+ with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:rows=list(pool.map(lambda pair:case(out,args.sysroot.resolve(),*pair,not args.compile_only,storage=storage),[(t,o) for t in args.cases for o in args.opt]))
  summary=dict(status='PASS' if all(r['status']=='PASS' for r in rows) else 'NOT_RUN' if args.compile_only and all(r['status']=='NOT_RUN' for r in rows) else 'FAIL',results=rows)
- if summary['status']=='PASS':summary['negative_control']=negative_console(out,args.sysroot)
+ if summary['status']=='PASS':summary['negative_control']=negative_console(out,args.sysroot,storage=storage)
  (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n');return 0 if summary['status'] in ('PASS','NOT_RUN') else 1
 if __name__=='__main__':raise SystemExit(main())

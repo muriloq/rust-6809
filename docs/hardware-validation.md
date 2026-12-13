@@ -4,14 +4,15 @@ The selected physical target is a 64 KiB CoCo 1/2 with mini-IDE. Physical execut
 has not occurred in this environment. Host/XRoar results are recorded separately.
 
 ```sh
-python3 tools/qualify_coco_hardware.py build --output build/physical-run-001 --emulator-smoke
+python3 tools/qualify_coco_hardware.py build --output build/physical-run-001 --miniide --emulator-smoke
 ```
 
 This creates a fresh `hardware.dsk` logical RS-DOS volume and a `hardware.json`
 manifest with a new nonce, source hashes, compiler pins and sysroot fingerprint.
 The `.dsk` is a logical floppy/virtual volume, not a whole IDE/CF device image.
-HDB-DOS IDE packaging must place it in virtual unit 0 with the sector stride and
-offset matching the installed firmware. Do not substitute DriveWire firmware
+The command also creates `miniide.img` with the volume in virtual unit 0 and
+an IDE LBA ROM. Its port and sector offset must match the installed firmware;
+see [HDB-DOS packaging and extraction](hdbdos.md). Do not substitute DriveWire firmware
 for the mini-IDE's IDE LBA firmware.
 
 On the CoCo, start from the fresh image, select virtual unit 0 and `RUN"TEST"`.

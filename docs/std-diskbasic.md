@@ -10,6 +10,14 @@ on a CoCo.
 
 ## Build
 
+An optional [HDB-DOS/mini-IDE profile](hdbdos.md) runs the same `.dsk` pipeline
+through an IDE cartridge. Current-source qualification records 90 host/CoCo
+executions on Disk BASIC and 92 on HDB-DOS, all passing, including independent
+disk decoding and a rejected missing-output mutant. Reports:
+`tests/results/std-storage-decb-2026-12-13.json` and
+`tests/results/std-hdbdos-2026-12-13.json`. Physical CoCo 1/2 mini-IDE execution
+is still pending; a fresh-nonce image and verification protocol are provided.
+
 Build the existing pinned compiler/runtime first as described in README.md.
 Then:
 

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "hdb_multiple_volumes",
+    "source": "tests/std/hdb_multiple_volumes.rs",
+    "requires": ["std", "hdbdos", "files", "multiple-volumes", "shared-cursor", "explicit-drive-limit"],
+    "vectors": [{
+      "stdin_hex": "4b", "expected_exit": 0,
+      "target_output_contains": ["PASS:hdb_multiple_volumes"],
+      "host_output_contains": ["PASS:hdb_multiple_volumes"],
+      "expected_files": {"ROOT.BIN": "4b00ff"},
+      "expected_volume_files": {"1": {"VOL1.BIN": "4b01fe"}, "3": {"VOL3.BIN": "4b03fc"}}
+    }],
+    "host_adapter": "volume paths are local filenames on host; CoCo uses existing drive suffix syntax",
+    "oracle": "explicit bytes on three independent volumes and native completion, guards and register restoration"
+  }
+]

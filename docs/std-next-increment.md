@@ -15,7 +15,7 @@ application-region bytes. Preserve these cases, their input and their oracles.
 | Reproducible qualification and commit | Committed as `932cc9d` |
 | Remove static-stack O0 workaround | Verified: all 45 cases O0/O2, raw-O0 reproduction and Cargo dev |
 | CoCo physical execution | Probe/media protocol verified on host and XRoar; CoCo 1/2 mini-IDE physical run pending |
-| Optional HDB-DOS storage profile | Pending |
+| Optional HDB-DOS storage profile | Verified on XRoar IDE: 46 cases O0/O2, including units 0/1/3; 121 unit tests |
 | OS-9/NitrOS-9 std platform and execution qualification | Pending |
 
 Results are recorded only after execution against explicit expected outcomes.

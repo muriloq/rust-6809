@@ -170,13 +170,15 @@ class Remote:
 
 
 class CoCo:
-    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text=""):
+    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text="", firmware_rom=None, ide_base=0xff50):
         self.artifact = Path(artifact).resolve()
         self.log = Path(log)
         self.kind = kind
         self.attach_delay = attach_delay
         self.pseudo_regs = pseudo_regs
         self.input_text = input_text
+        self.firmware_rom = Path(firmware_rom).resolve() if firmware_rom else None
+        self.ide_base = ide_base
         self.remote = None
         self.process = None
 
@@ -215,6 +217,12 @@ class CoCo:
                 raise RunnerError("missing disk11.rom")
             args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"),
                      "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r'+self.input_text]
+        elif self.kind == "hdbdos":
+            if not self.firmware_rom or not self.firmware_rom.is_file():
+                raise RunnerError("HDB-DOS requires its pinned IDE firmware ROM")
+            args += ["-cart", "ide", "-cart-rom", str(self.firmware_rom),
+                     "-cart-opt", f"ide-addr={self.ide_base:#x}", "-load-hd0", str(self.artifact),
+                     "-type", 'DRIVE ON\rDRIVE 0\rRUN"TEST"\r'+self.input_text]
         else:
             args += ["-run", str(self.artifact)]
         self.output = self.log.open("w")

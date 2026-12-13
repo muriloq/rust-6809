@@ -56,6 +56,10 @@ def main():
   if sha(run/'sysroot'/name)!=expected:raise SystemExit('frozen sysroot changed: '+name)
  for name,expected in manifest['source_sha256'].items():
   if sha(ROOT/name)!=expected:raise SystemExit('current compiler/runtime differs from tested snapshot: '+name)
+ for name,expected in manifest.get('execution_sources_sha256',{}).items():
+  if sha(ROOT/name)!=expected:raise SystemExit('current execution adapter differs from tested snapshot: '+name)
+ if manifest.get('storage',{}).get('kind')=='hdbdos':
+  if sha(Path(manifest['storage']['rom']))!=manifest['storage']['rom_sha256']:raise SystemExit('tested HDB-DOS firmware changed')
  negative=summary.get('negative_control',{})
  if negative.get('status')!='PASS' or negative.get('observed_status')!='WRONG_RESULT' or negative.get('actual_exit')!=0:raise SystemExit('console negative control missing')
  o0=[]
@@ -86,5 +90,6 @@ def main():
   o0=[dict(id=r['id'],status=r['status'],diagnosis=None,original_result=str(run/r['id']/'O0/result.json')) for r in rows if r['opt']=='0']
  report=dict(scope='Disk BASIC portable std platform; explicit exclusions and native unsupported operations are documented',status='PASS',compiler_pins=manifest['pins'],compiler_and_runtime_sha256=manifest['source_sha256'],test_manifest_sha256=sha(run/'cases.json'),sysroot_manifest_sha256=sha(run/'build.json'),host_executions=len(rows),verified_coco_executions=len(rows),optimization_counts=dict(Counter(r['opt'] for r in rows)),debug_profiles=debug_profiles,negative_control=negative,results=rows,unoptimized_qualification=o0,unoptimized_counts=dict(Counter(r['status'] for r in o0)),evidence_root=str(run),limitations=['Fixed 64 KiB machine budget; arbitrary combinations can still exceed available RAM','Compact debug profile keeps application MIR at O0 and LLVM functions optnone; dependencies use Oz; module-level LTO can specialize library calls','RS-DOS has no subdirectories, links, persistent permissions, OS pipes or stack backtrace service','Environment/process management, time, synchronization, threads, networking and unwinding excluded','Not upstream Rust std or a proof of arbitrary-program/compiler correctness'])
  if args.size_baseline:report['size_regressions']=size_regressions(args.size_baseline,run,rows)
+ report['storage']=manifest.get('storage',{'kind':'decb'})
  args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n');print(f'PASS: {len(rows)} host and {len(rows)} CoCo executions; console mutant rejected')
 if __name__=='__main__':main()
