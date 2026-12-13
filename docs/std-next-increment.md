@@ -12,9 +12,9 @@ application-region bytes. Preserve these cases, their input and their oracles.
 |---|---|
 | Smaller, correctly rounded decimal parser | Verified: saves 16,480 bytes; exact upstream fallback |
 | Heap/filesystem stress, faults and deterministic differential cases | Verified: 45 cases at O0/O2, 192 generated decimal vectors, 115 unit tests |
-| Reproducible qualification and commit | Qualification complete; consolidation commit follows |
-| Remove static-stack O0 workaround | Pending |
-| CoCo physical execution | Requires connected hardware; emulator results are separate |
+| Reproducible qualification and commit | Committed as `932cc9d` |
+| Remove static-stack O0 workaround | Verified: all 45 cases O0/O2, raw-O0 reproduction and Cargo dev |
+| CoCo physical execution | Probe/media protocol verified on host and XRoar; CoCo 1/2 mini-IDE physical run pending |
 | Optional HDB-DOS storage profile | Pending |
 | OS-9/NitrOS-9 std platform and execution qualification | Pending |
 

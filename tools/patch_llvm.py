@@ -316,6 +316,51 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
             file.write_text(after)
         patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                                          fromfile="a/" + relative, tofile="b/" + relative))
+    # O0 LTO can retain internal, unreachable functions imported with the
+    # nonreentrant attribute. They still need their target indices resolved.
+    # A temporary super-root visits every SCC without changing call edges or
+    # treating internal functions as externally callable. Traversal stays linear.
+    relative = "llvm/lib/Target/MC6809/MC6809StaticStackAlloc.cpp"
+    file = ROOT / ".sources/llvm" / relative
+    original = ROOT / ".tools/MC6809StaticStackAlloc.cpp.original"
+    if not original.exists():
+        original.write_bytes(file.read_bytes())
+    before = original.read_text()
+    old = '''  for (auto I = scc_begin(&CG), E = scc_end(&CG); I != E; ++I) {
+    SCCs.emplace_back();
+    for (CallGraphNode *CGN : *I) {
+      SCCID[CGN] = SCCs.size() - 1;
+      SCCs.back().Nodes.push_back(CGN);
+    }
+  }'''
+    new = '''  {
+    // Unreachable internal definitions may survive at O0, retaining imported
+    // nonreentrant attributes. scc_begin(&CG) only visits the external entry's
+    // component and would leave those functions' TI_STATIC_STACK unresolved.
+    CallGraphNode AllFunctions(&CG, nullptr);
+    AllFunctions.addCalledFunction(nullptr, CG.getExternalCallingNode());
+    for (auto &KV : CG)
+      AllFunctions.addCalledFunction(nullptr, KV.second.get());
+    for (auto I = scc_begin(&AllFunctions), E = scc_end(&AllFunctions); I != E; ++I) {
+      if (I->size() == 1 && I->front() == &AllFunctions)
+        continue;
+      SCCs.emplace_back();
+      for (CallGraphNode *CGN : *I) {
+        SCCID[CGN] = SCCs.size() - 1;
+        SCCs.back().Nodes.push_back(CGN);
+      }
+    }
+    // The temporary edges own references; restore every original refcount.
+    while (!AllFunctions.empty())
+      AllFunctions.removeCallEdge(AllFunctions.begin());
+  }'''
+    if before.count(old) != 1:
+        raise RuntimeError('unexpected pinned static-stack SCC traversal')
+    after = before.replace(old, new)
+    if file.read_text() != after:
+        file.write_text(after)
+    patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                     fromfile="a/" + relative, tofile="b/" + relative))
     (ROOT / "patches/llvm-mc6809-rust.patch").write_text("".join(patch))
 
 

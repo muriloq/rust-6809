@@ -13,7 +13,6 @@ def main():
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
  banked=bool(json.loads(info.read_text()).get('banked'));layout='banked' if banked else 'expanded'
  flags=['-Zunstable-options','-Zcrate-attr=feature(std_decb)','--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Cembed-bitcode=yes','-Clink-arg=-T'+str(ROOT/('runtime/decb-std-banked.ld' if banked else 'runtime/decb-std.ld')),'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map')]
- if not args.release:flags+=['-Ctarget-feature=-static-stack']
  flags+=remap_paths(ROOT,application_sources=manifest.parent)
  if not args.release and args.compact_std:flags+=['-Zmc6809-compact-std']
  env=dict(os.environ,RUSTC=str(ROOT/'tools/rustc_coco.py'),RUSTC_BOOTSTRAP='1',CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(out/'cargo'),CARGO_ENCODED_RUSTFLAGS='\x1f'.join(flags),PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])

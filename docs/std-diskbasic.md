@@ -47,9 +47,12 @@ explicit function attributes, and the unchanged ordinary O0/O2 modes.
 `--no-compact-std` requests the old application-wide O0 LLVM pipeline for
 diagnosis; its larger programs can exceed RAM. The compiler flag defaults off
 and has an effect only on MC6809 at `-Copt-level=0`. Cargo dev builds select the
-same compact profile. At O0 the optional LLVM static-stack optimization remains
-disabled because mixed optimized-library/unoptimized-app LTO can otherwise leave
-an unresolved backend target index.
+same compact profile. The old automatic `-static-stack` workaround is removed.
+The target now resolves static-frame operands in every call-graph component,
+including unreachable internal functions retained by O0 LTO. A permanent LLVM
+probe requires actual static-stack accesses, so disabling the feature cannot
+make that regression pass. The original raw-O0 Rust reproduction also compiles
+and executes with verified output and BASIC return.
 
 Source locations use stable relative prefixes (`app/`, `rust/core/`,
 `rust/alloc/`, `coco/std/`) instead of embedding checkout/build-directory names
@@ -214,6 +217,23 @@ python3 tools/report_std.py build/std-regression --output build/std-report.json
 The audit checks the complete declared case set, source/adapter hashes, packaged
 executables, screen evidence, frozen libraries and the missing-output control.
 A pass is specific to the tested programs and configuration.
+
+## Static-stack fix (2026-12-13)
+
+The old failure occurred when optimized libraries contributed internal functions
+with `nonreentrant` attributes that survived O0 code generation but were not
+reachable from the call graph's external entry. Their frame indices became
+`TI_STATIC_STACK` operands; the allocator visited only reachable SCCs and never
+resolved them. A temporary super-root now visits all SCCs in linear time without
+changing the original call edges or external-call/reentrancy assumptions. Its
+temporary reference counts are released before leaving the traversal.
+
+The compiler test `static-stack-unreachable.ll` reproduces the original failure
+and requires the static alias in generated assembly. Both O0/O2 assemble; the
+original raw-O0 Rust reproducer now executes correctly. All 45 shared std cases
+pass again at O0/O2 with the Rust and Cargo workaround removed. Cargo dev tree
+stress also executes successfully. See
+[the execution report](../tests/results/std-static-stack-2026-12-13.json).
 
 ## Smaller parser and correctness stress (2026-12-13)
 

@@ -43,7 +43,6 @@ def main():
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
  compiler=ROOT/'build/rust/host/stage1/bin/rustc'
  cmd=[str(compiler),'-Zunstable-options','-Zcrate-attr=feature(std_decb)','--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-decb.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.bin')]
- if args.opt=='0':cmd+=['-Ctarget-feature=-static-stack']
  cmd+=remap_paths(ROOT,application_sources=source.parent)
  if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']
  if args.layout in ('expanded','banked'):cmd+=['-Clink-arg=-T'+str(ROOT/('runtime/decb-std-banked.ld' if args.layout=='banked' else 'runtime/decb-std.ld'))]

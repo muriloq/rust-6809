@@ -19,7 +19,7 @@ def compact_std_debug(compiler, target, folder, env):
         out.mkdir(exist_ok=True)
         cmd = [str(compiler), '-Zunstable-options', '--edition=2024', '--crate-type=lib',
                '--crate-name=debug_profile', '--target', str(target), '--sysroot', str(ROOT/'build/sysroot'),
-               '-Cpanic=abort', '-Copt-level='+level, '-Ctarget-feature=-static-stack',
+               '-Cpanic=abort', '-Copt-level='+level,
                '--emit=llvm-ir,obj,asm', '--out-dir', str(out), str(ROOT/'tests/compiler/compact-std-debug.rs')]
         if enabled: cmd.append('-Zmc6809-compact-std')
         with (out/'compile.log').open('w') as log:
@@ -66,6 +66,14 @@ def main():
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")
     compact_std_debug(compiler, target, folder, env)
     for level in ["0", "2"]:
+        orphan = folder / ("static-unreachable-O" + level)
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                        "-mattr=+static-stack", "-verify-machineinstrs", "-filetype=asm",
+                        str(ROOT / "tests/compiler/static-stack-unreachable.ll"), "-o", str(orphan.with_suffix('.s'))], check=True)
+        if level == "0":
+            assert "unreachable_leaf_sstk" in orphan.with_suffix('.s').read_text(), "static-stack was disabled instead of resolving its operands"
+        subprocess.run([str(ROOT / ".sources/mc6809/bin/mc6809-decb-clang"), "-mcpu=mc6809", "-c",
+                        str(orphan.with_suffix('.s')), "-o", str(orphan.with_suffix('.o'))], check=True)
         subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
                         "-trap-unreachable", "-filetype=obj", str(ROOT / "tests/compiler/trap.ll"),
                         "-o", str(folder / ("trap-O" + level + ".o"))], check=True)

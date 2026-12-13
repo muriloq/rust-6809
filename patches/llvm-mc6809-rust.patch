@@ -553,3 +553,38 @@
  
    // Fold imm into offset
    Offset += MI.getOperand(FIOperandNum + 1).getImm();
+--- a/llvm/lib/Target/MC6809/MC6809StaticStackAlloc.cpp
++++ b/llvm/lib/Target/MC6809/MC6809StaticStackAlloc.cpp
+@@ -101,12 +101,26 @@
+     uint64_t Offset = 0;
+   };
+   std::vector<SCC> SCCs;
+-  for (auto I = scc_begin(&CG), E = scc_end(&CG); I != E; ++I) {
+-    SCCs.emplace_back();
+-    for (CallGraphNode *CGN : *I) {
+-      SCCID[CGN] = SCCs.size() - 1;
+-      SCCs.back().Nodes.push_back(CGN);
+-    }
++  {
++    // Unreachable internal definitions may survive at O0, retaining imported
++    // nonreentrant attributes. scc_begin(&CG) only visits the external entry's
++    // component and would leave those functions' TI_STATIC_STACK unresolved.
++    CallGraphNode AllFunctions(&CG, nullptr);
++    AllFunctions.addCalledFunction(nullptr, CG.getExternalCallingNode());
++    for (auto &KV : CG)
++      AllFunctions.addCalledFunction(nullptr, KV.second.get());
++    for (auto I = scc_begin(&AllFunctions), E = scc_end(&AllFunctions); I != E; ++I) {
++      if (I->size() == 1 && I->front() == &AllFunctions)
++        continue;
++      SCCs.emplace_back();
++      for (CallGraphNode *CGN : *I) {
++        SCCID[CGN] = SCCs.size() - 1;
++        SCCs.back().Nodes.push_back(CGN);
++      }
++    }
++    // The temporary edges own references; restore every original refcount.
++    while (!AllFunctions.empty())
++      AllFunctions.removeCallEdge(AllFunctions.begin());
+   }
+ 
+   // For each SCC, the set of SCCs that call into it. A caller must be placed
