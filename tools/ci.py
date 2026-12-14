@@ -58,6 +58,10 @@ def main():
   ok=small and ok
   if small:ok=stage('audit-os9-l1-small',[py,'tools/report_l1_std.py',out/'os9-l1-small','--output',out/'os9-l1-small-report.json']) and ok
   ok=stage('l1-f64-mutation',[py,'tools/mutate_l1_f64.py','--output',out/'l1-f64-mutation']) and ok
+  ok=stage('std-l1-f64-mutation',[py,'tools/mutate_l1_f64.py','--case','float_parse64_std_l1','--output',out/'std-l1-f64-mutation']) and ok
+  diagnostic=stage('std-l1-f64-diagnostic',[py,'tools/test_std_os9.py','--manifest','tests/std/os9_l1_panic.json','--profile','nitros9-l1','--output',out/'std-l1-f64-diagnostic','--jobs',a.jobs])
+  ok=diagnostic and ok
+  if diagnostic:ok=stage('audit-std-l1-f64-diagnostic',[py,'tools/report_std_os9.py',out/'std-l1-f64-diagnostic','--output',out/'std-l1-f64-diagnostic-report.json']) and ok
   cases=['main_vec','arith_u64_div10','combo_seed_1_k75']
   for storage in ['decb','hdbdos']:
    good=stage('std-'+storage,[py,'tools/test_std.py','--output',out/storage,'--storage',storage,'--cases',*cases,'--jobs',a.jobs])

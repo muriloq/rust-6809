@@ -31,6 +31,64 @@
     ]
   },
   {
+    "id": "float_parse64_std_l1",
+    "source": "tests/std/float_parse64_std_l1.rs",
+    "requires": [
+      "std",
+      "core-f64-parser",
+      "ieee-boundaries",
+      "std-console",
+      "default-panic"
+    ],
+    "optimization_witness": "run",
+    "rust_libraries": {
+      "l1_float_std_transport": "tests/adapters/l1_float_std_transport.rs"
+    },
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:float_parse64_std_l1"
+        ],
+        "target_output_contains": [
+          "PASS:float_parse64_std_l1"
+        ],
+        "fpo9": false,
+        "simulated_seconds": 1200
+      }
+    ]
+  },
+  {
+    "id": "stdin_exact_l1",
+    "source": "tests/std/stdin_exact_l1.rs",
+    "requires": [
+      "std",
+      "stdin-exact",
+      "stdin-lock",
+      "stdin-eof"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b2a0dff",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stdin_exact_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stdin_exact_l1"
+        ],
+        "fpo9": false
+      }
+    ]
+  },
+  {
     "id": "combo_btree_file_l1_k48",
     "source": "tests/std/combo_btree_file_l1.rs",
     "requires": [

@@ -38,6 +38,7 @@ def compile_os9(args):
  compiler=ROOT/'build/rust/host/stage1/bin/rustc'
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
  cmd=[str(compiler),'-Zunstable-options',*(['-Zcrate-attr=feature(std_decb)'] if not args.freestanding else []),'--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-os9.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request='+str(args.os9_memory_request_bytes),'-Clink-arg=-Wl,--os9-name=regression','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.os9')]
+ cmd+=['--extern='+value for value in args.extern]
  cmd+=remap_paths(ROOT,application_sources=source.parent)
  cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib')]
  cmd+=['-Clink-arg=-T'+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib/os9-std.lds'),'-Clink-arg=-Wl,--defsym=__stack_size='+str(args.os9_stack_bytes)]
@@ -65,7 +66,7 @@ def compile_os9(args):
  print(out/'test.os9')
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--freestanding',action='store_true',help='use core from this sysroot with a user-provided C entry and panic handler');p.add_argument('--memory-profile',help='named explicit footprint budget from targets/memory-profiles.json');p.add_argument('--os9-stack-bytes',type=int);p.add_argument('--os9-memory-request-bytes',type=int);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--extern',action='append',default=[],help='separately compiled Rust crate NAME=PATH');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--freestanding',action='store_true',help='use core from this sysroot with a user-provided C entry and panic handler');p.add_argument('--memory-profile',help='named explicit footprint budget from targets/memory-profiles.json');p.add_argument('--os9-stack-bytes',type=int);p.add_argument('--os9-memory-request-bytes',type=int);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
  info=args.sysroot.resolve().parent/'build.json'
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
  platform=json.loads(info.read_text()).get('platform','decb')
@@ -83,6 +84,7 @@ def main():
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
  compiler=ROOT/'build/rust/host/stage1/bin/rustc'
  cmd=[str(compiler),'-Zunstable-options',*(['-Zcrate-attr=feature(std_decb)'] if not args.freestanding else []),'--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-decb.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.bin')]
+ cmd+=['--extern='+value for value in args.extern]
  cmd+=remap_paths(ROOT,application_sources=source.parent)
  cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-decb/lib')]
  if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']

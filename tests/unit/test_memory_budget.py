@@ -7,6 +7,8 @@ class MemoryBudget(unittest.TestCase):
   p=resolve('os9-l1-64k','os9');self.assertEqual((p['stack_bytes'],p['memory_request_bytes'],p['footprint_limit_bytes']),(3072,0,32768))
   self.assertEqual(resolve('os9-l1-64k','os9',2560)['stack_bytes'],2560)
   self.assertEqual(resolve(None,'os9')['memory_request_bytes'],8192)
+  self.assertEqual(p['supervisor_memory_request_bytes'],0)
+  self.assertEqual(resolve(None,'os9')['supervisor_memory_request_bytes'],4096)
  def test_platform_and_typo(self):
   for name,platform in [('os9-l1-64k','decb'),('typo','os9')]:
    with self.assertRaises(ValueError):resolve(name,platform)

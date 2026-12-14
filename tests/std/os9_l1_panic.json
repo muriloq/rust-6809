@@ -1,0 +1,35 @@
+[
+  {
+    "id": "float_std_diagnostic_l1",
+    "source": "tests/std/float_std_diagnostic_l1.rs",
+    "requires": [
+      "std",
+      "expected-panic",
+      "full-bit-diagnostic",
+      "lf-safe-text"
+    ],
+    "rust_libraries": {
+      "l1_float_std_transport": "tests/adapters/l1_float_std_transport.rs"
+    },
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "0a",
+        "expected_exit": 101,
+        "host_output_contains": [
+          "F64!000a0a000000000000008000000000000000"
+        ],
+        "target_output_contains": [
+          "F64!000a0a000000000000008000000000000000"
+        ],
+        "stderr_contains": [
+          "panicked at",
+          "f64 bits"
+        ],
+        "fpo9": false
+      }
+    ]
+  }
+]

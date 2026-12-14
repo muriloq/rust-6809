@@ -144,7 +144,9 @@ A separate ordinary-std version of the compact f64 body was compiled at O0:
 29,583-byte module + 3,796-byte declared data, rounded to **33,536 bytes**.
 The new budget correctly rejects it. It was not executed or qualified; the
 passing Level 1 f64 result remains the real core parser with its freestanding
-adapter. Further std code-size reduction is still useful.
+adapter. The subsequent [std-entry reduction](os9-l1-f64-std.md) resolves this specific
+blocker: the ordinary std parser now executes at O0/O2 within 64 KiB. The
+numbers above describe this earlier increment.
 
 Physical CoCo 1/2 + mini IDE validation remains pending. None of these emulator
 results establishes hardware compatibility or complete Rust std support.

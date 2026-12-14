@@ -30,8 +30,8 @@ impl Stdin{
  pub fn read_line(&self,s:&mut String)->Result<usize>{self.lock().read_line(s)}
  pub fn lines(self)->crate::io::Lines<StdinLock<'static>>{self.lock().lines()}
 }
-impl Read for Stdin{fn read(&mut self,b:&mut[u8])->Result<usize>{self.lock().read(b)}}
-impl Read for &Stdin{fn read(&mut self,b:&mut[u8])->Result<usize>{self.lock().read(b)}}
+impl Read for Stdin{fn read(&mut self,b:&mut[u8])->Result<usize>{self.lock().read(b)}fn read_exact(&mut self,b:&mut[u8])->Result<()>{if b.is_empty(){return Ok(());}self.lock().read_exact(b)}}
+impl Read for &Stdin{fn read(&mut self,b:&mut[u8])->Result<usize>{self.lock().read(b)}fn read_exact(&mut self,b:&mut[u8])->Result<()>{if b.is_empty(){return Ok(());}self.lock().read_exact(b)}}
 macro_rules! output_stream {($ty:ident,$guard:ident,$factory:ident)=>{
  #[derive(Debug)]pub struct $guard<'a>(core::marker::PhantomData<&'a $ty>);
  impl $ty{pub fn lock(&self)->$guard<'static>{$guard(core::marker::PhantomData)}}

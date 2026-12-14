@@ -33,6 +33,12 @@ def main():
   if not negative:
    source=root/'sources'/Path(spec['source']).name
    if row.get('support_sha256'):require(sha(root/'sources/support.rs')==row['support_sha256']==sha(ROOT/'tests/std/support.rs'),'support adapter changed')
+   from rust_adapter import audit as audit_adapter
+   require(set(row.get('rust_libraries',{}))==set(spec.get('rust_libraries',{})),'Rust adapter library set changed')
+   for name,path in spec.get('rust_libraries',{}).items():
+    library=row['rust_libraries'][name];snapshot=root/'sources'/Path(path).name
+    require(sha(snapshot)==library['source_sha256']==sha(ROOT/path),'Rust adapter library source changed')
+    for platform in ['host','os9']:audit_adapter(library['host' if platform=='host' else 'target'],folder/'adapters'/platform/name,snapshot,platform)
    require(row.get('native_probes_sha256',{})=={p:sha(ROOT/p) for p in spec.get('native_probes',[])},'native probe changed')
    require(row.get('rust_modules_sha256',{})=={p:sha(ROOT/p) for p in spec.get('rust_modules',{}).values()},'Rust adapter changed')
    for filename,path in spec.get('rust_modules',{}).items():require(sha(root/'sources'/filename)==sha(ROOT/path),'frozen Rust adapter changed')
@@ -73,6 +79,9 @@ def main():
   if not negative:
    from memory_profile import resolve,footprint
    profile=resolve(spec.get('memory_profile'),'os9',spec.get('os9_stack_bytes'),spec.get('os9_memory_request_bytes'))
+   if row.get('supervisor_sha256'):
+    require(sha(folder/'runner.os9')==row['supervisor_sha256'] and row['supervisor_memory_request_bytes']==profile['supervisor_memory_request_bytes'],'supervisor memory configuration changed')
+    require('-Wl,--defsym=__os9_mem_request='+str(profile['supervisor_memory_request_bytes']) in (folder/'supervisor.log').read_text(),'supervisor memory link flag absent')
    require(build.get('memory_profile')==spec.get('memory_profile'),'memory profile changed')
    if spec.get('memory_profile'):
     require(build.get('resolved_memory_profile')==profile,'resolved memory profile changed')

@@ -1,0 +1,693 @@
+{
+  "scope": "Disk BASIC portable std platform; explicit exclusions and native unsupported operations are documented",
+  "status": "PASS",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "compiler_and_runtime_sha256": {
+    "build/rust/host/stage1/bin/rustc": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+    "build/llvm/lib/libLLVM.so.24.0git": "ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204",
+    "targets/mc6809-unknown-decb.json": "cf62586508fd2a8825e013439b0284f1eafa2e2459d2606f0e6a2060492807f4",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "patches/llvm-mc6809-rust.patch": "021a31f5792f94cabd5319e63ec6db9cc9bc253c6fe9d513135abcb08accf738",
+    "patches/rustc-mc6809.patch": "9021fea1d828b86dd48b92393f2560dae44c9803571c122cba651cf981a472c0",
+    "tools/build_std.py": "d63c2b5b6d2432d7115dc3c126704680d582963fbf68bd23405d2c1cb863dfbd",
+    "tools/rustc_std.py": "8836bc22c8f6e37c49aacdb957ffa6a7ccd537eeaf49a0f08c2b250099524208",
+    "tools/memory_profile.py": "8595e83449b2893272b7c08de8479b0cb6ded1192ba12ef326d64877543aca83",
+    "targets/memory-profiles.json": "227ae1f266c27f056755e60b9124ef6c3123fc992ba8d88c59bb0a21bf3a5692",
+    "runtime/decb-std.ld": "c92c1c6410691e47a8fe5a2d33b960e96d20e8586d845b7e781f0efd86d7f70e",
+    "runtime/std_native.c": "406282df83f318296bf7ae927189d0adf66d459a05ffb7107d481e57791163e8",
+    "runtime/std_core_os_functions.rs": "6fea1d3a2cb754c3b5a319a2b3c080eb396bd7af891a944187e0def4f562e537",
+    "runtime/std_banked.c": "cf757b935694d4e5307d8ff997840323c468cac7cb459789773245efef9bb65a",
+    "runtime/std_banked.S": "db3b95dbab0b02cafcd153321b9ba20de562197b5e2a98e0db961341812bb1de",
+    "runtime/std_bank_stage.S": "b8c3cde6dcea0e4afa280343b95c894af31533583e16ca78c2beafa0e8b55a45",
+    "runtime/decb-std-banked.ld": "5d1924af6b9797d65efe370feaeb52fc765563cddd2d39f5eda94c4f3a6e350b",
+    "runtime/decb-bank-bounds.ld": "aa4c6dc47898c7cf1dd605e17f2345fa661d5e9c9098ceee64c1aa286de1864f",
+    "runtime/decb-bank-stage.ld": "8e19a5e9ebab148814b35071a9aa1d8a224bff7c24c747a868e889d60ae23d42",
+    "runtime/std_decb_fs.c": "aec194c09aabe338f14ef27fd30bc5e5eab1bcfb003e2759eae0277d539280e5",
+    "runtime/decb_fs.c": "31e8a1e78a16ae71f2c0defd56441e3866e89b4f8018b43cceacca178899d424",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services.c": "8cb737407590fad014b08899757bac63647e9aacefeff588d106ad416f85b537",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/std_decb/alloc.rs": "5db2d7c7829e00e14e1c8caee79001de7fa4aac2f7142b1d3697ed82482de5b5",
+    "runtime/std_decb/backtrace.rs": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b",
+    "runtime/std_decb/fd.rs": "67af0d9702c9c3d3683f8361895f2c3ee84d3ece90f3551874ba8395113af238",
+    "runtime/std_decb/fs.rs": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090",
+    "runtime/std_decb/fs_os9.rs": "1d9f3bf2f2aaba78c5dcde9aed1d6114858a153d8b5cf53245c5655d0e38fa2c",
+    "runtime/std_decb/hash.rs": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9",
+    "runtime/std_decb/io.rs": "e0a4725e2bdf83bfb7c3af6dbd51b748989ae2830dfc4ccbade5dd805678cd24",
+    "runtime/std_decb/lib.rs": "5a11929f76d948f7387c21b83dde0260af22f5795cc6fcb98b8680a2cdcab378",
+    "runtime/std_decb/math.rs": "84aab1078aae41e008e569236aa8e20230676b9ecb5497590063309e41db0b67",
+    "runtime/std_decb/math_os9.rs": "09ea4840e32561406875f1ab7d558b21e2bf246628131060d088c3ac54582c4c",
+    "runtime/std_decb/os.rs": "f977a4f70291f9b2838db097ec1ef85c852ca5d152881fc26b82405d4119556f",
+    "runtime/std_decb/panic.rs": "b9c39f755332fce2ce5e45413eb3998b6e4d531a99b121e712891891c3257d8d",
+    "runtime/std_decb/panic_output.rs": "7230663694051d459b74d34df3359b6d6bf6a4dbe5f86a2cf6bf80a411e9c9bf",
+    "runtime/std_decb/pipe.rs": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05",
+    "runtime/std_decb/process.rs": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f",
+    "runtime/std_decb/rt.rs": "98324289564f5cca458f351906bba1582b9cb069a665f27ac4935959300d6aae",
+    "runtime/std_decb/sys.rs": "90f03a4b84dc2f720fe5f61341cde7cd4fcaa02d17ea1c0b2af551d8366cdeb9",
+    "build/rust/host/stage1/lib/librustc_driver-22f389ae35a09ff0.so": "3328472e40dc631dcbc07c3fb9e5da80718b7bd22df637feccaa4ef481bb72c5",
+    "tools/std_paths.py": "9d87b49645fb3a0bad9512360b2fafb0a9031895a8b78a01310d60dcb968bc1b",
+    "tools/compact_float_parse.py": "d6275e0663236316b8c8f33a0ba302d573d3d03a23ff849316e044b24a22dcae",
+    "tools/build_div10.py": "82dca330fc40584eb499e05012fa79c228625c34df7d0d5d62444837bc27c2e5",
+    "runtime/udivdi10.S": "0de8d5a76036b05ece45272e1d9a2684f68fc82413541c52f85ad9f92d83b167",
+    "runtime/core_decimal128.rs": "c23685c8094bc95c972123454efe08f60825facfce53f3ea248c3f4ce8c7b05b",
+    "runtime/int128.rs": "6a7f96b9a6a038bb7b7e14a91ef3c4c94aea7f829659c29d18982ad81fb0c967",
+    "runtime/native_builtins.rs": "69c2c325cc3c698d5efe034e8523ab1cf65887d9e64102d223d1cf8796fea79d",
+    "crates/coco-runtime/src/arena.rs": "c6222e3776650e164f7fc4f43f4c12690cf8695636cd0522b8872afa084f1200",
+    "crates/coco-runtime/src/collections.rs": "58b454a8394684e81aa403a1173f2b6249565794ab1ba0eb31ffe3183cc2c853",
+    "crates/coco-runtime/src/fs.rs": "b69424e6433f44b2e3fc64bdb48886b11423e99ba026c99e719fea8798cef1ae",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/io.rs": "f9b7c87438820e96839bd07f66a27858cd327b4680474f5892edb8ef2e62ff4b",
+    "crates/coco-runtime/src/lib.rs": "b0de19beeee2fd34d291eccdecfabe62344c2313849f6e5a270c206ee1caed73",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/process.rs": "b62a34deab204c1b573a97444e5dd1b98d628f7ca3e71af8abe62003790197b3",
+    "crates/coco-runtime/src/time.rs": "ec4dfcabbe6c37662bea2714e6b106935a423533ff125a09566583818da67ee7",
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/clang_coco.py": "3eac48b5fc95918cd5a9d7b48759355ea58cbdad89fbc5d782658984bf20df7d",
+    "tools/build.py": "c571605cddc6ea18f608369d411bf4a9a97be1976d6dfef50df39960ebf04cfb",
+    "tools/patch_llvm.py": "eee1e4c49e826b2eb8b5d55566d60efbc86d28291c012a25219b7df18d13725d",
+    "tools/os9_llvm.py": "541e369576f771e74931e2b26ed45e4a8475d8d24971623aa5714dcca311ce6a",
+    "tools/f128_llvm.py": "182350df76dacdcf4738947a87ca8a1b0694cb51b3b1496b6854d8c881b98da8",
+    "tools/int128_llvm.py": "8d7ba339bf5880a99f4bc2190f16fd5359fe318b037dbab23b1d592928f312d7"
+  },
+  "test_manifest_sha256": "00c1b58f68b95d177347caa3a805416ff7cb475b080d52f07cf9e9e68163e123",
+  "sysroot_manifest_sha256": "87c56865f227eccc9a5f04364f834c3e6890031b8049d386cc79242c4ccc8d0e",
+  "host_executions": 12,
+  "verified_coco_executions": 12,
+  "optimization_counts": {
+    "0": 6,
+    "2": 6
+  },
+  "debug_profiles": [
+    {
+      "id": "panic_default",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "c8c09cfdf1bd12e59090417073ebcb44ff2cbab1c5695869baf42c96ed9e02a1"
+    },
+    {
+      "id": "panic_format",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "5e7390f2b86877d9dd8b32829bb49b0e8fd288fbc138c4390af978eb00fb20e3"
+    },
+    {
+      "id": "panic_hook",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "8b5ac9596cfb4b882af3825039547e86deafe1e0c880e07cab96e6eb116abd9b"
+    },
+    {
+      "id": "oom_default",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "0ff64bb4e6c1e211d09d323bc855be0d713c40e45cf52477b26d32f3457e77c2"
+    },
+    {
+      "id": "oom_hook",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "beaa79721dd4efc1084bbc0b2deda88260df440e1992ba08233f9208bd1d8d36"
+    },
+    {
+      "id": "input_lines",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "118d7db49014e1c714bd70594a09a22dbe94839e887a8533bc4475c01866214c"
+    }
+  ],
+  "negative_control": {
+    "status": "PASS",
+    "observed_status": "WRONG_RESULT",
+    "detail": "missing output [1, 2, 3]",
+    "verified_completion": true,
+    "actual_exit": 0,
+    "mutation": "console write returns successful count without displaying bytes"
+  },
+  "results": [
+    {
+      "id": "panic_default",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "default value 75",
+        "panic_default.rs:"
+      ],
+      "source_sha256": "a03c5b3e157a96032554cb132fd09f06fed2ffc9a8e838fdd1693e0809424b2e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "506ce53a7c4e6efeb89f4b09beecee3f16002f42765a44c2250b69dfab5cf026",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ba68ff0c0cea4ab03d30d0c0cade3ea8364979820c2a0759e38a23d0798fc1e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "default value 75",
+        "panic_default.rs:"
+      ],
+      "source_sha256": "a03c5b3e157a96032554cb132fd09f06fed2ffc9a8e838fdd1693e0809424b2e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e8e1f654bea02b9d18c648efa9b561ce08438c66acbc8f0479f448424c61dea6",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ba68ff0c0cea4ab03d30d0c0cade3ea8364979820c2a0759e38a23d0798fc1e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_format",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_format"
+      ],
+      "source_sha256": "eccfc6703ad5f35fca82df37d65ab6c2289da12543654655fecb9856ed83c266",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "07fb7cafce0a9a92e06926d7bc5da87948772f3c4547d8f7a6b5128ee108eab7",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ad62774cd9f23a03be8f56f1aa582b49f820a6635b54135ea27ff1543012910e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_format",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_format"
+      ],
+      "source_sha256": "eccfc6703ad5f35fca82df37d65ab6c2289da12543654655fecb9856ed83c266",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "7c31e8b19ce62c26435cc7273466b00054ef0eb4756f2c2c6cc0cc15f0d5ff48",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ad62774cd9f23a03be8f56f1aa582b49f820a6635b54135ea27ff1543012910e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_hook",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_hook"
+      ],
+      "source_sha256": "0611e346688617778076e47ea8f4c17bb70e58bdcd5c393895ff6dac8448f5cf",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "4caf9ca58b6cd2b04d795bb8fa264b9c93af9f54935ba6ed4aa5732502e19e57",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "4000586f5ce35a429cfb23e8cdad37c3c278c66156ef36f3dad68295a3af6e38",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_hook"
+      ],
+      "source_sha256": "0611e346688617778076e47ea8f4c17bb70e58bdcd5c393895ff6dac8448f5cf",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "0916e7928d86763d8bf3495c701bed2b8426bb6a63ea3da567938f50cb90306e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "4000586f5ce35a429cfb23e8cdad37c3c278c66156ef36f3dad68295a3af6e38",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_default",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "allocation failed: 30000 bytes, alignment 1"
+      ],
+      "source_sha256": "a8daa9d8e50551c75cbc52221d266d80892466d7bf16fcf73daacb22b2f6745b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "b855bb3b2d124c8b84f5f35eb0f137f80c51da5263729d7b8fcc886dfcb82e0b",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "0a5ac0bada654549cdb76bbaee63149494a6618710230c528821046dfe85a2c3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "allocation failed: 30000 bytes, alignment 1"
+      ],
+      "source_sha256": "a8daa9d8e50551c75cbc52221d266d80892466d7bf16fcf73daacb22b2f6745b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "afdf141400920cdf98b09700e58f45ebe867d0725f490312c6037ee496762b51",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "0a5ac0bada654549cdb76bbaee63149494a6618710230c528821046dfe85a2c3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_hook",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:oom_hook"
+      ],
+      "source_sha256": "e8c837cdabc781d1e57ba6c711c96a57381602c24bf760c5b68de63c73fe5e42",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "31a0011f542da0341574f2680d5385d597977af7910db89351e33883bd504f56",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "89ad7cb11aa633b9f51af9ee12e58becdba8a764b07228c573c1e6360b66cd43",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:oom_hook"
+      ],
+      "source_sha256": "e8c837cdabc781d1e57ba6c711c96a57381602c24bf760c5b68de63c73fe5e42",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "9007a7d3ef392d5162c4bf583a3ea302c56c0fd563ab3823bc81b9671d5617ae",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "89ad7cb11aa633b9f51af9ee12e58becdba8a764b07228c573c1e6360b66cd43",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "input_lines",
+      "opt": "0",
+      "input_hex": "4b4c0d",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:input_lines"
+      ],
+      "source_sha256": "cb38369bb3c40c74202fed7991bd98c3f1ea35bd0748a7af09138ac628cfa803",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "56b5caae00496200da89b52901edcbfc5fcab9a06f23aabeb30dc1f48d1c8227",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "19986975b6c48435fcc8bf9200dbd6baa3184aa78add23dcac2c2cbfb94d97ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "input_lines",
+      "opt": "2",
+      "input_hex": "4b4c0d",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:input_lines"
+      ],
+      "source_sha256": "cb38369bb3c40c74202fed7991bd98c3f1ea35bd0748a7af09138ac628cfa803",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c5f53d92a62d621522fff4cad7dbc7fa6c377054ed7aeb2bbabef632c621f7a1",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "19986975b6c48435fcc8bf9200dbd6baa3184aa78add23dcac2c2cbfb94d97ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    }
+  ],
+  "unoptimized_qualification": [
+    {
+      "id": "panic_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/panic_default/O0/result.json"
+    },
+    {
+      "id": "panic_format",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/panic_format/O0/result.json"
+    },
+    {
+      "id": "panic_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/panic_hook/O0/result.json"
+    },
+    {
+      "id": "oom_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/oom_default/O0/result.json"
+    },
+    {
+      "id": "oom_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/oom_hook/O0/result.json"
+    },
+    {
+      "id": "input_lines",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb/input_lines/O0/result.json"
+    }
+  ],
+  "unoptimized_counts": {
+    "PASS": 6
+  },
+  "evidence_root": "/home/muriloq/rust-6809/build/f64-std-final-panic-decb",
+  "limitations": [
+    "Fixed 64 KiB machine budget; arbitrary combinations can still exceed available RAM",
+    "Compact debug profile keeps application MIR at O0 and LLVM functions optnone; dependencies use Oz; module-level LTO can specialize library calls",
+    "RS-DOS has no subdirectories, links, persistent permissions, OS pipes or stack backtrace service",
+    "Environment/process management, time, synchronization, threads, networking and unwinding excluded",
+    "Not upstream Rust std or a proof of arbitrary-program/compiler correctness"
+  ],
+  "storage": {
+    "kind": "decb"
+  }
+}

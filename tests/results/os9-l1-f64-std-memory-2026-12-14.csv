@@ -1,0 +1,3 @@
+profile,id,opt,peak_stack_bytes,heap_measured,peak_rust_heap_block_bytes,final_live_heap_bytes,allocations,allocation_failures,observed_instructions,minimum_system_free_bytes,return_system_free_bytes,reserved_stack_bytes,stack_reservation_minus_observed_main
+nitros9-l1,float_parse64_std_l1,0,2142,False,,,,,53122869,1280,1280,2560,418
+nitros9-l1,float_parse64_std_l1,2,1962,False,,,,,53118924,2304,2304,2560,598

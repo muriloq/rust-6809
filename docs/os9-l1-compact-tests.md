@@ -58,6 +58,7 @@ grow the process data area toward 8 KiB. The compact manifest explicitly uses:
 | Case | Reserved stack | Eager native data-area growth request |
 | --- | ---: | ---: |
 | f64 core parser | 3,072 bytes | 0 |
+| [f64 with ordinary std entry](os9-l1-f64-std.md) | 2,560 bytes | 0 |
 | Combined collections/files (current) | 1,536 bytes | 0 |
 
 Zero disables the **eager growth request**, not the Rust allocator. The

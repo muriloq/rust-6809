@@ -1,0 +1,125 @@
+{
+  "status": "PASS",
+  "mutation": "native f64 sign helper XORs $81 instead of $80",
+  "source": " .text\n .globl __negdf2\n__negdf2:\n pshs u,y,x\n leay 8,s\n lda ,y+\n eora #0x81\n sta ,x+\n ldb #7\n1:\n lda ,y+\n sta ,x+\n decb\n bne 1b\n puls x,y,u,pc\n",
+  "unchanged_rust_source": "tests/std/float_parse64_std_l1.rs",
+  "observed": {
+    "id": "float_parse64_std_l1",
+    "opt": "2",
+    "profile": "nitros9-l1",
+    "source_sha256": "bea5f568cf392100d05d0ba806e3e8bf77fd73079559dede997874d77391f7f9",
+    "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+    "vector": {
+      "stdin_hex": "4b",
+      "expected_exit": 0,
+      "host_output_contains": [
+        "PASS:float_parse64_std_l1"
+      ],
+      "target_output_contains": [
+        "PASS:float_parse64_std_l1"
+      ],
+      "fpo9": false,
+      "simulated_seconds": 1200,
+      "collect_files": [
+        "errors"
+      ],
+      "startup_prefix": "chd /dd\r",
+      "reserve_std_space": true
+    },
+    "verified": false,
+    "rust_modules_sha256": {},
+    "rust_libraries": {
+      "l1_float_std_transport": {
+        "source": "tests/adapters/l1_float_std_transport.rs",
+        "source_sha256": "79abbd09720f23c0280eea9a496fc8599502374f8918edf38b0f1912edca762c",
+        "host": {
+          "name": "l1_float_std_transport",
+          "source": "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources/l1_float_std_transport.rs",
+          "source_sha256": "79abbd09720f23c0280eea9a496fc8599502374f8918edf38b0f1912edca762c",
+          "artifact_sha256": "bd1f10638145dfe7f8f365d4419570d062b9664204d5cdb205b0c1d2f0cfa448",
+          "compiler_sha256": "79ebacfd2d341b969438fe0f94c0cf1258978e07653499cae8e7d48f5a1e7ceb",
+          "opt": "z",
+          "platform": "host",
+          "command": [
+            "/home/muriloq/rust-6809/.tools/bootstrap/bin/rustc",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--crate-name=l1_float_std_transport",
+            "-Cpanic=abort",
+            "-Copt-level=z",
+            "-Cembed-bitcode=yes",
+            "--emit=link,asm,llvm-ir",
+            "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources/l1_float_std_transport.rs",
+            "-o",
+            "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/nitros9-l1/float_parse64_std_l1/O2/adapters/host/l1_float_std_transport/libl1_float_std_transport.rlib",
+            "--remap-path-prefix=/home/muriloq/rust-6809=.",
+            "--remap-path-prefix=/home/muriloq/rust-6809/.sources/rust=rust",
+            "--remap-path-prefix=/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources=app"
+          ]
+        },
+        "target": {
+          "name": "l1_float_std_transport",
+          "source": "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources/l1_float_std_transport.rs",
+          "source_sha256": "79abbd09720f23c0280eea9a496fc8599502374f8918edf38b0f1912edca762c",
+          "artifact_sha256": "971b24f1d1990a580de3c0b26df15f731bbd336cf31be13689391f40a0d864dd",
+          "compiler_sha256": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+          "opt": "z",
+          "platform": "os9",
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--crate-name=l1_float_std_transport",
+            "-Cpanic=abort",
+            "-Copt-level=z",
+            "-Cembed-bitcode=yes",
+            "--emit=link,asm,llvm-ir",
+            "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources/l1_float_std_transport.rs",
+            "-o",
+            "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/nitros9-l1/float_parse64_std_l1/O2/adapters/os9/l1_float_std_transport/libl1_float_std_transport.rlib",
+            "-Zunstable-options",
+            "-Zcrate-attr=feature(std_decb)",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sysroot",
+            "--remap-path-prefix=/home/muriloq/rust-6809=.",
+            "--remap-path-prefix=/home/muriloq/rust-6809/.sources/rust=rust",
+            "--remap-path-prefix=/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/execution/sources=app"
+          ]
+        }
+      }
+    },
+    "host_exit": 0,
+    "host": "PASS",
+    "native_probes_sha256": {
+      "/home/muriloq/rust-6809/build/f64-std-final-smoke/std-l1-f64-mutation/wrong-neg.o": "c00a7046417f4d7f9fff24065b207516062eb840f7e9ce191efbc506bb345f7c"
+    },
+    "memory_profile": "os9-l1-64k",
+    "stack_budget_bytes": 2560,
+    "memory_request_bytes": 0,
+    "artifact_sha256": "f79a94e8a76ad4847268f0d6ace38b0143a81cb93e5307009951de0c74b0baad",
+    "supervisor_memory_request_bytes": 0,
+    "supervisor_sha256": "5abfdbc04319cdeeb0e56457193a60aaeb73ff328e6db431f488e2cae2fdda52",
+    "input": [],
+    "expected": null,
+    "layout": "normal",
+    "simulated_seconds": 1200,
+    "wall_seconds": 30,
+    "child_exit": 101,
+    "completed": true,
+    "output_hex": "",
+    "stderr_hex": "463634213030303138313030303030303030303030303030383030303030303030303030303030300d70616e69636b6564206174206170702f6c315f666c6f61745f7374645f7472616e73706f72742e72733a31333a34343a0d66363420626974730d",
+    "status": "PANIC_OR_TRAP",
+    "missing_output": [
+      "PASS:float_parse64_std_l1"
+    ],
+    "wrong_files": []
+  },
+  "decoded_failure": {
+    "vector": 1,
+    "actual_bits": "8100000000000000",
+    "expected_bits": "8000000000000000"
+  },
+  "oracle": "all original explicit IEEE bit patterns; host unchanged"
+}

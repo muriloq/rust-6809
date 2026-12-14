@@ -48,4 +48,4 @@ class L1StressOracles(unittest.TestCase):
   for s in specs():
    self.assertEqual(s['memory_profile'],'os9-l1-64k')
    self.assertEqual(s['os9_memory_request_bytes'],0)
-   self.assertEqual(s['os9_stack_bytes'],3072 if s.get('freestanding') else 1536)
+   self.assertEqual(s['os9_stack_bytes'],3072 if s.get('freestanding') else 2560 if s['id']=='float_parse64_std_l1' else 1536)

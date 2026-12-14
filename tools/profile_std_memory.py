@@ -131,15 +131,15 @@ def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True)
  p.add_argument('--cases',nargs='+',default=DEFAULT_CASES);p.add_argument('--manifest',type=Path)
  p.add_argument('--profile',nargs='+',default=['decb','nitros9-l2','tandy-l2'],choices=['decb','nitros9-l1','nitros9-l2','tandy-l2','tandy-l2-beta','tandy-windowing'])
- p.add_argument('--opt',nargs='+',default=['0','2'],choices=['0','2']);p.add_argument('--calibrate-only',action='store_true');a=p.parse_args()
+ p.add_argument('--opt',nargs='+',default=['0','2'],choices=['0','2']);p.add_argument('--stack-only',action='store_true',help='measure S and system pages without linking arena telemetry');p.add_argument('--calibrate-only',action='store_true');a=p.parse_args()
  out=a.output.resolve()
  if out.exists():p.error('fresh output directory required')
  for profile in a.profile:
   known={s['id'] for s in json.loads((a.manifest or ROOT/('tests/std/cases.json' if profile=='decb' else 'tests/std/os9.json')).read_text())}
   if set(a.cases)-known:p.error('unknown cases for '+profile+': '+str(sorted(set(a.cases)-known)))
  out.mkdir(parents=True);os.environ['XROAR']=str(BINARY)
- result=dict(calibration=calibration(out),results=[],requested=dict(cases=[] if a.calibrate_only else a.cases,profiles=a.profile,opts=a.opt,manifest=str(a.manifest.resolve()) if a.manifest else None),
-  observer_sources_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(__file__),ROOT/'tools/setup_stack_profiler.py',ROOT/'patches/xroar-stack-profiler.patch',ROOT/'tests/adapters/std_resource.S',ROOT/'tests/adapters/std_resource_main.c',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/cases.json',ROOT/'tests/std/os9.json',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'benchmarks/calibration.S']})
+ result=dict(calibration=calibration(out),results=[],requested=dict(cases=[] if a.calibrate_only else a.cases,profiles=a.profile,opts=a.opt,heap_measured=not a.stack_only,manifest=str(a.manifest.resolve()) if a.manifest else None),
+  observer_sources_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(__file__),ROOT/'tools/setup_stack_profiler.py',ROOT/'patches/xroar-stack-profiler.patch',ROOT/'tests/adapters/std_resource.S',ROOT/'tests/adapters/std_resource_main.c',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/cases.json',ROOT/'tests/std/os9.json',ROOT/'tools/memory_profile.py',ROOT/'tools/rust_adapter.py',ROOT/'targets/memory-profiles.json',ROOT/'benchmarks/calibration.S']})
  if a.manifest:
   result['observer_sources_sha256'][str(a.manifest.resolve().relative_to(ROOT))]=hashlib.sha256(a.manifest.read_bytes()).hexdigest()
  if not a.calibrate_only:
@@ -153,7 +153,7 @@ def main():
     spec=specs[name];v=dict(spec['vectors'][0])
     if v['expected_exit']:raise ValueError('main-return profiler cannot measure aborting programs')
     for opt in a.opt:
-     f=root/name/('O'+opt);f.mkdir(parents=True);row=dict(id=name,profile=profile,opt=opt,verified=False)
+     f=root/name/('O'+opt);f.mkdir(parents=True);row=dict(id=name,profile=profile,opt=opt,verified=False,heap_measured=not a.stack_only)
      try:
       source=f/Path(spec['source']).name;shutil.copyfile(ROOT/spec['source'],source);shutil.copyfile(ROOT/'tests/std/support.rs',f/'support.rs')
       for filename,path in spec.get('rust_modules',{}).items():shutil.copyfile(ROOT/path,f/filename)
@@ -163,6 +163,8 @@ def main():
        prefix=wrapper[wrapper.index('extern void __coco_std_heap_reset'):wrapper.index('int __wrap_main')]
        base=base.replace('int __wrap_main',prefix+'int __wrap_main')
        wrapper=base.replace('status=__real_main(argc,argv);','__coco_std_heap_reset();__coco_std_heap_stats(words);coco_profile_begin(words);\n status=__real_main(argc,argv);\n coco_profile_end(words);__coco_std_heap_stats(words+5);coco_profile_ready(words);')
+      if a.stack_only:
+       wrapper=wrapper.replace('__coco_std_heap_reset();','').replace('__coco_std_heap_stats(words);','').replace('__coco_std_heap_stats(words+5);','')
       if spec.get('freestanding'):
        wrapper+='\nvoid __coco_std_heap_reset(void){}\nvoid __coco_std_heap_stats(uint16_t *p){unsigned i;for(i=0;i<5;i++)p[i]=0;}\n'
       (f/'entry.c').write_text(wrapper);flags=['-DOS9_COCO3=1'] if platform=='os9' and profile!='nitros9-l1' else []
@@ -170,12 +172,18 @@ def main():
       link=[f/'entry.o',ROOT/'tests/adapters/std_resource.S','-Wl,--wrap=main',*flags]
       if platform=='os9':link.append(ROOT/'tests/adapters/os9_locations.S')
       link += [ROOT/probe for probe in spec.get('native_probes',[])]
+      from rust_adapter import build as build_adapter
+      libraries=[];row['rust_libraries']={}
+      for library_name,path in spec.get('rust_libraries',{}).items():
+       shutil.copyfile(ROOT/path,f/Path(path).name)
+       library,info=build_adapter(library_name,f/Path(path).name,f/'adapters'/library_name,sysroot)
+       libraries+=['--extern='+library_name+'='+str(library)];row['rust_libraries'][library_name]=dict(info,original_source=path)
       budget=[]
       if spec.get('memory_profile'):budget+=['--memory-profile',spec['memory_profile']]
       if spec.get('freestanding'):budget+=['--freestanding']
       for key,flag in [('os9_stack_bytes','--os9-stack-bytes'),('os9_memory_request_bytes','--os9-memory-request-bytes')]:
        if key in spec:budget += [flag,str(spec[key])]
-      command([sys.executable,ROOT/'tools/rustc_std.py',source,'--output',f/'package','--sysroot',sysroot,'--opt',opt,*budget,*['--link-arg='+str(arg) for arg in link]],f/'build.log')
+      command([sys.executable,ROOT/'tools/rustc_std.py',source,'--output',f/'package','--sysroot',sysroot,'--opt',opt,*budget,*libraries,*['--link-arg='+str(arg) for arg in link]],f/'build.log')
       row['artifact_sha256']=hashlib.sha256((f/('package/test.bin' if platform=='decb' else 'package/test.os9')).read_bytes()).hexdigest()
       row['source_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
       row['rust_modules_sha256']={filename:hashlib.sha256((f/filename).read_bytes()).hexdigest() for filename in spec.get('rust_modules',{})}
@@ -184,15 +192,19 @@ def main():
        row.update(execute(f,f/'package',name,vector=v,observer=observer));row.update(status='PASS',verified=True)
       else:
        from os9 import execute_os9
-       shutil.copyfile(f/'package/test.os9',f/'test.os9');common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
+       shutil.copyfile(f/'package/test.os9',f/'test.os9')
+       from memory_profile import resolve
+       supervisor_request=resolve(spec.get('memory_profile'),'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
+       common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request='+str(supervisor_request)]
        command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',f/'runner.os9'],f/'build.log')
        command([driver('os9'),*common,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',f/'finish.os9'],f/'build.log')
        v.update(collect_files=['errors',*v.get('expected_files',{})],startup_prefix='chd /dd\r',reserve_std_space=True)
        modules=[ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9'] if v.get('fpo9',True) else []
        row.update(execute_os9(f,[v],profile=profile,validator=validate,additional_modules=modules,observer=l1_observer if profile=='nitros9-l1' else observer)[0])
+      if a.stack_only and row.get('resources'):row['resources']['heap_scope']='not measured; zeroed marker envelope, no arena telemetry linked'
       if row.get('verified') and name=='resource_witness':
        m=row['resources']
-       if m['peak_stack_bytes']<1028 or m['heap_after']['peak']<48 or m['heap_after']['live']!=0:
+       if m['peak_stack_bytes']<1028 or (not a.stack_only and (m['heap_after']['peak']<48 or m['heap_after']['live']!=0)):
         raise RunnerError('resource witness did not expose its live arrays and allocations')
      except Exception as e:
       import traceback

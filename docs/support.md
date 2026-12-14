@@ -256,3 +256,9 @@ combinations, streamed 129/257-byte files with String/Rc/RefCell/Vec, and bounde
 stable binary-record sorting. Per-process size limits and instruction-boundary
 stack/physical-page measurements are distinct checks. These tests do not imply
 that arbitrary std applications fit 64 KiB or that the full std API is supported.
+
+The [ordinary std f64 entry](os9-l1-f64-std.md) now executes the complete
+21-vector/15-special-input parser corpus on Level 1 at O0/O2, with std console
+I/O and default panic reporting. Its numerical O0 body remains optnone; the
+test adapter is a separate Oz Rust crate. The generated module plus declared
+data fits the explicit budget, and measured main stack fits its reservation.

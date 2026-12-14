@@ -15,6 +15,9 @@ provides smaller collection/file workloads and the full f64 boundary corpus
 with a freestanding entry adapter. The [bounded profile, memory measurements and
 record-sorting utility](docs/os9-l1-profile-and-tools.md) expand this to 28 O0/O2
 configurations, including streaming files, `String` and `Rc`.
+The [subsequent std f64 reduction](docs/os9-l1-f64-std.md) brings the current
+Level 1 matrix to 32 configurations, with an ordinary Rust main/std I/O f64
+parser case verified at O0/O2 within 64 KiB.
 
 ## Reproduce
 

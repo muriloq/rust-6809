@@ -42,7 +42,15 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
    row.update(status='UNSUPPORTED',detail='allocator stress requires the declared 512-byte heap');return row
   env=dict(os.environ,RUSTC_BOOTSTRAP='1',RUST_BACKTRACE='0')
   hostfolder=folder/'host-run';hostfolder.mkdir()
-  command([ROOT/'.tools/bootstrap/bin/rustc','--edition=2024','-Cpanic=abort','-Copt-level='+opt,source,'-o',folder/'host'],folder/'host-compile.log',env)
+  from rust_adapter import build as build_adapter
+  host_libraries=[];target_libraries=[];row['rust_libraries']={}
+  for name,path in spec.get('rust_libraries',{}).items():
+   library_source=out/'sources'/Path(path).name
+   host_lib,host_info=build_adapter(name,library_source,folder/'adapters/host'/name)
+   target_lib,target_info=build_adapter(name,library_source,folder/'adapters/os9'/name,sysroot)
+   host_libraries+=['--extern='+name+'='+str(host_lib)];target_libraries+=['--extern='+name+'='+str(target_lib)]
+   row['rust_libraries'][name]=dict(source=path,source_sha256=sha(library_source),host=host_info,target=target_info)
+  command([ROOT/'.tools/bootstrap/bin/rustc','--edition=2024','-Cpanic=abort','-Copt-level='+opt,*host_libraries,source,'-o',folder/'host'],folder/'host-compile.log',env)
   for name,value in vector.get('input_files',{}).items():
    if Path(name).name!=name or name in ('','.','..'):raise ValueError('invalid host fixture filename')
    (hostfolder/name).write_bytes(bytes.fromhex(value))
@@ -72,6 +80,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
    args=[sys.executable,ROOT/'tools/cargo_std.py','--manifest-path',cargo,'--output',package,'--sysroot',sysroot]
    if opt=='2':args+=['--release']
   else:args=[sys.executable,ROOT/'tools/rustc_std.py',source,'--output',package,'--sysroot',sysroot,'--opt',opt]
+  args+=target_libraries
   if spec.get('memory_profile'):args+=['--memory-profile',spec['memory_profile']];row['memory_profile']=spec['memory_profile']
   if spec.get('freestanding'):args+=['--freestanding']
   if 'os9_stack_bytes' in spec:args+=['--os9-stack-bytes',str(spec['os9_stack_bytes'])];row['stack_budget_bytes']=spec['os9_stack_bytes']
@@ -81,9 +90,12 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   if any(name not in symbols(package/'program.map') for name in spec.get('required_symbols',[])):raise RuntimeError('required native helper not selected')
   shutil.copyfile(package/'test.os9',folder/'test.os9')
   row['artifact_sha256']=sha(folder/'test.os9')
-  common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
+  from memory_profile import resolve
+  supervisor_request=resolve(spec.get('memory_profile'),'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
+  common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request='+str(supervisor_request)]
   command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',folder/'runner.os9'],folder/'supervisor.log')
   command([driver('os9'),*common,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',folder/'finish.os9'],folder/'supervisor.log')
+  row['supervisor_sha256']=sha(folder/'runner.os9')
   modules=[ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9'] if vector.get('fpo9',True) else []
   results=execute_os9(folder,[vector],profile=profile,validator=validate,additional_modules=modules)
   row.update(results[0]);row['profile']=profile
@@ -112,6 +124,7 @@ def main():
  out.mkdir(parents=True);(out/'sources').mkdir()
  for spec in specs:
   shutil.copyfile(ROOT/spec['source'],out/'sources'/Path(spec['source']).name)
+  for path in spec.get('rust_libraries',{}).values():shutil.copyfile(ROOT/path,out/'sources'/Path(path).name)
   for filename,path in spec.get('rust_modules',{}).items():
    if Path(filename).name!=filename or filename in ('support.rs','main_vec.rs',Path(spec['source']).name):p.error('Rust adapter must have a distinct flat filename')
    dest=out/'sources'/filename
@@ -126,7 +139,7 @@ def main():
  manifest['snapshot_sha256']={str(f.relative_to(sysroot)):sha(f) for f in sysroot.rglob('*') if f.is_file()}
  manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
  manifest['case_manifest_sources']={str(args.manifest.resolve()):sha(args.manifest)}
- tracked=[Path(__file__),ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
+ tracked=[Path(__file__),ROOT/'tools/rust_adapter.py',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
  (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
  jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]

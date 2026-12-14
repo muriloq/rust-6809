@@ -7,7 +7,7 @@ def resolve(name,platform,stack=None,request=None):
  if name and name not in profiles:raise ValueError('unknown memory profile: '+name)
  profile=profiles.get(name,{})
  if profile and platform!=profile['platform']:raise ValueError(name+' requires '+profile['platform']+' sysroot')
- return dict(name=name,stack_bytes=stack if stack is not None else profile.get('stack_bytes',6144),
+ return dict(name=name,supervisor_memory_request_bytes=profile.get('supervisor_memory_request_bytes',4096),stack_bytes=stack if stack is not None else profile.get('stack_bytes',6144),
   memory_request_bytes=request if request is not None else profile.get('memory_request_bytes',8192),
   footprint_limit_bytes=profile.get('footprint_limit_bytes'))
 def footprint(raw,limit=None):
