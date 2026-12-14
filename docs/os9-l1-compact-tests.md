@@ -14,6 +14,10 @@ python3 tools/report_l1_std.py build/l1-small --output build/l1-small-report.jso
 Use a fresh output directory. `tools/ci.py smoke` and the full qualification
 command also include the small Level 1 suite.
 
+The follow-up [bounded profile and file utility](os9-l1-profile-and-tools.md)
+extends this initial qualification to fourteen IDs / 28 configurations and
+measures actual Level 1 stack, Rust heap and free physical pages.
+
 ## What was reduced
 
 The full [f64 corpus](../tests/std/float_parse_boundaries64.rs) and
@@ -54,7 +58,7 @@ grow the process data area toward 8 KiB. The compact manifest explicitly uses:
 | Case | Reserved stack | Eager native data-area growth request |
 | --- | ---: | ---: |
 | f64 core parser | 3,072 bytes | 0 |
-| Combined collections/files | 2,560 bytes | 0 |
+| Combined collections/files (current) | 1,536 bytes | 0 |
 
 Zero disables the **eager growth request**, not the Rust allocator. The
 collection cases retain the ordinary **512-byte Rust arena**. The runtime's
@@ -74,7 +78,7 @@ The auditor checks the requested flags, actual linked `.stack` size, generated
 module CRC, O0 `optnone` on the test body, frozen Rust adapter modules, and
 XRoar's actual `-ram 64 -machine-cpu 6809` invocation.
 
-## Verified result
+## Initial verified result (before the expanded suite)
 
 **14/14 host and 14/14 target executions passed**: two f64 configurations and
 twelve combination configurations. A successful-exit/missing-output negative
@@ -87,7 +91,8 @@ includes source hashes, build settings and raw artifact locations.
 | BTreeMap + array + file | 26,914 B | 18,921 B | 4,240 / 3,760 B |
 | HashMap + Vec + file | 26,296 B | 20,891 B | 3,984 / 3,744 B |
 
-The largest rounded module-plus-declared-data subtotal is **31,488 bytes**.
+These initial numbers used a 2,560-byte collection stack reservation. The
+largest rounded module-plus-declared-data subtotal was **31,488 bytes**.
 Header data includes the reserved stack; this subtotal excludes the kernel,
 shell, supervisor and kernel filesystem buffers. Actual completion on the
 64 KiB machine is the fit criterion. No physical hardware run is claimed.

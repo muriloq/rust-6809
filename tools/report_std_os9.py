@@ -41,6 +41,7 @@ def main():
   else:require(sha(root/'sources/main_vec.rs')==row['source_sha256']==sha(ROOT/'tests/std/main_vec.rs'),'negative-control source changed')
   require(row.get('host')=='PASS','host did not pass')
   if not negative:
+   for filename,value in spec['vectors'][0].get('expected_files',{}).items():require((folder/'host-run'/filename).read_bytes()==bytes.fromhex(value),'host file output changed: '+filename)
    host=(folder/'host-output').read_bytes()+(folder/'host-errors').read_bytes()
    require(all(s.encode() in host for s in spec['vectors'][0]['host_output_contains']),'host output changed')
    require(row.get('host_exit')==0 if spec['vectors'][0]['expected_exit']==0 else row.get('host_exit',0)<0,'host exit did not match the oracle')
@@ -70,13 +71,19 @@ def main():
   build=json.loads((folder/'package/build.json').read_text())
   if not negative:require(build.get('release')==(row['opt']=='2') if spec.get('cargo_manifest') else build['opt']==row['opt'],'application optimization differs from request')
   if not negative:
+   from memory_profile import resolve,footprint
+   profile=resolve(spec.get('memory_profile'),'os9',spec.get('os9_stack_bytes'),spec.get('os9_memory_request_bytes'))
+   require(build.get('memory_profile')==spec.get('memory_profile'),'memory profile changed')
+   if spec.get('memory_profile'):
+    require(build.get('resolved_memory_profile')==profile,'resolved memory profile changed')
+    require(build.get('footprint')==footprint(data,profile['footprint_limit_bytes']),'recorded footprint changed')
    require(bool(build.get('freestanding'))==bool(spec.get('freestanding')),'entry adapter configuration changed')
    for key,default in [('os9_stack_bytes',6144),('os9_memory_request_bytes',8192)]:
     recorded='stack_bytes' if key=='os9_stack_bytes' else 'memory_request_bytes'
-    require(build.get(recorded,default)==spec.get(key,default),'memory budget changed')
-   if 'os9_stack_bytes' in spec:
+    require(build.get(recorded,default)==profile[recorded],'memory budget changed')
+   if 'os9_stack_bytes' in spec or spec.get('memory_profile'):
     sections=__import__('report_results').sections(folder/'package/program.map')
-    require(sections.get('.stack')==spec['os9_stack_bytes'],'linked stack reservation differs')
+    require(sections.get('.stack')==profile['stack_bytes'],'linked stack reservation differs')
   if not negative and row['opt']=='0':
    require(build.get('compact_std'),'O0 compact policy absent')
    irs=list((folder/'package').rglob('*.ll'))

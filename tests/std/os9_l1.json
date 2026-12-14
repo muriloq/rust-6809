@@ -12,6 +12,7 @@
     "rust_modules": {
       "l1_float_transport.rs": "tests/adapters/l1_float_transport.rs"
     },
+    "memory_profile": "os9-l1-64k",
     "os9_stack_bytes": 3072,
     "os9_memory_request_bytes": 0,
     "vectors": [
@@ -39,7 +40,8 @@
       "boundary-u16",
       "btree-array"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -68,7 +70,8 @@
       "boundary-u16",
       "btree-array"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -97,7 +100,8 @@
       "boundary-u16",
       "btree-array"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -126,7 +130,8 @@
       "boundary-u16",
       "vec-hashmap-custom-hasher"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -155,7 +160,8 @@
       "boundary-u16",
       "vec-hashmap-custom-hasher"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -184,7 +190,8 @@
       "boundary-u16",
       "vec-hashmap-custom-hasher"
     ],
-    "os9_stack_bytes": 2560,
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
     "os9_memory_request_bytes": 0,
     "vectors": [
       {
@@ -199,6 +206,232 @@
         "fpo9": false,
         "expected_files": {
           "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        }
+      }
+    ]
+  },
+  {
+    "id": "stream_collections_l1_k48",
+    "source": "tests/std/stream_collections_l1.rs",
+    "requires": [
+      "std",
+      "streaming-file-io",
+      "rc-refcell-vec",
+      "string",
+      "file-boundaries-128-256"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0"
+        }
+      }
+    ]
+  },
+  {
+    "id": "stream_collections_l1_k75",
+    "source": "tests/std/stream_collections_l1.rs",
+    "requires": [
+      "std",
+      "streaming-file-io",
+      "rc-refcell-vec",
+      "string",
+      "file-boundaries-128-256"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4a"
+        }
+      }
+    ]
+  },
+  {
+    "id": "stream_collections_l1_k90",
+    "source": "tests/std/stream_collections_l1.rs",
+    "requires": [
+      "std",
+      "streaming-file-io",
+      "rc-refcell-vec",
+      "string",
+      "file-boundaries-128-256"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "5a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495b"
+        }
+      }
+    ]
+  },
+  {
+    "id": "record_sort_l1_empty",
+    "source": "examples/os9-record-sort.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "vec",
+      "stable-sort",
+      "binary-records"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": ""
+        },
+        "expected_files": {
+          "RECORDS.BIN": "",
+          "SORTED.BIN": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "record_sort_l1_ascending",
+    "source": "examples/os9-record-sort.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "vec",
+      "stable-sort",
+      "binary-records"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707",
+          "SORTED.BIN": "000000010101020202030303040404050505060606070707"
+        }
+      }
+    ]
+  },
+  {
+    "id": "record_sort_l1_reverse",
+    "source": "examples/os9-record-sort.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "vec",
+      "stable-sort",
+      "binary-records"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707",
+          "SORTED.BIN": "000707010606020505030404040303050202060101070000"
+        }
+      }
+    ]
+  },
+  {
+    "id": "record_sort_l1_duplicates",
+    "source": "examples/os9-record-sort.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "vec",
+      "stable-sort",
+      "binary-records"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff",
+          "SORTED.BIN": "00000000ff0001feff03ffff03010003ff7f800001ff0080"
         }
       }
     ]

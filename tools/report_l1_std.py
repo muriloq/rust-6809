@@ -26,7 +26,7 @@ def main():
    initial_c_heap_growth_request_bytes=0,rust_std_entry=not build['freestanding'],module_sha256=sha(binary)))
  full=ROOT/'tests/std/float_parse_boundaries64.rs';small=ROOT/'tests/std/float_parse64_l1.rs';assert float_vectors(full.read_text())==float_vectors(small.read_text()) and len(float_vectors(small.read_text()))==21
  result=dict(status='PASS',machine='CoCo 1/2, original 6809, 64 KiB',host_executions=report['host_executions'],verified_target_executions=report['verified_os9_executions'],
-  original_f64_expected_bits_preserved=21,extra_f64_special_input_checks=15,file_lengths_bytes=[33],rows=rows,execution_report_sha256=sha(execution),
+  original_f64_expected_bits_preserved=21,extra_f64_special_input_checks=15,file_lengths_bytes=sorted({len(bytes.fromhex(value)) for spec in cases.values() for value in spec['vectors'][0].get('expected_files',{}).values()}),rows=rows,execution_report_sha256=sha(execution),
   original_full_sources_sha256={str(p.relative_to(ROOT)):sha(p) for p in [full,ROOT/'tests/std/generated/combo_seed_1.rs']},
   scope=['Compact combinations split BTreeMap/array and Vec/HashMap/custom hasher/file into separate programs','Float body uses the real Rust core parser; only its entry, panic and I/O adapter are freestanding','Header data includes static storage and declared stack; subtotal excludes kernel, shell, supervisor and kernel filesystem buffers','Large 257-byte/full-combination std tests remain unchanged for the larger profiles'],evidence_root=str(run))
  a.output.write_text(json.dumps(result,indent=2)+'\n');print('PASS:',len(rows),'verified 64 KiB executions')

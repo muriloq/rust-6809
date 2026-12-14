@@ -16,9 +16,33 @@ static int coco_profile_active, coco_profile_init = -1, coco_profile_page = -1;
 static unsigned coco_profile_lo, coco_profile_hi, coco_profile_bank;
 static unsigned coco_profile_min, coco_profile_max, coco_profile_bad;
 static unsigned long long coco_profile_observations;
+static unsigned coco_code_lo, coco_code_hi;
+static int coco_code_active, coco_ram_active;
+static unsigned coco_ram_addr, coco_ram_bytes, coco_ram_min, coco_ram_max;
+static unsigned long long coco_ram_samples;
+static unsigned coco_ram_free(void) {
+ unsigned free=0;
+ for(unsigned n=0;n<coco_ram_bytes;n++) {
+  unsigned v=coco_profile_machine->read_byte(coco_profile_machine,coco_ram_addr+n,0);
+  for(unsigned bit=0;bit<8;bit++) if(!(v & (1u<<bit))) free++;
+ }
+ return free;
+}
+static void coco_ram_sample(void) {
+ unsigned free=coco_ram_free();
+ if(free<coco_ram_min)coco_ram_min=free;
+ if(free>coco_ram_max)coco_ram_max=free;
+ coco_ram_samples++;
+}
 void coco_stack_observe(unsigned sp) {
- if (!coco_profile_active) return;
+ if (!coco_profile_active && !coco_ram_active) return;
  struct debug_target *target = coco_profile_machine->debug.target;
+ unsigned pc=DELEGATE_CALL(target->reg_part[8]->get_register,target->reg_num[8]);
+ int in_code=!coco_code_active || (pc>=coco_code_lo && pc<coco_code_hi);
+ /* L1 allocation bitmap is only changed by kernel code. Sample each
+    kernel instruction, including transient allocations, without guest clocks. */
+ if(coco_ram_active && (!coco_code_active || !in_code)) coco_ram_sample();
+ if(!coco_profile_active || !in_code)return;
  if (coco_profile_init >= 0) {
   const struct debug_part *part = target->reg_part[coco_profile_init];
   unsigned init = DELEGATE_CALL(part->get_register, target->reg_num[coco_profile_init]);
@@ -46,11 +70,22 @@ COMMAND=r'''
      (unsigned)page<gip->machine->debug.target->nregs && bank>=0 && bank<64))) {
    coco_profile_lo=lo;coco_profile_hi=hi;coco_profile_init=init;coco_profile_page=page;coco_profile_bank=bank;
    coco_profile_min=65535;coco_profile_max=0;coco_profile_observations=0;coco_profile_bad=0;
-   coco_profile_active=1;
+   coco_profile_active=1;coco_code_active=0;
+  } else if (sscanf(args,"code %x %x",&lo,&hi)==2 && lo<hi && hi<=65536) {
+   coco_code_lo=lo;coco_code_hi=hi;coco_code_active=1;
   } else if (0==strcmp(args,"stop")) {
    coco_profile_active=0;
    sprintf(reply,"%u %u %llu %u\n",coco_profile_min,coco_profile_max,coco_profile_observations,coco_profile_bad);
   } else sprintf(reply,"error: stack command\n");
+ } else if (0 == strcmp(cmd, "ram")) {
+  unsigned addr,bytes;
+  if(sscanf(args,"start %x %u",&addr,&bytes)==2 && bytes>0 && bytes<=256 && addr+bytes<=65536) {
+   coco_ram_addr=addr;coco_ram_bytes=bytes;coco_ram_min=65535;coco_ram_max=0;coco_ram_samples=0;
+   coco_ram_active=1;coco_ram_sample();
+  } else if(0==strcmp(args,"stop")) {
+   coco_ram_sample();coco_ram_active=0;
+   sprintf(reply,"%u %u %llu %u\n",coco_ram_min,coco_ram_max,coco_ram_samples,coco_ram_free());
+  } else sprintf(reply,"error: ram command\n");
 '''
 
 

@@ -17,7 +17,9 @@ def main():
  require([r['cycles'] for r in cal['clock_controls']['records'][:3]]==[7,25,77],'timing controls failed')
  for path,digest in report['observer_sources_sha256'].items():require(sha(ROOT/path)==digest,'observer source changed: '+path)
  specs={name:{s['id']:s for s in json.loads((ROOT/('tests/std/cases.json' if name=='decb' else 'tests/std/os9.json')).read_text())} for name in ['decb','os9']}
- requested=report['requested'];expected={(p,n,o) for p in requested['profiles'] for n in requested['cases'] for o in requested['opts']}
+ requested=report['requested']
+ if requested.get('manifest'):specs['os9']={s['id']:s for s in json.loads(Path(requested['manifest']).read_text())}
+ expected={(p,n,o) for p in requested['profiles'] for n in requested['cases'] for o in requested['opts']}
  require({(r['profile'],r['id'],r['opt']) for r in report['results']}==expected,'requested measurement matrix incomplete')
  seen=set();rows=[]
  for r in report['results']:
@@ -35,18 +37,29 @@ def main():
   if platform=='os9':
    work=f/'vector-001';v=spec['vectors'][0];names=['output','status','done','locations','errors',*v.get('expected_files',{})]
    files={n:(work/n).read_bytes() for n in names if (work/n).is_file()}
-   require(validate(files,v)['verified'],'OS-9 logical oracle failed');validate_locations(files['locations'],2)
+   require(validate(files,v)['verified'],'OS-9 logical oracle failed');validate_locations(files['locations'],1 if r['profile']=='nitros9-l1' else 2)
   else:
    state=json.loads((f/'state.json').read_text());require(state['actual_exit']==0 and state['startup_handshake'] and state['expected_firmware_hex']==state['observed_firmware_hex'],'BASIC completion failed')
    require(sha(f/'screen.bin')==r['screen_sha256'],'screen evidence changed')
+  if r['profile']=='nitros9-l1':
+   require(cal.get('ram_monitor_cycle_control')==77 and cal.get('ram_transient_free_pages',[0])[0:2]==[248,256] and cal.get('code_filter_peak_bytes')==2,'L1 observer controls missing')
+   for filename,path in spec.get('rust_modules',{}).items():require(sha(f/filename)==r['rust_modules_sha256'][filename]==sha(ROOT/path),'profiled adapter changed')
+   free=m['system_free_pages'];low,high,count,final=map(int,m['ram_observer_packet'].split())
+   require((low,high,count,final)==(free['minimum'],free['maximum'],free['kernel_instruction_samples'],free['at_return']) and 0<=low<=final<=high<=256,'free page packet changed')
+   budget=spec['os9_stack_bytes'];require(m['peak_stack_bytes']<budget,'main consumed entire declared stack')
   rows.append(dict(profile=r['profile'],id=r['id'],opt=r['opt'],peak_stack_bytes=m['peak_stack_bytes'],peak_rust_heap_block_bytes=after['peak'],final_live_heap_bytes=after['live'],allocations=after['allocations'],allocation_failures=after['failures'],observed_instructions=samples))
+  if r['profile']=='nitros9-l1':rows[-1].update(minimum_system_free_bytes=low*256,return_system_free_bytes=final*256,reserved_stack_bytes=budget,stack_reservation_minus_observed_main=budget-m['peak_stack_bytes'])
  for profile in {r['profile'] for r in report['results']}:
   root=run/profile;manifest=json.loads((root/'build.json').read_text())
   for name,digest in manifest['source_sha256'].items():require(sha(ROOT/name)==digest,'runtime source changed')
   for name,digest in manifest['snapshot_sha256'].items():require(sha(root/'sysroot'/name)==digest,'profiled sysroot changed')
  a.output.parent.mkdir(parents=True,exist_ok=True)
  with a.output.with_suffix('.csv').open('w') as stream:
-  writer=csv.DictWriter(stream,fieldnames=list(rows[0]),lineterminator='\n');writer.writeheader();writer.writerows(rows)
- a.output.write_text(json.dumps(dict(status='PASS',evidence_root=str(run),calibration=cal,scope='ordinary main user instructions; excludes CRT, OS-9 kernel/common page and IRQ frames; Rust arena block bytes exclude C/OS buffers',results=rows,csv_sha256=sha(a.output.with_suffix('.csv'))),indent=2)+'\n')
+  writer=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for row in rows for k in row)),lineterminator='\n');writer.writeheader();writer.writerows(rows)
+ evidence=[run/'summary.json',run/'calibration/observer.json']
+ for r in report['results']:
+  f=run/r['profile']/r['id']/('O'+r['opt']);platform='decb' if r['profile']=='decb' else 'os9'
+  evidence += [f/'resources.json',f/Path(specs[platform][r['id']]['source']).name,f/('package/test.bin' if platform=='decb' else 'package/test.os9')]
+ a.output.write_text(json.dumps(dict(status='PASS',evidence_root=str(run),observer_sources_sha256=report['observer_sources_sha256'],evidence_sha256={str(path.relative_to(run)):sha(path) for path in evidence},calibration=cal,scope='ordinary main user instructions; excludes CRT, OS-9 kernel and IRQ frames; Rust arena block bytes exclude C/OS buffers; L1 free pages cover only main and all system allocations during that interval',results=rows,csv_sha256=sha(a.output.with_suffix('.csv'))),indent=2)+'\n')
  print('PASS:',len(rows),'verified stack/heap measurements')
 if __name__=='__main__':main()

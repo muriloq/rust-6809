@@ -1,0 +1,11 @@
+profile,id,opt,peak_stack_bytes,peak_rust_heap_block_bytes,final_live_heap_bytes,allocations,allocation_failures,observed_instructions,minimum_system_free_bytes,return_system_free_bytes,reserved_stack_bytes,stack_reservation_minus_observed_main
+nitros9-l1,combo_btree_file_l1_k75,0,445,64,0,3,0,13360,1024,1280,1536,1091
+nitros9-l1,combo_btree_file_l1_k75,2,217,64,0,3,0,7662,9472,9728,1536,1319
+nitros9-l1,combo_hash_file_l1_k75,0,624,96,0,5,0,21066,1792,2048,1536,912
+nitros9-l1,combo_hash_file_l1_k75,2,326,96,0,5,0,12375,7424,7680,1536,1210
+nitros9-l1,float_parse64_l1,0,2386,0,0,0,0,53122618,2304,2304,3072,686
+nitros9-l1,float_parse64_l1,2,1989,0,0,0,0,53116351,8192,8192,3072,1083
+nitros9-l1,stream_collections_l1_k75,0,404,64,0,5,0,47975,7936,8192,1536,1132
+nitros9-l1,stream_collections_l1_k75,2,145,64,0,5,0,31670,13312,13568,1536,1391
+nitros9-l1,record_sort_l1_duplicates,0,253,48,0,3,0,12770,10752,11008,1536,1283
+nitros9-l1,record_sort_l1_duplicates,2,122,48,0,3,0,8193,14080,14336,1536,1414

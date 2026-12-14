@@ -34,3 +34,18 @@ class OS9Budgets(unittest.TestCase):
  def test_invalid_memory_budgets_are_rejected(self):
   for args in [['--os9-stack-bytes','2559'],['--os9-stack-bytes','0'],['--os9-memory-request-bytes','-256'],['--os9-memory-request-bytes','65536']]:
    with self.assertRaises(SystemExit),patch('sys.stderr'):self.run_driver(args)
+
+class L1StressOracles(unittest.TestCase):
+ def test_stream_byte_boundaries(self):
+  spec=next(s for s in specs() if s['id']=='stream_collections_l1_k75')
+  data=bytes.fromhex(spec['vectors'][0]['expected_files']['STREAM.BIN'])
+  self.assertEqual(len(data),257)
+  self.assertEqual([data[i] for i in [0,127,128,255,256]],[75,186,203,58,74])
+ def test_stable_record_order_keeps_duplicate_payloads(self):
+  v=next(s for s in specs() if s['id']=='record_sort_l1_duplicates')['vectors'][0]
+  self.assertEqual(v['expected_files']['SORTED.BIN'],'00000000ff0001feff03ffff03010003ff7f800001ff0080')
+ def test_stream_and_record_budgets_remain_bounded(self):
+  for s in specs():
+   self.assertEqual(s['memory_profile'],'os9-l1-64k')
+   self.assertEqual(s['os9_memory_request_bytes'],0)
+   self.assertEqual(s['os9_stack_bytes'],3072 if s.get('freestanding') else 1536)

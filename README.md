@@ -12,7 +12,9 @@ is `python3 tools/ci.py quick --output build/ci-quick`; the complete campaign is
 
 For a CoCo 1/2 with 64 KiB, the [compact OS-9 Level 1 suite](docs/os9-l1-compact-tests.md)
 provides smaller collection/file workloads and the full f64 boundary corpus
-with a freestanding entry adapter. All 14 O0/O2 host/target configurations pass.
+with a freestanding entry adapter. The [bounded profile, memory measurements and
+record-sorting utility](docs/os9-l1-profile-and-tools.md) expand this to 28 O0/O2
+configurations, including streaming files, `String` and `Rc`.
 
 ## Reproduce
 

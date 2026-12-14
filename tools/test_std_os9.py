@@ -43,11 +43,17 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   env=dict(os.environ,RUSTC_BOOTSTRAP='1',RUST_BACKTRACE='0')
   hostfolder=folder/'host-run';hostfolder.mkdir()
   command([ROOT/'.tools/bootstrap/bin/rustc','--edition=2024','-Cpanic=abort','-Copt-level='+opt,source,'-o',folder/'host'],folder/'host-compile.log',env)
+  for name,value in vector.get('input_files',{}).items():
+   if Path(name).name!=name or name in ('','.','..'):raise ValueError('invalid host fixture filename')
+   (hostfolder/name).write_bytes(bytes.fromhex(value))
   host=subprocess.run([folder/'host'],input=bytes.fromhex(vector['stdin_hex']).replace(b'\r',b'\n'),capture_output=True,cwd=hostfolder,env=env,timeout=30)
   (folder/'host-output').write_bytes(host.stdout);(folder/'host-errors').write_bytes(host.stderr)
   row['host_exit']=host.returncode
   if (host.returncode!=0 if vector['expected_exit']==0 else host.returncode>=0) or any(s.encode() not in host.stdout+host.stderr for s in vector['host_output_contains']):
    row.update(status='WRONG_RESULT',detail='host oracle failed');return row
+  for name,value in vector.get('expected_files',{}).items():
+   if not (hostfolder/name).is_file() or (hostfolder/name).read_bytes()!=bytes.fromhex(value):
+    row.update(status='WRONG_RESULT',detail='host file oracle failed: '+name);return row
   row['host']='PASS'
   flags=['-DOS9_COCO3=1'] if PROFILES[profile]['machine']=='coco3' else []
   wrapper=folder/'entry.o'
@@ -66,6 +72,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
    args=[sys.executable,ROOT/'tools/cargo_std.py','--manifest-path',cargo,'--output',package,'--sysroot',sysroot]
    if opt=='2':args+=['--release']
   else:args=[sys.executable,ROOT/'tools/rustc_std.py',source,'--output',package,'--sysroot',sysroot,'--opt',opt]
+  if spec.get('memory_profile'):args+=['--memory-profile',spec['memory_profile']];row['memory_profile']=spec['memory_profile']
   if spec.get('freestanding'):args+=['--freestanding']
   if 'os9_stack_bytes' in spec:args+=['--os9-stack-bytes',str(spec['os9_stack_bytes'])];row['stack_budget_bytes']=spec['os9_stack_bytes']
   if 'os9_memory_request_bytes' in spec:args+=['--os9-memory-request-bytes',str(spec['os9_memory_request_bytes'])];row['memory_request_bytes']=spec['os9_memory_request_bytes']
@@ -119,7 +126,7 @@ def main():
  manifest['snapshot_sha256']={str(f.relative_to(sysroot)):sha(f) for f in sysroot.rglob('*') if f.is_file()}
  manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
  manifest['case_manifest_sources']={str(args.manifest.resolve()):sha(args.manifest)}
- tracked=[Path(__file__),ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
+ tracked=[Path(__file__),ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
  (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
  jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]

@@ -118,6 +118,11 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                                  (folder / ("runner-padded.os9" if padded else "runner.os9"), "CMDS/runner"),
                                  (work / "input", "input"), (work / "startup", config["startup"])]:
                 tool("copy", "-r", source, str(disk) + "," + dest)
+            for index,(name,value) in enumerate(vector.get("input_files",{}).items()):
+                if Path(name).name!=name or name in ("", ".", "..", "input", "output", "status", "done", "locations", "errors", config["startup"]):
+                    raise RunnerError("invalid or reserved fixture filename")
+                fixture=work/("fixture-"+str(index));fixture.write_bytes(bytes.fromhex(value))
+                tool("copy","-r",fixture,str(disk)+","+name)
             for source in additional_modules:
                 source = Path(source)
                 tool("copy", "-r", source, str(disk) + ",CMDS/" + source.name)

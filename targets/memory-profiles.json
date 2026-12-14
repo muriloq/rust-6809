@@ -1,0 +1,10 @@
+{
+  "os9-l1-64k": {
+    "platform": "os9",
+    "machine_ram_bytes": 65536,
+    "stack_bytes": 3072,
+    "memory_request_bytes": 0,
+    "footprint_limit_bytes": 32768,
+    "scope": "Page-rounded module plus declared process data; excludes OS, supervisor and disk buffers. No eager CRT data growth. Rust arena remains the sysroot's fixed capacity."
+  }
+}

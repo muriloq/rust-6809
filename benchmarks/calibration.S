@@ -18,6 +18,7 @@ calibration_ready:
  lbsr clock_nop10
  lbsr clock_loop
  lbsr stack_depth
+ lbsr resource_bitmap
  rts
  .globl clock_nop1
 clock_nop1:
@@ -43,3 +44,9 @@ stack_depth:
  leas -129,s
  leas 129,s
  puls y,u,pc
+ .globl resource_bitmap
+resource_bitmap:
+ lda #0xff
+ sta 0x3e20
+ clr 0x3e20
+ rts

@@ -4,6 +4,7 @@ import argparse,hashlib,json,os,shutil,subprocess,sys
 from pathlib import Path
 from smoke import ROOT,pack_disk,validate_decb
 from std_paths import remap_paths
+from memory_profile import resolve,footprint
 
 def package_disk(binary,disk,layout="expanded"):
  if layout=="banked":
@@ -47,20 +48,30 @@ def compile_os9(args):
   log.write(repr(cmd)+'\n');log.flush();run=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
  status='BUILT' if run.returncode==0 else 'ASSEMBLE_OR_LINK_FAIL' if 'error: linking with' in (out/'compile.log').read_text() else 'COMPILE_FAIL'
  (out/'build-status.json').write_text(json.dumps(dict(status=status,execution='NOT_RUN',returncode=run.returncode))+'\n')
- (out/'build.json').write_text(json.dumps(dict(platform='os9',freestanding=args.freestanding,stack_bytes=args.os9_stack_bytes,memory_request_bytes=args.os9_memory_request_bytes,source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),opt=args.opt,compact_std=args.opt=='0' and args.compact_std,lto=args.lto,command=cmd,execution='NOT_RUN'),indent=2)+'\n')
+ (out/'build.json').write_text(json.dumps(dict(platform='os9',memory_profile=args.memory_profile,resolved_memory_profile=args.resolved_memory_profile,freestanding=args.freestanding,stack_bytes=args.os9_stack_bytes,memory_request_bytes=args.os9_memory_request_bytes,source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),opt=args.opt,compact_std=args.opt=='0' and args.compact_std,lto=args.lto,command=cmd,execution='NOT_RUN'),indent=2)+'\n')
  if run.returncode:raise SystemExit(status+': see '+str(out/'compile.log'))
  with (out/'module-check.log').open('w') as log:
   checked=subprocess.run([sys.executable,str(ROOT/'.sources/llvm/tools/os9-module-check'),str(out/'test.os9')],stdout=log,stderr=subprocess.STDOUT)
  if checked.returncode:
   (out/'build-status.json').write_text(json.dumps(dict(status='ASSEMBLE_OR_LINK_FAIL',execution='NOT_RUN',detail='OS-9 module validation failed'))+'\n')
   raise SystemExit('ASSEMBLE_OR_LINK_FAIL: see '+str(out/'module-check.log'))
+ try:
+  usage=footprint((out/'test.os9').read_bytes(),args.resolved_memory_profile['footprint_limit_bytes'])
+ except ValueError as error:
+  (out/'build-status.json').write_text(json.dumps(dict(status='ASSEMBLE_OR_LINK_FAIL',execution='NOT_RUN',detail=str(error)))+'\n')
+  raise SystemExit(str(error))
+ metadata=json.loads((out/'build.json').read_text());metadata['footprint']=usage
+ (out/'build.json').write_text(json.dumps(metadata,indent=2)+'\n')
  print(out/'test.os9')
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--freestanding',action='store_true',help='use core from this sysroot with a user-provided C entry and panic handler');p.add_argument('--os9-stack-bytes',type=int,default=6144);p.add_argument('--os9-memory-request-bytes',type=int,default=8192);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--freestanding',action='store_true',help='use core from this sysroot with a user-provided C entry and panic handler');p.add_argument('--memory-profile',help='named explicit footprint budget from targets/memory-profiles.json');p.add_argument('--os9-stack-bytes',type=int);p.add_argument('--os9-memory-request-bytes',type=int);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
  info=args.sysroot.resolve().parent/'build.json'
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
  platform=json.loads(info.read_text()).get('platform','decb')
+ try:args.resolved_memory_profile=resolve(args.memory_profile,platform,args.os9_stack_bytes,args.os9_memory_request_bytes)
+ except ValueError as error:p.error(str(error))
+ args.os9_stack_bytes=args.resolved_memory_profile['stack_bytes'];args.os9_memory_request_bytes=args.resolved_memory_profile['memory_request_bytes']
  if not 1024<=args.os9_stack_bytes<=6144 or args.os9_stack_bytes%256:p.error('OS-9 stack must be a 256-byte multiple in 1024..6144')
  if not 0<=args.os9_memory_request_bytes<=32768 or args.os9_memory_request_bytes%256:p.error('OS-9 memory request must be a 256-byte multiple in 0..32768')
  if platform!='os9' and (args.freestanding or args.os9_stack_bytes!=6144 or args.os9_memory_request_bytes!=8192):p.error('custom entry and OS-9 memory budgets require the OS-9 sysroot')

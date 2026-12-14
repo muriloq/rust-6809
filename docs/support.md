@@ -247,3 +247,12 @@ Rust/LLVM C/CMOC kernels, checks normal/panic ROM regressions, and profiles deci
 parsing. `--std-only` limits the command to the std campaigns. Every campaign
 uses a fresh output directory; failures and blocked dependent stages remain
 visible in `summary.json`. No physical hardware is accessed.
+
+## Bounded Level 1 workloads
+
+The [64 KiB profile and file utility](os9-l1-profile-and-tools.md) cover explicit
+O0/O2 executions on CoCo 1/2 NitrOS-9 Level 1: core f64 parsing, split map/file
+combinations, streamed 129/257-byte files with String/Rc/RefCell/Vec, and bounded
+stable binary-record sorting. Per-process size limits and instruction-boundary
+stack/physical-page measurements are distinct checks. These tests do not imply
+that arbitrary std applications fit 64 KiB or that the full std API is supported.

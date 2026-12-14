@@ -1,0 +1,2284 @@
+{
+  "status": "PASS",
+  "scope": "CoCo Rust core/std on explicitly executed OS-9 profiles; per-case requirements and entry adapters are recorded",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "compiler_and_runtime_sha256": {
+    "build/rust/host/stage1/bin/rustc": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+    "build/llvm/lib/libLLVM.so.24.0git": "ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204",
+    "targets/mc6809-unknown-os9.json": "1579dba4d0794396fc49fd08251a8874b0950c3a0a5a2882413af3229c211eaf",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "patches/llvm-mc6809-rust.patch": "021a31f5792f94cabd5319e63ec6db9cc9bc253c6fe9d513135abcb08accf738",
+    "patches/rustc-mc6809.patch": "9021fea1d828b86dd48b92393f2560dae44c9803571c122cba651cf981a472c0",
+    "tools/build_std.py": "d63c2b5b6d2432d7115dc3c126704680d582963fbf68bd23405d2c1cb863dfbd",
+    "tools/rustc_std.py": "fd9423c8d003d107459da8a3a2ef032c98a3e8163892d1beb4c15d6e102d7078",
+    "tools/memory_profile.py": "acdac3efc5e58b9ea104b3ddee8d21e79a5a508b775290d0cb552550e2c453b7",
+    "targets/memory-profiles.json": "7f9803bfbad535996cd85957c8a754c163af28f62a6011c698bd3fe1cc0a539c",
+    "runtime/decb-std.ld": "c92c1c6410691e47a8fe5a2d33b960e96d20e8586d845b7e781f0efd86d7f70e",
+    "runtime/std_native.c": "406282df83f318296bf7ae927189d0adf66d459a05ffb7107d481e57791163e8",
+    "runtime/std_core_os_functions.rs": "6fea1d3a2cb754c3b5a319a2b3c080eb396bd7af891a944187e0def4f562e537",
+    "runtime/std_banked.c": "cf757b935694d4e5307d8ff997840323c468cac7cb459789773245efef9bb65a",
+    "runtime/std_banked.S": "db3b95dbab0b02cafcd153321b9ba20de562197b5e2a98e0db961341812bb1de",
+    "runtime/std_bank_stage.S": "b8c3cde6dcea0e4afa280343b95c894af31533583e16ca78c2beafa0e8b55a45",
+    "runtime/decb-std-banked.ld": "5d1924af6b9797d65efe370feaeb52fc765563cddd2d39f5eda94c4f3a6e350b",
+    "runtime/decb-bank-bounds.ld": "aa4c6dc47898c7cf1dd605e17f2345fa661d5e9c9098ceee64c1aa286de1864f",
+    "runtime/decb-bank-stage.ld": "8e19a5e9ebab148814b35071a9aa1d8a224bff7c24c747a868e889d60ae23d42",
+    "runtime/std_decb_fs.c": "aec194c09aabe338f14ef27fd30bc5e5eab1bcfb003e2759eae0277d539280e5",
+    "runtime/decb_fs.c": "31e8a1e78a16ae71f2c0defd56441e3866e89b4f8018b43cceacca178899d424",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services.c": "8cb737407590fad014b08899757bac63647e9aacefeff588d106ad416f85b537",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/std_decb/alloc.rs": "5db2d7c7829e00e14e1c8caee79001de7fa4aac2f7142b1d3697ed82482de5b5",
+    "runtime/std_decb/backtrace.rs": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b",
+    "runtime/std_decb/fd.rs": "67af0d9702c9c3d3683f8361895f2c3ee84d3ece90f3551874ba8395113af238",
+    "runtime/std_decb/fs.rs": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090",
+    "runtime/std_decb/fs_os9.rs": "1d9f3bf2f2aaba78c5dcde9aed1d6114858a153d8b5cf53245c5655d0e38fa2c",
+    "runtime/std_decb/hash.rs": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9",
+    "runtime/std_decb/io.rs": "7f6d7c79bd667c3134e6086b7c05d55e0c8725059e0972c95c92bffcad883406",
+    "runtime/std_decb/lib.rs": "5a11929f76d948f7387c21b83dde0260af22f5795cc6fcb98b8680a2cdcab378",
+    "runtime/std_decb/math.rs": "84aab1078aae41e008e569236aa8e20230676b9ecb5497590063309e41db0b67",
+    "runtime/std_decb/math_os9.rs": "09ea4840e32561406875f1ab7d558b21e2bf246628131060d088c3ac54582c4c",
+    "runtime/std_decb/os.rs": "f977a4f70291f9b2838db097ec1ef85c852ca5d152881fc26b82405d4119556f",
+    "runtime/std_decb/panic.rs": "9ef20dcb2baf0004b17aac77407c2ab295ea5cbf353a82250766e9fcc30b8279",
+    "runtime/std_decb/pipe.rs": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05",
+    "runtime/std_decb/process.rs": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f",
+    "runtime/std_decb/rt.rs": "98324289564f5cca458f351906bba1582b9cb069a665f27ac4935959300d6aae",
+    "runtime/std_decb/sys.rs": "90f03a4b84dc2f720fe5f61341cde7cd4fcaa02d17ea1c0b2af551d8366cdeb9",
+    "runtime/std_os9_fs.c": "970b7e436ba59b15559bc412e6866930a7fa5d6799aa0b089d1c53e8b27bfd27",
+    "runtime/std_os9_float.c": "443c5a4bd6f4c8e4ab2c033cd64fefaa11904c234fa249baa9fc0543f452c7f7",
+    "runtime/std_os9_float.S": "0a52c7c97ddf5ab68eecd63e95b2e8291f5da72ffa5e9ea2d3ae1ff72d9f26b0",
+    "tools/os9_std_link.py": "484576c43600486cb828caa91cff4ec68124be1bdf071b468db6636e861631fb",
+    "tools/os9_math.py": "ba2c84eb793daacebd8b03e72f20c946adf22b169d31e3ca097710bd50891fa6",
+    ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/mc6809-os9.lds": "59ee08e355e4f10010a3089705e41643b8b60ca3a262dda7994954cd3c6197de",
+    "build/rust/host/stage1/lib/librustc_driver-22f389ae35a09ff0.so": "3328472e40dc631dcbc07c3fb9e5da80718b7bd22df637feccaa4ef481bb72c5",
+    "tools/std_paths.py": "9d87b49645fb3a0bad9512360b2fafb0a9031895a8b78a01310d60dcb968bc1b",
+    "tools/compact_float_parse.py": "d6275e0663236316b8c8f33a0ba302d573d3d03a23ff849316e044b24a22dcae",
+    "tools/build_div10.py": "82dca330fc40584eb499e05012fa79c228625c34df7d0d5d62444837bc27c2e5",
+    "runtime/udivdi10.S": "0de8d5a76036b05ece45272e1d9a2684f68fc82413541c52f85ad9f92d83b167",
+    "runtime/core_decimal128.rs": "c23685c8094bc95c972123454efe08f60825facfce53f3ea248c3f4ce8c7b05b",
+    "runtime/int128.rs": "6a7f96b9a6a038bb7b7e14a91ef3c4c94aea7f829659c29d18982ad81fb0c967",
+    "runtime/native_builtins.rs": "69c2c325cc3c698d5efe034e8523ab1cf65887d9e64102d223d1cf8796fea79d",
+    "crates/coco-runtime/src/arena.rs": "c6222e3776650e164f7fc4f43f4c12690cf8695636cd0522b8872afa084f1200",
+    "crates/coco-runtime/src/collections.rs": "58b454a8394684e81aa403a1173f2b6249565794ab1ba0eb31ffe3183cc2c853",
+    "crates/coco-runtime/src/fs.rs": "b69424e6433f44b2e3fc64bdb48886b11423e99ba026c99e719fea8798cef1ae",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/io.rs": "f9b7c87438820e96839bd07f66a27858cd327b4680474f5892edb8ef2e62ff4b",
+    "crates/coco-runtime/src/lib.rs": "b0de19beeee2fd34d291eccdecfabe62344c2313849f6e5a270c206ee1caed73",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/process.rs": "b62a34deab204c1b573a97444e5dd1b98d628f7ca3e71af8abe62003790197b3",
+    "crates/coco-runtime/src/time.rs": "ec4dfcabbe6c37662bea2714e6b106935a423533ff125a09566583818da67ee7",
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/clang_coco.py": "3eac48b5fc95918cd5a9d7b48759355ea58cbdad89fbc5d782658984bf20df7d",
+    "tools/build.py": "c571605cddc6ea18f608369d411bf4a9a97be1976d6dfef50df39960ebf04cfb",
+    "tools/patch_llvm.py": "eee1e4c49e826b2eb8b5d55566d60efbc86d28291c012a25219b7df18d13725d",
+    "tools/os9_llvm.py": "541e369576f771e74931e2b26ed45e4a8475d8d24971623aa5714dcca311ce6a",
+    "tools/f128_llvm.py": "182350df76dacdcf4738947a87ca8a1b0694cb51b3b1496b6854d8c881b98da8",
+    "tools/int128_llvm.py": "8d7ba339bf5880a99f4bc2190f16fd5359fe318b037dbab23b1d592928f312d7"
+  },
+  "execution_sources_sha256": {
+    "tools/test_std_os9.py": "5d5878012f6557fdd54fc8dd8f8adeb09f86ed8e5ec4a27fb267428e6623c439",
+    "tools/memory_profile.py": "acdac3efc5e58b9ea104b3ddee8d21e79a5a508b775290d0cb552550e2c453b7",
+    "targets/memory-profiles.json": "7f9803bfbad535996cd85957c8a754c163af28f62a6011c698bd3fe1cc0a539c",
+    "tools/os9.py": "70d90fe70ad8ef53542f5b54099fc9d0352dec029ebe4e2460635f3590533560",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/clang_coco.py": "3eac48b5fc95918cd5a9d7b48759355ea58cbdad89fbc5d782658984bf20df7d",
+    "tools/cargo_std.py": "682d0a5b5d0f2e8a443fa5f804a200ad98070d38f90ac799c0fa766f31858de7",
+    "tests/adapters/std_os9_main.c": "990a89eece6e160351424ae89a3cf48dff0a6a4fa645a4b7ec37beab0373a8fd",
+    "tests/adapters/os9_locations.S": "b583594622209cfc186541421f4a7007a806facb148bc09b8720e915a4dd4b59",
+    "runtime/os9_supervisor.c": "853ee7d536ccf8a566c5583fa89f2ae7b85900ba0a66757130146fbc53bb860d",
+    "runtime/os9_supervisor.S": "60147c80f8e512f80d6d3b35107551dd8ac24775f3c2292cff9f2276ce55813e",
+    "runtime/os9_completion.c": "3d1d24dc0029a9e6ddab983fea865b6d285710170049e110afc1de6118e5c864",
+    "tests/std/support.rs": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+    "tests/std/os9.json": "3906f5cbe5229050e21043bcfbcb36eb6f5ec27380d6e4023b1e68d03d1302f8",
+    ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9": "c5332caac4cda960d240b059b6fccc9f450140ce94a0ebf5893c1f8f0fb83813"
+  },
+  "test_manifest_sha256": "134cb227009f42700bd224de3c066a6b762333aba38531f75a30d36a268ff33a",
+  "host_executions": 28,
+  "verified_os9_executions": 28,
+  "profile_counts": {
+    "nitros9-l1": 28
+  },
+  "optimization_counts": {
+    "0": 14,
+    "2": 14
+  },
+  "negative_controls": [
+    {
+      "id": "main_vec",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "1c007626a994af1f38c872ab9f4e68c559cd1e7d078464a7d2be81667cd15b4c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "[1, 2, 3]"
+        ],
+        "host_output_contains": [
+          "[1, 2, 3]"
+        ],
+        "fpo9": false,
+        "collect_files": [
+          "errors"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": false,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "f255cf78caeb4d58c4aad16a51c26a1b6f95c6ac5064cc049b581b8b07262457",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "",
+      "stderr_hex": "",
+      "status": "WRONG_RESULT",
+      "missing_output": [
+        "[1, 2, 3]"
+      ],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 13954,
+        "code_entry": 24333
+      },
+      "negative_control": true
+    }
+  ],
+  "results": [
+    {
+      "id": "float_parse64_l1",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "0dcc2f791c8f1fe55572c650f4dc649faedff2c0d098bb8f9e854766b3873ab6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "target_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "fpo9": false,
+        "simulated_seconds": 1200,
+        "collect_files": [
+          "errors"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {
+        "tests/adapters/l1_float_transport.rs": "f0ecfb5038ed3d8a2ed7a6e14a6a5c1bf6cbd7a95f67db1bbbacda44b9272492"
+      },
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 3072,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "2f6e1e3ec5c9e6f206062004790fb98c78b4b0df339e0a35abdc777694537487",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 1200,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a666c6f61745f706172736536345f6c310a",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10626,
+        "code_entry": 13325
+      }
+    },
+    {
+      "id": "float_parse64_l1",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "0dcc2f791c8f1fe55572c650f4dc649faedff2c0d098bb8f9e854766b3873ab6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "target_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "fpo9": false,
+        "simulated_seconds": 1200,
+        "collect_files": [
+          "errors"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {
+        "tests/adapters/l1_float_transport.rs": "f0ecfb5038ed3d8a2ed7a6e14a6a5c1bf6cbd7a95f67db1bbbacda44b9272492"
+      },
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 3072,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "1bcc32a1c644c5dad49e05d7d835e838aa4d3b33be12c51f6be68dc427e83bfa",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 1200,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a666c6f61745f706172736536345f6c310a",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10370,
+        "code_entry": 18701
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10114,
+        "code_entry": 11533
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 19725
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10114,
+        "code_entry": 11533
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 19725
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10114,
+        "code_entry": 11533
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "94cbf8df54ff9eb35062a5f7776d231a7566ddb2a1af9a348bf14301ab7ad161",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f62747265655f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 19725
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 12301
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 17677
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 12301
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 17677
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 12301
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "55e822c359198d3ad232f10788581a09a954b4f81db1f76fe0b627471ee0110a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        },
+        "collect_files": [
+          "errors",
+          "SMALL.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a636f6d626f5f686173685f66696c655f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 17677
+      }
+    },
+    {
+      "id": "stream_collections_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 18445
+      }
+    },
+    {
+      "id": "stream_collections_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 23565
+      }
+    },
+    {
+      "id": "stream_collections_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4a"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 18445
+      }
+    },
+    {
+      "id": "stream_collections_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4a"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 23565
+      }
+    },
+    {
+      "id": "stream_collections_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "5a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495b"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9858,
+        "code_entry": 18445
+      }
+    },
+    {
+      "id": "stream_collections_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "21663493fff1c65fa31ec38c3385ec857369ceaed5e48b98773658cb0f6da237",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "target_output_contains": [
+          "PASS:stream_collections_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "STREAM.BIN": "5a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f2031425364758697a8b9cadbecfe0f102132435465768798a9bacbdcedff00112233445566778899aabbccddeef00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f405162738495a6b7c8d9eafb0c1d2e3f5061728394a5b6c7d8e9fa0b1c2d3e4f60718293a4b5c6d7e8f90a1b2c3d4e5f708192a3b4c5d6e7f8091a2b3c4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738495b"
+        },
+        "collect_files": [
+          "errors",
+          "STREAM.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a73747265616d5f636f6c6c656374696f6e735f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 23565
+      }
+    },
+    {
+      "id": "record_sort_l1_empty",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": ""
+        },
+        "expected_files": {
+          "RECORDS.BIN": "",
+          "SORTED.BIN": ""
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 20749
+      }
+    },
+    {
+      "id": "record_sort_l1_empty",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": ""
+        },
+        "expected_files": {
+          "RECORDS.BIN": "",
+          "SORTED.BIN": ""
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 24077
+      }
+    },
+    {
+      "id": "record_sort_l1_ascending",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707",
+          "SORTED.BIN": "000000010101020202030303040404050505060606070707"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 20749
+      }
+    },
+    {
+      "id": "record_sort_l1_ascending",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "000000010101020202030303040404050505060606070707",
+          "SORTED.BIN": "000000010101020202030303040404050505060606070707"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 24077
+      }
+    },
+    {
+      "id": "record_sort_l1_reverse",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707",
+          "SORTED.BIN": "000707010606020505030404040303050202060101070000"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 20749
+      }
+    },
+    {
+      "id": "record_sort_l1_reverse",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "070000060101050202040303030404020505010606000707",
+          "SORTED.BIN": "000707010606020505030404040303050202060101070000"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 24077
+      }
+    },
+    {
+      "id": "record_sort_l1_duplicates",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff",
+          "SORTED.BIN": "00000000ff0001feff03ffff03010003ff7f800001ff0080"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 20749
+      }
+    },
+    {
+      "id": "record_sort_l1_duplicates",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "source_sha256": "2ef9365c88baa6b60c4c41c6cf29f48aeac483d665a9e6b492c78a7341040df6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "vector": {
+        "stdin_hex": "",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "target_output_contains": [
+          "PASS:record_sort_l1"
+        ],
+        "fpo9": false,
+        "input_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff"
+        },
+        "expected_files": {
+          "RECORDS.BIN": "03ffff000000030100ff008000ff0080000103ff7f01feff",
+          "SORTED.BIN": "00000000ff0001feff03ffff03010003ff7f800001ff0080"
+        },
+        "collect_files": [
+          "errors",
+          "RECORDS.BIN",
+          "SORTED.BIN"
+        ],
+        "startup_prefix": "chd /dd\r",
+        "reserve_std_space": true
+      },
+      "verified": true,
+      "rust_modules_sha256": {},
+      "host_exit": 0,
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "memory_profile": "os9-l1-64k",
+      "stack_budget_bytes": 1536,
+      "memory_request_bytes": 0,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "simulated_seconds": 120,
+      "wall_seconds": 30,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a7265636f72645f736f72745f6c310d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 9602,
+        "code_entry": 24077
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "float_parse64_l1",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "2f6e1e3ec5c9e6f206062004790fb98c78b4b0df339e0a35abdc777694537487",
+      "evidence_sha256": {
+        "output": "b1c55191344246ad0b7c235940a820dd38c0b9def3ec8be5338337cb08d0cf38",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "604ba85e24443b43908cca8e59e512e4b1349b584a2b5917f05b029f29d54903"
+      }
+    },
+    {
+      "id": "float_parse64_l1",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "1bcc32a1c644c5dad49e05d7d835e838aa4d3b33be12c51f6be68dc427e83bfa",
+      "evidence_sha256": {
+        "output": "b1c55191344246ad0b7c235940a820dd38c0b9def3ec8be5338337cb08d0cf38",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "57137de59f6dd95122df1386c8f5a6a2a2e3483eb458b76eea482d52aa9e16a8"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "494c84ee11fc09aba406aa4e096563ae40d4f710edc3222c8caa405e98de7152",
+        "SMALL.BIN": "b7dbb6471caa4bd140fa5f09e2ae90513391b3b54da923a986caeaf5fe53f2d9"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "07c30eb497a5fc39a1f08fa0e5cfcef486ff943eaef82273f80e15799c47c2ca",
+        "SMALL.BIN": "b7dbb6471caa4bd140fa5f09e2ae90513391b3b54da923a986caeaf5fe53f2d9"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "494c84ee11fc09aba406aa4e096563ae40d4f710edc3222c8caa405e98de7152",
+        "SMALL.BIN": "0dc57cc4f33429a46379a9aa6ece5a1a4ad6245ae4f71f417d7055f26b49076a"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "07c30eb497a5fc39a1f08fa0e5cfcef486ff943eaef82273f80e15799c47c2ca",
+        "SMALL.BIN": "0dc57cc4f33429a46379a9aa6ece5a1a4ad6245ae4f71f417d7055f26b49076a"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "33b129a4b1e5bc4aa8ccbf9146bc4f9633cebb3a9a002aef63911f5e4f972964",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "494c84ee11fc09aba406aa4e096563ae40d4f710edc3222c8caa405e98de7152",
+        "SMALL.BIN": "6208c259b7429a36f3638464a496017514cc67934ef32844920192f4e1c265ee"
+      }
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "23bda112260c946eff901c926650372c28a662306a672a1238b60d783d9cc8b6",
+      "evidence_sha256": {
+        "output": "d12aa188917b0a0b61a1d551c3f8c32479966a6e2e4187e989999c10e48736a4",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "07c30eb497a5fc39a1f08fa0e5cfcef486ff943eaef82273f80e15799c47c2ca",
+        "SMALL.BIN": "6208c259b7429a36f3638464a496017514cc67934ef32844920192f4e1c265ee"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "a21c49a4e7b2cb86ee57c0dedf73f1fdefd0f26499a88fd8c7c391d3a4e2194d",
+        "SMALL.BIN": "b7dbb6471caa4bd140fa5f09e2ae90513391b3b54da923a986caeaf5fe53f2d9"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "84ad072788a6b5150258c8dd0812d62e2906507df6d244c29f81fd6d7c8c527b",
+        "SMALL.BIN": "b7dbb6471caa4bd140fa5f09e2ae90513391b3b54da923a986caeaf5fe53f2d9"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "a21c49a4e7b2cb86ee57c0dedf73f1fdefd0f26499a88fd8c7c391d3a4e2194d",
+        "SMALL.BIN": "0dc57cc4f33429a46379a9aa6ece5a1a4ad6245ae4f71f417d7055f26b49076a"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "84ad072788a6b5150258c8dd0812d62e2906507df6d244c29f81fd6d7c8c527b",
+        "SMALL.BIN": "0dc57cc4f33429a46379a9aa6ece5a1a4ad6245ae4f71f417d7055f26b49076a"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "851df28e32062c2d8ce1e1866e8321ddf4270e2860bf54aba84175bfdade9ef2",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "a21c49a4e7b2cb86ee57c0dedf73f1fdefd0f26499a88fd8c7c391d3a4e2194d",
+        "SMALL.BIN": "6208c259b7429a36f3638464a496017514cc67934ef32844920192f4e1c265ee"
+      }
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "2da00de8488368c31b1a5e582272f95e794a0a42a425d5d480b4e07653ca9cf4",
+      "evidence_sha256": {
+        "output": "515c2a6dfb999bfb0db7132d8e390bdbc230c6067d8d92fec32617f4df6a3b5b",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "84ad072788a6b5150258c8dd0812d62e2906507df6d244c29f81fd6d7c8c527b",
+        "SMALL.BIN": "6208c259b7429a36f3638464a496017514cc67934ef32844920192f4e1c265ee"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k48",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "88b8f558290fbb34843b457c8dbf805465bcd231046ffe0752a0346e767775a0",
+        "STREAM.BIN": "ab29e46a43d6c3f5ff0bbf9f3aca74ccea7414d554c9c93b5e823bf16d6fa37a"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k48",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "ddca5c4edc544692c899e025c097dbe90bb9eecfdd9c9b8b6bf6f04881ea4278",
+        "STREAM.BIN": "ab29e46a43d6c3f5ff0bbf9f3aca74ccea7414d554c9c93b5e823bf16d6fa37a"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k75",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "88b8f558290fbb34843b457c8dbf805465bcd231046ffe0752a0346e767775a0",
+        "STREAM.BIN": "66bfef5f9c2c9d66ffd6f493217e39efd1b95fc7b7b424e43cf92996c71100a0"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k75",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "ddca5c4edc544692c899e025c097dbe90bb9eecfdd9c9b8b6bf6f04881ea4278",
+        "STREAM.BIN": "66bfef5f9c2c9d66ffd6f493217e39efd1b95fc7b7b424e43cf92996c71100a0"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k90",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "96ad7eaddaa8c0f054c50f2879db56dfe5c3fcd5595cbee6e2b62ac2b9f5e064",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "88b8f558290fbb34843b457c8dbf805465bcd231046ffe0752a0346e767775a0",
+        "STREAM.BIN": "ad365acb272d2925fafa29e25472b8fe0ee9ce65fb6d2bba894b3021b0bf0fb3"
+      }
+    },
+    {
+      "id": "stream_collections_l1_k90",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "74e32b60993d966a25d1cad0612120519c36bc94097a38b4a570dcacf4e6b376",
+      "evidence_sha256": {
+        "output": "8f4e5dbd0ed4344b8fae2aee5cfe085046ce8df993ce4ac396a842228880da11",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "ddca5c4edc544692c899e025c097dbe90bb9eecfdd9c9b8b6bf6f04881ea4278",
+        "STREAM.BIN": "ad365acb272d2925fafa29e25472b8fe0ee9ce65fb6d2bba894b3021b0bf0fb3"
+      }
+    },
+    {
+      "id": "record_sort_l1_empty",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "fcda46f9921ffb7331857a2196b0bdd881a78daf67f0052543b691d8ff0fff3b",
+        "RECORDS.BIN": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "SORTED.BIN": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "id": "record_sort_l1_empty",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "93b5b0ff43d8ff545e855c1aeb8de0578aeef1ff6ec485699072603d95aefb22",
+        "RECORDS.BIN": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "SORTED.BIN": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "id": "record_sort_l1_ascending",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "fcda46f9921ffb7331857a2196b0bdd881a78daf67f0052543b691d8ff0fff3b",
+        "RECORDS.BIN": "6c5f8bd72282d0039a9315f5673f548f4f3130215959d4305b4ea7ec90b89c51",
+        "SORTED.BIN": "6c5f8bd72282d0039a9315f5673f548f4f3130215959d4305b4ea7ec90b89c51"
+      }
+    },
+    {
+      "id": "record_sort_l1_ascending",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "93b5b0ff43d8ff545e855c1aeb8de0578aeef1ff6ec485699072603d95aefb22",
+        "RECORDS.BIN": "6c5f8bd72282d0039a9315f5673f548f4f3130215959d4305b4ea7ec90b89c51",
+        "SORTED.BIN": "6c5f8bd72282d0039a9315f5673f548f4f3130215959d4305b4ea7ec90b89c51"
+      }
+    },
+    {
+      "id": "record_sort_l1_reverse",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "fcda46f9921ffb7331857a2196b0bdd881a78daf67f0052543b691d8ff0fff3b",
+        "RECORDS.BIN": "056cbc2bec37fcf13134720823e3b429231f992d0511ec9bffd7b087f742dadc",
+        "SORTED.BIN": "b9012ac1eb5bed9a83f5062ecfa1ac6b9653975ff23978451892d0882d9f7ee1"
+      }
+    },
+    {
+      "id": "record_sort_l1_reverse",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "93b5b0ff43d8ff545e855c1aeb8de0578aeef1ff6ec485699072603d95aefb22",
+        "RECORDS.BIN": "056cbc2bec37fcf13134720823e3b429231f992d0511ec9bffd7b087f742dadc",
+        "SORTED.BIN": "b9012ac1eb5bed9a83f5062ecfa1ac6b9653975ff23978451892d0882d9f7ee1"
+      }
+    },
+    {
+      "id": "record_sort_l1_duplicates",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "ff6326aadbaf7a6c21dcbcdb74ea0b9d6ce0b57e6b8952d9dd1b54d978c515d2",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "fcda46f9921ffb7331857a2196b0bdd881a78daf67f0052543b691d8ff0fff3b",
+        "RECORDS.BIN": "36f44077dde2ecb6adf261a8500ddd52756835b8ca8adf81d6b40c3301a4c599",
+        "SORTED.BIN": "b41f697a6aa3bcae0a02e840a776be9930e4ed1c5a707812b1bffa78cb098937"
+      }
+    },
+    {
+      "id": "record_sort_l1_duplicates",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": false,
+      "artifact_sha256": "9ef7be65993a738a19903c7a73ed52a3e8f8db6b0bd81c0e0c7ce2ebd01583ed",
+      "evidence_sha256": {
+        "output": "99ca2850a843a5108290807902252711c189b650b79e46c57ae630fcce596f77",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "93b5b0ff43d8ff545e855c1aeb8de0578aeef1ff6ec485699072603d95aefb22",
+        "RECORDS.BIN": "36f44077dde2ecb6adf261a8500ddd52756835b8ca8adf81d6b40c3301a4c599",
+        "SORTED.BIN": "b41f697a6aa3bcae0a02e840a776be9930e4ed1c5a707812b1bffa78cb098937"
+      }
+    },
+    {
+      "id": "main_vec",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "negative_control": true,
+      "artifact_sha256": "f255cf78caeb4d58c4aad16a51c26a1b6f95c6ac5064cc049b581b8b07262457",
+      "evidence_sha256": {
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "errors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "b0b57e6cc103b90c8ef4a5c6152207cf49a010dc1385d28dffd4398b0ddf3ad3",
+        "done": "823968a64e8f640d5f40f3c2b1b3960ebb64a930c3b91ad4fb193a3f2d0b0ccc",
+        "locations": "f48b3ee490544915dc9bdca5b3810d2fdca635e920bd836841f156a048ec31b7"
+      }
+    }
+  ],
+  "evidence_root": "/home/muriloq/rust-6809/build/l1-next-smoke/os9-l1-small",
+  "physical_execution": "NOT_RUN",
+  "limitations": [
+    "OS-9 Rust target allocates constrained index registers with basic allocation before greedy allocation of other registers",
+    "Selected std platform fork; excluded services and unsupported operations are documented",
+    "Fixed process address space, configurable bounded Rust heap; not arbitrary-crate compatibility"
+  ]
+}

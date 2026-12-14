@@ -29,15 +29,29 @@ def render_combo(kind):
 def specs():
  result=[dict(id='float_parse64_l1',source='tests/std/float_parse64_l1.rs',requires=['core-f64-parser','ieee-boundaries','no-alloc'],
   freestanding=True,optimization_witness='run',rust_modules={'l1_float_transport.rs':'tests/adapters/l1_float_transport.rs'},
-  os9_stack_bytes=3072,os9_memory_request_bytes=0,
+  memory_profile='os9-l1-64k',os9_stack_bytes=3072,os9_memory_request_bytes=0,
   vectors=[dict(stdin_hex='4b',expected_exit=0,host_output_contains=['PASS:float_parse64_l1'],target_output_contains=['PASS:float_parse64_l1'],fpo9=False,simulated_seconds=1200)])]
  for kind in ['btree','hash']:
   name='combo_'+kind+'_file_l1'
   for k in KEYS:
    result.append(dict(id=name+'_k'+str(k),source='tests/std/'+name+'.rs',
     requires=['std','file-io','calls','boundary-u16', 'btree-array' if kind=='btree' else 'vec-hashmap-custom-hasher'],
-    os9_stack_bytes=2560,os9_memory_request_bytes=0,
+    memory_profile='os9-l1-64k',os9_stack_bytes=1536,os9_memory_request_bytes=0,
     vectors=[dict(stdin_hex=bytes([k]).hex(),expected_exit=0,host_output_contains=['PASS:'+name],target_output_contains=['PASS:'+name],fpo9=False,expected_files={'SMALL.BIN':file_oracle(k).hex()})]))
+ for k in KEYS:
+  length=129 if k==48 else 257
+  data=bytes((((i&255)*17+k)&255)^((i>>8)&255) for i in range(length))
+  result.append(dict(id='stream_collections_l1_k'+str(k),source='tests/std/stream_collections_l1.rs',
+   requires=['std','streaming-file-io','rc-refcell-vec','string','file-boundaries-128-256'],
+   memory_profile='os9-l1-64k',os9_stack_bytes=1536,os9_memory_request_bytes=0,
+   vectors=[dict(stdin_hex=bytes([k]).hex(),expected_exit=0,host_output_contains=['PASS:stream_collections_l1'],target_output_contains=['PASS:stream_collections_l1'],fpo9=False,expected_files={'STREAM.BIN':data.hex()})]))
+ record_sets={'empty':[], 'ascending':[(i,i*257) for i in range(8)],'reverse':[(7-i,i*257) for i in range(8)],'duplicates':[(3,65535),(0,0),(3,1),(255,32768),(0,255),(128,256),(3,32767),(1,65534)]}
+ encode=lambda rs:b''.join(bytes([key])+value.to_bytes(2,'little') for key,value in rs).hex()
+ for name,records in record_sets.items():
+  result.append(dict(id='record_sort_l1_'+name,source='examples/os9-record-sort.rs',
+   requires=['std','file-io','vec','stable-sort','binary-records'],memory_profile='os9-l1-64k',os9_stack_bytes=1536,os9_memory_request_bytes=0,
+   vectors=[dict(stdin_hex='',expected_exit=0,host_output_contains=['PASS:record_sort_l1'],target_output_contains=['PASS:record_sort_l1'],fpo9=False,
+    input_files={'RECORDS.BIN':encode(records)},expected_files={'RECORDS.BIN':encode(records),'SORTED.BIN':encode(sorted(records,key=lambda r:r[0]))})]))
  return result
 
 def float_vectors(source):return re.findall(r'\("([^"\n]*)",0x([0-9a-f]+)u64\)',source)
