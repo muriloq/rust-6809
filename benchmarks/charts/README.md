@@ -1,10 +1,10 @@
 # Benchmark charts
 
-These charts visualize the fingerprint-verified [2026-12-13 measurement CSV](../results/2026-12-13.csv).
-They compare Rust, LLVM C and CMOC on the same emulated 6809. No benchmarks
-were rerun to generate the figures.
+These charts visualize the fingerprint-verified [2026-12-14 measurement CSV](../results/2026-12-14.csv).
+They compare Rust, LLVM C and CMOC on the same emulated 6809. The renderer reads the audited measurements;
+it does not invoke compilers or emulators.
 
-[Download all five pages as PDF](2026-12-13/benchmarks.pdf).
+[Download all five pages as PDF](2026-12-14/benchmarks.pdf).
 Each figure is also available as a PNG and an editable, scalable SVG.
 
 ## Execution cycles
@@ -16,15 +16,15 @@ represents three repetitions with identical counts, not a statistical average.
 
 ### O2
 
-[SVG](2026-12-13/cycles-o2.svg) · [PNG](2026-12-13/cycles-o2.png)
+[SVG](2026-12-14/cycles-o2.svg) · [PNG](2026-12-14/cycles-o2.png)
 
-![O2 execution cycles for every measured input](2026-12-13/cycles-o2.png)
+![O2 execution cycles for every measured input](2026-12-14/cycles-o2.png)
 
 ### O0
 
-[SVG](2026-12-13/cycles-o0.svg) · [PNG](2026-12-13/cycles-o0.png)
+[SVG](2026-12-14/cycles-o0.svg) · [PNG](2026-12-14/cycles-o0.png)
 
-![O0 execution cycles for every measured input](2026-12-13/cycles-o0.png)
+![O0 execution cycles for every measured input](2026-12-14/cycles-o0.png)
 
 ## Optimization gains
 
@@ -33,9 +33,9 @@ Higher values mean a larger improvement at O2. Colors use a logarithmic scale;
 the numeric ratios are printed in every cell. No workloads are averaged together.
 Dataset A/B inputs are printed on the cycle charts above.
 
-[SVG](2026-12-13/optimization-gains.svg) · [PNG](2026-12-13/optimization-gains.png)
+[SVG](2026-12-14/optimization-gains.svg) · [PNG](2026-12-14/optimization-gains.png)
 
-![Cycle-count improvement from O0 to O2](2026-12-13/optimization-gains.png)
+![Cycle-count improvement from O0 to O2](2026-12-14/optimization-gains.png)
 
 ## ROM size
 
@@ -45,9 +45,9 @@ constants; the 16 KiB cartridge padding is excluded. Incremental size includes
 new helper dependencies and link-layout effects, and is not an isolated function
 size. ROM size is invariant across runtime inputs for each compiled image.
 
-[SVG](2026-12-13/rom-size.svg) · [PNG](2026-12-13/rom-size.png)
+[SVG](2026-12-14/rom-size.svg) · [PNG](2026-12-14/rom-size.png)
 
-![Whole and incremental linked ROM sizes](2026-12-13/rom-size.png)
+![Whole and incremental linked ROM sizes](2026-12-14/rom-size.png)
 
 ## Stack and static RAM
 
@@ -59,9 +59,9 @@ separate static-RAM panel includes the reserved direct page; it does not measure
 how many reserved bytes were touched. Stack, mailbox and guards are excluded
 from that static-RAM panel.
 
-[SVG](2026-12-13/memory-o2.svg) · [PNG](2026-12-13/memory-o2.png)
+[SVG](2026-12-14/memory-o2.svg) · [PNG](2026-12-14/memory-o2.png)
 
-![Measured O2 stack and linked static RAM reserves](2026-12-13/memory-o2.png)
+![Measured O2 stack and linked static RAM reserves](2026-12-14/memory-o2.png)
 
 ## Regenerate
 
@@ -83,3 +83,13 @@ versions, and the SHA-256 of every exported artifact. The original measurements
 and expected outputs are unchanged. [Full methodology and source limitations](../../docs/benchmarks.md)
 include Rust bounds/panic support, CRC inlining-policy differences, build-path
 effects on cold data, and the absence of physical-hardware measurements. A separate [Z80 scenario chart](../../docs/z80-benchmarks.md) preserves the different compilers, clocks and CPU timing units.
+
+## OS-9 decimal parser
+
+[SVG](2026-12-14/parser-os9.svg) · [PNG](2026-12-14/parser-os9.png) · [PDF](2026-12-14/parser-os9.pdf)
+
+The parser figure uses the [separate audited guest-clock samples](../results/parser-os9-2026-12-14.json),
+with one-second resolution, three repetitions and all 21 explicit IEEE vectors.
+It measures elapsed OS-9 clock seconds, including interrupts and scheduling,
+and is not a CPU-cycle comparison. `parser-manifest.json` records its generator
+and artifact fingerprints.

@@ -42,6 +42,9 @@ def main():
   if sha(ROOT/specs[row['id']]['source'])!=row['source_sha256'] or sha(ROOT/'tests/std/support.rs')!=row['support_sha256']:raise SystemExit('current source differs from tested source')
   if sha(folder/'package/test.dsk')!=row['artifact_sha256']:raise SystemExit('packaged executable changed')
   if sha(folder/'screen.bin')!=row['screen_sha256']:raise SystemExit('display evidence changed')
+  if 'tools/std_disk_gate.py' in manifest.get('execution_sources_sha256',{}):
+   state=json.loads((folder/'state.json').read_text())
+   if not state.get('startup_handshake') or len(state.get('expected_firmware_hex',''))!=128 or state.get('expected_firmware_hex')!=state.get('observed_firmware_hex'):raise SystemExit('startup/firmware mapping evidence missing')
   build=json.loads((folder/'package/build.json').read_text())
   if build['opt']!=row['opt'] or '-Copt-level='+row['opt'] not in build['command']:raise SystemExit('application optimization differs from declared test')
   if row['opt']=='0' and build.get('compact_std'):

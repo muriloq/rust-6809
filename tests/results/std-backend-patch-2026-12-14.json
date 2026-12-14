@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "files": 10,
+  "patch_sha256": "021a31f5792f94cabd5319e63ec6db9cc9bc253c6fe9d513135abcb08accf738",
+  "reproduces_local_llvm_sources": true,
+  "idempotent": true
+}

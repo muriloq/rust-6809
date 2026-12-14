@@ -3,8 +3,10 @@
 The target order is Disk BASIC, cartridge ROM, then OS-9. Coverage is bounded by
 [actual case sources and input vectors](../tests/cases.json), not by a feature
 name. [Stress and combination coverage](stress-tests.md) documents the vectors,
-independent native probes and known limits. This is a working **restricted
-no_std Rust toolchain**, not a complete Rust platform or a std implementation.
+independent native probes and known limits. The default is a working **restricted
+no_std Rust toolchain**. Optional [Disk BASIC](std-diskbasic.md) and
+[OS-9](std-os9.md) std sysroots add selected upstream standard-library modules
+and native platform services. This is not unrestricted Rust/std compatibility.
 
 | Capability | Verified coverage or current limit |
 | --- | --- |
@@ -30,7 +32,7 @@ no_std Rust toolchain**, not a complete Rust platform or a std implementation.
 | OS-9 scope | Startup, binary file I/O, fork/wait/signal, process storage/MMU preservation and relocation probes; broad OS API compatibility is not claimed |
 | True NitrOS-9 Level III | UNSUPPORTED: archived upgrade kit needs a compatible bootable base; the Tandy windowing archive's Level 3 label is not Level III kernel support |
 
-## Current verification, 2026-12-13
+## Backend campaign, 2026-12-13
 
 The current-source audit passes **1,330 configurations and 31,056 target
 executions** at O0/O2, with overflow checks enabled at both levels. These include
@@ -216,6 +218,29 @@ O0/O2 executions, explicit input/oracle data and capability requirements are
 recorded by `tests/std/cases.json` and `tools/test_std.py`. The O0 application
 uses the compact debug profile: local functions retain O0 MIR and LLVM optnone,
 while dependencies and upstream generic instantiations use Oz. Ordinary O0
-without that policy remains available through `--no-compact-std`. Debug builds
-disable the optional static-stack optimization. All builds retain the same
+without that policy remains available through `--no-compact-std`. Static-stack
+allocation remains enabled, including the regression for unreachable O0 functions.
+All builds retain the same
 memory limits; no link or runner failure counts as execution success.
+
+## OS-9 std and reproducible qualification
+
+The [OS-9 std platform](std-os9.md) shares the Rust core/alloc/collections and
+software math sources, with native paths, directories and kernel file handles.
+The dedicated manifest has 42 cases, including directory-removal compatibility
+with Tandy Level II. Its declared qualification matrix is O0/O2 on NitrOS-9
+Level II and Tandy OS-9 Level II. Other boot profiles' backend results do not
+establish std-platform qualification for those profiles.
+
+The full scripted command is:
+
+```sh
+python3 tools/qualify_std_release.py --output build/qualification-new --jobs 4
+```
+
+It runs unit/backend checks, rebuilds both std sysroots, executes and audits the
+three std storage/platform campaigns, checks host C kernels with UBSan, measures
+Rust/LLVM C/CMOC kernels, checks normal/panic ROM regressions, and profiles decimal
+parsing. `--std-only` limits the command to the std campaigns. Every campaign
+uses a fresh output directory; failures and blocked dependent stages remain
+visible in `summary.json`. No physical hardware is accessed.

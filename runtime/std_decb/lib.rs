@@ -42,18 +42,30 @@ pub mod os;
  ($val:expr $(,)?)=>{match $val {tmp=>{$crate::eprintln!("[{}:{}:{}] {} = {:#?}",core::file!(),core::line!(),core::column!(),core::stringify!($val),&tmp);tmp}}};
  ($($val:expr),+ $(,)?)=>{($($crate::dbg!($val)),+,)};
 }
+#[cfg(target_os="decb")]
 #[link(name="coco_std_decb",kind="static")] unsafe extern "C" {}
+#[cfg(target_os="os9")]
+#[link(name="coco_std_os9",kind="static")] unsafe extern "C" {}
 #[panic_handler] fn report(info:&core::panic::PanicInfo)->! {panic::report(info)}
 #[alloc_error_handler] fn oom(layout:core::alloc::Layout)->! {alloc::report_oom(layout)}
 
 #[macro_export] macro_rules! is_x86_feature_detected {($($t:tt)*)=>{compile_error!("x86 feature detection is unavailable on MC6809")};}
 
+#[cfg(target_os="decb")]
 #[link(name="decb",kind="static")] unsafe extern "C" {}
+#[cfg(target_os="decb")]
 #[link(name="c",kind="static")] unsafe extern "C" {}
+#[cfg(target_os="os9")]
+#[link(name="c",kind="static",modifiers="-bundle")] unsafe extern "C" {}
+#[cfg(target_os="os9")]
+#[link(name="os9",kind="static",modifiers="-bundle")] unsafe extern "C" {}
 
 #[path="num/f32.rs"]pub mod f32;
 #[path="num/f64.rs"]pub mod f64;
-mod math;
+#[cfg(target_os="decb")]mod math;
+#[cfg(target_os="os9")]#[path="math_os9.rs"]mod math;
+#[cfg(target_os="os9")]
+#[unsafe(no_mangle)]pub extern "Rust" fn __coco_std_math_panic(info:&core::panic::PanicInfo)->!{panic::report(info)}
 
 pub mod backtrace;
 pub mod task{pub use core::task::*;pub use alloc_crate::task::*;}

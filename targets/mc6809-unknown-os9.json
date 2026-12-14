@@ -26,6 +26,7 @@
     "-phi-node-folding-threshold=0",
     "-two-entry-phi-node-folding-threshold=0",
     "-align-large-globals=false",
-    "-disable-spill-hoist"
+    "-disable-spill-hoist",
+    "-mc6809-os9-split-regalloc"
   ]
 }

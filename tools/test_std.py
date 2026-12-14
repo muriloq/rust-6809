@@ -12,18 +12,22 @@ if len(SPEC)!=len(MANIFEST):raise RuntimeError('duplicate std test ID')
 CASES=list(SPEC)
 
 def execute(folder,package,test,expected=0,vector=None,storage=None):
- shutil.copyfile(package/'test.dsk',folder/'test.dsk')
+ from std_disk_gate import prepare,release
+ (folder/'test.dsk').write_bytes(prepare((package/'test.dsk').read_bytes()))
  vector=SPEC[test]['vectors'][0] if vector is None else vector;input_text=bytes.fromhex(vector['stdin_hex']).decode()
  media=folder/'test.dsk';kind='decb';machine_options={}
  if storage:
   from hdbdos import ide_image
   media=folder/'test.img';media.write_bytes(ide_image({0:(folder/'test.dsk').read_bytes()},storage.get('volumes',4),storage.get('sector_offset',0)))
   kind='hdbdos';machine_options=dict(firmware_rom=storage['rom'],ide_base=storage.get('ide_base',0xff50))
- with CoCo(media,folder/'xroar.log',kind,input_text=input_text,**machine_options) as machine:
-  r=machine.remote;firmware_signature=r.read(0x8000,64);labels=symbols(package/'program.map')
+ with CoCo(media,folder/'xroar.log',kind,input_text=input_text,attach_delay=vector.get('attach_delay',0),**machine_options) as machine:
+  r=machine.remote;labels=symbols(package/'program.map')
+  firmware=Path(os.environ.get('COCO_ROMS','/home/muriloq/ebdt/web-emulators/coco'))/'extbas11.rom'
+  firmware_signature=firmware.read_bytes()[:64]
   # In the expanded profile $3e10 contains application code during LOADM.
   # Install the return watchpoint only after the actual CRT entry is reached.
   r.sock.settimeout(120)
+  release(r)
   r.until(labels['_start']);entry_regs=r.registers()
   layout=json.loads((package/'build.json').read_text()).get('layout')
   if layout=='banked':
@@ -43,10 +47,11 @@ def execute(folder,package,test,expected=0,vector=None,storage=None):
   else:raise TimeoutError('BASIC completion missing')
   r.command('z2,3e10,1');screen=r.read(0x400,512);(folder/'screen.bin').write_bytes(screen)
   actual=int.from_bytes(r.read(labels['coco_exit_status'],2),'big')
-  (folder/'state.json').write_text(json.dumps(dict(expected_exit=expected,actual_exit=actual,entry=entry_regs,restored=restored_regs,completion_registers=r.registers()),indent=2)+'\n')
+  observed_firmware=r.read(0x8000,64)
+  (folder/'state.json').write_text(json.dumps(dict(expected_exit=expected,actual_exit=actual,entry=entry_regs,restored=restored_regs,completion_registers=r.registers(),startup_handshake=True,expected_firmware_hex=firmware_signature.hex(),observed_firmware_hex=observed_firmware.hex()),indent=2)+'\n')
   if actual!=expected:raise StageFailure('WRONG_RESULT',f'exit {actual}, expected {expected}')
   if r.read(0x1800,16)!=b'\xa5'*16:raise StageFailure('WRONG_RESULT','stack exceeded reserved budget')
-  if r.read(0x8000,64)!=firmware_signature:raise StageFailure('WRONG_RESULT','BASIC ROM mapping not restored')
+  if observed_firmware!=firmware_signature:raise StageFailure('WRONG_RESULT','BASIC ROM mapping not restored')
   if r.read(0x2600,16)!=b'\xa5'*16:raise StageFailure('WRONG_RESULT','BASIC/application boundary guard modified')
   glyphs=bytes(b&63 for b in screen)
   for text in vector['target_output_contains']:
@@ -143,7 +148,7 @@ def main():
  original=args.sysroot.resolve();snapshot=out/'sysroot'
  shutil.copytree(original,snapshot,ignore=shutil.ignore_patterns('rmeta*'))
  info=json.loads((original.parent/'build.json').read_text());info['snapshot_of']=str(original)
- info['execution_sources_sha256']={str((ROOT/'tools'/n).relative_to(ROOT)):hashlib.sha256((ROOT/'tools'/n).read_bytes()).hexdigest() for n in ['test_std.py','coco.py','ebdt_disk.py','hdbdos.py']}
+ info['execution_sources_sha256']={str((ROOT/'tools'/n).relative_to(ROOT)):hashlib.sha256((ROOT/'tools'/n).read_bytes()).hexdigest() for n in ['test_std.py','coco.py','ebdt_disk.py','hdbdos.py','std_disk_gate.py']}
  info['storage']=dict(kind=args.storage,**({k:str(v) if isinstance(v,Path) else v for k,v in storage.items()} if storage else {}))
  if storage:info['storage']['rom_sha256']=hashlib.sha256(storage['rom'].read_bytes()).hexdigest()
  info['snapshot_sha256']={str(f.relative_to(snapshot)):hashlib.sha256(f.read_bytes()).hexdigest() for f in snapshot.rglob('*') if f.is_file()}

@@ -42,13 +42,17 @@ macro_rules! output_stream {($ty:ident,$guard:ident,$factory:ident)=>{
 output_stream!(Stdout,StdoutLock,stdout);
 output_stream!(Stderr,StderrLock,stderr);
 pub trait IsTerminal {fn is_terminal(&self)->bool;}
-impl IsTerminal for Stdin{fn is_terminal(&self)->bool{true}}impl IsTerminal for Stdout{fn is_terminal(&self)->bool{true}}impl IsTerminal for Stderr{fn is_terminal(&self)->bool{true}}
+fn terminal(fd:i16)->bool{
+ #[cfg(target_os="os9")] {unsafe extern "C"{fn coco_std_is_terminal(fd:i16)->i16;}unsafe{coco_std_is_terminal(fd)>0}}
+ #[cfg(not(target_os="os9"))] {let _=fd;true}
+}
+impl IsTerminal for Stdin{fn is_terminal(&self)->bool{terminal(0)}}impl IsTerminal for Stdout{fn is_terminal(&self)->bool{terminal(1)}}impl IsTerminal for Stderr{fn is_terminal(&self)->bool{terminal(2)}}
 pub fn _print(args:crate::fmt::Arguments<'_>){if stdout().write_fmt(args).is_err(){core::panic!("stdout write failed");}}
 pub fn _eprint(args:crate::fmt::Arguments<'_>){if stderr().write_fmt(args).is_err(){core::panic!("stderr write failed");}}
 
-impl IsTerminal for StdinLock<'_>{fn is_terminal(&self)->bool{true}}
-impl IsTerminal for StdoutLock<'_>{fn is_terminal(&self)->bool{true}}
-impl IsTerminal for StderrLock<'_>{fn is_terminal(&self)->bool{true}}
+impl IsTerminal for StdinLock<'_>{fn is_terminal(&self)->bool{terminal(0)}}
+impl IsTerminal for StdoutLock<'_>{fn is_terminal(&self)->bool{terminal(1)}}
+impl IsTerminal for StderrLock<'_>{fn is_terminal(&self)->bool{terminal(2)}}
 macro_rules! descriptor {($ty:ty,$n:expr)=>{
  impl crate::os::fd::AsRawFd for $ty{fn as_raw_fd(&self)->crate::os::fd::RawFd{$n}}
  impl crate::os::fd::AsFd for $ty{fn as_fd(&self)->crate::os::fd::BorrowedFd<'_>{unsafe{crate::os::fd::BorrowedFd::borrow_raw($n)}}}

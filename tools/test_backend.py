@@ -103,6 +103,23 @@ def main():
         subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
                         "-filetype=obj", str(ROOT / "tests/compiler/os9-single-index.ll"),
                         "-o", str(folder / ("os9-single-index-O" + level + ".o"))], check=True)
+    # The supported OS-9 policy uses the conservative basic allocator. This
+    # join keeps a pointer live across an address calculation and a call.
+    for level in ("0", "2"):
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                        "-mc6809-os9-split-regalloc", "-verify-machineinstrs", "-filetype=obj",
+                        str(ROOT / "tests/compiler/os9-pointer-live-spill.ll"),
+                        "-o", str(folder / ("os9-pointer-live-O" + level + ".o"))], check=True)
+    # The OS-9 pointer spill must commute the predicate when folding the
+    # left operand. Compile all unsigned pointer predicates at O0 and O2.
+    pointer_ir = (ROOT / "tests/compiler/os9-pointer-compare-spill.ll").read_text()
+    for predicate in ("eq", "ne", "ult", "ule", "ugt", "uge"):
+        probe = folder / ("os9-pointer-" + predicate + ".ll")
+        probe.write_text(pointer_ir.replace("icmp eq ptr", "icmp " + predicate + " ptr"))
+        for level in ("0", "2"):
+            subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                            "-verify-machineinstrs", "-filetype=obj", str(probe),
+                            "-o", str(folder / ("os9-pointer-" + predicate + "-O" + level + ".o"))], check=True)
     subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mtriple=mc6809-unknown-decb", "-mcpu=mc6809", "-O0",
                     "-filetype=obj", str(ROOT / "tests/compiler/odd-width.ll"), "-o", str(folder / "odd-width.o")], check=True)
     subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--target", str(target), "--sysroot", str(ROOT / "build/sysroot"),

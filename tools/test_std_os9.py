@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Execute ordinary std programs through the existing native OS-9 supervisor."""
+import argparse,concurrent.futures,hashlib,json,os,shutil,subprocess,sys,traceback
+from pathlib import Path
+from os9 import execute_os9,PROFILES
+from native_cc import compile_c,driver
+ROOT=Path(__file__).resolve().parents[1]
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+def validate(files,vector):
+ status=files['status'];output=files['output'];errors=files.get('errors',b'')
+ if files['done']!=b'DONE \r':raise TimeoutError('OS-9 std completion file missing')
+ if len(status)!=6 or status[:4]!=b'EXIT':raise RuntimeError('malformed OS-9 supervisor status')
+ code=int.from_bytes(status[4:],'big')
+ if code>=256:raise RuntimeError('OS-9 supervisor fork/wait failed')
+ result=dict(child_exit=code,completed=True,output_hex=output.hex(),stderr_hex=errors.hex())
+ expected=vector.get('expected_exit',0)
+ missing=[s for s in vector.get('target_output_contains',[]) if s.encode() not in output+errors]
+ missing += [s for s in vector.get('stderr_contains',[]) if s.encode() not in errors]
+ wrong_files=[name for name,value in vector.get('expected_files',{}).items() if files.get(name)!=bytes.fromhex(value)]
+ exact=vector.get('stdout_hex')
+ if code in (103,104,105,106) and code!=expected:outcome='RUNNER_ERROR'
+ elif code!=expected:outcome='PANIC_OR_TRAP' if code else 'WRONG_RESULT'
+ elif missing or wrong_files or (exact is not None and output!=bytes.fromhex(exact)):outcome='WRONG_RESULT'
+ else:outcome='PASS'
+ result.update(status=outcome,verified=outcome=='PASS',missing_output=missing,wrong_files=wrong_files)
+ return result
+
+def command(cmd,log,env=None):
+ with Path(log).open('a') as out:
+  out.write(repr(list(map(str,cmd)))+'\n');out.flush()
+  subprocess.run(list(map(str,cmd)),stdout=out,stderr=subprocess.STDOUT,env=env,check=True)
+
+def case(out,sysroot,spec,opt,profile,mutant=False):
+ folder=out/profile/spec['id']/('O'+opt+('-mutant' if mutant else ''));folder.mkdir(parents=True)
+ source=out/'sources'/Path(spec['source']).name
+ vector=dict(spec['vectors'][0]);vector['collect_files']=['errors',*vector.get('expected_files',{})];vector['startup_prefix']='chd /dd\r';vector['reserve_std_space']=True
+ row=dict(id=spec['id'],opt=opt,profile=profile,source_sha256=sha(source),vector=vector,verified=False)
+ try:
+  if 'heap-512' in spec['requires'] and json.loads((out/'build.json').read_text())['heap_bytes']!=512:
+   row.update(status='UNSUPPORTED',detail='allocator stress requires the declared 512-byte heap');return row
+  env=dict(os.environ,RUSTC_BOOTSTRAP='1',RUST_BACKTRACE='0')
+  hostfolder=folder/'host-run';hostfolder.mkdir()
+  command([ROOT/'.tools/bootstrap/bin/rustc','--edition=2024','-Cpanic=abort','-Copt-level='+opt,source,'-o',folder/'host'],folder/'host-compile.log',env)
+  host=subprocess.run([folder/'host'],input=bytes.fromhex(vector['stdin_hex']).replace(b'\r',b'\n'),capture_output=True,cwd=hostfolder,env=env,timeout=30)
+  (folder/'host-output').write_bytes(host.stdout);(folder/'host-errors').write_bytes(host.stderr)
+  row['host_exit']=host.returncode
+  if (host.returncode!=0 if vector['expected_exit']==0 else host.returncode>=0) or any(s.encode() not in host.stdout+host.stderr for s in vector['host_output_contains']):
+   row.update(status='WRONG_RESULT',detail='host oracle failed');return row
+  row['host']='PASS'
+  flags=['-DOS9_COCO3=1'] if PROFILES[profile]['machine']=='coco3' else []
+  wrapper=folder/'entry.o'
+  compile_c(driver('os9'),ROOT/'tests/adapters/std_os9_main.c',wrapper,'2',folder/'native.log',os9=True,extra_flags=flags)
+  link=[str(wrapper),str(ROOT/'tests/adapters/os9_locations.S'),'-Wl,--wrap=main',*flags]
+  if mutant:
+   c=folder/'mutant.c';c.write_text('int __wrap_coco_console_write(int fd,const void *p,unsigned n){(void)fd;(void)p;return n;}\n')
+   obj=folder/'mutant.o';compile_c(driver('os9'),c,obj,'2',folder/'native.log',os9=True)
+   link += [str(obj),'-Wl,--wrap=coco_console_write']
+  package=folder/'package'
+  if spec.get('cargo_manifest'):
+   cargo=out/'cargo-source'/spec['id']/Path(spec['cargo_manifest']).name
+   if sha(cargo.parent/'src/main.rs')!=row['source_sha256']:raise RuntimeError('Cargo and host test bodies differ')
+   args=[sys.executable,ROOT/'tools/cargo_std.py','--manifest-path',cargo,'--output',package,'--sysroot',sysroot]
+   if opt=='2':args+=['--release']
+  else:args=[sys.executable,ROOT/'tools/rustc_std.py',source,'--output',package,'--sysroot',sysroot,'--opt',opt]
+  command([*args,*['--link-arg='+str(a) for a in link]],folder/'driver.log')
+  shutil.copyfile(package/'test.os9',folder/'test.os9')
+  row['artifact_sha256']=sha(folder/'test.os9')
+  common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
+  command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',folder/'runner.os9'],folder/'supervisor.log')
+  command([driver('os9'),*common,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',folder/'finish.os9'],folder/'supervisor.log')
+  modules=[ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9'] if vector.get('fpo9',True) else []
+  results=execute_os9(folder,[vector],profile=profile,validator=validate,additional_modules=modules)
+  row.update(results[0]);row['profile']=profile
+  if mutant:
+   row['negative_control']=row['status']=='WRONG_RESULT' and row.get('child_exit')==0 and row.get('completed') and bool(row.get('missing_output'))
+ except subprocess.CalledProcessError:
+  detail=folder/'package/build-status.json'
+  stage=json.loads(detail.read_text())['status'] if detail.exists() else 'COMPILE_FAIL'
+  row.update(status=stage if stage in ('COMPILE_FAIL','ASSEMBLE_OR_LINK_FAIL') else 'RUNNER_ERROR',detail=traceback.format_exc())
+ except Exception as e:
+  row.update(status=getattr(e,'status','TIMEOUT' if isinstance(e,(TimeoutError,subprocess.TimeoutExpired)) else 'RUNNER_ERROR'),detail=traceback.format_exc())
+ finally:
+  (folder/'result.json').write_text(json.dumps(row,indent=2)+'\n');print(profile,spec['id'],'O'+opt,row.get('status'),flush=True)
+ return row
+
+def main():
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-os9/sysroot');p.add_argument('--profile',choices=list(PROFILES),nargs='+',default=['nitros9-l2']);p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2'],default=['0','2']);p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
+ if any(not PROFILES[n]['available'] for n in args.profile):p.error('UNSUPPORTED: selected OS-9 profile has no supported boot disk')
+ specs=json.loads((ROOT/'tests/std/os9.json').read_text());known={c['id']:c for c in specs}
+ if args.cases:
+  if set(args.cases)-known.keys():p.error('unknown OS-9 std case')
+  specs=[known[n] for n in args.cases]
+ out=args.output.resolve()
+ if out.exists():p.error('use a fresh output directory')
+ out.mkdir(parents=True);(out/'sources').mkdir()
+ for spec in specs:
+  shutil.copyfile(ROOT/spec['source'],out/'sources'/Path(spec['source']).name)
+  if spec.get('cargo_manifest'):
+   shutil.copytree((ROOT/spec['cargo_manifest']).parent,out/'cargo-source'/spec['id'],ignore=shutil.ignore_patterns('target'))
+ shutil.copyfile(ROOT/'tests/std/main_vec.rs',out/'sources/main_vec.rs');shutil.copyfile(ROOT/'tests/std/support.rs',out/'sources/support.rs')
+ sysroot=out/'sysroot';shutil.copytree(args.sysroot.resolve(),sysroot)
+ manifest=json.loads((args.sysroot.resolve().parent/'build.json').read_text())
+ if manifest.get('platform')!='os9':p.error('requires the OS-9 std sysroot')
+ manifest['snapshot_sha256']={str(f.relative_to(sysroot)):sha(f) for f in sysroot.rglob('*') if f.is_file()}
+ manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
+ tracked=[Path(__file__),ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
+ manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
+ (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
+ jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]
+ with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:rows=list(pool.map(lambda j:case(out,sysroot,*j),jobs))
+ negatives=[case(out,sysroot,known['main_vec'],'2',profile,mutant=True) for profile in args.profile]
+ status='PASS' if all(r.get('verified') and r.get('host')=='PASS' for r in rows) and all(r.get('negative_control') for r in negatives) else 'FAIL'
+ (out/'summary.json').write_text(json.dumps(dict(status=status,results=rows,negative_controls=negatives),indent=2)+'\n')
+ return 0 if status=='PASS' else 1
+if __name__=='__main__':raise SystemExit(main())

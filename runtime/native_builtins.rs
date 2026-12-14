@@ -9,7 +9,11 @@
 mod wide;
 mod int128;
 
-#[link(name = "clang_rt.builtins", kind = "static")]
+// A bundled archive makes CRT weak references appear resolved even when no
+// floating operation survives. OS-9 std selects native objects at final link,
+// so an integer-only application does not load FPO9 and consume its address space.
+#[cfg_attr(coco_selective_builtins,link(name="clang_rt.builtins",kind="static",modifiers="-bundle"))]
+#[cfg_attr(not(coco_selective_builtins),link(name="clang_rt.builtins",kind="static"))]
 unsafe extern "C" {}
 
 #[link(name = "coco_f128", kind = "static")]

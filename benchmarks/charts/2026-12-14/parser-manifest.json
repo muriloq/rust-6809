@@ -1,0 +1,10 @@
+{
+  "input_sha256": "d84be485dbfd0b481c01ddd98ca6def215363c5cf68d354dc705ccc14bbc1aee",
+  "generator_sha256": "758e85ee5db6525572ad1fb639c21e23e3b328c01ff7da35b1c4dc6312d64e8c",
+  "matplotlib": "3.10.8",
+  "files": {
+    "parser-os9.svg": "778eb0a7c4c180e0ce4bc975a6a6bb03e1aa9536848f2f6cf8fc502312d0fe4a",
+    "parser-os9.png": "9a2e7b226791a3864d7bfab2363ffeeee30b8a8caec5ad5df542867a6f17f391",
+    "parser-os9.pdf": "450bdc2b7c875ab8fd0d9163a1bdfe26d0d1634b24957c0359a1aa0e95534298"
+  }
+}

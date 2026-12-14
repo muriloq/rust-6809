@@ -120,20 +120,35 @@ def main():
     parser.add_argument('--results-dir', type=Path, default=ROOT / 'build/results')
     parser.add_argument('--overlay', type=Path, action='append', default=[], help='explicit reruns for stale sources/dependencies/configurations or previous passes; every selected record is audited')
     parser.add_argument('--runner-retry', type=Path, action='append', default=[], help='explicit identical-binary timeout or proven debugger-bind retries; semantic failures cannot be replaced')
+    parser.add_argument('--target', action='append', help='audit only explicitly selected targets; default still requires every available target')
+    parser.add_argument('--panic-results-dir', type=Path, help='separate intentional-panic smoke evidence to audit alongside normal cases')
+    parser.add_argument('--output', type=Path, help='audit JSON destination')
+    parser.add_argument('--suite', choices=['all','panic'], default='all', help='explicit expected case matrix; default includes normal and panic cases')
     args = parser.parse_args()
-    cases = json.loads((ROOT / 'tests/cases.json').read_text()) + json.loads((ROOT / 'tests/panic.json').read_text())
+    panic_cases=json.loads((ROOT / 'tests/panic.json').read_text())
+    panic_ids={case['id'] for case in panic_cases}
+    cases = json.loads((ROOT / 'tests/cases.json').read_text()) + panic_cases
+    if args.suite=='panic':cases=panic_cases
     profiles = json.loads((ROOT / 'tests/os9_profiles.json').read_text())
     targets = ['decb', 'rom'] + [p['result_id'] for p in profiles.values() if p['available']]
+    if args.target:
+        if set(args.target)-set(targets):parser.error('unknown/unavailable audit target')
+        targets=list(dict.fromkeys(args.target))
     failures, totals, kernels, overrides = [], [], [], []
     llvm = ROOT / "build/llvm/lib/libLLVM.so.24.0git"
     llvm_hash = hashlib.sha256(llvm.read_bytes()).hexdigest() if llvm.exists() else None
     for target in targets:
         expected_ids = {(c['id'], level) for c in cases for level in ['0', '2']}
-        path = args.results_dir / (target + '-summary.json')
+        path = args.results_dir / (target + ('-panic' if args.suite=='panic' else '') + '-summary.json')
         if not path.exists():
             failures.append(f'{target}: missing summary')
             continue
         records = json.loads(path.read_text())
+        if args.panic_results_dir:
+            panic_path=args.panic_results_dir/(target+'-panic-summary.json')
+            if not panic_path.exists():
+                failures.append(f'{target}: missing panic summary')
+            else:records+=json.loads(panic_path.read_text())
         ids = {(r['id'], r['optimization']) for r in records}
         if ids != expected_ids or len(records) != len(expected_ids):
             failures.append(f'{target}: missing/duplicate/unexpected configurations: {sorted(expected_ids - ids)}')
@@ -141,6 +156,8 @@ def main():
         vectors,panics = 0,0
         for r in records:
             folder = args.results_dir / target / r["id"] / ("O" + r["optimization"])
+            if args.panic_results_dir and r['id'] in panic_ids:
+                folder=args.panic_results_dir/target/r['id']/('O'+r['optimization'])
             current_case = by_id.get(r['id'])
             if not current_case:
                 continue
@@ -201,13 +218,15 @@ def main():
                     padded_rom_bytes=(folder / 'test.rom').stat().st_size,
                     cpu_cycles=None, measured_peak_stack=None))
         totals.append(dict(target=target, configurations=len(records), verified_vectors=vectors,verified_rust_panics=panics))
-    summary = dict(status='PASS' if not failures else 'INCOMPLETE_OR_FAILED', llvm_sha256=llvm_hash, targets=totals,
+    summary = dict(status='PASS' if not failures else 'INCOMPLETE_OR_FAILED', suite=args.suite, llvm_sha256=llvm_hash, targets=totals,
                    total_configurations=sum(t['configurations'] for t in totals),
                    total_verified_vectors=sum(t['verified_vectors'] for t in totals),
                    total_verified_rust_panics=sum(t['verified_rust_panics'] for t in totals),
                    kernels=kernels, evidence_root=str(args.results_dir), targeted_reruns=overrides, failures=failures)
     args.results_dir.mkdir(parents=True, exist_ok=True)
-    (args.results_dir / 'verified-summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    destination=args.output or args.results_dir/'verified-summary.json'
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    destination.write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary, indent=2))
     return 1 if failures else 0
 

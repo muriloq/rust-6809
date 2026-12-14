@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILES = json.loads((ROOT / "tests/os9_profiles.json").read_text())
 
 
+def execution_limits(profile, vector):
+    """Simulated CPU time is separate from the bounded host watchdog."""
+    coco3 = PROFILES[profile]["machine"] == "coco3"
+    seconds = vector.get("simulated_seconds", 240 if coco3 else 120)
+    if type(seconds) is not int or seconds <= 0:
+        raise RunnerError("OS-9 simulated_seconds must be a positive integer")
+    return dict(simulated_seconds=seconds, wall_seconds=60 if coco3 else 30)
+
+
 def validate_files(output, status, done, vector):
     if done != b"DONE \r":
         raise TimeoutError("OS-9 startup did not finish")
@@ -51,7 +60,7 @@ def validate_locations(packet, level=1):
     return result
 
 
-def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=None):
+def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=None, validator=None, additional_modules=()):
     config = PROFILES[profile]
     boot = Path(os.environ.get("OS9_BOOT_DSK", ROOT / config["boot"]))
     utility = Path(os.environ.get("OS9_TOOL", ROOT / ".sources/toolshed/build/unix/os9/os9"))
@@ -65,25 +74,28 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
     for path in required:
         if not path.is_file():
             raise RunnerError(f"missing OS-9 prerequisite: {path}; run tools/setup_os9.py")
-    simulated_seconds = 240 if coco3 else 120
-    wall_seconds = 60 if coco3 else 30
+    defaults = execution_limits(profile, {})
+    limits = [execution_limits(profile, vector) for vector in vectors]
     completion_trap = config["completion"] == "native" and os.environ.get("OS9_COMPLETION_TRAP", "1") != "0"
     (folder / "os9-runtime.json").write_text(json.dumps(dict(boot=str(boot),
         boot_sha256=hashlib.sha256(boot.read_bytes()).hexdigest(), xroar=str(binary), utility=str(utility),
-        simulated_seconds=simulated_seconds, wall_seconds=wall_seconds, relocation_probe=relocate, profile=profile,
-        configuration=config, completion_trap=completion_trap, firmware_sha256=hashlib.sha256(firmware.read_bytes()).hexdigest()), indent=2) + "\n")
+        **defaults, vector_limits=limits, relocation_probe=relocate, profile=profile,
+        configuration=config, completion_trap=completion_trap, firmware_sha256=hashlib.sha256(firmware.read_bytes()).hexdigest(),
+        additional_modules={str(p):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in additional_modules}), indent=2) + "\n")
     results = []
     def run_vector(job):
         sequence, vector, padded = job
         work = folder / f"vector-{sequence:03}"
         work.mkdir()
-        record = dict(input=vector["input"], expected=vector["expected"], layout="padded" if padded else "normal", profile=profile)
+        record = dict(input=vector.get("input", []), expected=vector.get("expected"), layout="padded" if padded else "normal", profile=profile)
+        limit = limits[(sequence - 1) % len(vectors)]
+        record.update(limit)
         try:
             disk = work / ("test" + config.get("disk_suffix", ".dsk"))
             shutil.copyfile(boot, disk)
-            (work / "input").write_bytes(b"".join(n.to_bytes(2, "big") for n in vector["input"]))
+            (work / "input").write_bytes(bytes.fromhex(vector["stdin_hex"]) if "stdin_hex" in vector else b"".join(n.to_bytes(2, "big") for n in vector["input"]))
             completion = b'/dd/cmds/finish\r' if config["completion"] == "native" else b'echo DONE >/dd/done\r'
-            (work / "startup").write_bytes(b'runner </dd/input >/dd/output\r' + completion)
+            (work / "startup").write_bytes(vector.get("startup_prefix", "").encode()+b'runner </dd/input >/dd/output\r' + completion)
 
             def tool(*args, required=True):
                 run = subprocess.run([str(utility), *map(str, args)], capture_output=True, timeout=10)
@@ -96,7 +108,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
             # The stock Tandy L2 disk has only 35 KiB free. Large debug
             # executables otherwise fill it before status/done can be written.
             # Remove only unused BASIC interpreters from this private copy.
-            if profile == "tandy-l2" and (folder / "test.os9").stat().st_size > 24000:
+            if profile == "tandy-l2" and ((folder / "test.os9").stat().st_size > 24000 or vector.get("reserve_std_space")):
                 record["media_adjustment"] = {"reason": "reserve room for debug executable and result files",
                                                "removed": ["CMDS/basic09", "CMDS/runb"]}
                 for name in record["media_adjustment"]["removed"]:
@@ -106,6 +118,10 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                                  (folder / ("runner-padded.os9" if padded else "runner.os9"), "CMDS/runner"),
                                  (work / "input", "input"), (work / "startup", config["startup"])]:
                 tool("copy", "-r", source, str(disk) + "," + dest)
+            for source in additional_modules:
+                source = Path(source)
+                tool("copy", "-r", source, str(disk) + ",CMDS/" + source.name)
+                tool("attr", "-q", "-e", "-pe", "-pr", str(disk) + ",CMDS/" + source.name)
             if config["completion"] == "native":
                 tool("copy", "-r", folder / "finish.os9", str(disk) + ",CMDS/finish")
                 tool("attr", "-q", "-e", "-pe", "-pr", str(disk) + ",CMDS/finish")
@@ -117,7 +133,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
             args = [str(binary), "-c", "/dev/null", "-machine", config["machine"], "-machine-cpu", "6809", "-ram", str(config["ram_kib"]),
                     "-extbas", str(firmware),
                     "-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"), "-ui", "null", "-ao", "null",
-                    "-no-ratelimit", "-load-fd0", str(disk.resolve()), "-type", "DOS\r", "-timeout", str(simulated_seconds)]
+                    "-no-ratelimit", "-load-fd0", str(disk.resolve()), "-type", "DOS\r", "-timeout", str(limit["simulated_seconds"])]
             if completion_trap:
                 # Quit gracefully only after finish closes the completion file.
                 # XRoar saves dirty virtual disks on exit. The usual file/exit/
@@ -127,16 +143,18 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                 args += ["-bas", str(roms / "bas13.rom")]
             with (work / "xroar.log").open("w") as log:
                 log.write(repr(args) + "\n"); log.flush()
-                run = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=wall_seconds)
+                run = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=limit["wall_seconds"])
             if run.returncode:
                 raise RunnerError(f"XRoar exited {run.returncode}")
             files = {}
-            for name in ["output", "status", "done", "locations", "panic-log"]:
+            for name in dict.fromkeys(["output", "status", "done", "locations", "panic-log", *vector.get("collect_files", [])]):
+                if Path(name).name != name or name in ("", ".", ".."):
+                    raise RunnerError("result collection requires a flat safe filename")
                 if tool("copy", str(disk) + "," + name, work / name, required=False) == 0:
                     files[name] = (work / name).read_bytes()
-                else:
+                elif name in ("output", "status", "done", "locations", "panic-log"):
                     files[name] = b""
-            record.update(validate_files(files["output"], files["status"], files["done"], vector))
+            record.update(validator(files, vector) if validator else validate_files(files["output"], files["status"], files["done"], vector))
             if record["child_exit"] == 0:
                 record["locations"] = validate_locations(files["locations"], config["level"])
                 if padded:

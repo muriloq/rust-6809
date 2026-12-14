@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "mutation": "link-only reversion to SDK rmdir/SS.FD",
+  "detected": true,
+  "original_source_sha256": "ddf8c3ba8d580e6b286187993534a338d3383a26599da220f8dc1c4811f6834c",
+  "positive_control": "/home/muriloq/rust-6809/build/os9-rmdir-budget-focus/tandy-l2/os9_remove_dir/O2",
+  "baseline_artifact_sha256": "67e417a1c39bf1af73c39524ef58db83199067a2b29a34a5d60e01269178eb97",
+  "evidence_root": "/home/muriloq/rust-6809/build/std-os9-rmdir-mutation-2026-12-14",
+  "result": {
+    "input": [],
+    "expected": null,
+    "layout": "normal",
+    "profile": "tandy-l2",
+    "simulated_seconds": 240,
+    "wall_seconds": 60,
+    "media_adjustment": {
+      "reason": "reserve room for debug executable and result files",
+      "removed": [
+        "CMDS/basic09",
+        "CMDS/runb"
+      ]
+    },
+    "child_exit": 101,
+    "completed": true,
+    "output_hex": "",
+    "stderr_hex": "70616e69636b6564206174206170702f6f73395f72656d6f76655f6469722e72733a373a353a0d756e657870656374656420492f4f206572726f723a204f532d39206572726f7220313320286f73206572726f72203133290d",
+    "status": "PANIC_OR_TRAP",
+    "verified": false,
+    "missing_output": [
+      "PASS:os9_remove_dir"
+    ],
+    "wrong_files": []
+  }
+}

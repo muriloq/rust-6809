@@ -382,3 +382,12 @@ budget remain recorded link failures. The smoke command requests both O0 and O2;
 never silently omits oversized programs. The machine
 has no disk-backed virtual memory and the port does not treat missing services
 as successful no-ops.
+
+## Current follow-up qualification, 2026-12-14
+
+All 45 portable cases pass at application O0 and O2: 90 host and 90 CoCo
+executions. The optional HDB-DOS/IDE profile adds multi-volume and delayed-attach
+checks for 94 configurations. See the [complete qualification](std-qualification-2026-12-14.md)
+for current reports, software-math performance and the separate OS-9 platform.
+The older oversized-program outcomes above are historical; current compact-debug
+qualification retains the original memory limit and verifies actual execution.

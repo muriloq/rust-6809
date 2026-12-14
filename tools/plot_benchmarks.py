@@ -236,7 +236,9 @@ def main():
             for extension in ['png','svg']:
                 path=args.output/(name+'.'+extension)
                 extra={'metadata':{'Date':None}} if extension=='svg' else {}
-                fig.savefig(path,dpi=170,**extra);files.append(path.name)
+                fig.savefig(path,dpi=170,**extra)
+                if extension=='svg':path.write_text('\n'.join(line.rstrip() for line in path.read_text().splitlines())+'\n')
+                files.append(path.name)
             pdf.savefig(fig);plt.close(fig)
     files.append('benchmarks.pdf')
     manifest=dict(source_csv=args.input.name,source_csv_sha256=metadata['csv_sha256'],

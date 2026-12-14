@@ -10,9 +10,9 @@ pub mod io {
   use crate::io::ErrorKind::*;
   unsafe extern "C" {fn coco_std_error_kind(code:i16)->i16;}
   if code<i16::MIN as _||code>i16::MAX as _{return Other;}
-  match unsafe{coco_std_error_kind(code as i16)}{1=>NotFound,2=>PermissionDenied,3=>AlreadyExists,4=>InvalidInput,5=>OutOfMemory,6=>StorageFull,7=>NotADirectory,8=>IsADirectory,9=>Unsupported,10=>BrokenPipe,11=>Interrupted,12=>WouldBlock,13=>ResourceBusy,14=>FileTooLarge,15=>NotSeekable,16=>CrossesDevices,_=>Other}
+  match unsafe{coco_std_error_kind(code as i16)}{1=>NotFound,2=>PermissionDenied,3=>AlreadyExists,4=>InvalidInput,5=>OutOfMemory,6=>StorageFull,7=>NotADirectory,8=>IsADirectory,9=>Unsupported,10=>BrokenPipe,11=>Interrupted,12=>WouldBlock,13=>ResourceBusy,14=>FileTooLarge,15=>NotSeekable,16=>CrossesDevices,17=>DirectoryNotEmpty,_=>Other}
  }
- pub fn format_error(code:crate::io::RawOsError,f:&mut crate::fmt::Formatter<'_>)->crate::fmt::Result {write!(f,"Disk BASIC error {}",code)}
+ pub fn format_error(code:crate::io::RawOsError,f:&mut crate::fmt::Formatter<'_>)->crate::fmt::Result {write!(f,"{} error {}",if cfg!(target_os="os9"){"OS-9"}else{"Disk BASIC"},code)}
 }
 
 pub mod cmath {pub use crate::math::*;}

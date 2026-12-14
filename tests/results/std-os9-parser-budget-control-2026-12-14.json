@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "case": "float_parse_boundaries64",
+  "source_sha256": "b93c2ba2861caf90ac86b88eed8726abd3cfb366fd737674c5e5bed4c9b9cbad",
+  "profile": "nitros9-l2",
+  "opt": "2",
+  "scope": "identical executable, different simulated-time budgets; host watchdog unchanged",
+  "results": [
+    {
+      "seconds": 240,
+      "artifact_sha256": "0a391ac1c978c78e0534d11bccc66b50b1cf701f03ebf037265ecd83f980e614",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "profile": "nitros9-l2",
+      "simulated_seconds": 240,
+      "wall_seconds": 60,
+      "status": "TIMEOUT",
+      "detail": "OS-9 std completion file missing",
+      "verified": false
+    },
+    {
+      "seconds": 1200,
+      "artifact_sha256": "0a391ac1c978c78e0534d11bccc66b50b1cf701f03ebf037265ecd83f980e614",
+      "input": [],
+      "expected": null,
+      "layout": "normal",
+      "profile": "nitros9-l2",
+      "simulated_seconds": 1200,
+      "wall_seconds": 60,
+      "child_exit": 0,
+      "completed": true,
+      "output_hex": "504153533a666c6f61745f70617273655f626f756e64617269657336340d",
+      "stderr_hex": "",
+      "status": "PASS",
+      "verified": true,
+      "missing_output": [],
+      "wrong_files": [],
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 7026,
+        "code_entry": 16397,
+        "mmu": [
+          10,
+          62,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      }
+    }
+  ],
+  "evidence_root": "/home/muriloq/rust-6809/build/os9-parser-budget-control",
+  "qualification_report": "tests/results/std-os9-parser-timeout-2026-12-14.json"
+}

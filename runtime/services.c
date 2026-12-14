@@ -35,10 +35,17 @@ int coco_service_dir_next(int fd,char *name){return coco_decb_dir_next(fd,name);
 #endif
 #ifdef __os9__
 #include <os9.h>
-int coco_service_dir_open(const char *path){int fd,error=_os_open(path,OS9_READ|OS9_DIR,&fd);if(error){errno=error;return -1;}return fd;}
+static int directory_error(int error){
+#ifdef COCO_STD_OS9
+ extern int __os9_errno(int);return __os9_errno(error);
+#else
+ errno=error;return -1;
+#endif
+}
+int coco_service_dir_open(const char *path){int fd,error=_os_open(path,OS9_READ|OS9_DIR,&fd);if(error)return directory_error(error);return fd;}
 int coco_service_dir_next(int fd,char *name){
  unsigned char entry[32];int done=0,n,i,error;
- for(;;){done=0;while(done<32){n=32-done;error=_os_read(fd,entry+done,&n);if(error){errno=error;return -1;}if(!n){if(done){errno=EIO;return -1;}return 0;}done+=n;}
+ for(;;){done=0;while(done<32){n=32-done;error=_os_read(fd,entry+done,&n);if(error){if(error==OS9_E_EOF&&!done)return 0;return directory_error(error);}if(!n){if(done){errno=EIO;return -1;}return 0;}done+=n;}
  if(!entry[0])continue;
  for(i=0;i<29;i++){name[i]=entry[i]&127;if(entry[i]&128){name[i+1]=0;break;}}
  if(i==29){errno=EIO;return -1;}

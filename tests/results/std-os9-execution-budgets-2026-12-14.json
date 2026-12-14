@@ -1,0 +1,253 @@
+{
+  "status": "PASS",
+  "controls": {
+    "float_parse_boundaries64": {
+      "status": "PASS",
+      "case": "float_parse_boundaries64",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "source_sha256": "b93c2ba2861caf90ac86b88eed8726abd3cfb366fd737674c5e5bed4c9b9cbad",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:float_parse_boundaries64"
+        ],
+        "host_output_contains": [
+          "PASS:float_parse_boundaries64"
+        ],
+        "fpo9": false,
+        "simulated_seconds": 1200
+      },
+      "scope": "identical executable and full std media recipe; only simulated-time budget changes",
+      "evidence_root": "/home/muriloq/rust-6809/build/os9-control-float_parse_boundaries64-2026-12-14",
+      "binary_source": "/home/muriloq/rust-6809/build/std-release-final-2026-12-14/std-os9/nitros9-l2/float_parse_boundaries64/O2",
+      "results": [
+        {
+          "seconds": 240,
+          "artifact_sha256": "2a3218061e561b27e6fa5c742ef9632f6d8870d0767e8f6a62734b9bdd21978a",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "nitros9-l2",
+          "simulated_seconds": 240,
+          "wall_seconds": 60,
+          "status": "TIMEOUT",
+          "detail": "OS-9 std completion file missing",
+          "verified": false
+        },
+        {
+          "seconds": 1200,
+          "artifact_sha256": "2a3218061e561b27e6fa5c742ef9632f6d8870d0767e8f6a62734b9bdd21978a",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "nitros9-l2",
+          "simulated_seconds": 1200,
+          "wall_seconds": 60,
+          "child_exit": 0,
+          "completed": true,
+          "output_hex": "504153533a666c6f61745f70617273655f626f756e64617269657336340d",
+          "stderr_hex": "",
+          "status": "PASS",
+          "verified": true,
+          "missing_output": [],
+          "wrong_files": [],
+          "locations": {
+            "data_base": 0,
+            "direct_page": 0,
+            "stack": 7026,
+            "code_entry": 16397,
+            "mmu": [
+              10,
+              62,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21
+            ],
+            "physical_data": 81920,
+            "physical_code": 131085
+          }
+        }
+      ]
+    },
+    "os9_dirs": {
+      "status": "PASS",
+      "case": "os9_dirs",
+      "profile": "tandy-l2",
+      "opt": "2",
+      "source_sha256": "cc69d24d99ef45281879974caeb9499b707996beb0acf0301b2310003196559e",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:os9_dirs"
+        ],
+        "host_output_contains": [
+          "PASS:os9_dirs"
+        ],
+        "simulated_seconds": 600
+      },
+      "scope": "identical executable and full std media recipe; only simulated-time budget changes",
+      "evidence_root": "/home/muriloq/rust-6809/build/os9-control-os9_dirs-2026-12-14",
+      "binary_source": "/home/muriloq/rust-6809/build/std-release-final-2026-12-14/std-os9/tandy-l2/os9_dirs/O2",
+      "results": [
+        {
+          "seconds": 240,
+          "artifact_sha256": "0b22a400f63e03a6279e261a99da2e7a3ad887fb07875866a7698b874d8e4cca",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "tandy-l2",
+          "simulated_seconds": 240,
+          "wall_seconds": 60,
+          "media_adjustment": {
+            "reason": "reserve room for debug executable and result files",
+            "removed": [
+              "CMDS/basic09",
+              "CMDS/runb"
+            ]
+          },
+          "status": "TIMEOUT",
+          "detail": "OS-9 std completion file missing",
+          "verified": false
+        },
+        {
+          "seconds": 600,
+          "artifact_sha256": "0b22a400f63e03a6279e261a99da2e7a3ad887fb07875866a7698b874d8e4cca",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "tandy-l2",
+          "simulated_seconds": 600,
+          "wall_seconds": 60,
+          "media_adjustment": {
+            "reason": "reserve room for debug executable and result files",
+            "removed": [
+              "CMDS/basic09",
+              "CMDS/runb"
+            ]
+          },
+          "child_exit": 0,
+          "completed": true,
+          "output_hex": "504153533a6f73395f646972730d",
+          "stderr_hex": "",
+          "status": "PASS",
+          "verified": true,
+          "missing_output": [],
+          "wrong_files": [],
+          "locations": {
+            "data_base": 0,
+            "direct_page": 0,
+            "stack": 7794,
+            "code_entry": 24589,
+            "mmu": [
+              17,
+              62,
+              62,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "physical_data": 139264,
+            "physical_code": 98317
+          }
+        }
+      ]
+    },
+    "os9_file_ops": {
+      "status": "PASS",
+      "case": "os9_file_ops",
+      "profile": "tandy-l2",
+      "opt": "2",
+      "source_sha256": "beff975d1816bd999b0dc9524f84b244e8ba210a04a6db146de4ed97edfa56b2",
+      "vector": {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:os9_file_ops"
+        ],
+        "host_output_contains": [
+          "PASS:os9_file_ops"
+        ],
+        "expected_files": {
+          "OPS.BIN": "4b00ff55"
+        },
+        "simulated_seconds": 600
+      },
+      "scope": "identical executable and full std media recipe; only simulated-time budget changes",
+      "evidence_root": "/home/muriloq/rust-6809/build/os9-control-os9_file_ops-2026-12-14",
+      "binary_source": "/home/muriloq/rust-6809/build/std-release-final-2026-12-14/std-os9/tandy-l2/os9_file_ops/O2",
+      "results": [
+        {
+          "seconds": 240,
+          "artifact_sha256": "1d2668dc8735d52e6d62e71edbeacc4d005e36c67d827a19a858beae61252beb",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "tandy-l2",
+          "simulated_seconds": 240,
+          "wall_seconds": 60,
+          "media_adjustment": {
+            "reason": "reserve room for debug executable and result files",
+            "removed": [
+              "CMDS/basic09",
+              "CMDS/runb"
+            ]
+          },
+          "status": "TIMEOUT",
+          "detail": "OS-9 std completion file missing",
+          "verified": false
+        },
+        {
+          "seconds": 600,
+          "artifact_sha256": "1d2668dc8735d52e6d62e71edbeacc4d005e36c67d827a19a858beae61252beb",
+          "input": [],
+          "expected": null,
+          "layout": "normal",
+          "profile": "tandy-l2",
+          "simulated_seconds": 600,
+          "wall_seconds": 60,
+          "media_adjustment": {
+            "reason": "reserve room for debug executable and result files",
+            "removed": [
+              "CMDS/basic09",
+              "CMDS/runb"
+            ]
+          },
+          "child_exit": 0,
+          "completed": true,
+          "output_hex": "504153533a6f73395f66696c655f6f70730d",
+          "stderr_hex": "",
+          "status": "PASS",
+          "verified": true,
+          "missing_output": [],
+          "wrong_files": [],
+          "locations": {
+            "data_base": 0,
+            "direct_page": 0,
+            "stack": 7794,
+            "code_entry": 24589,
+            "mmu": [
+              17,
+              62,
+              62,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "physical_data": 139264,
+            "physical_code": 98317
+          }
+        }
+      ]
+    }
+  }
+}

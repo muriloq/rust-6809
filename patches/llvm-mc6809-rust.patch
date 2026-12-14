@@ -462,7 +462,26 @@
  
 --- a/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
-@@ -206,6 +206,7 @@
+@@ -35,6 +35,8 @@
+ 
+ #include "GISel/MC6809Combiner.h"
+ #include "MC6809.h"
++#include "MC6809RegisterInfo.h"
++#include "llvm/CodeGen/MachineRegisterInfo.h"
+ #include "MC6809BundleCC.h"
+ #include "MC6809CallFrameHoist.h"
+ #include "MC6809CopyOpt.h"
+@@ -61,6 +63,9 @@
+ #include "MCTargetDesc/MC6809MCTargetDesc.h"
+ 
+ using namespace llvm;
++
++static cl::opt<bool> OS9SplitRegAlloc("mc6809-os9-split-regalloc", cl::init(false), cl::Hidden,
++    cl::desc("Allocate the single OS-9 index register before general registers"));
+ 
+ static cl::opt<bool> EnableIndexIV("mc6809-enable-index-iv", cl::init(true), cl::Hidden,
+                                    cl::desc("Run the 8-bit index induction-variable rewrite in the IR "
+@@ -206,11 +211,13 @@
    bool alwaysRequiresMachineScheduler() const override { return true; }
  
    void addMachineSSAOptimization() override;
@@ -470,12 +489,28 @@
  
    // Register pressure is too high to work without optimized register
    // allocation.
-@@ -337,6 +338,10 @@
+   void addFastRegAlloc() override { addOptimizedRegAlloc(); }
+   void addOptimizedRegAlloc() override;
++  bool addRegAssignAndRewriteOptimized() override;
+ 
+   void addMachineLateOptimization() override;
+   void addPreSched2() override;
+@@ -337,6 +344,20 @@
    addPass(createMC6809SinkCallArgsPass());
  }
  
 +void MC6809PassConfig::addPreRegAlloc() {
 +  addPass(createMC6809SingleIndexStoresPass());
++}
++
++bool MC6809PassConfig::addRegAssignAndRewriteOptimized() {
++  if (OS9SplitRegAlloc && TM->getTargetTriple().isOSOS9() && usingDefaultRegAlloc())
++    addPass(createBasicRegisterAllocator(
++        [](const TargetRegisterInfo &TRI, const MachineRegisterInfo &MRI, Register Reg) {
++          return MC6809::INDEX16RegClass.hasSubClassEq(MRI.getRegClass(Reg)) &&
++                 TRI.getReservedRegs(MRI.getMF()).test(MC6809::IY);
++        }));
++  return TargetPassConfig::addRegAssignAndRewriteOptimized();
 +}
 +
  void MC6809PassConfig::addOptimizedRegAlloc() {
@@ -494,7 +529,31 @@
  def LEAPtrAdd_Reg16 : MC6809PtrAdd<INDEX16, (ins ACC16:$offset)>;
 --- a/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
-@@ -4002,6 +4002,19 @@
+@@ -2380,6 +2380,23 @@
+   // handled by post-RA materialisation.
+   unsigned Opc = MI.getOpcode();
+ 
++  // OS-9 reserves U, and a realigned frame reserves Y. If the left
++  // pointer spills while the right pointer occupies X, reloading the left
++  // would demand two simultaneous INDEX16 registers. Commute the compare
++  // (including its predicate) and compare the remaining register with the
++  // spilled left operand directly. No second index register is required.
++  if (!DisableMemFold && Opc == MC6809::CompareBranch_ptr_Reg &&
++      Ops.size() == 1 && Ops[0] == 1) {
++    auto CC = static_cast<MC6809CC::CondCode>(MI.getOperand(0).getImm());
++    auto Swapped = MC6809CC::getSwappedCondition(CC);
++    if (Swapped == MC6809CC::RA)
++      return nullptr;
++    return BuildMI(*MI.getParent(), InsertPt, MI.getDebugLoc(),
++                   get(MC6809::CompareBranch_ptr_Mem))
++        .addImm(Swapped).add(MI.getOperand(2))
++        .addFrameIndex(FrameIndex, 0).addImm(0).add(MI.getOperand(3));
++  }
++
+   // A FAKE_USE exists only to extend values' visible lifetimes for debug
+   // quality (-Og). A spilled operand needs no reload -- the value is
+   // observable in its stack slot -- so drop the operand instead of
+@@ -4002,6 +4019,19 @@
    case MC6809::XOR_i16_RegIdx:
      expandXORReg(Builder, MI);
      break;

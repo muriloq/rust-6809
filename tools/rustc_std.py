@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compile an ordinary Rust main using the Disk BASIC std sysroot and existing disk pipeline."""
-import argparse,hashlib,json,os,shutil,subprocess
+import argparse,hashlib,json,os,shutil,subprocess,sys
 from pathlib import Path
 from smoke import ROOT,pack_disk,validate_decb
 from std_paths import remap_paths
@@ -32,10 +32,36 @@ def package_disk(binary,disk,layout="expanded"):
   if (decoded[name]['type'],decoded[name]['ascii'],decoded[name]['data'])!=(kind,flag,data):raise RuntimeError('disk read-back mismatch')
  Path(disk).write_bytes(image)
 
+def compile_os9(args):
+ out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);source=args.source.resolve();shutil.copyfile(source,out/'input.rs')
+ compiler=ROOT/'build/rust/host/stage1/bin/rustc'
+ env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
+ cmd=[str(compiler),'-Zunstable-options','-Zcrate-attr=feature(std_decb)','--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-os9.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request=8192','-Clink-arg=-Wl,--os9-name=regression','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.os9')]
+ cmd+=remap_paths(ROOT,application_sources=source.parent)
+ cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib')]
+ cmd+=['-Clink-arg=-T'+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib/os9-std.lds'),'-Clink-arg=-Wl,--defsym=__stack_size=6144']
+ if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']
+ if args.lto:cmd+=['-Clto=fat','-Cembed-bitcode=yes']
+ cmd+=['-Clink-arg='+arg for arg in args.link_arg]
+ with (out/'compile.log').open('w') as log:
+  log.write(repr(cmd)+'\n');log.flush();run=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
+ status='BUILT' if run.returncode==0 else 'ASSEMBLE_OR_LINK_FAIL' if 'error: linking with' in (out/'compile.log').read_text() else 'COMPILE_FAIL'
+ (out/'build-status.json').write_text(json.dumps(dict(status=status,execution='NOT_RUN',returncode=run.returncode))+'\n')
+ (out/'build.json').write_text(json.dumps(dict(platform='os9',source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),opt=args.opt,compact_std=args.opt=='0' and args.compact_std,lto=args.lto,command=cmd,execution='NOT_RUN'),indent=2)+'\n')
+ if run.returncode:raise SystemExit(status+': see '+str(out/'compile.log'))
+ with (out/'module-check.log').open('w') as log:
+  checked=subprocess.run([sys.executable,str(ROOT/'.sources/llvm/tools/os9-module-check'),str(out/'test.os9')],stdout=log,stderr=subprocess.STDOUT)
+ if checked.returncode:
+  (out/'build-status.json').write_text(json.dumps(dict(status='ASSEMBLE_OR_LINK_FAIL',execution='NOT_RUN',detail='OS-9 module validation failed'))+'\n')
+  raise SystemExit('ASSEMBLE_OR_LINK_FAIL: see '+str(out/'module-check.log'))
+ print(out/'test.os9')
+
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
  info=args.sysroot.resolve().parent/'build.json'
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
+ platform=json.loads(info.read_text()).get('platform','decb')
+ if platform=='os9':return compile_os9(args)
  banked=bool(json.loads(info.read_text()).get('banked'))
  if args.layout=='auto':args.layout='banked' if banked else 'expanded'
  if (args.layout=='banked')!=banked:p.error('sysroot and memory layout differ; build --no-banked for ROM-mapped layouts')

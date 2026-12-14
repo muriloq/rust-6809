@@ -6,11 +6,11 @@ the **original 6809 on the same emulated CoCo 1/2**, with SAM fixed to slow mode
 A separate [Z80 comparison](z80-benchmarks.md) uses the same C kernels; physical-hardware timing remains unverified.
 
 [Chart gallery](../benchmarks/charts/README.md) ·
-[Five-page PDF](../benchmarks/charts/2026-12-13/benchmarks.pdf) ·
-[O2 execution cycles](../benchmarks/charts/2026-12-13/cycles-o2.svg) ·
-[Optimization gains](../benchmarks/charts/2026-12-13/optimization-gains.svg) ·
-[ROM size](../benchmarks/charts/2026-12-13/rom-size.svg) ·
-[RAM and stack](../benchmarks/charts/2026-12-13/memory-o2.svg)
+[Five-page PDF](../benchmarks/charts/2026-12-14/benchmarks.pdf) ·
+[O2 execution cycles](../benchmarks/charts/2026-12-14/cycles-o2.svg) ·
+[Optimization gains](../benchmarks/charts/2026-12-14/optimization-gains.svg) ·
+[ROM size](../benchmarks/charts/2026-12-14/rom-size.svg) ·
+[RAM and stack](../benchmarks/charts/2026-12-14/memory-o2.svg)
 
 ## Reproduce
 
@@ -106,7 +106,7 @@ toolchain pins, emulator/firmware hashes and pre-build source snapshots.
 Rust revision: `8f1368f4836a330b160b483dbf2ee8dcc82e7786`.
 LLVM-MC6809 revision: `ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1`.
 Both Rust and LLVM C use the local patched LLVM backend, library SHA-256
-`65f85a251d150fad49dbaaad07ce52ac3232198fa291ae0e2ceebe7ef229dffc`.
+`ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204`.
 The locally built Clang includes the same backend patches and now emits target objects directly. IR and assembly remain available for inspection. The earlier release-Clang/backend failures are retained in historical evidence.
 CMOC is **0.1.102**, source archive SHA-256
 `557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9`.
@@ -114,10 +114,10 @@ XRoar is **1.13.1**. Exact commands and binary hashes are retained per run.
 
 <!-- RESULTS -->
 
-[All measured inputs, expected outputs and O0/O2 metrics](../benchmarks/results/2026-12-13.csv),
-[fingerprints and calibration](../benchmarks/results/2026-12-13.json).
+[All measured inputs, expected outputs and O0/O2 metrics](../benchmarks/results/2026-12-14.csv),
+[fingerprints and calibration](../benchmarks/results/2026-12-14.json).
 
-Full evidence: `build/bench-frozen`; host C: `build/benchmark-host-final`.
+Full evidence: `build/bench-final-2026-12-14`; host C: `build/std-release-2026-12-14/benchmark-host`.
 The final benchmark audit verifies 30/30 configurations, 1,572 correctness
 executions and 198 timed executions (66 workload/configuration rows × 3).
 
@@ -137,11 +137,11 @@ O2 linked ROM: whole / incremental including helper dependencies, bytes.
 | --- | ---: | ---: | ---: |
 | crc16 | 1,031 / 634 | 1,365 / 968 | 910 / 247 |
 | insertion_sort | 1,016 / 619 | 999 / 602 | 1,223 / 560 |
-| sieve | 3,829 / 3,432 | 969 / 572 | 994 / 331 |
+| sieve | 3,839 / 3,442 | 969 / 572 | 994 / 331 |
 | fixed_point | 906 / 509 | 841 / 444 | 1,701 / 1,038 |
-| bytecode | 3,690 / 3,293 | 998 / 601 | 1,180 / 517 |
+| bytecode | 3,700 / 3,303 | 998 / 601 | 1,180 / 517 |
 
-O2 observed stack: kernel / total during kernel, bytes including return addresses.
+O2 maximum observed stack across the measured inputs: kernel / total during kernel, bytes including return addresses.
 
 | Kernel | Rust | LLVM C | CMOC |
 | --- | ---: | ---: | ---: |
@@ -152,3 +152,8 @@ O2 observed stack: kernel / total during kernel, bytes including return addresse
 | bytecode | 26 / 46 | 23 / 43 | 41 / 75 |
 
 These observations apply to the recorded sources and operands. The CSV includes every measured input and static RAM figure; no universal compiler ranking or formal correctness proof follows from them. The previous [2026-12-12 measurements](../benchmarks/results/2026-12-12.json) remain available as historical evidence.
+
+The [2026-12-14 parser profile](std-qualification-2026-12-14.md#performance)
+is separate: OS-9 guest-clock seconds, not the calibrated CPU cycles above.
+The [2026-12-13 measurements](../benchmarks/results/2026-12-13.json) remain
+available as historical evidence.

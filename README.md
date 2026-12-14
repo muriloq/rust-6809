@@ -2,7 +2,7 @@
 
 Rust compiler integration using [Mark Murray's LLVM-MC6809](https://github.com/markrvmurray/llvm-mc6809), with shared host/CoCo execution regressions. Rust's frontend and LLVM backend compile the Rust functions; C is used only for runtime transport and independent ABI checks.
 
-The target order is **Disk BASIC → cartridge ROM → OS-9**. The original targets use a 64 KiB CoCo 1/2; later OS-9 profiles use a 512 KiB CoCo 3. Generated programs use the original 6809 instruction set on both. The latest source audit verifies **1,330 O0/O2 configurations and 31,056 target executions**. See [support and verification](docs/support.md) for current limitations; building a file alone never counts as a passing execution test.
+The target order is **Disk BASIC → cartridge ROM → OS-9**. The original targets use a 64 KiB CoCo 1/2; later OS-9 profiles use a 512 KiB CoCo 3. Generated programs use the original 6809 instruction set on both. The recorded 2026-12-13 backend campaign verified **1,330 O0/O2 configurations and 31,056 target executions**. The newer [std qualification](docs/std-next-increment.md) covers Disk BASIC, HDB-DOS and OS-9 separately. See [support and verification](docs/support.md) for scope and limitations; building a file alone never counts as a passing execution test.
 
 ## Reproduce
 
@@ -116,3 +116,17 @@ python3 tools/test_std.py --output build/std-regression
 Load the resulting `.dsk` in XRoar and `RUN"TEST"`. See
 [the std port](docs/std-diskbasic.md) for Cargo, the RAM-mode staging adapter,
 optimization profiles, platform limits and verified execution evidence.
+
+### OS-9 standard-library platform and complete qualification
+
+```sh
+python3 tools/build_std.py --platform os9
+python3 tools/test_std_os9.py --output build/std-os9-new --profile nitros9-l2 tandy-l2 --opt 0 2 --jobs 4
+python3 tools/qualify_std_release.py --output build/qualification-new --jobs 4
+```
+
+The [2026-12-14 qualification](docs/std-qualification-2026-12-14.md) audits
+352 std host and 352 target executions across Disk BASIC, HDB-DOS and the two
+OS-9 Level II profiles, plus ROM regressions and recalibrated kernel benchmarks.
+[Updated charts](benchmarks/charts/README.md) include the separately measured
+OS-9 decimal parser. Physical hardware validation remains pending.

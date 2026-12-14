@@ -11,6 +11,7 @@ int coco_std_error_kind(int code){switch(code){
  case ENOTSUP:return 9;
 #endif
  case EFBIG:return 14;case ESPIPE:return 15;case EXDEV:return 16;
+ case ENOTEMPTY:return 17;
  case EPIPE:return 10;case EINTR:return 11;case EAGAIN:return 12;case EBUSY:return 13;
  default:return 0;
 }}

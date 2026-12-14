@@ -245,6 +245,9 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
             original.write_bytes(file.read_bytes())
         before = original.read_text()
         after = transform(before)
+        if name == "MC6809TargetMachine.cpp":
+            from os9_llvm import target_machine
+            after = target_machine(after)
         if file.read_text() != after:
             file.write_text(after)
         patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
@@ -274,6 +277,9 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
             original.write_bytes(file.read_bytes())
         before = original.read_text()
         after = transform(before)
+        if name == "MC6809InstrInfo.cpp":
+            from os9_llvm import instruction_info
+            after = instruction_info(after)
         if after == before:
             raise RuntimeError("unexpected pinned flag-preserving add source")
         if file.read_text() != after:
