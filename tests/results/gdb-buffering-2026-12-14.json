@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "scope": "host GDB transport diagnostic, not guest CPU timing",
+  "workers": 8,
+  "protocol": "unchanged GDB RSP with checksum/escape/RLE validation",
+  "image_sha256": "957ef0749612182538cd0c054107eb95d7d225d10231ecb4d3e418a7aa809b53",
+  "image_source": "benchmarks/calibration.S",
+  "before": {
+    "status": "PASS",
+    "workers": 8,
+    "each_rom_bytes": 16128,
+    "read_wall_seconds": [
+      21.160127484996337,
+      21.33568160899449,
+      21.336817262985278,
+      21.336927491996903,
+      21.340877731970977,
+      21.234666986041702,
+      21.3117170589976,
+      21.341762238997035
+    ],
+    "total_wall_seconds": 22.12693001300795,
+    "source_sha256": "3ef66463173934e0a68e2507d46b1c2a44472b3b39964adf91b739c305cbd6d4",
+    "executed_module": "build/coco-before-buffering.py"
+  },
+  "after": {
+    "status": "PASS",
+    "workers": 8,
+    "each_rom_bytes": 16128,
+    "read_wall_seconds": [
+      0.2903060669777915,
+      0.27574111899593845,
+      0.2782710979809053,
+      0.285329508013092,
+      0.2914504060172476,
+      0.28472091298317537,
+      0.27198924304684624,
+      0.29125069500878453
+    ],
+    "total_wall_seconds": 1.143678196996916,
+    "source_sha256": "2fef88d8e0ba070b142f99c45875dbf6519e8da3f4aa748ff1429b8e9677304c"
+  },
+  "regression_tests": "tests/unit/test_gdb_packets.py",
+  "limitations": [
+    "Host load is not controlled; this is a diagnostic of concurrent socket-read contention",
+    "Does not measure Motorola 6809 execution speed"
+  ],
+  "guest_cycle_control": {
+    "unchanged_calibrated_workloads": 66,
+    "before_csv_sha256": "2cc32703d0a33827b792365687fd4a8c729d087bf248d1a055c9da0fa41553ae",
+    "after_csv_sha256": "c01bafdc860942d6681644a9e1d785b9f9061b9cbaef861a675ae78fc90b6189"
+  }
+}

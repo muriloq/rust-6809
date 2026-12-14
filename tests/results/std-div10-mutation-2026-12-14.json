@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "mutation": "flip low bit of every computed quotient byte with EORB #1",
+  "mutated_source_sha256": "b0ed395f8bf53991cb2e3d9740eaaebb8ca90b34a3bd9780301b89781ac7480f",
+  "original_source_sha256": "0de8d5a76036b05ece45272e1d9a2684f68fc82413541c52f85ad9f92d83b167",
+  "observed": {
+    "id": "arith_u64_div10",
+    "opt": "2",
+    "profile": "nitros9-l2",
+    "source_sha256": "8a7675fcd405dd434b4fd97fa69835a24f34daa131d0cb42afe4cbda3201bacc",
+    "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+    "vector": {
+      "stdin_hex": "4b",
+      "expected_exit": 0,
+      "host_output_contains": [
+        "PASS:arith_u64_div10"
+      ],
+      "target_output_contains": [
+        "PASS:arith_u64_div10"
+      ],
+      "fpo9": false,
+      "collect_files": [
+        "errors"
+      ],
+      "startup_prefix": "chd /dd\r",
+      "reserve_std_space": true
+    },
+    "verified": false,
+    "host_exit": 0,
+    "host": "PASS",
+    "native_probes_sha256": {
+      "tests/adapters/div10_probe.S": "fabf23440b884ccf8175ec016b66b977bb19e20ada53f2baa7ef0b6edb0cf970"
+    },
+    "artifact_sha256": "933a31d32fa6d13c2f663ba8f64ca546a5cf34d0b7d6f22907e07452609c2244",
+    "input": [],
+    "expected": null,
+    "layout": "normal",
+    "simulated_seconds": 240,
+    "wall_seconds": 60,
+    "child_exit": 101,
+    "completed": true,
+    "output_hex": "",
+    "stderr_hex": "70616e69636b6564206174206170702f61726974685f7536345f64697631302e72733a3534333a34323a0d657175616c69747920636865636b206661696c65640d",
+    "status": "PANIC_OR_TRAP",
+    "missing_output": [
+      "PASS:arith_u64_div10"
+    ],
+    "wrong_files": []
+  },
+  "returncode": 1,
+  "oracle": "unchanged explicit Python integer expectations"
+}

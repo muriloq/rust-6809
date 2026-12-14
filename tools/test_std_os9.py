@@ -35,7 +35,8 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
  folder=out/profile/spec['id']/('O'+opt+('-mutant' if mutant else ''));folder.mkdir(parents=True)
  source=out/'sources'/Path(spec['source']).name
  vector=dict(spec['vectors'][0]);vector['collect_files']=['errors',*vector.get('expected_files',{})];vector['startup_prefix']='chd /dd\r';vector['reserve_std_space']=True
- row=dict(id=spec['id'],opt=opt,profile=profile,source_sha256=sha(source),vector=vector,verified=False)
+ row=dict(id=spec['id'],opt=opt,profile=profile,source_sha256=sha(source),support_sha256=sha(out/'sources/support.rs'),vector=vector,verified=False)
+ row['rust_modules_sha256']={path:sha(ROOT/path) for path in spec.get('rust_modules',{}).values()}
  try:
   if 'heap-512' in spec['requires'] and json.loads((out/'build.json').read_text())['heap_bytes']!=512:
    row.update(status='UNSUPPORTED',detail='allocator stress requires the declared 512-byte heap');return row
@@ -52,6 +53,8 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   wrapper=folder/'entry.o'
   compile_c(driver('os9'),ROOT/'tests/adapters/std_os9_main.c',wrapper,'2',folder/'native.log',os9=True,extra_flags=flags)
   link=[str(wrapper),str(ROOT/'tests/adapters/os9_locations.S'),'-Wl,--wrap=main',*flags]
+  row['native_probes_sha256']={p:sha(ROOT/p) for p in spec.get('native_probes',[])}
+  link += [str(ROOT/p) for p in spec.get('native_probes',[])]
   if mutant:
    c=folder/'mutant.c';c.write_text('int __wrap_coco_console_write(int fd,const void *p,unsigned n){(void)fd;(void)p;return n;}\n')
    obj=folder/'mutant.o';compile_c(driver('os9'),c,obj,'2',folder/'native.log',os9=True)
@@ -63,7 +66,12 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
    args=[sys.executable,ROOT/'tools/cargo_std.py','--manifest-path',cargo,'--output',package,'--sysroot',sysroot]
    if opt=='2':args+=['--release']
   else:args=[sys.executable,ROOT/'tools/rustc_std.py',source,'--output',package,'--sysroot',sysroot,'--opt',opt]
+  if spec.get('freestanding'):args+=['--freestanding']
+  if 'os9_stack_bytes' in spec:args+=['--os9-stack-bytes',str(spec['os9_stack_bytes'])];row['stack_budget_bytes']=spec['os9_stack_bytes']
+  if 'os9_memory_request_bytes' in spec:args+=['--os9-memory-request-bytes',str(spec['os9_memory_request_bytes'])];row['memory_request_bytes']=spec['os9_memory_request_bytes']
   command([*args,*['--link-arg='+str(a) for a in link]],folder/'driver.log')
+  from smoke import symbols
+  if any(name not in symbols(package/'program.map') for name in spec.get('required_symbols',[])):raise RuntimeError('required native helper not selected')
   shutil.copyfile(package/'test.os9',folder/'test.os9')
   row['artifact_sha256']=sha(folder/'test.os9')
   common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
@@ -85,9 +93,10 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
  return row
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-os9/sysroot');p.add_argument('--profile',choices=list(PROFILES),nargs='+',default=['nitros9-l2']);p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2'],default=['0','2']);p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path,default=ROOT/'tests/std/os9.json');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-os9/sysroot');p.add_argument('--profile',choices=list(PROFILES),nargs='+',default=['nitros9-l2']);p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2'],default=['0','2']);p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
  if any(not PROFILES[n]['available'] for n in args.profile):p.error('UNSUPPORTED: selected OS-9 profile has no supported boot disk')
- specs=json.loads((ROOT/'tests/std/os9.json').read_text());known={c['id']:c for c in specs}
+ specs=json.loads(args.manifest.read_text());known={c['id']:c for c in specs}
+ controls={c['id']:c for c in json.loads((ROOT/'tests/std/os9.json').read_text())}
  if args.cases:
   if set(args.cases)-known.keys():p.error('unknown OS-9 std case')
   specs=[known[n] for n in args.cases]
@@ -96,6 +105,11 @@ def main():
  out.mkdir(parents=True);(out/'sources').mkdir()
  for spec in specs:
   shutil.copyfile(ROOT/spec['source'],out/'sources'/Path(spec['source']).name)
+  for filename,path in spec.get('rust_modules',{}).items():
+   if Path(filename).name!=filename or filename in ('support.rs','main_vec.rs',Path(spec['source']).name):p.error('Rust adapter must have a distinct flat filename')
+   dest=out/'sources'/filename
+   if dest.exists() and sha(dest)!=sha(ROOT/path):p.error('conflicting Rust adapter snapshots')
+   shutil.copyfile(ROOT/path,dest)
   if spec.get('cargo_manifest'):
    shutil.copytree((ROOT/spec['cargo_manifest']).parent,out/'cargo-source'/spec['id'],ignore=shutil.ignore_patterns('target'))
  shutil.copyfile(ROOT/'tests/std/main_vec.rs',out/'sources/main_vec.rs');shutil.copyfile(ROOT/'tests/std/support.rs',out/'sources/support.rs')
@@ -104,12 +118,13 @@ def main():
  if manifest.get('platform')!='os9':p.error('requires the OS-9 std sysroot')
  manifest['snapshot_sha256']={str(f.relative_to(sysroot)):sha(f) for f in sysroot.rglob('*') if f.is_file()}
  manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
+ manifest['case_manifest_sources']={str(args.manifest.resolve()):sha(args.manifest)}
  tracked=[Path(__file__),ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
  (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
  jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]
  with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:rows=list(pool.map(lambda j:case(out,sysroot,*j),jobs))
- negatives=[case(out,sysroot,known['main_vec'],'2',profile,mutant=True) for profile in args.profile]
+ negatives=[case(out,sysroot,controls['main_vec'],'2',profile,mutant=True) for profile in args.profile]
  status='PASS' if all(r.get('verified') and r.get('host')=='PASS' for r in rows) and all(r.get('negative_control') for r in negatives) else 'FAIL'
  (out/'summary.json').write_text(json.dumps(dict(status=status,results=rows,negative_controls=negatives),indent=2)+'\n')
  return 0 if status=='PASS' else 1

@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "mutation": "native f64 sign helper XORs $81 instead of $80",
+  "source": " .text\n .globl __negdf2\n__negdf2:\n pshs u,y,x\n leay 8,s\n lda ,y+\n eora #0x81\n sta ,x+\n ldb #7\n1:\n lda ,y+\n sta ,x+\n decb\n bne 1b\n puls x,y,u,pc\n",
+  "unchanged_rust_source": "tests/std/float_parse64_l1.rs",
+  "observed": {
+    "id": "float_parse64_l1",
+    "opt": "2",
+    "profile": "nitros9-l1",
+    "source_sha256": "0dcc2f791c8f1fe55572c650f4dc649faedff2c0d098bb8f9e854766b3873ab6",
+    "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+    "vector": {
+      "stdin_hex": "4b",
+      "expected_exit": 0,
+      "host_output_contains": [
+        "PASS:float_parse64_l1"
+      ],
+      "target_output_contains": [
+        "PASS:float_parse64_l1"
+      ],
+      "fpo9": false,
+      "simulated_seconds": 1200,
+      "collect_files": [
+        "errors"
+      ],
+      "startup_prefix": "chd /dd\r",
+      "reserve_std_space": true
+    },
+    "verified": false,
+    "rust_modules_sha256": {
+      "tests/adapters/l1_float_transport.rs": "f0ecfb5038ed3d8a2ed7a6e14a6a5c1bf6cbd7a95f67db1bbbacda44b9272492"
+    },
+    "host_exit": 0,
+    "host": "PASS",
+    "native_probes_sha256": {
+      "/home/muriloq/rust-6809/build/l1-complete-smoke/l1-f64-mutation/wrong-neg.o": "c00a7046417f4d7f9fff24065b207516062eb840f7e9ce191efbc506bb345f7c"
+    },
+    "stack_budget_bytes": 3072,
+    "memory_request_bytes": 0,
+    "artifact_sha256": "0de27b0ea8cbb68d340c481bb36a29c272c07449240b7e121f3e59fe51a8c282",
+    "input": [],
+    "expected": null,
+    "layout": "normal",
+    "simulated_seconds": 1200,
+    "wall_seconds": 30,
+    "child_exit": 101,
+    "completed": true,
+    "output_hex": "",
+    "stderr_hex": "4636342100018100000000000000800000000000000050414e49433a666c6f61745f706172736536345f6c310a",
+    "status": "PANIC_OR_TRAP",
+    "missing_output": [
+      "PASS:float_parse64_l1"
+    ],
+    "wrong_files": []
+  },
+  "decoded_failure": {
+    "vector": 1,
+    "actual_bits": "8100000000000000",
+    "expected_bits": "8000000000000000"
+  },
+  "oracle": "all original explicit IEEE bit patterns; host unchanged"
+}

@@ -4,6 +4,16 @@ Rust compiler integration using [Mark Murray's LLVM-MC6809](https://github.com/m
 
 The target order is **Disk BASIC → cartridge ROM → OS-9**. The original targets use a 64 KiB CoCo 1/2; later OS-9 profiles use a 512 KiB CoCo 3. Generated programs use the original 6809 instruction set on both. The recorded 2026-12-13 backend campaign verified **1,330 O0/O2 configurations and 31,056 target executions**. The newer [std qualification](docs/std-next-increment.md) covers Disk BASIC, HDB-DOS and OS-9 separately. See [support and verification](docs/support.md) for scope and limitations; building a file alone never counts as a passing execution test.
 
+[Combined std stress and CI](docs/std-stress-and-ci.md) adds native `u64 / 10`
+using 6809 `MUL`, seeded collection/file/call workloads, calibrated observation
+of S and Rust heap peaks, and all four CoCo 3 OS-9 profiles. The fast local gate
+is `python3 tools/ci.py quick --output build/ci-quick`; the complete campaign is
+`python3 tools/ci.py full --output build/ci-full --jobs 4`.
+
+For a CoCo 1/2 with 64 KiB, the [compact OS-9 Level 1 suite](docs/os9-l1-compact-tests.md)
+provides smaller collection/file workloads and the full f64 boundary corpus
+with a freestanding entry adapter. All 14 O0/O2 host/target configurations pass.
+
 ## Reproduce
 
 The current bootstrap supports Linux x86-64, including WSL2. It needs Python 3.10+, `venv`, a C/C++ compiler, GNU make, tar, and the system dependencies for XRoar (SDL2 development headers enable its graphical UI). CMake, Ninja, Rust bootstrap tools, and compiler sources are installed locally. Downloads require network access.

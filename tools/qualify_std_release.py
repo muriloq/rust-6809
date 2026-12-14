@@ -41,10 +41,13 @@ def main():
             log = out / (name + '.log')
             print(name, 'RUNNING', flush=True)
             start = time.monotonic()
-            with log.open('w') as stream:
-                result = subprocess.run(row['command'], cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
-            row.update(status='PASS' if result.returncode == 0 else 'FAIL',
-                       returncode=result.returncode, wall_seconds=time.monotonic() - start, log=str(log))
+            try:
+                with log.open('w') as stream:
+                    result = subprocess.run(row['command'], cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=7200)
+                row.update(status='PASS' if result.returncode == 0 else 'FAIL',returncode=result.returncode)
+            except subprocess.TimeoutExpired:
+                row.update(status='TIMEOUT')
+            row.update(wall_seconds=time.monotonic()-start,log=str(log))
         report['stages'].append(row)
         (out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
         print(name, row['status'], flush=True)
@@ -53,8 +56,11 @@ def main():
     stage('backend', [py, 'tools/test_backend.py', '--output', out / 'backend'])
     stage('build-decb', [py, 'tools/build_std.py', '--platform', 'decb'])
     stage('build-os9', [py, 'tools/build_std.py', '--platform', 'os9'])
+    stage('std-os9-l1-small', [py, 'tools/test_std_os9.py', '--manifest', 'tests/std/os9_l1.json', '--profile', 'nitros9-l1', '--output', out / 'std-os9-l1-small', '--jobs', jobs], ['build-os9'])
+    stage('audit-os9-l1-small', [py, 'tools/report_l1_std.py', out / 'std-os9-l1-small', '--output', out / 'std-os9-l1-small-report.json'], ['std-os9-l1-small'])
+    stage('l1-f64-mutation', [py, 'tools/mutate_l1_f64.py', '--output', out / 'l1-f64-mutation'], ['build-os9'])
     stage('std-os9', [py, 'tools/test_std_os9.py', '--output', out / 'std-os9', '--profile',
-                     'nitros9-l2', 'tandy-l2', '--opt', '0', '2', '--jobs', jobs], ['build-os9'])
+                     'nitros9-l2', 'tandy-l2', 'tandy-l2-beta', 'tandy-windowing', '--opt', '0', '2', '--jobs', jobs], ['build-os9'])
     stage('audit-os9', [py, 'tools/report_std_os9.py', out / 'std-os9', '--output', out / 'std-os9-report.json'], ['std-os9'])
     for storage in ['decb', 'hdbdos']:
         name = 'std-' + storage
@@ -66,6 +72,10 @@ def main():
         (out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
         print(report['status'], flush=True)
         return 0 if report['status'] == 'PASS' else 1
+    stage('div10-mutation', [py, 'tools/mutate_div10.py', '--output', out / 'div10-mutation'], ['build-os9'])
+    stage('stack-profiler-build', [py, 'tools/setup_stack_profiler.py'])
+    stage('std-memory', [py, 'tools/profile_std_memory.py', '--output', out / 'std-memory'], ['stack-profiler-build','build-decb','build-os9'])
+    stage('audit-std-memory', [py, 'tools/report_std_memory.py', out / 'std-memory', '--output', out / 'std-memory-report.json'], ['std-memory'])
     stage('benchmark-host', [py, 'tools/benchmark_host.py', '--output', out / 'benchmark-host'])
     stage('benchmark-kernels', [py, 'tools/benchmark.py', '--repeat', '3', '--jobs', jobs,
                                 '--output', out / 'benchmark-kernels'], ['backend', 'benchmark-host'])

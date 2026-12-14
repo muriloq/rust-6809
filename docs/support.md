@@ -16,6 +16,9 @@ and native platform services. This is not unrestricted Rust/std compatibility.
 | References, arrays, slices, struct mutation | Shared memory cases; explicit unaligned u16/u32 operations and byte/guard checks |
 | Copy overlap and boundaries | Lengths 0,1,2,3,7,8,15,16,31,32,127,128,129; both directions and identical pointers; every byte checked |
 | Actual page crossing | Runtime address/length checked independently; page-distinguishing fill, all copied/untouched bytes and guards |
+| Native std u64 division by ten | Radix-256 helper using original 6809 MUL; 2,560 digit states and 534 full-width vectors; independent assembly ABI probe and deliberate arithmetic mutation |
+| Combined std stress | Seeded runtime-vector workloads combine calls/joins, Rc/RefCell/Vec, both maps, formatting/parsing and exact 257-byte file/seek/rename oracles; see [commands and scope](std-stress-and-ci.md) |
+| User-main memory peaks | Calibrated instruction-boundary S observer and Rust arena counters; excludes CRT, OS-9 common kernel page/IRQ frames and C/OS allocation; no whole-machine peak claim |
 | ABI pressure and stack | Sixteen live mixed-width values across calls/helpers; decoded positive/negative frame addressing boundaries; 1,024–3,071 calls with independent S/U/return checks; bounded recursive local-array preservation |
 | Mixed arguments and aggregate ABI | Ten mixed arguments; independent eight-word-plus-witness assembly probe; byte aggregates 1,2,3,4,5,7,8,9 including nested 4+5, C caller checks every returned byte; arbitrary layouts/variadics are not claimed |
 | Wider arithmetic | u32 boundary/shift/division matrices plus existing u64/helper cases; native u128/i128 basic arithmetic, comparisons, shifts/rotations, casts and helper-call chains; all 128 result bits checked |

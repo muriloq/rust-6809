@@ -1,0 +1,739 @@
+{
+  "status": "PASS",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "unit_tests": 164,
+  "arena_tests": 16,
+  "std": {
+    "decb": {
+      "host": 102,
+      "target": 102,
+      "profiles": null
+    },
+    "hdbdos": {
+      "host": 106,
+      "target": 106,
+      "profiles": null
+    },
+    "os9": {
+      "host": 384,
+      "target": 384,
+      "profiles": {
+        "nitros9-l2": 96,
+        "tandy-l2": 96,
+        "tandy-l2-beta": 96,
+        "tandy-windowing": 96
+      }
+    }
+  },
+  "std_total": 592,
+  "differential": {
+    "decb": {
+      "host": 24,
+      "target": 24
+    },
+    "hdbdos": {
+      "host": 24,
+      "target": 24
+    },
+    "os9": {
+      "host": 96,
+      "target": 96
+    }
+  },
+  "differential_total": 144,
+  "memory": {
+    "status": "PASS",
+    "evidence_root": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-memory",
+    "calibration": {
+      "status": "PASS",
+      "clock_controls": {
+        "status": "PASS",
+        "master_hz": 14318180,
+        "ticks_per_cpu_cycle": 16,
+        "cpu_hz": 894886.25,
+        "mode": "CoCo 1/2 MC6809 SAM R=0, interrupts masked",
+        "interval": "function entry through return, excludes caller argument setup and call instruction",
+        "records": [
+          {
+            "start_ticks": 39804704,
+            "end_ticks": 39804816,
+            "cycles": 7,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49282,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49272,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49272,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_nop1",
+            "expected_cycles": 7,
+            "trace_instructions": 2,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 35509584,
+            "end_ticks": 35509984,
+            "cycles": 25,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49284,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49275,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49275,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_nop10",
+            "expected_cycles": 25,
+            "trace_instructions": 11,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 39948640,
+            "end_ticks": 39949872,
+            "cycles": 77,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49295,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49278,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49278,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_loop",
+            "expected_cycles": 77,
+            "trace_instructions": 32,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 37372848,
+            "end_ticks": 37373424,
+            "cycles": 36,
+            "entry_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49302,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49281,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49281,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "stack_depth",
+            "expected_cycles": null,
+            "trace_instructions": 4,
+            "minimum_sp": 15479,
+            "peak_stack_bytes_including_return": 135
+          }
+        ]
+      },
+      "observer_minimum_sp": 15479,
+      "observer_peak_bytes": 135,
+      "observer_instructions": 4,
+      "binary_sha256": "c1c241c3abb28a102d8a785d0a19642fea48df7e568b49e158d4287f85f54a24"
+    },
+    "scope": "ordinary main user instructions; excludes CRT, OS-9 kernel/common page and IRQ frames; Rust arena block bytes exclude C/OS buffers",
+    "results": [
+      {
+        "profile": "decb",
+        "id": "main_vec",
+        "opt": "0",
+        "peak_stack_bytes": 331,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 6005
+      },
+      {
+        "profile": "decb",
+        "id": "main_vec",
+        "opt": "2",
+        "peak_stack_bytes": 251,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 5728
+      },
+      {
+        "profile": "decb",
+        "id": "resource_witness",
+        "opt": "0",
+        "peak_stack_bytes": 1364,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 87833
+      },
+      {
+        "profile": "decb",
+        "id": "resource_witness",
+        "opt": "2",
+        "peak_stack_bytes": 1124,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 41535
+      },
+      {
+        "profile": "decb",
+        "id": "float_parse_boundaries64",
+        "opt": "0",
+        "peak_stack_bytes": 2376,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53071220
+      },
+      {
+        "profile": "decb",
+        "id": "float_parse_boundaries64",
+        "opt": "2",
+        "peak_stack_bytes": 1990,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53066483
+      },
+      {
+        "profile": "decb",
+        "id": "combo_seed_1_k75",
+        "opt": "0",
+        "peak_stack_bytes": 1274,
+        "peak_rust_heap_block_bytes": 304,
+        "final_live_heap_bytes": 0,
+        "allocations": 16,
+        "allocation_failures": 0,
+        "observed_instructions": 1798068
+      },
+      {
+        "profile": "decb",
+        "id": "combo_seed_1_k75",
+        "opt": "2",
+        "peak_stack_bytes": 755,
+        "peak_rust_heap_block_bytes": 304,
+        "final_live_heap_bytes": 0,
+        "allocations": 16,
+        "allocation_failures": 0,
+        "observed_instructions": 1854648
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "main_vec",
+        "opt": "0",
+        "peak_stack_bytes": 315,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 2156
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "main_vec",
+        "opt": "2",
+        "peak_stack_bytes": 224,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 1846
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "resource_witness",
+        "opt": "0",
+        "peak_stack_bytes": 1388,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 85229
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "resource_witness",
+        "opt": "2",
+        "peak_stack_bytes": 1123,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 35791
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "float_parse_boundaries64",
+        "opt": "0",
+        "peak_stack_bytes": 2516,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53126905
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "float_parse_boundaries64",
+        "opt": "2",
+        "peak_stack_bytes": 2000,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53120946
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "combo_seed_1_k75",
+        "opt": "0",
+        "peak_stack_bytes": 1547,
+        "peak_rust_heap_block_bytes": 288,
+        "final_live_heap_bytes": 0,
+        "allocations": 11,
+        "allocation_failures": 0,
+        "observed_instructions": 138781
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "combo_seed_1_k75",
+        "opt": "2",
+        "peak_stack_bytes": 765,
+        "peak_rust_heap_block_bytes": 288,
+        "final_live_heap_bytes": 0,
+        "allocations": 11,
+        "allocation_failures": 0,
+        "observed_instructions": 118915
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "main_vec",
+        "opt": "0",
+        "peak_stack_bytes": 315,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 2156
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "main_vec",
+        "opt": "2",
+        "peak_stack_bytes": 224,
+        "peak_rust_heap_block_bytes": 16,
+        "final_live_heap_bytes": 0,
+        "allocations": 1,
+        "allocation_failures": 0,
+        "observed_instructions": 1846
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "resource_witness",
+        "opt": "0",
+        "peak_stack_bytes": 1388,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 85229
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "resource_witness",
+        "opt": "2",
+        "peak_stack_bytes": 1123,
+        "peak_rust_heap_block_bytes": 48,
+        "final_live_heap_bytes": 0,
+        "allocations": 2,
+        "allocation_failures": 0,
+        "observed_instructions": 35791
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "float_parse_boundaries64",
+        "opt": "0",
+        "peak_stack_bytes": 2516,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53126905
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "float_parse_boundaries64",
+        "opt": "2",
+        "peak_stack_bytes": 2000,
+        "peak_rust_heap_block_bytes": 0,
+        "final_live_heap_bytes": 0,
+        "allocations": 0,
+        "allocation_failures": 0,
+        "observed_instructions": 53120946
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "combo_seed_1_k75",
+        "opt": "0",
+        "peak_stack_bytes": 1547,
+        "peak_rust_heap_block_bytes": 288,
+        "final_live_heap_bytes": 0,
+        "allocations": 11,
+        "allocation_failures": 0,
+        "observed_instructions": 140269
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "combo_seed_1_k75",
+        "opt": "2",
+        "peak_stack_bytes": 765,
+        "peak_rust_heap_block_bytes": 288,
+        "final_live_heap_bytes": 0,
+        "allocations": 11,
+        "allocation_failures": 0,
+        "observed_instructions": 120403
+      }
+    ],
+    "csv_sha256": "abf178bd7bfa3be1c5e4975c05828df6305d7e87e4b673c06ce6afb671a15e3c"
+  },
+  "parser": {
+    "scope": "elapsed OS-9 guest-clock profiling; not calibrated CPU cycles",
+    "quantization_seconds": 1,
+    "comparisons": [
+      {
+        "profile": "nitros9-l2",
+        "opt": "0",
+        "before_seconds": [
+          377,
+          377,
+          377
+        ],
+        "after_seconds": [
+          165,
+          165,
+          165
+        ],
+        "speedup": 2.2848484848484847
+      },
+      {
+        "profile": "nitros9-l2",
+        "opt": "2",
+        "before_seconds": [
+          376,
+          376,
+          376
+        ],
+        "after_seconds": [
+          165,
+          165,
+          165
+        ],
+        "speedup": 2.278787878787879
+      },
+      {
+        "profile": "tandy-l2",
+        "opt": "0",
+        "before_seconds": [
+          375,
+          375,
+          375
+        ],
+        "after_seconds": [
+          164,
+          164,
+          164
+        ],
+        "speedup": 2.2865853658536586
+      },
+      {
+        "profile": "tandy-l2",
+        "opt": "2",
+        "before_seconds": [
+          374,
+          374,
+          374
+        ],
+        "after_seconds": [
+          164,
+          164,
+          164
+        ],
+        "speedup": 2.2804878048780486
+      }
+    ]
+  },
+  "division_oracle": {
+    "radix_steps": 2560,
+    "full_width_vectors": 534,
+    "hardware_instruction": "original MC6809 MUL",
+    "deliberate_mutation_detected": true
+  },
+  "os9_l1": {
+    "small_program_verified_executions": 4,
+    "large_program_limits": [
+      {
+        "id": "combo_seed_1_k75",
+        "opt": "0",
+        "status": "OS9_FORK_MEMORY_LIMIT",
+        "supervisor_packet_hex": "4558495401cf",
+        "evidence": "build/std-l1-limits/nitros9-l1/combo_seed_1_k75/O0/vector-001/status",
+        "sha256": "9e01251ec423d77bb12316e8db962e5c3cb042297eb54ece96f74b96f3afa411"
+      },
+      {
+        "id": "combo_seed_1_k75",
+        "opt": "2",
+        "status": "OS9_FORK_MEMORY_LIMIT",
+        "supervisor_packet_hex": "4558495401cf",
+        "evidence": "build/std-l1-limits/nitros9-l1/combo_seed_1_k75/O2/vector-001/status",
+        "sha256": "9e01251ec423d77bb12316e8db962e5c3cb042297eb54ece96f74b96f3afa411"
+      },
+      {
+        "id": "float_parse_boundaries64",
+        "opt": "0",
+        "status": "OS9_FORK_MEMORY_LIMIT",
+        "supervisor_packet_hex": "4558495401cf",
+        "evidence": "build/std-l1-limits/nitros9-l1/float_parse_boundaries64/O0/vector-001/status",
+        "sha256": "9e01251ec423d77bb12316e8db962e5c3cb042297eb54ece96f74b96f3afa411"
+      },
+      {
+        "id": "float_parse_boundaries64",
+        "opt": "2",
+        "status": "OS9_FORK_MEMORY_LIMIT",
+        "supervisor_packet_hex": "4558495401cf",
+        "evidence": "build/std-l1-limits/nitros9-l1/float_parse_boundaries64/O2/vector-001/status",
+        "sha256": "9e01251ec423d77bb12316e8db962e5c3cb042297eb54ece96f74b96f3afa411"
+      }
+    ]
+  },
+  "limitations": [
+    "Selected CoCo std platform, not full upstream std or arbitrary-crate compatibility",
+    "Observed stack interval excludes CRT, OS-9 common kernel page and IRQ frames; heap is Rust arena block bytes",
+    "True NitrOS-9 Level 3 remains unsupported",
+    "Physical hardware and remote GitHub execution were not performed"
+  ],
+  "audit_root": "/home/muriloq/rust-6809/build/ci-final-audit",
+  "audit_summary_sha256": "132c566d88b5d8bd8094e28e1387e05247d73775ab58d11e656ddc774065037c"
+}

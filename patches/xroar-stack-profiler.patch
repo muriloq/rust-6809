@@ -1,0 +1,84 @@
+--- a/src/gdb.c
++++ b/src/gdb.c
+@@ -84,6 +84,33 @@
+ #include "mc6883.h"
+ #include "xroar.h"
+ 
++
++/* Read-only profiler; guest state and event clock are never written. */
++static struct machine *coco_profile_machine;
++static int coco_profile_active, coco_profile_init = -1, coco_profile_page = -1;
++static unsigned coco_profile_lo, coco_profile_hi, coco_profile_bank;
++static unsigned coco_profile_min, coco_profile_max, coco_profile_bad;
++static unsigned long long coco_profile_observations;
++void coco_stack_observe(unsigned sp) {
++ if (!coco_profile_active) return;
++ struct debug_target *target = coco_profile_machine->debug.target;
++ if (coco_profile_init >= 0) {
++  const struct debug_part *part = target->reg_part[coco_profile_init];
++  unsigned init = DELEGATE_CALL(part->get_register, target->reg_num[coco_profile_init]);
++  if (!(init & 1)) return;
++  /* The kernel switches task MMU before restoring the user stack. Its
++     common top-page instructions are outside the user interval. */
++  if (DELEGATE_CALL(target->reg_part[8]->get_register, target->reg_num[8]) >= 0xe000) return;
++  unsigned char pages[16];
++  if (debug_get_register_composite(target,coco_profile_page,16,pages)!=16) return;
++  if ((pages[8]&63)!=coco_profile_bank) return;
++ }
++ if (sp<coco_profile_min) coco_profile_min=sp;
++ if (sp>coco_profile_max) coco_profile_max=sp;
++ if (sp<coco_profile_lo || sp>coco_profile_hi) coco_profile_bad=1;
++ coco_profile_observations++;
++}
++
+ struct gdb_interface_private {
+ 	struct machine *machine;
+ 
+@@ -160,6 +187,7 @@
+ 	*gip = (struct gdb_interface_private){0};
+ 
+ 	gip->machine = m;
++	coco_profile_machine = m;
+ 	gip->run_state = gdb_run_state_running;
+ 	gip->listenfd = -1;
+ 	gip->sockfd = -1;
+@@ -973,6 +1001,21 @@
+ 	*reply = '\0';
+ 	if (0 == strcmp(cmd, "cycles")) {
+ 		sprintf(reply, "%zu cycles %s\n", (size_t) event_current_tick, args);
++
++ } else if (0 == strcmp(cmd, "stack")) {
++  unsigned lo,hi;int init,page,bank;
++  if (0==strcmp(args,"version")) {
++   sprintf(reply,"coco-stack-v1\n");
++  } else if (sscanf(args,"start %x %x %d %d %d",&lo,&hi,&init,&page,&bank)==5 && lo<=hi && hi<65536 &&
++    (init==-1 || (init>=0 && page>=0 && (unsigned)init<gip->machine->debug.target->nregs &&
++     (unsigned)page<gip->machine->debug.target->nregs && bank>=0 && bank<64))) {
++   coco_profile_lo=lo;coco_profile_hi=hi;coco_profile_init=init;coco_profile_page=page;coco_profile_bank=bank;
++   coco_profile_min=65535;coco_profile_max=0;coco_profile_observations=0;coco_profile_bad=0;
++   coco_profile_active=1;
++  } else if (0==strcmp(args,"stop")) {
++   coco_profile_active=0;
++   sprintf(reply,"%u %u %llu %u\n",coco_profile_min,coco_profile_max,coco_profile_observations,coco_profile_bad);
++  } else sprintf(reply,"error: stack command\n");
+ 	} else if (0 == strcmp(cmd, "trace")) {
+ 		logging.trace_cpu = atoi(args);
+ 	} else {
+--- a/src/mc6809/mc6809.c
++++ b/src/mc6809/mc6809.c
+@@ -130,6 +130,7 @@
+ static void stack_irq_registers(struct MC6809 *cpu);
+ static void stack_firq_registers(struct MC6809 *cpu);
+ static void take_interrupt(struct MC6809 *cpu, uint8_t mask, uint16_t vec);
++extern void coco_stack_observe(unsigned sp);
+ static void instruction_posthook(struct MC6809 *cpu);
+ 
+ /*
+@@ -310,6 +311,7 @@
+ 				cpu->page = 0;
+ 				// Instruction fetch hook called here so that machine
+ 				// can be stopped beforehand.
++				coco_stack_observe(REG_S);
+ 				DELEGATE_SAFE_CALL(cpu->instruction_hook, REG_PC);
+ #ifdef TRACE
+ 				cpu->trace_pc = cpu->trace_next_pc = REG_PC;

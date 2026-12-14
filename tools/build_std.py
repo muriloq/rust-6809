@@ -73,7 +73,7 @@ def main():
   tracked=[compiler,*compiler_libraries,ROOT/'build/llvm/lib/libLLVM.so.24.0git',target,file]
   if name=='compiler_builtins':
    native_triple='mc6809-unknown-os9' if args.platform=='os9' else 'mc6809-unknown-unknown'
-   tracked+=[ROOT/('.sources/mc6809/lib/clang/24/lib/'+native_triple+'/libclang_rt.builtins.a'),ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2/libcoco_f128.a')]
+   tracked+=[lib/'libcoco_builtins.a',ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2/libcoco_f128.a')]
   source_root=file.parent if name not in ('core','alloc') else file.parent.parent
   tracked+=sorted(source_root.rglob('*.rs'))
   if name in ('std','coco_runtime','compiler_builtins'):
@@ -100,8 +100,9 @@ def main():
   link=out/neighbour
   if not link.exists():link.symlink_to(ROOT/'.sources/rust/library'/neighbour,target_is_directory=True)
  rust('core',coresrc/'src/lib.rs',['-Ccodegen-units=1','-Zforce-unstable-if-unmarked','--cfg','feature="optimize_for_size"','--cfg','coco_compact_float_parse','-Copt-level=z'])
- if args.platform=='os9':shutil.copyfile(ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/libclang_rt.builtins.a',lib/'libclang_rt.builtins.a')
- rust('compiler_builtins',ROOT/'runtime/native_builtins.rs',['-Lnative='+str(ROOT/('.sources/mc6809/lib/clang/24/lib/'+('mc6809-unknown-os9' if args.platform=='os9' else 'mc6809-unknown-unknown'))),'-Lnative='+str(ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2'))]+(['--cfg','coco_selective_builtins'] if args.platform=='os9' else []))
+ from build_div10 import build as build_div10
+ shutil.copyfile(build_div10(out/'div10-native',args.platform),lib/'libcoco_builtins.a')
+ rust('compiler_builtins',ROOT/'runtime/native_builtins.rs',['--cfg','coco_fast_div10','-Lnative='+str(ROOT/('.sources/mc6809/lib/clang/24/lib/'+('mc6809-unknown-os9' if args.platform=='os9' else 'mc6809-unknown-unknown'))),'-Lnative='+str(ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2'))]+(['--cfg','coco_selective_builtins'] if args.platform=='os9' else []))
  # Keep stack buffers bounded on the 16-bit target, without changing public I/O APIs.
  allocsrc=out/'alloc-src';shutil.copytree(ROOT/'.sources/rust/library/alloc',allocsrc,dirs_exist_ok=True)
  read=allocsrc/'src/io/read.rs';read.write_text(read.read_text().replace('target_os = "espidf" => 512,','any(target_os = "decb", target_os = "os9") => 256, target_os = "espidf" => 512,'))
@@ -137,6 +138,7 @@ def main():
  def hashes(files):return {str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in files if f.is_file()}
  tracked+=[ROOT/'runtime/std_os9_fs.c',ROOT/'runtime/std_os9_float.c',ROOT/'runtime/std_os9_float.S',ROOT/'tools/os9_std_link.py',ROOT/'tools/os9_math.py',original] if args.platform=='os9' else []
  tracked+=compiler_libraries+[ROOT/'tools/std_paths.py',ROOT/'tools/compact_float_parse.py']
+ tracked+=[ROOT/'tools/build_div10.py',ROOT/'runtime/udivdi10.S']
  tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
  tracked+=[ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py']
  tracked+=[ROOT/'tools'/name for name in ('build.py','patch_llvm.py','os9_llvm.py','f128_llvm.py','int128_llvm.py')]

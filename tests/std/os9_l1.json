@@ -1,0 +1,206 @@
+[
+  {
+    "id": "float_parse64_l1",
+    "source": "tests/std/float_parse64_l1.rs",
+    "requires": [
+      "core-f64-parser",
+      "ieee-boundaries",
+      "no-alloc"
+    ],
+    "freestanding": true,
+    "optimization_witness": "run",
+    "rust_modules": {
+      "l1_float_transport.rs": "tests/adapters/l1_float_transport.rs"
+    },
+    "os9_stack_bytes": 3072,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "target_output_contains": [
+          "PASS:float_parse64_l1"
+        ],
+        "fpo9": false,
+        "simulated_seconds": 1200
+      }
+    ]
+  },
+  {
+    "id": "combo_btree_file_l1_k48",
+    "source": "tests/std/combo_btree_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "btree-array"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        }
+      }
+    ]
+  },
+  {
+    "id": "combo_btree_file_l1_k75",
+    "source": "tests/std/combo_btree_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "btree-array"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        }
+      }
+    ]
+  },
+  {
+    "id": "combo_btree_file_l1_k90",
+    "source": "tests/std/combo_btree_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "btree-array"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_btree_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        }
+      }
+    ]
+  },
+  {
+    "id": "combo_hash_file_l1_k48",
+    "source": "tests/std/combo_hash_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "vec-hashmap-custom-hasher"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "e01ca78b1e03748338393a3b3c3d3e3f202122232425262728292a2b2c2d2e2f10"
+        }
+      }
+    ]
+  },
+  {
+    "id": "combo_hash_file_l1_k75",
+    "source": "tests/std/combo_hash_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "vec-hashmap-custom-hasher"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "1e2d728de9043f8543424140474645445b5a59585f5e5d5c53525150575655546b"
+        }
+      }
+    ]
+  },
+  {
+    "id": "combo_hash_file_l1_k90",
+    "source": "tests/std/combo_hash_file_l1.rs",
+    "requires": [
+      "std",
+      "file-io",
+      "calls",
+      "boundary-u16",
+      "vec-hashmap-custom-hasher"
+    ],
+    "os9_stack_bytes": 2560,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "target_output_contains": [
+          "PASS:combo_hash_file_l1"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "SMALL.BIN": "2436718ee8053e8652535051565754554a4b48494e4f4c4d42434041464744457a"
+        }
+      }
+    ]
+  }
+]

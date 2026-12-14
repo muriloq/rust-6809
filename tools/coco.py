@@ -56,6 +56,11 @@ class Remote:
         self.sock = socket.create_connection(("127.0.0.1", port), timeout=timeout)
         self.sock.settimeout(timeout)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        # recv(1) releases the GIL for every wire byte. Concurrent debuggers
+        # then spend most of their time handing the GIL between threads.
+        # Keep complete/partial packets buffered; framing/checksums stay below.
+        self._rx = b""
+        self._rx_offset = 0
         self.command("?")
         # XRoar stops asynchronously on attach. A completed single step is
         # a CPU-thread acknowledgement before inspecting RAM or installing
@@ -83,10 +88,14 @@ class Remote:
             number += 1
 
     def byte(self):
-        value = self.sock.recv(1)
-        if not value:
-            raise RunnerError("XRoar disconnected")
-        return value[0]
+        if self._rx_offset == len(self._rx):
+            self._rx = self.sock.recv(4096)
+            self._rx_offset = 0
+            if not self._rx:
+                raise RunnerError("XRoar disconnected")
+        value = self._rx[self._rx_offset]
+        self._rx_offset += 1
+        return value
 
     def response(self):
         while self.byte() != ord("$"):

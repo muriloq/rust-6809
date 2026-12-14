@@ -60,7 +60,7 @@ def validate_locations(packet, level=1):
     return result
 
 
-def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=None, validator=None, additional_modules=()):
+def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=None, validator=None, additional_modules=(), observer=None):
     config = PROFILES[profile]
     boot = Path(os.environ.get("OS9_BOOT_DSK", ROOT / config["boot"]))
     utility = Path(os.environ.get("OS9_TOOL", ROOT / ".sources/toolshed/build/unix/os9/os9"))
@@ -143,7 +143,34 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                 args += ["-bas", str(roms / "bas13.rom")]
             with (work / "xroar.log").open("w") as log:
                 log.write(repr(args) + "\n"); log.flush()
-                run = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=limit["wall_seconds"])
+                if observer is None:
+                    run = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=limit["wall_seconds"])
+                else:
+                    from coco import Remote, startup_lease
+                    import socket,time
+                    with startup_lease():
+                        with socket.socket() as listener:
+                            listener.bind(("127.0.0.1",0));port=listener.getsockname()[1]
+                        args += ["-gdb","-gdb-ip","127.0.0.1","-gdb-port",str(port),"-gdb-pseudo-regs"]
+                        run = subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT)
+                        remote=None
+                        try:
+                            deadline=time.monotonic()+30
+                            while remote is None:
+                                if run.poll() is not None:raise RunnerError("XRoar exited before GDB attach")
+                                try:remote=Remote(port)
+                                except ConnectionRefusedError:
+                                    if time.monotonic()>deadline:raise TimeoutError("OS-9 profiler GDB attach")
+                                    time.sleep(.05)
+                        except BaseException:
+                            run.kill();run.wait();raise
+                    try:
+                        record["resources"]=observer(remote)
+                        if remote.command('D')!='OK':raise RunnerError("GDB detach failed")
+                        run.wait(timeout=limit["wall_seconds"])
+                    finally:
+                        remote.close()
+                        if run.poll() is None:run.kill();run.wait()
             if run.returncode:
                 raise RunnerError(f"XRoar exited {run.returncode}")
             files = {}

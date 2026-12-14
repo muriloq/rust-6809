@@ -1,0 +1,19 @@
+// Compact combined workload. Python defines every file byte.
+#[macro_use]mod support;
+static EXPECTED:[[u8;33];3]=@EXPECTED@;
+use std::{fs,io::Read};
+ fn must<T>(r:std::io::Result<T>)->T{match r{Ok(v)=>v,Err(e)=>{use std::io::Write;let _=std::io::stderr().write_all(b"ERRNO");let _=std::io::stderr().write_all(&e.raw_os_error().unwrap_or(-1).to_be_bytes());panic!("I/O failed")}}}
+ #[inline(never)]fn step(v:u16,k:u8)->u16{v.rotate_left(3).wrapping_add(k as u16).wrapping_mul(17)}
+@HASHER@
+fn main(){let k=support::input();let expected=match k{48=>&EXPECTED[0],75=>&EXPECTED[1],90=>&EXPECTED[2],_=>panic!("input")};
+ let mut values=@VALUES@;
+ let mut map=@MAP@;
+ for i in 0..4u8{map.insert(i,step(values[i as usize],k));}
+ for i in 0..4u8{values[i as usize]=values[i as usize].wrapping_add(*map.get(&i).unwrap());}
+ let mut bytes=[0u8;33];for i in 0..33{bytes[i]=(i as u8)^k;}
+ for i in 0..4{bytes[i*2..i*2+2].copy_from_slice(&values[i].to_le_bytes());}
+ must(fs::write("SMALL.BIN",&bytes));
+ let mut file=must(fs::File::open("SMALL.BIN"));let mut actual=[0u8;33];must(file.read_exact(&mut actual));drop(file);
+ assert_eq!(&actual,expected);
+ for i in 0..4{assert_eq!(values[i],u16::from_le_bytes([expected[i*2],expected[i*2+1]]));}
+use std::io::Write;assert!(std::io::stdout().write_all(b"PASS:@ID@\n").is_ok());}

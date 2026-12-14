@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Build an isolated, read-only stack-observation XRoar variant.
+
+The normal installed emulator is untouched. The patch observes S at instruction
+boundaries (including reserved but unwritten frames), with an optional CoCo 3
+MMU/process filter. It changes neither guest instructions nor emulated cycles.
+"""
+import argparse,difflib,hashlib,json,shutil,subprocess
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+
+OBSERVER=r'''
+/* Read-only profiler; guest state and event clock are never written. */
+static struct machine *coco_profile_machine;
+static int coco_profile_active, coco_profile_init = -1, coco_profile_page = -1;
+static unsigned coco_profile_lo, coco_profile_hi, coco_profile_bank;
+static unsigned coco_profile_min, coco_profile_max, coco_profile_bad;
+static unsigned long long coco_profile_observations;
+void coco_stack_observe(unsigned sp) {
+ if (!coco_profile_active) return;
+ struct debug_target *target = coco_profile_machine->debug.target;
+ if (coco_profile_init >= 0) {
+  const struct debug_part *part = target->reg_part[coco_profile_init];
+  unsigned init = DELEGATE_CALL(part->get_register, target->reg_num[coco_profile_init]);
+  if (!(init & 1)) return;
+  /* The kernel switches task MMU before restoring the user stack. Its
+     common top-page instructions are outside the user interval. */
+  if (DELEGATE_CALL(target->reg_part[8]->get_register, target->reg_num[8]) >= 0xe000) return;
+  unsigned char pages[16];
+  if (debug_get_register_composite(target,coco_profile_page,16,pages)!=16) return;
+  if ((pages[8]&63)!=coco_profile_bank) return;
+ }
+ if (sp<coco_profile_min) coco_profile_min=sp;
+ if (sp>coco_profile_max) coco_profile_max=sp;
+ if (sp<coco_profile_lo || sp>coco_profile_hi) coco_profile_bad=1;
+ coco_profile_observations++;
+}
+'''
+COMMAND=r'''
+ } else if (0 == strcmp(cmd, "stack")) {
+  unsigned lo,hi;int init,page,bank;
+  if (0==strcmp(args,"version")) {
+   sprintf(reply,"coco-stack-v1\n");
+  } else if (sscanf(args,"start %x %x %d %d %d",&lo,&hi,&init,&page,&bank)==5 && lo<=hi && hi<65536 &&
+    (init==-1 || (init>=0 && page>=0 && (unsigned)init<gip->machine->debug.target->nregs &&
+     (unsigned)page<gip->machine->debug.target->nregs && bank>=0 && bank<64))) {
+   coco_profile_lo=lo;coco_profile_hi=hi;coco_profile_init=init;coco_profile_page=page;coco_profile_bank=bank;
+   coco_profile_min=65535;coco_profile_max=0;coco_profile_observations=0;coco_profile_bad=0;
+   coco_profile_active=1;
+  } else if (0==strcmp(args,"stop")) {
+   coco_profile_active=0;
+   sprintf(reply,"%u %u %llu %u\n",coco_profile_min,coco_profile_max,coco_profile_observations,coco_profile_bad);
+  } else sprintf(reply,"error: stack command\n");
+'''
+
+
+def patch(source):
+ result={}
+ p='src/gdb.c';text=(source/p).read_text();old=text
+ anchor='struct gdb_interface_private {'
+ assert text.count(anchor)==1;text=text.replace(anchor,OBSERVER+'\n'+anchor)
+ anchor='\tgip->machine = m;';assert text.count(anchor)==1
+ text=text.replace(anchor,anchor+'\n\tcoco_profile_machine = m;')
+ anchor='\t} else if (0 == strcmp(cmd, "trace")) {';assert text.count(anchor)==1
+ text=text.replace(anchor,COMMAND+'\t} else if (0 == strcmp(cmd, "trace")) {')
+ result[p]=(old,text)
+ p='src/mc6809/mc6809.c';text=(source/p).read_text();old=text
+ anchor='static void instruction_posthook(struct MC6809 *cpu);';assert text.count(anchor)==1
+ text=text.replace(anchor,'extern void coco_stack_observe(unsigned sp);\n'+anchor)
+ anchor='\t\t\t\tDELEGATE_SAFE_CALL(cpu->instruction_hook, REG_PC);';assert text.count(anchor)==1
+ text=text.replace(anchor,'\t\t\t\tcoco_stack_observe(REG_S);\n'+anchor)
+ result[p]=(old,text)
+ return result
+
+
+def main():
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--source',type=Path,default=Path('~/xroar/src').expanduser());p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
+ changes=patch(args.source)
+ out=ROOT/'build/xroar-stack';src=out/'source';build=out/'build';prefix=ROOT/'.tools/xroar-stack'
+ digest=hashlib.sha256(''.join(after for _,after in changes.values()).encode()).hexdigest()
+ binary=prefix/'bin/xroar';stamp=out/'fingerprint'
+ if binary.exists() and stamp.exists() and stamp.read_text()==digest:print(binary);return
+ out.mkdir(parents=True,exist_ok=True);shutil.copytree(args.source,src,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','*.o','.deps','autom4te.cache'))
+ diff=[]
+ for name,(before,after) in changes.items():
+  (src/name).write_text(after)
+  diff.extend(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile='a/'+name,tofile='b/'+name))
+ (ROOT/'patches/xroar-stack-profiler.patch').write_text(''.join(diff))
+ build.mkdir(exist_ok=True)
+ with (out/'build.log').open('w') as log:
+  for cmd in [[str(src/'configure'),'--prefix='+str(prefix),'--enable-gdb-target','--without-gtk2','--without-gtk3','--without-alsa','--without-pulse'],['make','-j'+str(args.jobs)],['make','install']]:subprocess.run(cmd,cwd=build,stdout=log,stderr=log,check=True)
+ stamp.write_text(digest)
+ (out/'manifest.json').write_text(json.dumps(dict(source=str(args.source),source_changes_sha256=digest,patch_sha256=hashlib.sha256((ROOT/'patches/xroar-stack-profiler.patch').read_bytes()).hexdigest(),binary=str(binary),binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()),indent=2)+'\n')
+ print(binary)
+
+
+if __name__=='__main__':main()

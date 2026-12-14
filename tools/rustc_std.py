@@ -36,10 +36,10 @@ def compile_os9(args):
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);source=args.source.resolve();shutil.copyfile(source,out/'input.rs')
  compiler=ROOT/'build/rust/host/stage1/bin/rustc'
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
- cmd=[str(compiler),'-Zunstable-options','-Zcrate-attr=feature(std_decb)','--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-os9.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request=8192','-Clink-arg=-Wl,--os9-name=regression','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.os9')]
+ cmd=[str(compiler),'-Zunstable-options',*(['-Zcrate-attr=feature(std_decb)'] if not args.freestanding else []),'--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-os9.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request='+str(args.os9_memory_request_bytes),'-Clink-arg=-Wl,--os9-name=regression','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.os9')]
  cmd+=remap_paths(ROOT,application_sources=source.parent)
  cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib')]
- cmd+=['-Clink-arg=-T'+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib/os9-std.lds'),'-Clink-arg=-Wl,--defsym=__stack_size=6144']
+ cmd+=['-Clink-arg=-T'+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib/os9-std.lds'),'-Clink-arg=-Wl,--defsym=__stack_size='+str(args.os9_stack_bytes)]
  if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']
  if args.lto:cmd+=['-Clto=fat','-Cembed-bitcode=yes']
  cmd+=['-Clink-arg='+arg for arg in args.link_arg]
@@ -47,7 +47,7 @@ def compile_os9(args):
   log.write(repr(cmd)+'\n');log.flush();run=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
  status='BUILT' if run.returncode==0 else 'ASSEMBLE_OR_LINK_FAIL' if 'error: linking with' in (out/'compile.log').read_text() else 'COMPILE_FAIL'
  (out/'build-status.json').write_text(json.dumps(dict(status=status,execution='NOT_RUN',returncode=run.returncode))+'\n')
- (out/'build.json').write_text(json.dumps(dict(platform='os9',source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),opt=args.opt,compact_std=args.opt=='0' and args.compact_std,lto=args.lto,command=cmd,execution='NOT_RUN'),indent=2)+'\n')
+ (out/'build.json').write_text(json.dumps(dict(platform='os9',freestanding=args.freestanding,stack_bytes=args.os9_stack_bytes,memory_request_bytes=args.os9_memory_request_bytes,source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),opt=args.opt,compact_std=args.opt=='0' and args.compact_std,lto=args.lto,command=cmd,execution='NOT_RUN'),indent=2)+'\n')
  if run.returncode:raise SystemExit(status+': see '+str(out/'compile.log'))
  with (out/'module-check.log').open('w') as log:
   checked=subprocess.run([sys.executable,str(ROOT/'.sources/llvm/tools/os9-module-check'),str(out/'test.os9')],stdout=log,stderr=subprocess.STDOUT)
@@ -57,10 +57,13 @@ def compile_os9(args):
  print(out/'test.os9')
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('source',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--opt',choices=['0','2','z'],default='2');p.add_argument('--lto',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True,help='at O0, optimize dependencies for size and preserve application functions with optnone');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--freestanding',action='store_true',help='use core from this sysroot with a user-provided C entry and panic handler');p.add_argument('--os9-stack-bytes',type=int,default=6144);p.add_argument('--os9-memory-request-bytes',type=int,default=8192);p.add_argument('--layout',choices=['auto','standard','expanded','banked'],default='auto');args=p.parse_args()
  info=args.sysroot.resolve().parent/'build.json'
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
  platform=json.loads(info.read_text()).get('platform','decb')
+ if not 1024<=args.os9_stack_bytes<=6144 or args.os9_stack_bytes%256:p.error('OS-9 stack must be a 256-byte multiple in 1024..6144')
+ if not 0<=args.os9_memory_request_bytes<=32768 or args.os9_memory_request_bytes%256:p.error('OS-9 memory request must be a 256-byte multiple in 0..32768')
+ if platform!='os9' and (args.freestanding or args.os9_stack_bytes!=6144 or args.os9_memory_request_bytes!=8192):p.error('custom entry and OS-9 memory budgets require the OS-9 sysroot')
  if platform=='os9':return compile_os9(args)
  banked=bool(json.loads(info.read_text()).get('banked'))
  if args.layout=='auto':args.layout='banked' if banked else 'expanded'
@@ -68,8 +71,9 @@ def main():
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);source=args.source.resolve();shutil.copyfile(source,out/'input.rs')
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])
  compiler=ROOT/'build/rust/host/stage1/bin/rustc'
- cmd=[str(compiler),'-Zunstable-options','-Zcrate-attr=feature(std_decb)','--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-decb.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.bin')]
+ cmd=[str(compiler),'-Zunstable-options',*(['-Zcrate-attr=feature(std_decb)'] if not args.freestanding else []),'--edition=2024','--crate-name=application','--target',str(ROOT/'targets/mc6809-unknown-decb.json'),'--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Copt-level='+args.opt,'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map'),'--emit=link,obj,asm,llvm-ir',str(source),'-o',str(out/'test.bin')]
  cmd+=remap_paths(ROOT,application_sources=source.parent)
+ cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-decb/lib')]
  if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']
  if args.layout in ('expanded','banked'):cmd+=['-Clink-arg=-T'+str(ROOT/('runtime/decb-std-banked.ld' if args.layout=='banked' else 'runtime/decb-std.ld'))]
  cmd+=['-Clink-arg='+arg for arg in args.link_arg]

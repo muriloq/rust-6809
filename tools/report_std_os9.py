@@ -14,7 +14,11 @@ def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('run',type=Path);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
  root=args.run.resolve();summary=json.loads((root/'summary.json').read_text());manifest=json.loads((root/'build.json').read_text());specs={s['id']:s for s in json.loads((root/'cases.json').read_text())}
  require(summary['status']=='PASS','execution summary is not PASS')
- current={s['id']:s for s in json.loads((ROOT/'tests/std/os9.json').read_text())}
+ current={}
+ origins=manifest.get('case_manifest_sources',{str(ROOT/'tests/std/os9.json'):sha(ROOT/'tests/std/os9.json')})
+ for name,expected in origins.items():
+  require(sha(name)==expected,'case manifest changed: '+name)
+  current.update({s['id']:s for s in json.loads(Path(name).read_text())})
  for name,spec in specs.items():require(spec==current.get(name),'test manifest changed: '+name)
  for key in ('source_sha256','execution_sources_sha256'):
   for name,expected in manifest[key].items():require(sha(ROOT/name)==expected,'current source differs: '+name)
@@ -28,6 +32,10 @@ def main():
   spec=specs.get(row['id']);folder=root/row['profile']/row['id']/('O'+row['opt']+('-mutant' if negative else ''))
   if not negative:
    source=root/'sources'/Path(spec['source']).name
+   if row.get('support_sha256'):require(sha(root/'sources/support.rs')==row['support_sha256']==sha(ROOT/'tests/std/support.rs'),'support adapter changed')
+   require(row.get('native_probes_sha256',{})=={p:sha(ROOT/p) for p in spec.get('native_probes',[])},'native probe changed')
+   require(row.get('rust_modules_sha256',{})=={p:sha(ROOT/p) for p in spec.get('rust_modules',{}).values()},'Rust adapter changed')
+   for filename,path in spec.get('rust_modules',{}).items():require(sha(root/'sources'/filename)==sha(ROOT/path),'frozen Rust adapter changed')
    require(sha(source)==row['source_sha256']==sha(ROOT/spec['source']),'test source changed: '+row['id'])
    for key,value in spec['vectors'][0].items():require(row['vector'].get(key)==value,'test vector changed: '+row['id'])
   else:require(sha(root/'sources/main_vec.rs')==row['source_sha256']==sha(ROOT/'tests/std/main_vec.rs'),'negative-control source changed')
@@ -38,6 +46,8 @@ def main():
    require(row.get('host_exit')==0 if spec['vectors'][0]['expected_exit']==0 else row.get('host_exit',0)<0,'host exit did not match the oracle')
   artifact=folder/'test.os9';data=artifact.read_bytes()
   require(sha(artifact)==row['artifact_sha256'],'module changed')
+  from smoke import symbols
+  if not negative and any(n not in symbols(folder/'package/program.map') for n in spec.get('required_symbols',[])):raise SystemExit('required native helper absent')
   require(data[:2]==b'\x87\xcd' and int.from_bytes(data[2:4],'big')==len(data) and crc(data)==0x800fe3,'invalid OS-9 module envelope/CRC')
   work=folder/'vector-001';names=['output','errors','status','done','locations',*row['vector'].get('expected_files',{})]
   files={name:(work/name).read_bytes() for name in names if (work/name).is_file()}
@@ -59,12 +69,20 @@ def main():
   if not row['vector'].get('fpo9',True):require(not runtime.get('additional_modules'),'integer-only probe received FPO9')
   build=json.loads((folder/'package/build.json').read_text())
   if not negative:require(build.get('release')==(row['opt']=='2') if spec.get('cargo_manifest') else build['opt']==row['opt'],'application optimization differs from request')
+  if not negative:
+   require(bool(build.get('freestanding'))==bool(spec.get('freestanding')),'entry adapter configuration changed')
+   for key,default in [('os9_stack_bytes',6144),('os9_memory_request_bytes',8192)]:
+    recorded='stack_bytes' if key=='os9_stack_bytes' else 'memory_request_bytes'
+    require(build.get(recorded,default)==spec.get(key,default),'memory budget changed')
+   if 'os9_stack_bytes' in spec:
+    sections=__import__('report_results').sections(folder/'package/program.map')
+    require(sections.get('.stack')==spec['os9_stack_bytes'],'linked stack reservation differs')
   if not negative and row['opt']=='0':
    require(build.get('compact_std'),'O0 compact policy absent')
    irs=list((folder/'package').rglob('*.ll'))
    found=False
    for ir in irs:
-    text=ir.read_text();m=re.search(r'^; (?:application|std_hello)::main\n(?:;[^\n]*\n)*define [^\n]* #(\d+)',text,re.M)
+    text=ir.read_text();witness=re.escape(spec.get('optimization_witness','main'));m=re.search(r'^; (?:application|std_hello)::'+witness+r'\n(?:;[^\n]*\n)*define [^\n]* #(\d+)',text,re.M)
     if not m:continue
     attrs=re.search(r'^attributes #'+m[1]+r' = \{([^\n]*)\}',text,re.M)
     if attrs and 'optnone' in attrs[1] and 'noinline' in attrs[1]:found=True;break
@@ -74,7 +92,7 @@ def main():
  for row in summary['results']:audit(row)
  for row in summary['negative_controls']:audit(row,True)
  require({r['id'] for r in summary['results']}==set(specs),'declared and executed case IDs differ')
- report=dict(status='PASS',scope='CoCo std platform on explicitly executed OS-9 profiles',
+ report=dict(status='PASS',scope='CoCo Rust core/std on explicitly executed OS-9 profiles; per-case requirements and entry adapters are recorded',
   compiler_pins=manifest['pins'],compiler_and_runtime_sha256=manifest['source_sha256'],
   execution_sources_sha256=manifest['execution_sources_sha256'],
   test_manifest_sha256=sha(root/'cases.json'),

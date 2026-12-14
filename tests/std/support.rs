@@ -42,3 +42,17 @@ pub fn volume_path(unit:u8)->String{if cfg!(target_arch="mc6809"){format!("VOL{}
 #[cfg(not(target_arch="mc6809"))]pub fn path_prefix_probe(){assert!(must(std::path::absolute("0:FILE")).is_absolute());}
 #[cfg(target_arch="mc6809")]pub fn pipe_probe(){assert_eq!(std::io::pipe().err().unwrap().kind(),std::io::ErrorKind::Unsupported);}
 #[cfg(not(target_arch="mc6809"))]pub fn pipe_probe(){use std::io::{Read,Write};let(mut r,mut w)=must(std::io::pipe());must(w.write_all(b"pipe"));drop(w);let mut out=Vec::new();must(r.read_to_end(&mut out));assert_eq!(out,b"pipe");}
+#[cfg(target_arch="mc6809")]
+pub fn div10_probe(n:u64)->u64{
+ unsafe extern "C"{fn coco_div10_probe(n:*const u64,out:*mut u8)->u16;}
+ let mut bytes=[0xa5u8;10];bytes[9]=0x5a;
+ assert_eq!(unsafe{coco_div10_probe(&n,bytes.as_mut_ptr().add(1))},0);
+ assert_eq!(bytes[0],0xa5);assert_eq!(bytes[9],0x5a);
+ u64::from_be_bytes(bytes[1..9].try_into().unwrap())
+}
+#[cfg(not(target_arch="mc6809"))]
+pub fn div10_probe(n:u64)->u64{n/10}
+#[cfg(target_arch="mc6809")]
+pub fn opaque_stack(p:*mut u8){unsafe extern "C"{fn coco_stack_opaque(p:*mut u8);}unsafe{coco_stack_opaque(p);}}
+#[cfg(not(target_arch="mc6809"))]
+pub fn opaque_stack(p:*mut u8){std::hint::black_box(p);}

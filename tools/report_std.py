@@ -4,7 +4,7 @@ import argparse,hashlib,json,re
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def size_regressions(before,run,rows):
  old=json.loads((before/'summary.json').read_text())
  current={(r['id'],r['opt']):r for r in rows};regressions=[]
@@ -34,13 +34,18 @@ def main():
  run=args.run.resolve();summary=json.loads((run/'summary.json').read_text());manifest=json.loads((run/'build.json').read_text());cases=json.loads((run/'cases.json').read_text())
  if summary['status']!='PASS':raise SystemExit('std execution run is not PASS')
  specs={c['id']:c for c in cases};rows=summary['results'];debug_profiles=[]
+ for name,expected in manifest.get('case_manifest_sources',{}).items():
+  if sha(name)!=expected:raise SystemExit('case manifest changed: '+name)
  if {r['id'] for r in rows}!=set(specs):raise SystemExit('declared case set differs from executed set')
  for row in rows:
   folder=run/row['id']/('O'+row['opt']);source=run/'sources'/Path(specs[row['id']]['source']).name
+  if row.get('native_probes_sha256',{})!={p:sha(ROOT/p) for p in specs[row['id']].get('native_probes',[])}:raise SystemExit('native probe changed')
   if row['status']!='PASS' or not row.get('verified') or row.get('host')!='PASS' or not row.get('completed'):raise SystemExit('unverified std execution')
   if sha(source)!=row['source_sha256'] or sha(run/'sources/support.rs')!=row['support_sha256']:raise SystemExit('frozen test source changed')
   if sha(ROOT/specs[row['id']]['source'])!=row['source_sha256'] or sha(ROOT/'tests/std/support.rs')!=row['support_sha256']:raise SystemExit('current source differs from tested source')
   if sha(folder/'package/test.dsk')!=row['artifact_sha256']:raise SystemExit('packaged executable changed')
+  from smoke import symbols
+  if any(n not in symbols(folder/'package/program.map') for n in specs[row['id']].get('required_symbols',[])):raise SystemExit('required native helper absent')
   if sha(folder/'screen.bin')!=row['screen_sha256']:raise SystemExit('display evidence changed')
   if 'tools/std_disk_gate.py' in manifest.get('execution_sources_sha256',{}):
    state=json.loads((folder/'state.json').read_text())

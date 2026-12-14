@@ -1049,5 +1049,161 @@
         "fpo9": false
       }
     ]
+  },
+  {
+    "id": "arith_u64_div10",
+    "source": "tests/std/arith_u64_div10.rs",
+    "requires": [
+      "std",
+      "u64-division",
+      "native-mul",
+      "assembly-abi-probe"
+    ],
+    "native_probes": [
+      "tests/adapters/div10_probe.S"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:arith_u64_div10"
+        ],
+        "target_output_contains": [
+          "PASS:arith_u64_div10"
+        ],
+        "fpo9": false
+      }
+    ],
+    "required_symbols": [
+      "__coco_udivdi10",
+      "__coco_generic_udivdi3",
+      "__udivdi3"
+    ]
+  },
+  {
+    "id": "combo_seed_1_k75",
+    "source": "tests/std/generated/combo_seed_1.rs",
+    "requires": [
+      "std",
+      "combined-collections-files",
+      "seeded-differential"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_seed_1:75"
+        ],
+        "target_output_contains": [
+          "PASS:combo_seed_1:75"
+        ],
+        "expected_files": {
+          "FINAL.BIN": "c55f3d5d9383fe9a2dea391b812227618393fca1aedc426d76911eae72219ce9688ad31ab2dd5aeabe6dd81594361f46fe198616faa90451d0725b823a45c25226d5409d1cbe87ce66810e9e62118cd958fac30aa2cd4adaae5dc80584260fb6ee09f606ea997441c0624bf22ab5324216c5b08d0caef73e56f17e8e5201fc8707ba6228c169efca9e4d3875f4167fa6de79e676da8964b13052bbe21aa522b20635a0fd7c9ee72e46e16efe4271ec39b8da236a822daa3a8ebd2865e4066f96ce69d666caf954a12042abd20a9512a2762590ed6c8ed71eb6d15eeeb261dc29a8ca135af21d9a2afead1855d4765f863e59c6563ae9449110b29bc27a85029266"
+        },
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "combo_seed_6809_k75",
+    "source": "tests/std/generated/combo_seed_6809.rs",
+    "requires": [
+      "std",
+      "combined-collections-files",
+      "seeded-differential"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_seed_6809:75"
+        ],
+        "target_output_contains": [
+          "PASS:combo_seed_6809:75"
+        ],
+        "expected_files": {
+          "FINAL.BIN": "5448a06b9f164c23aa658bc7ce8e591245b75094b95232a987762a78fdf76f9fae5ee80ac3b256a43933abdbea9a14b60ffe92e0657fd70716c650f24b3ade2ca1bb134352029c3ef7661a68ede75f8f9e4ed87a33a2469429239bcbda8a04a67fee82d0556fc777063640e2bb2ace1c91ab03b342728c2ee7560a58ddd74fb1c1ee993870c6e38419138b3bcafa74966fdef2c0455f37677626b0d2ab1a3e0c819b73a3b262fc1ed7467a48cdc7bfeffeae385a1382a6f40903fb2b3aea64865fcee230b54f27576616a0c29b0a2e7cf18b6393a252ec0ec7b66ab83d37afdfee9e284a03f296e47973eb1b2ada54f64f3ed220a5bf1747560690328b7a1e6ce1"
+        },
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "combo_seed_49344_k75",
+    "source": "tests/std/generated/combo_seed_49344.rs",
+    "requires": [
+      "std",
+      "combined-collections-files",
+      "seeded-differential"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_seed_49344:75"
+        ],
+        "target_output_contains": [
+          "PASS:combo_seed_49344:75"
+        ],
+        "expected_files": {
+          "FINAL.BIN": "b95f130cb9302e528d4e0e0ed4bddaec99dc6279e59e538a7afb305ed274611e726c8429a6277c9a1eb0ad5abea8c055e263b8c65afce986fad40c912eafe402863815c2261048dd6aeb204ec264510e625cf41996176c8a0ea09d4aae983045d253a8364aecd9f6eac47c811e9fd472f62805321600b8cd5adb10be325441301d1cb55bd55309fa7e908dba9e8820b5c2439826badcc9e6da346cf10e8fc462e61875220670a83d4acb00ae2244b16e42bcd479f6774cea6e80fdaa8ef810a532b38816aacc39d6ca245ce17eff3452d60865127660982dba3b709e12b4a15eb2acc469e667bcda5ef0ed9afee8009522a3f8069a3c29c63a144cd16eef2442c6"
+        },
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "combo_seed_65535_k75",
+    "source": "tests/std/generated/combo_seed_65535.rs",
+    "requires": [
+      "std",
+      "combined-collections-files",
+      "seeded-differential"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:combo_seed_65535:75"
+        ],
+        "target_output_contains": [
+          "PASS:combo_seed_65535:75"
+        ],
+        "expected_files": {
+          "FINAL.BIN": "9f6d754ecf5b4f71047ce9f482ca92159ba2f7a3cc19fdd45c59da7d5b51934670f7fd47988506b9879ddf82bc333983c4c142e5c3d91bcef87f65cf000d8e210f05470a24bba10b4c49ca6d4b4183b660e7edb788f576a9f78dcff2ac2329f33431b2d533c90b3ee86f553f707dfe117f75b77a14ab917bbcb93a5dbbb1f3e81f878cf5abb13399e7fd3fe29c1319e32421a2c523397b2ed85f452f606dee016f65a76a049b816baca92a4daba1e39640c7cd97e8d55689d7ed2fd28c0309d31411923513296b1ec84fb51f505dde715f55975a748bf15b9c991abd9b91d386b0373d87d8c546f9c7dd1fc2fc7379c30401822503195b0e38bfa50f404dce614f"
+        },
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "resource_witness",
+    "source": "tests/std/resource_witness.rs",
+    "requires": [
+      "std",
+      "stack-profiler-witness",
+      "heap-512"
+    ],
+    "native_probes": [
+      "tests/adapters/stack_opaque.S"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:resource_witness"
+        ],
+        "target_output_contains": [
+          "PASS:resource_witness"
+        ],
+        "fpo9": false
+      }
+    ]
   }
 ]

@@ -31,3 +31,13 @@ unsafe impl Allocator for System{
  }
  unsafe fn deallocate(&self,p:core::ptr::NonNull<u8>,l:Layout){if l.size()!=0{unsafe{GlobalAlloc::dealloc(self,p.as_ptr(),l);}}}
 }
+
+/// Rust arena metrics: capacity, live block bytes, peak block bytes, successful
+/// allocations and failed allocations. Counts saturate at usize::MAX.
+pub fn coco_heap_stats()->[usize;5]{unsafe{HEAP.metrics()}}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn __coco_std_heap_stats(out:*mut u16){
+ for (i,value) in coco_heap_stats().into_iter().enumerate(){unsafe{out.add(i).write(value as u16);}}
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn __coco_std_heap_reset(){unsafe{HEAP.reset_metrics();}}

@@ -91,12 +91,14 @@ class ProtocolTests(unittest.TestCase):
 
     def test_checksum_and_run_length_decoding(self):
         remote = Remote.__new__(Remote)
+        remote._rx = b''; remote._rx_offset = 0
         remote.sock = PacketSocket('a* ')  # repeat a three more times
         self.assertEqual(remote.response(), 'aaaa')
         self.assertEqual(remote.sock.sent, [b'+'])
 
     def test_corrupt_packet_is_not_a_result(self):
         remote = Remote.__new__(Remote)
+        remote._rx = b''; remote._rx_offset = 0
         remote.sock = PacketSocket('OK', b'00')
         with self.assertRaises(RunnerError):
             remote.response()

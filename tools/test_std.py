@@ -11,7 +11,7 @@ SPEC={c['id']:c for c in MANIFEST}
 if len(SPEC)!=len(MANIFEST):raise RuntimeError('duplicate std test ID')
 CASES=list(SPEC)
 
-def execute(folder,package,test,expected=0,vector=None,storage=None):
+def execute(folder,package,test,expected=0,vector=None,storage=None,observer=None):
  from std_disk_gate import prepare,release
  (folder/'test.dsk').write_bytes(prepare((package/'test.dsk').read_bytes()))
  vector=SPEC[test]['vectors'][0] if vector is None else vector;input_text=bytes.fromhex(vector['stdin_hex']).decode()
@@ -35,6 +35,7 @@ def execute(folder,package,test,expected=0,vector=None,storage=None):
    high=max(start,0x8000);end=start+length
    if end>high and r.read(high,end-high)!=image[5+high-start:5+length]:raise StageFailure('WRONG_RESULT','RAM-mode staged payload differs above ROM boundary')
   r.write(0x2600,b'\xa5'*16);r.write(0x1800,b'\xa5'*16)
+  resources=observer(r) if observer else None
   restored_regs=None
   if layout=='banked':
    r.until(labels['std_banked_resume']);regs=r.registers();restored_regs=regs
@@ -77,7 +78,7 @@ def execute(folder,package,test,expected=0,vector=None,storage=None):
    for name,data in volume_files.items():
     if files.get(name,{}).get('data')!=bytes.fromhex(data):raise StageFailure('WRONG_RESULT','IDE volume '+volume+' file '+name+' differs')
    verified_volumes[volume]=volume_files
- return dict(completed=True,exit_status=actual,returned_to_basic=True,screen_sha256=hashlib.sha256(screen).hexdigest(),files_verified={k:v.hex() for k,v in expected_files.items()},volume_files_verified=verified_volumes,storage_image_sha256=hashlib.sha256(media.read_bytes()).hexdigest() if storage else None)
+ return dict(resources=resources,completed=True,exit_status=actual,returned_to_basic=True,screen_sha256=hashlib.sha256(screen).hexdigest(),files_verified={k:v.hex() for k,v in expected_files.items()},volume_files_verified=verified_volumes,storage_image_sha256=hashlib.sha256(media.read_bytes()).hexdigest() if storage else None)
 
 def case(out,sysroot,test,opt,run,storage=None):
  folder=out/test/('O'+opt);folder.mkdir(parents=True);source=out/'sources'/Path(SPEC[test]['source']).name;expected=SPEC[test]['vectors'][0]['expected_exit']
@@ -94,10 +95,14 @@ def case(out,sysroot,test,opt,run,storage=None):
   if (host.returncode!=0 if expected==0 else host.returncode>=0) or any(t.encode() not in output for t in SPEC[test]['vectors'][0]['host_output_contains']):raise StageFailure('WRONG_RESULT','host oracle failed')
   row['host']='PASS'
   with (folder/'driver.log').open('w') as log:
-   run_compile=subprocess.run([sys.executable,str(ROOT/'tools/rustc_std.py'),str(source),'--output',str(folder/'package'),'--sysroot',str(sysroot),'--opt',opt],stdout=log,stderr=subprocess.STDOUT)
+   probes=SPEC[test].get('native_probes',[])
+   row['native_probes_sha256']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in probes}
+   run_compile=subprocess.run([sys.executable,str(ROOT/'tools/rustc_std.py'),str(source),'--output',str(folder/'package'),'--sysroot',str(sysroot),'--opt',opt,*['--link-arg='+str(ROOT/p) for p in probes]],stdout=log,stderr=subprocess.STDOUT)
   if run_compile.returncode:
    info=folder/'package/build-status.json';stage=json.loads(info.read_text()).get('status','COMPILE_FAIL') if info.exists() else 'COMPILE_FAIL'
    raise StageFailure(stage,'see package/compile.log and driver.log')
+  selected=symbols(folder/'package/program.map')
+  if any(name not in selected for name in SPEC[test].get('required_symbols',[])):raise StageFailure('ASSEMBLE_OR_LINK_FAIL','required native helper not selected')
   row['artifact_sha256']=hashlib.sha256((folder/'package/test.dsk').read_bytes()).hexdigest()
   if run:row.update(execute(folder,folder/'package',test,expected,storage=storage),status='PASS',verified=True,storage='hdbdos' if storage else 'decb')
   else:row.update(status='NOT_RUN',verified=False)
@@ -148,6 +153,9 @@ def main():
  original=args.sysroot.resolve();snapshot=out/'sysroot'
  shutil.copytree(original,snapshot,ignore=shutil.ignore_patterns('rmeta*'))
  info=json.loads((original.parent/'build.json').read_text());info['snapshot_of']=str(original)
+ origins=[args.manifest.resolve()]
+ if args.storage=='hdbdos' and args.manifest.resolve()==(ROOT/'tests/std/cases.json').resolve():origins.append(ROOT/'tests/std/hdbdos.json')
+ info['case_manifest_sources']={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in origins}
  info['execution_sources_sha256']={str((ROOT/'tools'/n).relative_to(ROOT)):hashlib.sha256((ROOT/'tools'/n).read_bytes()).hexdigest() for n in ['test_std.py','coco.py','ebdt_disk.py','hdbdos.py','std_disk_gate.py']}
  info['storage']=dict(kind=args.storage,**({k:str(v) if isinstance(v,Path) else v for k,v in storage.items()} if storage else {}))
  if storage:info['storage']['rom_sha256']=hashlib.sha256(storage['rom'].read_bytes()).hexdigest()

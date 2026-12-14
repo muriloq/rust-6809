@@ -1,0 +1,4223 @@
+{
+  "scope": "Disk BASIC portable std platform; explicit exclusions and native unsupported operations are documented",
+  "status": "PASS",
+  "compiler_pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "compiler_and_runtime_sha256": {
+    "build/rust/host/stage1/bin/rustc": "ffa2ad2007281ad01f0b80b2417a01240b58616d4200fb8b33db0046338377fc",
+    "build/llvm/lib/libLLVM.so.24.0git": "ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204",
+    "targets/mc6809-unknown-decb.json": "cf62586508fd2a8825e013439b0284f1eafa2e2459d2606f0e6a2060492807f4",
+    "toolchain.lock.json": "2d2585a9390b336a3f067d2c670e138fd9a86fe7dd91cf37731768563b5fbcb0",
+    "patches/llvm-mc6809-rust.patch": "021a31f5792f94cabd5319e63ec6db9cc9bc253c6fe9d513135abcb08accf738",
+    "patches/rustc-mc6809.patch": "9021fea1d828b86dd48b92393f2560dae44c9803571c122cba651cf981a472c0",
+    "tools/build_std.py": "ab126e2c506b29a7e35d564dbc794e5407e1015052a623c8b2704910440d5cd5",
+    "tools/rustc_std.py": "fb03b1cb5c57b994e7de72fdf480884661cb3bc72b8fb268a517c589e5ed5905",
+    "runtime/decb-std.ld": "c92c1c6410691e47a8fe5a2d33b960e96d20e8586d845b7e781f0efd86d7f70e",
+    "runtime/std_native.c": "406282df83f318296bf7ae927189d0adf66d459a05ffb7107d481e57791163e8",
+    "runtime/std_core_os_functions.rs": "6fea1d3a2cb754c3b5a319a2b3c080eb396bd7af891a944187e0def4f562e537",
+    "runtime/std_banked.c": "cf757b935694d4e5307d8ff997840323c468cac7cb459789773245efef9bb65a",
+    "runtime/std_banked.S": "db3b95dbab0b02cafcd153321b9ba20de562197b5e2a98e0db961341812bb1de",
+    "runtime/std_bank_stage.S": "b8c3cde6dcea0e4afa280343b95c894af31533583e16ca78c2beafa0e8b55a45",
+    "runtime/decb-std-banked.ld": "5d1924af6b9797d65efe370feaeb52fc765563cddd2d39f5eda94c4f3a6e350b",
+    "runtime/decb-bank-bounds.ld": "aa4c6dc47898c7cf1dd605e17f2345fa661d5e9c9098ceee64c1aa286de1864f",
+    "runtime/decb-bank-stage.ld": "8e19a5e9ebab148814b35071a9aa1d8a224bff7c24c747a868e889d60ae23d42",
+    "runtime/std_decb_fs.c": "aec194c09aabe338f14ef27fd30bc5e5eab1bcfb003e2759eae0277d539280e5",
+    "runtime/decb_fs.c": "31e8a1e78a16ae71f2c0defd56441e3866e89b4f8018b43cceacca178899d424",
+    "runtime/decb_fs.h": "e633b319711d3d912d1e63a14f3f3ac1b855e24f72eb68bbe5d9d866e04d3371",
+    "runtime/services.c": "8cb737407590fad014b08899757bac63647e9aacefeff588d106ad416f85b537",
+    "runtime/services_decb.S": "009439b4cb917887b59a50b795dd6ae3f35328cdca9ee7c7f1e5440ffe7a204f",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/std_decb/alloc.rs": "5db2d7c7829e00e14e1c8caee79001de7fa4aac2f7142b1d3697ed82482de5b5",
+    "runtime/std_decb/backtrace.rs": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b",
+    "runtime/std_decb/fd.rs": "67af0d9702c9c3d3683f8361895f2c3ee84d3ece90f3551874ba8395113af238",
+    "runtime/std_decb/fs.rs": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090",
+    "runtime/std_decb/fs_os9.rs": "1d9f3bf2f2aaba78c5dcde9aed1d6114858a153d8b5cf53245c5655d0e38fa2c",
+    "runtime/std_decb/hash.rs": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9",
+    "runtime/std_decb/io.rs": "7f6d7c79bd667c3134e6086b7c05d55e0c8725059e0972c95c92bffcad883406",
+    "runtime/std_decb/lib.rs": "5a11929f76d948f7387c21b83dde0260af22f5795cc6fcb98b8680a2cdcab378",
+    "runtime/std_decb/math.rs": "84aab1078aae41e008e569236aa8e20230676b9ecb5497590063309e41db0b67",
+    "runtime/std_decb/math_os9.rs": "09ea4840e32561406875f1ab7d558b21e2bf246628131060d088c3ac54582c4c",
+    "runtime/std_decb/os.rs": "f977a4f70291f9b2838db097ec1ef85c852ca5d152881fc26b82405d4119556f",
+    "runtime/std_decb/panic.rs": "9ef20dcb2baf0004b17aac77407c2ab295ea5cbf353a82250766e9fcc30b8279",
+    "runtime/std_decb/pipe.rs": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05",
+    "runtime/std_decb/process.rs": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f",
+    "runtime/std_decb/rt.rs": "98324289564f5cca458f351906bba1582b9cb069a665f27ac4935959300d6aae",
+    "runtime/std_decb/sys.rs": "90f03a4b84dc2f720fe5f61341cde7cd4fcaa02d17ea1c0b2af551d8366cdeb9",
+    "build/rust/host/stage1/lib/librustc_driver-22f389ae35a09ff0.so": "3328472e40dc631dcbc07c3fb9e5da80718b7bd22df637feccaa4ef481bb72c5",
+    "tools/std_paths.py": "9d87b49645fb3a0bad9512360b2fafb0a9031895a8b78a01310d60dcb968bc1b",
+    "tools/compact_float_parse.py": "d6275e0663236316b8c8f33a0ba302d573d3d03a23ff849316e044b24a22dcae",
+    "tools/build_div10.py": "82dca330fc40584eb499e05012fa79c228625c34df7d0d5d62444837bc27c2e5",
+    "runtime/udivdi10.S": "0de8d5a76036b05ece45272e1d9a2684f68fc82413541c52f85ad9f92d83b167",
+    "runtime/core_decimal128.rs": "c23685c8094bc95c972123454efe08f60825facfce53f3ea248c3f4ce8c7b05b",
+    "runtime/int128.rs": "6a7f96b9a6a038bb7b7e14a91ef3c4c94aea7f829659c29d18982ad81fb0c967",
+    "runtime/native_builtins.rs": "69c2c325cc3c698d5efe034e8523ab1cf65887d9e64102d223d1cf8796fea79d",
+    "crates/coco-runtime/src/arena.rs": "c6222e3776650e164f7fc4f43f4c12690cf8695636cd0522b8872afa084f1200",
+    "crates/coco-runtime/src/collections.rs": "58b454a8394684e81aa403a1173f2b6249565794ab1ba0eb31ffe3183cc2c853",
+    "crates/coco-runtime/src/fs.rs": "b69424e6433f44b2e3fc64bdb48886b11423e99ba026c99e719fea8798cef1ae",
+    "crates/coco-runtime/src/hardware.rs": "b0897cbe56b0231a25a4633afa8df5f0c8520713f97369edf40e094af2b7311d",
+    "crates/coco-runtime/src/io.rs": "f9b7c87438820e96839bd07f66a27858cd327b4680474f5892edb8ef2e62ff4b",
+    "crates/coco-runtime/src/lib.rs": "b0de19beeee2fd34d291eccdecfabe62344c2313849f6e5a270c206ee1caed73",
+    "crates/coco-runtime/src/os9.rs": "63b5ac17a404d487c327e9b2ed1274bf38037df92cf7ba3e308a7c17f30bd187",
+    "crates/coco-runtime/src/process.rs": "b62a34deab204c1b573a97444e5dd1b98d628f7ca3e71af8abe62003790197b3",
+    "crates/coco-runtime/src/time.rs": "ec4dfcabbe6c37662bea2714e6b106935a423533ff125a09566583818da67ee7",
+    "crates/coco-runtime/src/wide.rs": "14c3c5c6afae1c54db35391cb54f3ced50596744ecc57c6fafc56936f2d3ebe9",
+    "tools/native_cc.py": "b70421b86d9be4e3ac3ab2d76b358717451fac5a2eb4e1795ba9c505169ca8f9",
+    "tools/clang_coco.py": "3eac48b5fc95918cd5a9d7b48759355ea58cbdad89fbc5d782658984bf20df7d",
+    "tools/build.py": "c571605cddc6ea18f608369d411bf4a9a97be1976d6dfef50df39960ebf04cfb",
+    "tools/patch_llvm.py": "eee1e4c49e826b2eb8b5d55566d60efbc86d28291c012a25219b7df18d13725d",
+    "tools/os9_llvm.py": "541e369576f771e74931e2b26ed45e4a8475d8d24971623aa5714dcca311ce6a",
+    "tools/f128_llvm.py": "182350df76dacdcf4738947a87ca8a1b0694cb51b3b1496b6854d8c881b98da8",
+    "tools/int128_llvm.py": "8d7ba339bf5880a99f4bc2190f16fd5359fe318b037dbab23b1d592928f312d7"
+  },
+  "test_manifest_sha256": "78cbf8a5e78d35bc097ae1ac4c95ffacca6a7a89640ef4221e9c9c56d00e8b84",
+  "sysroot_manifest_sha256": "d7fefc0207df6478d10ab9076b3487567babf848e933eff51ea6809b4b519fc5",
+  "host_executions": 102,
+  "verified_coco_executions": 102,
+  "optimization_counts": {
+    "0": 51,
+    "2": 51
+  },
+  "debug_profiles": [
+    {
+      "id": "main_vec",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "9684b1160a1f0a701043a62fc9da77a46c13dfe160c829e655e529a8d8faf993"
+    },
+    {
+      "id": "collections_seq",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "4256a144e7dfb84767f4b3c00a315b9f931729d7d2909829a171c4f7e5cbd57e"
+    },
+    {
+      "id": "collections_tree",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "2acc66835500e6f798253519e19e343d31c3c8be7a11da96696c7031ba074343"
+    },
+    {
+      "id": "collections_hash",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "14e6687d2986665265666b5c705604a4a208d1ebe8e2ae5bfe3d7278def381dd"
+    },
+    {
+      "id": "strings_rc",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "9208a4aec2abcea298368afa2e33545f2a7ec49de944cfd7feca6ec45d08bd32"
+    },
+    {
+      "id": "path_ffi",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "44223a1590267fc2f25c0a8916a953b4f3f7c012a1b8f8985768b1bb30ba928c"
+    },
+    {
+      "id": "io_buffers",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "9310d558e4ba5a97ad0bdc473690bd7c5de090c04af6c4f4b739c6e82489f9a3"
+    },
+    {
+      "id": "fs_update",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "5255888c95ae4b3f688a0d3f0f4fe25732f1c1a04b24b4c5d1bd0b77923e0d21"
+    },
+    {
+      "id": "fs_paths",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "5c9a72f2c574f1613c253e59589578661853e39451ef5e35bf0320204cd8b174"
+    },
+    {
+      "id": "float_basic",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "13e9200bfd99b750f7b2c5d120059194366e3b48e71c0eec40e3865c05319277"
+    },
+    {
+      "id": "float_math",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "024e48c08313237788583d51988fa6a8d7a49262f1b97997baf2bd5d4e6e2cbf"
+    },
+    {
+      "id": "float_text",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "cdd9e5ea3eeadc52891ee770bc1c679f5eb6c7c6b701af16ee3c52a4e69e0c58"
+    },
+    {
+      "id": "panic_hook",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "24276bca7225c6074be5659fdbf19d50c2cb688cd5b3ef3e57efd4817e3005f5"
+    },
+    {
+      "id": "input_lines",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "14fd4fd45e16f08391230b519f15bef9b5a89d662f8e42592f17b6aa3a1e2e04"
+    },
+    {
+      "id": "platform",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "29a017ba02d7d4a3f2e9f57a80d32b067b5d789ea60a17117913023a54ac7eed"
+    },
+    {
+      "id": "collections_hashset",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "c4b8f4be4dafb0d2050e04c2afc64719f153c3bbae136106a66692684018aae7"
+    },
+    {
+      "id": "io_errors",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "2072e1af43c0b3940a2e3a4865f9ce62b676b05f2a3a7a73d5c1dc696339da92"
+    },
+    {
+      "id": "fs_copy",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "642fd3e66937e6c604ba493b89b7896e0150da0835d0821e30092014a29b6ae1"
+    },
+    {
+      "id": "float_format",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "0de314c9ed9752ed334d7869d2e53c3c464ce0243f86668dea9acd45de720b3e"
+    },
+    {
+      "id": "float_parse64",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "e56d102d19725b48b9db62fcbdabfa21431573631616c675856d124f9f700df3"
+    },
+    {
+      "id": "float_trig",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "f9dacad32890c35a42a9420455ec6a975725687c95f17cff44826c5e5c781c37"
+    },
+    {
+      "id": "float_log",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "343c6045390f73f47eab6d82c3b5c4178469d06daa866d925b6df7c765341d9a"
+    },
+    {
+      "id": "float_powi",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "031b9d4dbad9497670d9b666454f77d03b1b2be44231816b2fc95e2dfcb30b5c"
+    },
+    {
+      "id": "float_cast",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "c4afaee3a6a41262a9aeb18ee48ca7a79868b7a9bb50c554052a2b6516c16deb"
+    },
+    {
+      "id": "float_round",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "4f09cb9a8ba9f68d40a684167433472a9b4efb12111008b95ff784ef9930d1b5"
+    },
+    {
+      "id": "float_power",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "c938da6f8de7ec53a9d5c4f975b54eb6a3abbff2ad9ef36c9007813717a26190"
+    },
+    {
+      "id": "float_ieee",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "05a428bbee5d2beef032036547364710c7469636022895f204291fd6e5fbb03c"
+    },
+    {
+      "id": "float_fma",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "14e7cc0a3acd3ed4c12245c0e021efec0acc9eab4b3f39d52cf680696ebdcfa5"
+    },
+    {
+      "id": "float_fma64",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "03b89699fc2105be11d160c7363e5f69ddb992261570baf732759bde0007a532"
+    },
+    {
+      "id": "fd_ownership",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "0a534cd205eebba9362e4b82b4f05d1bc9e0da132c207b1e54fdcae39fa0e10c"
+    },
+    {
+      "id": "io_errno",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "7b6f0e07e7564531c02bd0f644b2712e2216e69258a8eea99d10ae9e9cf304ef"
+    },
+    {
+      "id": "alloc_api",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "e86d2659c288475f5f0113308a48ff77b0d8acdb9fbdb4c5841794a4042aba94"
+    },
+    {
+      "id": "oom_hook",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "5b6905fcb269da806f4af0f56c96a581937dbd0c8ff43770c5f4c15533f07f01"
+    },
+    {
+      "id": "panic_format",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "d33633e1619716df5801707d9790b486f3e99ff46553c0f79d3c6d1295202689"
+    },
+    {
+      "id": "fs_modes",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "d2d23dfa5e6e008d1db11408e065e1f447680e32339b24cc81cd7fc7ff61060d"
+    },
+    {
+      "id": "panic_default",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "cc5ce4d2d3a1c8c0f89566416948f92033301e38f511971cc55e72fac4693bfd"
+    },
+    {
+      "id": "oom_default",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "b4568a649c06f9ceba8442d367c1e94487d86230fdcdd2b0e46dae4ad67db608"
+    },
+    {
+      "id": "io_platform",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "6ca231376e9aa9d5ed6c5c335a62ef203233a34b47fac650994c4a3290608654"
+    },
+    {
+      "id": "float_math_runtime",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "ab4a7e2cee203795b118a9b7b32a233c576ecf6db90d62e63799a771ba8c1105"
+    },
+    {
+      "id": "float_math_runtime64",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "2b31d34f306440c0c304a42492581fe2719834fd6cd7511568a563c0231a28fa"
+    },
+    {
+      "id": "float_parse_boundaries32",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "910409902435adad6a3d3f2b44d9c95b6f993e3226e062fe4c34675b88c8758a"
+    },
+    {
+      "id": "float_parse_boundaries64",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "39f1e2229026beb90f7c2ffb165e272297bb0a4d47df758fcb4b1a58ee8e8879"
+    },
+    {
+      "id": "stress_heap",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "985d6af1b068cf6dbd4a60878ea94adcaf978831add0c012b2d466f4dece0ea3"
+    },
+    {
+      "id": "stress_collections_file",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "e0254e70c6fecd128d11a23edd00fb40f91569bdc8a0d2da8121e55405cd6f56"
+    },
+    {
+      "id": "stress_disk_full",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "048b69732c0653fc2075cbf2c98e8bd8c96ba3f3112560c0ef0cdb2dd8fdafb2"
+    },
+    {
+      "id": "arith_u64_div10",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "7fb0e064de8f4c1e7e0298cd31bd393601e1111eb3a7a5960e3c3f42551e387c"
+    },
+    {
+      "id": "combo_seed_1_k75",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "38a0ae5ff8aa523587d2d1e65157d131b8f462ff675b81f4c5aaa6d4ebc2281b"
+    },
+    {
+      "id": "combo_seed_6809_k75",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "7c14b471aa9dad638b80c527fa8cdddfd606e7e3f0a472a1bd919fb28a285594"
+    },
+    {
+      "id": "combo_seed_49344_k75",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "b81efa16851489acd23c76b22900cf493f6a79b2b2a6b76db185e2884c171990"
+    },
+    {
+      "id": "combo_seed_65535_k75",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "96107edf96130c5a70a91170f846e049136f6bfe5feb0b8a045e7af0702e3f08"
+    },
+    {
+      "id": "resource_witness",
+      "application_opt": "0",
+      "dependency_opt": "z",
+      "main_optnone": true,
+      "llvm_ir_sha256": "7acf1d83afdb6af4685d9129a9cb54ebd5f7b3c7899991b2f2f274395b14abd2"
+    }
+  ],
+  "negative_control": {
+    "status": "PASS",
+    "observed_status": "WRONG_RESULT",
+    "detail": "missing output [1, 2, 3]",
+    "verified_completion": true,
+    "actual_exit": 0,
+    "mutation": "console write returns successful count without displaying bytes"
+  },
+  "results": [
+    {
+      "id": "main_vec",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "[1, 2, 3]"
+      ],
+      "source_sha256": "1c007626a994af1f38c872ab9f4e68c559cd1e7d078464a7d2be81667cd15b4c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "af89649ff779b2229c0b9fdaa9b67a23e702226111d5261245d6226e7b340625",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "3bb7193e1ff63a1d6dc9af9248dc98b40ce32c3dd1ee5a1872d117fe427a9cac",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "main_vec",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "[1, 2, 3]"
+      ],
+      "source_sha256": "1c007626a994af1f38c872ab9f4e68c559cd1e7d078464a7d2be81667cd15b4c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "f177596182eabbbc58d02a0cad45a05ea8870565ceb566d96acfa0a914d009eb",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "3bb7193e1ff63a1d6dc9af9248dc98b40ce32c3dd1ee5a1872d117fe427a9cac",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_seq",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_seq"
+      ],
+      "source_sha256": "1cc89502b921bacdc14a7d50be79fb118104440eb19bb62d6085b835d4defc59",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "9b72516f094ac87dbb40b35bce20fca5e7d02e4bd5320eb118baa316a8c38eca",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "175ba72643f9f61dcc7e3c3df4291d967d79bc176d8a581c81475f460e5a3293",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_seq",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_seq"
+      ],
+      "source_sha256": "1cc89502b921bacdc14a7d50be79fb118104440eb19bb62d6085b835d4defc59",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ddbcda96eee9819d12d73bd1fae6c3ba85ca29d4f905a763afe6ba3d0980262a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "175ba72643f9f61dcc7e3c3df4291d967d79bc176d8a581c81475f460e5a3293",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_tree",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_tree"
+      ],
+      "source_sha256": "57336100ee2ee739e6b20b97cae0a9e02c121b5068db265f280708b2cc8eac62",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "1ea9f9bf07b99cdb1deb95f486535f06987410b2e505c7a74049e1357e3fe5e2",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bff56515125dace9c8cc3c3ef017ff6f492ac623e32a3e82a9e59ad989ecde7a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_tree",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:collections_tree"
+      ],
+      "source_sha256": "57336100ee2ee739e6b20b97cae0a9e02c121b5068db265f280708b2cc8eac62",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "7066a01cc908d5d9fca15aa7b39c09ea26a30dae743c52d38fce926f7296075e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bff56515125dace9c8cc3c3ef017ff6f492ac623e32a3e82a9e59ad989ecde7a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_hash",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hash"
+      ],
+      "source_sha256": "4e1c6fe980d178ed19992882313f568b8c05b8db941c1ab225d44dfa891cb396",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "af593baf41f20eb62c68272663d36aa512988f346612ce0ea82e963d4fc089dc",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f9497fa064bd0ec2b863604e388d9b4ab2ccfeba7212d90b7b7fabcc9056d016",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_hash",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hash"
+      ],
+      "source_sha256": "4e1c6fe980d178ed19992882313f568b8c05b8db941c1ab225d44dfa891cb396",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "adf58d679f74d64782a48c8fba164a0066b2847d43f44e4d466c20d35cebeb7e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f9497fa064bd0ec2b863604e388d9b4ab2ccfeba7212d90b7b7fabcc9056d016",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "strings_rc",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:strings_rc"
+      ],
+      "source_sha256": "8c3b6151c787b91ac093b6a30de49c16b3dc233e55ad7c7a0c5e4fc80268475c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "3e1a8429c8cd2ed0e26765c016dd8b8e1c9390724324cda962fb6bd04f8edaf5",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0aa7592d7e72e07b60f0c47d1795446fb08b2d1005c76ff2908f058603b92272",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "strings_rc",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:strings_rc"
+      ],
+      "source_sha256": "8c3b6151c787b91ac093b6a30de49c16b3dc233e55ad7c7a0c5e4fc80268475c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e8d52426793bc02f1aa799df2e3391311d60129f7fb073583247d8b5bf6aecb2",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "0aa7592d7e72e07b60f0c47d1795446fb08b2d1005c76ff2908f058603b92272",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "path_ffi",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "absolute-paths",
+        "drive-prefixes"
+      ],
+      "expected_output": [
+        "PASS:path_ffi"
+      ],
+      "source_sha256": "eb1a30517445027b64f901f13d2dfa3031fe99700fcd97b31139dd377ed6b087",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "428ca01f1988526e26926e6311f3e393eefffe0b60061396d8b3d04bb651001e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d77cbf916c61c20cb075205521e5af8b0117946a4ee96e791ac99a76a2a08ec8",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "path_ffi",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "absolute-paths",
+        "drive-prefixes"
+      ],
+      "expected_output": [
+        "PASS:path_ffi"
+      ],
+      "source_sha256": "eb1a30517445027b64f901f13d2dfa3031fe99700fcd97b31139dd377ed6b087",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "672be783e3b0ccbf602b6d3cde5f2f5b98b45936336c0d4945d01ad44ca5ed1f",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d77cbf916c61c20cb075205521e5af8b0117946a4ee96e791ac99a76a2a08ec8",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_buffers",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:io_buffers"
+      ],
+      "source_sha256": "d2a929eafa1584945bd28ff117c1e05249b8866505c829775268fa4d105f683f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "430fd82a87881646a17d205c02ab6a7187d5c1faed73356e0908bf827b9c220f",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "23d9e3c0c9bbe1ebb3951e76e3b2beb2e683e0572a07d4f95dda7bef668e70bd",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_buffers",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:io_buffers"
+      ],
+      "source_sha256": "d2a929eafa1584945bd28ff117c1e05249b8866505c829775268fa4d105f683f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "7a1eadf3867cfa0b96d56382bcb522e26f0a431234efb3274173d5077063b278",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "23d9e3c0c9bbe1ebb3951e76e3b2beb2e683e0572a07d4f95dda7bef668e70bd",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_update",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_update"
+      ],
+      "source_sha256": "a411572da1ad3cc5ff3275e84c00a64c99bc5d4b58990739150a201b360ec022",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "9f1783af6aba3b6a731ebb8435802d6b5f1328c11763f36679d20df7edcb8a3e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "505f6fa76ffedd8a770761509d44e1c1504dbae3e4e64cd4cdcb637b6b0a5289",
+      "files_verified": {
+        "STD.BIN": "014c"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_update",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_update"
+      ],
+      "source_sha256": "a411572da1ad3cc5ff3275e84c00a64c99bc5d4b58990739150a201b360ec022",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "85c94a8a3d21fd39c336079b20571408dec391f2078dbadf54ef71af633207e7",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "505f6fa76ffedd8a770761509d44e1c1504dbae3e4e64cd4cdcb637b6b0a5289",
+      "files_verified": {
+        "STD.BIN": "014c"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_paths",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_paths"
+      ],
+      "source_sha256": "ca32525db7e578d768336ca50d616a35d8016beb563e452dd8e9921ce5c6ab3a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "edcc4bb43ffc2cd1842f1bd932af4503857462ee6d7adadeaea0754ef67c44e0",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9067f60f2c4130d81987710b1bdee783fced822aaff822c70b3a3dbcd30c9ca0",
+      "files_verified": {
+        "NEW.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_paths",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_paths"
+      ],
+      "source_sha256": "ca32525db7e578d768336ca50d616a35d8016beb563e452dd8e9921ce5c6ab3a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c26b37cfadcc5d207688b73ecf2cd309d6add1bc93229d00e54dc504be5872fa",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9067f60f2c4130d81987710b1bdee783fced822aaff822c70b3a3dbcd30c9ca0",
+      "files_verified": {
+        "NEW.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_basic",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_basic"
+      ],
+      "source_sha256": "d568bc3f245d845421408a957d9cd5df28ba1cdf67a1d54e28386a7c584a8358",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "2cb83384c29177f7745cb49326b7016109bb2a34b87b9cfd096d2c71dc1844f1",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "44e87caa48c537678a2192059fec14e5c0392c3fbe836b4fd736224afec33033",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_basic",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_basic"
+      ],
+      "source_sha256": "d568bc3f245d845421408a957d9cd5df28ba1cdf67a1d54e28386a7c584a8358",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "55856a022a3b079ebcb1077d7ca6cec6b6a087a8bb0ce2a998e440ab5e9e64a2",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "44e87caa48c537678a2192059fec14e5c0392c3fbe836b4fd736224afec33033",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_math"
+      ],
+      "source_sha256": "24f39e827868c2719b068703cd661cd0095f4f0cf27e67a54c1a1f5e36578c9a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "66c5e22daca96b850c835cdd4b3283da5ab584900e18498c2f3539f426e5f210",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "42adff23f4beee0edf457fafcc6f5d98329de47aa549a2a9b239de374d2a6964",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_math"
+      ],
+      "source_sha256": "24f39e827868c2719b068703cd661cd0095f4f0cf27e67a54c1a1f5e36578c9a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6a4b649171f35338ce58c3bbd3568132b6c05d7233745ae83edf6088b64bd32e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "42adff23f4beee0edf457fafcc6f5d98329de47aa549a2a9b239de374d2a6964",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_text",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_text"
+      ],
+      "source_sha256": "90c46bd2eeb624bf79930969f5a6ef90a09c285e7700239be044ee67a65a9dd0",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "882b3bf5b9d48da70938dd5e3a7bc7d817361268da485b7a7b19d86d8391e1ec",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "28296022d6e1102f35a73c686997d29fa6daae67b5b0636f020740438d9dd0f7",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_text",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_text"
+      ],
+      "source_sha256": "90c46bd2eeb624bf79930969f5a6ef90a09c285e7700239be044ee67a65a9dd0",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "0e3af75e0ab8e01c28a2102f24e1a6cd080eaacc356ab2c963712ca942010b97",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "28296022d6e1102f35a73c686997d29fa6daae67b5b0636f020740438d9dd0f7",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_hook",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_hook"
+      ],
+      "source_sha256": "0611e346688617778076e47ea8f4c17bb70e58bdcd5c393895ff6dac8448f5cf",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "1aa6a1504dc453ef0e1739c7b2da644b117151bd48e1455adbd3827d1fc27872",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "4000586f5ce35a429cfb23e8cdad37c3c278c66156ef36f3dad68295a3af6e38",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_hook"
+      ],
+      "source_sha256": "0611e346688617778076e47ea8f4c17bb70e58bdcd5c393895ff6dac8448f5cf",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "888544557fb84fa07226c5d332681c26005c914374452e239a4d02ffecc7b694",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "4000586f5ce35a429cfb23e8cdad37c3c278c66156ef36f3dad68295a3af6e38",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "input_lines",
+      "opt": "0",
+      "input_hex": "4b4c0d",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:input_lines"
+      ],
+      "source_sha256": "cb38369bb3c40c74202fed7991bd98c3f1ea35bd0748a7af09138ac628cfa803",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "af243bdb55df902323805f81703f3d301be672ca0659bf9359950c40ae124d09",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "19986975b6c48435fcc8bf9200dbd6baa3184aa78add23dcac2c2cbfb94d97ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "input_lines",
+      "opt": "2",
+      "input_hex": "4b4c0d",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "buffered-io",
+        "utf8"
+      ],
+      "expected_output": [
+        "PASS:input_lines"
+      ],
+      "source_sha256": "cb38369bb3c40c74202fed7991bd98c3f1ea35bd0748a7af09138ac628cfa803",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "3b727a1fcdd3c3bbeaccce247eac3bf56268a732e141638cbbc4507d1e18efd4",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "19986975b6c48435fcc8bf9200dbd6baa3184aa78add23dcac2c2cbfb94d97ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "platform",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:platform"
+      ],
+      "source_sha256": "c385afb5fc7225c3420f55575a3a61e982e7d2a57331bd24bbb38984ccc986a3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "abf9ca32af4513fb87646d21e0a17bde7d61dd8f42edf2ab19b1f03b6a781e4d",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f60aaabdea9b461aef79864114a9b6ba42c1cf8907b8f8015984c988e9cd9a2a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "platform",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:platform"
+      ],
+      "source_sha256": "c385afb5fc7225c3420f55575a3a61e982e7d2a57331bd24bbb38984ccc986a3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "a036e8222004d440d2c143ae9e6b5ddb1fa88d483866de68af6d018daf091b1a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f60aaabdea9b461aef79864114a9b6ba42c1cf8907b8f8015984c988e9cd9a2a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_hashset",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hashset"
+      ],
+      "source_sha256": "0f02f5f4a28fc38500a836db9d9a1503c15386418b1c52c7f750942cd32ba5b6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "dc17a42bb8ea9691f6a00593a0d27175e6a80846b2a7ef14c5b52946ba1e626a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7a88691b487553a67ee33f67641010ee80dfb530927c6ef974ee497aa0e5366e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "collections_hashset",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "hashbrown"
+      ],
+      "expected_output": [
+        "PASS:collections_hashset"
+      ],
+      "source_sha256": "0f02f5f4a28fc38500a836db9d9a1503c15386418b1c52c7f750942cd32ba5b6",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "148e32efd29046a5433d03ce20c5a4cd0d38bbcb5d05d80f2285b8c7dd2449e7",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7a88691b487553a67ee33f67641010ee80dfb530927c6ef974ee497aa0e5366e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_errors",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:io_errors"
+      ],
+      "source_sha256": "0c71085410046d1f6d7e7d6287063170ec0ccce32a4cb69a489158fbfd43ce13",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "9beac8772705a25e56d38cf0dcf499391dffa590435eebdfdad2867edc104061",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "5d876fa0fefb8043103cc2b60682e0bed5deefed912358d775035ad5b84d1392",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_errors",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry"
+      ],
+      "expected_output": [
+        "PASS:io_errors"
+      ],
+      "source_sha256": "0c71085410046d1f6d7e7d6287063170ec0ccce32a4cb69a489158fbfd43ce13",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "09354f232a5f59424969edbec5188fbaafd3c6d229a663742c477047b6d710a8",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "5d876fa0fefb8043103cc2b60682e0bed5deefed912358d775035ad5b84d1392",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_copy",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_copy"
+      ],
+      "source_sha256": "707cbd53bd3dcbf60fda5e4d9bb20dd23cd3d8774fd94ff6bb9564ef9d7b6d00",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6fabcb5c938609a47a90b6b720c932224ec52ecf82ee714824bd5cc1876f1a79",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bb68f8bba9969ba10da46badc84cc3326d466e81a5cd675733269b719893ab8e",
+      "files_verified": {
+        "SRC.BIN": "4b02",
+        "DST.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_copy",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_copy"
+      ],
+      "source_sha256": "707cbd53bd3dcbf60fda5e4d9bb20dd23cd3d8774fd94ff6bb9564ef9d7b6d00",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "088db6c2e2a03c3007f3f354fb1a5213cc5f55beb832777b6f528165b7d50d5a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "bb68f8bba9969ba10da46badc84cc3326d466e81a5cd675733269b719893ab8e",
+      "files_verified": {
+        "SRC.BIN": "4b02",
+        "DST.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_format",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_format"
+      ],
+      "source_sha256": "c75a6523b703d974772588368f865a4f3aec427d5ea23436bca5f94470ee0472",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6853d17db364c94a343cfa19f400ac78e339e640156f4ccd01acc6c1d43ce998",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "53e32efe04a757f5cda3a7f557bd921dbd05d011d371f8664ff59b18dd1ad8e0",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_format",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_format"
+      ],
+      "source_sha256": "c75a6523b703d974772588368f865a4f3aec427d5ea23436bca5f94470ee0472",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "0825a11cecae690287b57865f689b91bd1098122328fe8b1ee0997c27e6750b5",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "53e32efe04a757f5cda3a7f557bd921dbd05d011d371f8664ff59b18dd1ad8e0",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse64",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_parse64"
+      ],
+      "source_sha256": "77f9396fa27ec031e00095190d7211b32b4b2f129e52438b45d386274cce7db9",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "caf5ed9ffb1fb7dd0c95f6e49853170386a7e097d7394591b85a4441349801fd",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f8d7d3f0620dd329a5c5855f9ee0d27ae7a87888b0c3ca3087c086dfce70f34e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:float_parse64"
+      ],
+      "source_sha256": "77f9396fa27ec031e00095190d7211b32b4b2f129e52438b45d386274cce7db9",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "bfd3b615f7037bdd4664bb154a71b84a7e5c19e33200aa1aa821820521381bd3",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f8d7d3f0620dd329a5c5855f9ee0d27ae7a87888b0c3ca3087c086dfce70f34e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_trig",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_trig"
+      ],
+      "source_sha256": "ea4029f0186e0e94e7197ba2a6a8cf94e66f1254f2fd7f61b05ae7d03200d81e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ecabe787d586a852ddf291136d2a49835dc7cce81c2c2bd2f5cb5b089e88ece0",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "ae8294ce74bdf9570735940580758b168020e76eaff6e559e43f25dbc0bea68f",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_trig",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_trig"
+      ],
+      "source_sha256": "ea4029f0186e0e94e7197ba2a6a8cf94e66f1254f2fd7f61b05ae7d03200d81e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6e7ffccf7ed2194a6676d1d2c5b58ba50b9e71377a90affe31620869eac970eb",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "ae8294ce74bdf9570735940580758b168020e76eaff6e559e43f25dbc0bea68f",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_log",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_log"
+      ],
+      "source_sha256": "531a6ab1cd37ec63aa536c8b55cec7895794529e421a85de7df19c5bfc75cc68",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "a7230df5c927d6ce45c9c499bcfc942438186c6020f6b7e960ce98449ffa31b6",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c8cbb29a6c0eb6499ad25b83888846a2f5225d2012765ded4f9a5c2fea1334e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_log",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_log"
+      ],
+      "source_sha256": "531a6ab1cd37ec63aa536c8b55cec7895794529e421a85de7df19c5bfc75cc68",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e67ac52850e544c6bb6c9f6a70b2a058d6fd2d17faa7e6a50103ebcf5bb75d0b",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c8cbb29a6c0eb6499ad25b83888846a2f5225d2012765ded4f9a5c2fea1334e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_powi",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_powi"
+      ],
+      "source_sha256": "347f97d90cb4e822eeeb0651c591e449a21173fcc633da329eb2158b594e58a7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "14e6c4ced1e78ffa6b386f5683bed97e05c6eb5b78507dd5abfce477bbc1159a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c7aee32d3c4a6612a3c830a4a6032582387e42a6be85d42b0359e9aabc333e59",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_powi",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_powi"
+      ],
+      "source_sha256": "347f97d90cb4e822eeeb0651c591e449a21173fcc633da329eb2158b594e58a7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "97c25824e26ba3cbffa2011b5582bbfdfb3d6b1dcaefecdb1a3f80336d796574",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "c7aee32d3c4a6612a3c830a4a6032582387e42a6be85d42b0359e9aabc333e59",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_cast",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_cast"
+      ],
+      "source_sha256": "cb66a686cad8d20280a00aa5ab764cbc2d03636faabba3dee1ce30f01a8493e4",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "927db29f47362b265141172f0b35ec36ac902cc573d506ba62efc52634e2231c",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f6582a26eedf4112f3574134246548fd572927fbeeb8addf12608e15178131c9",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_cast",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_cast"
+      ],
+      "source_sha256": "cb66a686cad8d20280a00aa5ab764cbc2d03636faabba3dee1ce30f01a8493e4",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "48104aa9d448bb077809beb971e086bc5a2a45dcd419d52ff175461626acaa50",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "f6582a26eedf4112f3574134246548fd572927fbeeb8addf12608e15178131c9",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_round",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_round"
+      ],
+      "source_sha256": "2acf94e491d84a4d67413404cb7367797c94b8d30f4fc2278b437dd15c4fed72",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c3197fef8dcd0f465377f55454826c90f4a766f7f12b0921b968baa836a17726",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "2d0023620483550b7a307400f842384fda47376301a85436c04ebbeb771935d3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_round",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_round"
+      ],
+      "source_sha256": "2acf94e491d84a4d67413404cb7367797c94b8d30f4fc2278b437dd15c4fed72",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "eb7feeb21c8d50c802f2846ed6c7b41060a77c7e86d1ea0578952df5d3ae9d97",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "2d0023620483550b7a307400f842384fda47376301a85436c04ebbeb771935d3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_power",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_power"
+      ],
+      "source_sha256": "7f59f086079c001cac9e9add94cf3d046bd45f1a84a4003aaec402787afd0043",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ac31c9d549a5f153f92466d4537bf6e75d42ce263388e5d65128c82b1baf607e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "68c83e1afb7e18be95c5f0431219cdf8d0310b990b216875792e8d2bba96d5ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_power",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_power"
+      ],
+      "source_sha256": "7f59f086079c001cac9e9add94cf3d046bd45f1a84a4003aaec402787afd0043",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "600593a37bdf70b35028d4c25eb9bf3e427f6cd4531fc6800478b43d81a17efd",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "68c83e1afb7e18be95c5f0431219cdf8d0310b990b216875792e8d2bba96d5ff",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_ieee",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_ieee"
+      ],
+      "source_sha256": "243081e2c3b396505208202c15cebc906249978c962ed0aa03fa22d5f119bbb7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c95b71036aa1fdd900ae150f9a38b7b705398396f9856fd86879f3e9847fba78",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "22319f3bca9799967a0015a5fc46e57c4de4a4350ce502072c21e11fcc10ea2d",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_ieee",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_ieee"
+      ],
+      "source_sha256": "243081e2c3b396505208202c15cebc906249978c962ed0aa03fa22d5f119bbb7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "5c5106088fee6f5c487bb3f089e8343953b55fbf16009b2dc5636c18fe4e280a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "22319f3bca9799967a0015a5fc46e57c4de4a4350ce502072c21e11fcc10ea2d",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_fma",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_fma"
+      ],
+      "source_sha256": "4ba78406401e88b8917102c596c820fe52dfbcc89c8ac22a1676523bd94f688f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "fe1b8ee6d21870feab795367db4501c5978e9f69e9a436f64374aa71d8f27f82",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9440a2c67d1cac7a191aab2da1d53136673815ddc1f0d60c5ea4dcbed2ac3d15",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_fma",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32"
+      ],
+      "expected_output": [
+        "PASS:float_fma"
+      ],
+      "source_sha256": "4ba78406401e88b8917102c596c820fe52dfbcc89c8ac22a1676523bd94f688f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "dc724eac03afe030c224dc67969b3e5d5524017b1bced38e153893091ea346b9",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "9440a2c67d1cac7a191aab2da1d53136673815ddc1f0d60c5ea4dcbed2ac3d15",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_fma64",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_fma64"
+      ],
+      "source_sha256": "05326ebac0b614e465a33e0b1855bad2193ca61be04fd45a5cb3156b2689961a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "5ae596d1cf45ade5fa2fde2fabfc25a234b36e623507740b77ce9cf8a834c472",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "90a3cca6a22f125c7519f9ec9b8f7261e279bf3bd9ca60f4b1e8fc87032a142a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_fma64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64"
+      ],
+      "expected_output": [
+        "PASS:float_fma64"
+      ],
+      "source_sha256": "05326ebac0b614e465a33e0b1855bad2193ca61be04fd45a5cb3156b2689961a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "8c86a5fb4ce06b0fea1fdc2952b83e7c10885ca53ccf0bce3017d0112a51852b",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "90a3cca6a22f125c7519f9ec9b8f7261e279bf3bd9ca60f4b1e8fc87032a142a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fd_ownership",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fd_ownership"
+      ],
+      "source_sha256": "ae8ce0482df37b0b1938beeaa93b96d1d899c053dd70eab9a236d5f770e55301",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "bb54ff296292ed8ccf30b3aa21f8688c8b76af6acb007d349dd6bc6c1a7bffdf",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "6f2ecf6665fc6898927726285d6c14cf03720f5b340b85851179d025e9f97aa4",
+      "files_verified": {
+        "RAW.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fd_ownership",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fd_ownership"
+      ],
+      "source_sha256": "ae8ce0482df37b0b1938beeaa93b96d1d899c053dd70eab9a236d5f770e55301",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "9a568692621e30f8dda307c891a765a6a697396d53306a22542fe7cbb79c2240",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "6f2ecf6665fc6898927726285d6c14cf03720f5b340b85851179d025e9f97aa4",
+      "files_verified": {
+        "RAW.BIN": "4b02"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_errno",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:io_errno"
+      ],
+      "source_sha256": "462d54f0dc2386ff21b2733c239c4c91d8e8d82abab34cf05c52cebe7e6c857c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ce2525bcbc19a4b9e1bb32745b1c9f85caac42198be0219c29b4fb4eecb36e5a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a73a43cf645784e653a64b82b497ad0f97b91d1eb196d057a7ebe60f06cf9277",
+      "files_verified": {
+        "EXIST.X": "4b"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_errno",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:io_errno"
+      ],
+      "source_sha256": "462d54f0dc2386ff21b2733c239c4c91d8e8d82abab34cf05c52cebe7e6c857c",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "70493c0fa6e979c11da81260471ec8d3e4368d028c6d76fbd9d6128f7af14550",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a73a43cf645784e653a64b82b497ad0f97b91d1eb196d057a7ebe60f06cf9277",
+      "files_verified": {
+        "EXIST.X": "4b"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "alloc_api",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:alloc_api"
+      ],
+      "source_sha256": "c442510f876b360b4977a75fa8132e007c4dedb4ed56b19c108b2e253830130a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "66ce65267f6a61603ba68f39b9fc40458f6e5cf6e69eb281cb37858d96185547",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7adecb865daa76deb43fd2e65d6c3526fcd1ed18c07fd575ce6550e3bbb6ff1e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "alloc_api",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc"
+      ],
+      "expected_output": [
+        "PASS:alloc_api"
+      ],
+      "source_sha256": "c442510f876b360b4977a75fa8132e007c4dedb4ed56b19c108b2e253830130a",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e0ae503ef82c0cbc52a09fe12f3a63681ce6f5de898825013670e16c47a7523b",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7adecb865daa76deb43fd2e65d6c3526fcd1ed18c07fd575ce6550e3bbb6ff1e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_hook",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:oom_hook"
+      ],
+      "source_sha256": "e8c837cdabc781d1e57ba6c711c96a57381602c24bf760c5b68de63c73fe5e42",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "0b1d07d114144ccf817b4fc866830b3bcda4a355f20b927910eb70852ba08c9f",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "89ad7cb11aa633b9f51af9ee12e58becdba8a764b07228c573c1e6360b66cd43",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_hook",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:oom_hook"
+      ],
+      "source_sha256": "e8c837cdabc781d1e57ba6c711c96a57381602c24bf760c5b68de63c73fe5e42",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "3d5d7856670f4083f66d7770ad1726e9407319fc7d5a1bddc41629b784e4e93c",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "89ad7cb11aa633b9f51af9ee12e58becdba8a764b07228c573c1e6360b66cd43",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_format",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_format"
+      ],
+      "source_sha256": "eccfc6703ad5f35fca82df37d65ab6c2289da12543654655fecb9856ed83c266",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "a4541ea4fa4ea870c1747794e981e75f2d836a67fb33a12f1f39a84fb60dfafb",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ad62774cd9f23a03be8f56f1aa582b49f820a6635b54135ea27ff1543012910e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_format",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "PASS:panic_format"
+      ],
+      "source_sha256": "eccfc6703ad5f35fca82df37d65ab6c2289da12543654655fecb9856ed83c266",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "78c2af0276e9a9d0110e065361172e89b4e56706bcfc0c6f0e4e646f578294a3",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ad62774cd9f23a03be8f56f1aa582b49f820a6635b54135ea27ff1543012910e",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_modes",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_modes"
+      ],
+      "source_sha256": "a7d8095750fb8188355811e70024c9b2d99c71f0a69494e95781fba5a2939bbe",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "1c04f40558087f14ac8b73fcf3cd96ff21c09d53876a8241a644b9c655a5081c",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7b99b1869746ea34f070ce89507fc991e288b75d1dcf1ccea59e3e894491fcac",
+      "files_verified": {
+        "MODES.BIN": ""
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "fs_modes",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "rsdos"
+      ],
+      "expected_output": [
+        "PASS:fs_modes"
+      ],
+      "source_sha256": "a7d8095750fb8188355811e70024c9b2d99c71f0a69494e95781fba5a2939bbe",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "df3e08ebda46fbbf88fe94f7308bd107e319c37dce8d0e1623880bb527fe37d7",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7b99b1869746ea34f070ce89507fc991e288b75d1dcf1ccea59e3e894491fcac",
+      "files_verified": {
+        "MODES.BIN": ""
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_default",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "default value 75",
+        "panic_default.rs:"
+      ],
+      "source_sha256": "a03c5b3e157a96032554cb132fd09f06fed2ffc9a8e838fdd1693e0809424b2e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "63ea37a3ccf33668825d8f3b1d6a470d493e2e91a42db71a66b36242b197ae19",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ba68ff0c0cea4ab03d30d0c0cade3ea8364979820c2a0759e38a23d0798fc1e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "panic_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 101,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "default value 75",
+        "panic_default.rs:"
+      ],
+      "source_sha256": "a03c5b3e157a96032554cb132fd09f06fed2ffc9a8e838fdd1693e0809424b2e",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c82a421fae934e27a5ed215bf4c3e13bf62c1e144d6c09fba77e33eab27afae4",
+      "resources": null,
+      "completed": true,
+      "exit_status": 101,
+      "returned_to_basic": true,
+      "screen_sha256": "ba68ff0c0cea4ab03d30d0c0cade3ea8364979820c2a0759e38a23d0798fc1e6",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_default",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "allocation failed: 30000 bytes, alignment 1"
+      ],
+      "source_sha256": "a8daa9d8e50551c75cbc52221d266d80892466d7bf16fcf73daacb22b2f6745b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ddfdad95070dda496adfa3477a1db8b278b6484c57be01e0eec6b6e23bd3f6b1",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "0a5ac0bada654549cdb76bbaee63149494a6618710230c528821046dfe85a2c3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "oom_default",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 102,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "alloc",
+        "abort-return-to-basic"
+      ],
+      "expected_output": [
+        "allocation failed: 30000 bytes, alignment 1"
+      ],
+      "source_sha256": "a8daa9d8e50551c75cbc52221d266d80892466d7bf16fcf73daacb22b2f6745b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ff43285614f615810a38245e74bb8306b5f7db431683c14347c9b822cab9ea1e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 102,
+      "returned_to_basic": true,
+      "screen_sha256": "0a5ac0bada654549cdb76bbaee63149494a6618710230c528821046dfe85a2c3",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_platform",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "explicit-unsupported-ipc"
+      ],
+      "expected_output": [
+        "PASS:io_platform"
+      ],
+      "source_sha256": "a63163db3f1c5a2b67d11578b25d03114ea15876aa96836be270d679ac20f684",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "1f209e937ea55678352af41526341da066f3d18c53b2bf80026f10dcfcb495a9",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a2ad882d3218557b562d7fe64c97db0bb0a2ca336ef2e30ed484516d92527071",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "io_platform",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "explicit-unsupported-ipc"
+      ],
+      "expected_output": [
+        "PASS:io_platform"
+      ],
+      "source_sha256": "a63163db3f1c5a2b67d11578b25d03114ea15876aa96836be270d679ac20f684",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "4e6e178187b4f5dfbced85d77ab9faf635d05e250f610cec507b7757ddf04434",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a2ad882d3218557b562d7fe64c97db0bb0a2ca336ef2e30ed484516d92527071",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math_runtime",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "runtime-math-operands"
+      ],
+      "expected_output": [
+        "PASS:float_math_runtime"
+      ],
+      "source_sha256": "31b220752779d7a0551e13d86b28e9e2c2605be0050bd979e8f564f50d176544",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "4174fe000e2eb1c73a912974c55e7733bf9b9772c2d41bf54970b2502cf5b5cf",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a5d33929458120fd761cf5937be57139009f02da2d4908a4dd664eda892871f2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math_runtime",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "runtime-math-operands"
+      ],
+      "expected_output": [
+        "PASS:float_math_runtime"
+      ],
+      "source_sha256": "31b220752779d7a0551e13d86b28e9e2c2605be0050bd979e8f564f50d176544",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "80b8638d749e75960fe15c412fbba10f80542f85db27faec52a246855f456a4e",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "a5d33929458120fd761cf5937be57139009f02da2d4908a4dd664eda892871f2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math_runtime64",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "runtime-math-operands"
+      ],
+      "expected_output": [
+        "PASS:float_math_runtime64"
+      ],
+      "source_sha256": "e6ade50e8d9c7a8aea179d84cdc294d750eaf1a225e1f8dcc211d33cb39b2ed0",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "8cafb53843217c1edefb91fe6422a8cfa17e970cfa3dec59f7940d49c41a6b74",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "407b0863d1b8d4fff896a27b64da8c4deaffc938ce8961303e63d9d7308cf2a2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_math_runtime64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f32",
+        "runtime-math-operands"
+      ],
+      "expected_output": [
+        "PASS:float_math_runtime64"
+      ],
+      "source_sha256": "e6ade50e8d9c7a8aea179d84cdc294d750eaf1a225e1f8dcc211d33cb39b2ed0",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "294f1868828d8418a23f76212092d1e466d70636ac096473522e953df4a5fe78",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "407b0863d1b8d4fff896a27b64da8c4deaffc938ce8961303e63d9d7308cf2a2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse_boundaries32",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc",
+        "exact-decimal-rounding",
+        "subnormals",
+        "nearest-even",
+        "long-mantissa",
+        "invalid-decimal-input"
+      ],
+      "expected_output": [
+        "PASS:float_parse_boundaries32"
+      ],
+      "source_sha256": "121036514ced0ff920f76d1b4c9e410d52ea9ef1658beee3856d5969c7d42eb7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "caec9804bb597944efe43a75b2832a5442ba99676d6197b4329d6d792c14b801",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d8c1e59d199e77389a7fbe44596862f6d01ee3d99b11c79a7ffb20684f4c87b7",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse_boundaries32",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc",
+        "exact-decimal-rounding",
+        "subnormals",
+        "nearest-even",
+        "long-mantissa",
+        "invalid-decimal-input"
+      ],
+      "expected_output": [
+        "PASS:float_parse_boundaries32"
+      ],
+      "source_sha256": "121036514ced0ff920f76d1b4c9e410d52ea9ef1658beee3856d5969c7d42eb7",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "3109379ff33855f77c161468eca02c75d9bc58c6f6d26893a3ddb4487803d7c1",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d8c1e59d199e77389a7fbe44596862f6d01ee3d99b11c79a7ffb20684f4c87b7",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse_boundaries64",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc",
+        "exact-decimal-rounding",
+        "subnormals",
+        "nearest-even",
+        "long-mantissa",
+        "invalid-decimal-input"
+      ],
+      "expected_output": [
+        "PASS:float_parse_boundaries64"
+      ],
+      "source_sha256": "b93c2ba2861caf90ac86b88eed8726abd3cfb366fd737674c5e5bed4c9b9cbad",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ba560f949a5c917c195915b3e360fba98115bd228853e607856f0fcbf9e1d3c5",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "8a1869ac58570aefa8c08b83bd5581fdb5d9be249d0d34d0791c9501b66bc5df",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "float_parse_boundaries64",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "software-float",
+        "f64",
+        "alloc",
+        "exact-decimal-rounding",
+        "subnormals",
+        "nearest-even",
+        "long-mantissa",
+        "invalid-decimal-input"
+      ],
+      "expected_output": [
+        "PASS:float_parse_boundaries64"
+      ],
+      "source_sha256": "b93c2ba2861caf90ac86b88eed8726abd3cfb366fd737674c5e5bed4c9b9cbad",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e5ea4de6a39709e51f5dc8f4f9569c1dec9cada9ad0bbc87b692e2995854fe3a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "8a1869ac58570aefa8c08b83bd5581fdb5d9be249d0d34d0791c9501b66bc5df",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_heap",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "heap-512",
+        "allocator-fragmentation",
+        "allocator-exhaustion",
+        "reclamation"
+      ],
+      "expected_output": [
+        "PASS:stress_heap"
+      ],
+      "source_sha256": "df578bdc617b9c4e20faf4fae43826695c68d87d9895823508813fc01eba5281",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "d85024af2c0b1b17d09db93e45f25ba61cc6626e18817c08d7725a73c5083e0a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d3d18e4ed38229d35ff63eeb32c7b30a0fbc65060a421d472740015537f651d2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_heap",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "heap-512",
+        "allocator-fragmentation",
+        "allocator-exhaustion",
+        "reclamation"
+      ],
+      "expected_output": [
+        "PASS:stress_heap"
+      ],
+      "source_sha256": "df578bdc617b9c4e20faf4fae43826695c68d87d9895823508813fc01eba5281",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "d36b467ee8a01508f0f94f9d70929cee9b96e572c81880c0022149b3c963f2e7",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "d3d18e4ed38229d35ff63eeb32c7b30a0fbc65060a421d472740015537f651d2",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_collections_file",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "heap-512",
+        "collections",
+        "files",
+        "live-values-across-io",
+        "repeated-allocation"
+      ],
+      "expected_output": [
+        "PASS:stress_collections_file"
+      ],
+      "source_sha256": "39d4c861400e9bfaf0847db87f3de043bdd25e199cb827bbff653bcd25f1aef3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "10de5018a5de81b2aed0969b7ff0355c4620cd6ae31281f73aed9bdb9765642f",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "86f033d7627b6860586a7d32782c5da16129f6687a3e392b6007a4ca673f28b2",
+      "files_verified": {
+        "STRESS.BIN": "6a6968676e6d6c6b6261605f666564637a7978777e7d7c7b7271706f767574738a8988878e8d8c8b8281807f868584839a9998979e9d9c9b9291908f969594932a2928272e2d2c2b2221201f262524233a3938373e3d3c3b3231302f363534335233314b3735"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_collections_file",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "heap-512",
+        "collections",
+        "files",
+        "live-values-across-io",
+        "repeated-allocation"
+      ],
+      "expected_output": [
+        "PASS:stress_collections_file"
+      ],
+      "source_sha256": "39d4c861400e9bfaf0847db87f3de043bdd25e199cb827bbff653bcd25f1aef3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "fc804ba8c25071a5a82b10f17786c6af2873f358998041e27a4c5572c0fc046c",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "86f033d7627b6860586a7d32782c5da16129f6687a3e392b6007a4ca673f28b2",
+      "files_verified": {
+        "STRESS.BIN": "6a6968676e6d6c6b6261605f666564637a7978777e7d7c7b7271706f767574738a8988878e8d8c8b8281807f868584839a9998979e9d9c9b9291908f969594932a2928272e2d2c2b2221201f262524233a3938373e3d3c3b3231302f363534335233314b3735"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_disk_full",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "files",
+        "storage-exhaustion",
+        "file-offsets-over-64k",
+        "truncate-reclamation",
+        "file-canaries"
+      ],
+      "expected_output": [
+        "PASS:stress_disk_full"
+      ],
+      "source_sha256": "91cbd2d6a5f71c5cd762441c6bec9394d08e25e89777cb4e73e5db227af8c6a3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "578bbf45d92e93ba67aaa76508bec6c60a731e03a8cd08d5ed388acefb39a8e3",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "ac3231d7ea2218dd5ae67d859d6267f381ddf37ebd13ab184908ebd0b6976630",
+      "files_verified": {
+        "GUARD.BIN": "4bb455aa",
+        "FULL.BIN": "",
+        "REUSED.BIN": "7265636c61696d6564"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "stress_disk_full",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "console",
+        "entry",
+        "files",
+        "storage-exhaustion",
+        "file-offsets-over-64k",
+        "truncate-reclamation",
+        "file-canaries"
+      ],
+      "expected_output": [
+        "PASS:stress_disk_full"
+      ],
+      "source_sha256": "91cbd2d6a5f71c5cd762441c6bec9394d08e25e89777cb4e73e5db227af8c6a3",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6c7285482227343854daccf0505d338f0832b2686e5ca603f2baede46d490251",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "ac3231d7ea2218dd5ae67d859d6267f381ddf37ebd13ab184908ebd0b6976630",
+      "files_verified": {
+        "GUARD.BIN": "4bb455aa",
+        "FULL.BIN": "",
+        "REUSED.BIN": "7265636c61696d6564"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "arith_u64_div10",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "u64-division",
+        "native-mul",
+        "assembly-abi-probe"
+      ],
+      "expected_output": [
+        "PASS:arith_u64_div10"
+      ],
+      "source_sha256": "8a7675fcd405dd434b4fd97fa69835a24f34daa131d0cb42afe4cbda3201bacc",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {
+        "tests/adapters/div10_probe.S": "fabf23440b884ccf8175ec016b66b977bb19e20ada53f2baa7ef0b6edb0cf970"
+      },
+      "artifact_sha256": "d9232a605e1583db6da115bfd361c387337b364d6772302208bbb6829ea276cf",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7dfb4b5d14241918d216ed9e951b0504747255ffd397395968a0892f2e046636",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "arith_u64_div10",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "u64-division",
+        "native-mul",
+        "assembly-abi-probe"
+      ],
+      "expected_output": [
+        "PASS:arith_u64_div10"
+      ],
+      "source_sha256": "8a7675fcd405dd434b4fd97fa69835a24f34daa131d0cb42afe4cbda3201bacc",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {
+        "tests/adapters/div10_probe.S": "fabf23440b884ccf8175ec016b66b977bb19e20ada53f2baa7ef0b6edb0cf970"
+      },
+      "artifact_sha256": "d72a118d112cc41616dbffe80f4f0ffd6b5e6d77998e50b8c628a806642709ec",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "7dfb4b5d14241918d216ed9e951b0504747255ffd397395968a0892f2e046636",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_1_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_1:75"
+      ],
+      "source_sha256": "3add9ceafc54750bf50ad3721e7bbb138f9f064d9a4d857a2a6a4f205496d75b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "4a04c622eafadb38f7c7fc1d65490a440e1685c49eefdaea30db8666c3d19b4f",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "13bd1ced9e6787b863d096f0b598c2393f6b5b56885c8a191b616b11ea26d102",
+      "files_verified": {
+        "FINAL.BIN": "c55f3d5d9383fe9a2dea391b812227618393fca1aedc426d76911eae72219ce9688ad31ab2dd5aeabe6dd81594361f46fe198616faa90451d0725b823a45c25226d5409d1cbe87ce66810e9e62118cd958fac30aa2cd4adaae5dc80584260fb6ee09f606ea997441c0624bf22ab5324216c5b08d0caef73e56f17e8e5201fc8707ba6228c169efca9e4d3875f4167fa6de79e676da8964b13052bbe21aa522b20635a0fd7c9ee72e46e16efe4271ec39b8da236a822daa3a8ebd2865e4066f96ce69d666caf954a12042abd20a9512a2762590ed6c8ed71eb6d15eeeb261dc29a8ca135af21d9a2afead1855d4765f863e59c6563ae9449110b29bc27a85029266"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_1_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_1:75"
+      ],
+      "source_sha256": "3add9ceafc54750bf50ad3721e7bbb138f9f064d9a4d857a2a6a4f205496d75b",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "c1e7a7d617715648437ce7b1f2723e6109aec1d8d63453a464d9c491ec8db673",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "13bd1ced9e6787b863d096f0b598c2393f6b5b56885c8a191b616b11ea26d102",
+      "files_verified": {
+        "FINAL.BIN": "c55f3d5d9383fe9a2dea391b812227618393fca1aedc426d76911eae72219ce9688ad31ab2dd5aeabe6dd81594361f46fe198616faa90451d0725b823a45c25226d5409d1cbe87ce66810e9e62118cd958fac30aa2cd4adaae5dc80584260fb6ee09f606ea997441c0624bf22ab5324216c5b08d0caef73e56f17e8e5201fc8707ba6228c169efca9e4d3875f4167fa6de79e676da8964b13052bbe21aa522b20635a0fd7c9ee72e46e16efe4271ec39b8da236a822daa3a8ebd2865e4066f96ce69d666caf954a12042abd20a9512a2762590ed6c8ed71eb6d15eeeb261dc29a8ca135af21d9a2afead1855d4765f863e59c6563ae9449110b29bc27a85029266"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_6809_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_6809:75"
+      ],
+      "source_sha256": "63cd130f091fb58a9481a16d08f2af39859b84360e0976aeee611cde1debace4",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ec6048d0777cff899d39a5f3e55ce51524f50f5b8ecda0037e5157afb749d45a",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "28bbf09b764fb7dab46791a96af281b7130a774b9276cc631b2279792ddfc806",
+      "files_verified": {
+        "FINAL.BIN": "5448a06b9f164c23aa658bc7ce8e591245b75094b95232a987762a78fdf76f9fae5ee80ac3b256a43933abdbea9a14b60ffe92e0657fd70716c650f24b3ade2ca1bb134352029c3ef7661a68ede75f8f9e4ed87a33a2469429239bcbda8a04a67fee82d0556fc777063640e2bb2ace1c91ab03b342728c2ee7560a58ddd74fb1c1ee993870c6e38419138b3bcafa74966fdef2c0455f37677626b0d2ab1a3e0c819b73a3b262fc1ed7467a48cdc7bfeffeae385a1382a6f40903fb2b3aea64865fcee230b54f27576616a0c29b0a2e7cf18b6393a252ec0ec7b66ab83d37afdfee9e284a03f296e47973eb1b2ada54f64f3ed220a5bf1747560690328b7a1e6ce1"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_6809_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_6809:75"
+      ],
+      "source_sha256": "63cd130f091fb58a9481a16d08f2af39859b84360e0976aeee611cde1debace4",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "ee251fe2de15871c6ec1e156b8d821d277b0310fd1b087d0180f5916fd6603c8",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "28bbf09b764fb7dab46791a96af281b7130a774b9276cc631b2279792ddfc806",
+      "files_verified": {
+        "FINAL.BIN": "5448a06b9f164c23aa658bc7ce8e591245b75094b95232a987762a78fdf76f9fae5ee80ac3b256a43933abdbea9a14b60ffe92e0657fd70716c650f24b3ade2ca1bb134352029c3ef7661a68ede75f8f9e4ed87a33a2469429239bcbda8a04a67fee82d0556fc777063640e2bb2ace1c91ab03b342728c2ee7560a58ddd74fb1c1ee993870c6e38419138b3bcafa74966fdef2c0455f37677626b0d2ab1a3e0c819b73a3b262fc1ed7467a48cdc7bfeffeae385a1382a6f40903fb2b3aea64865fcee230b54f27576616a0c29b0a2e7cf18b6393a252ec0ec7b66ab83d37afdfee9e284a03f296e47973eb1b2ada54f64f3ed220a5bf1747560690328b7a1e6ce1"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_49344_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_49344:75"
+      ],
+      "source_sha256": "42143c41c267e5569e1332be827989e61f27388d4824f40649d02bb7fd7ff33f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e2d38e071958356c4626a2d49870d6397afa502dabc988e73568a78e92a688a9",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "b6f908543954304d8a4d71b537ee444ac2d2d066cff24df95cb73f717ba31c05",
+      "files_verified": {
+        "FINAL.BIN": "b95f130cb9302e528d4e0e0ed4bddaec99dc6279e59e538a7afb305ed274611e726c8429a6277c9a1eb0ad5abea8c055e263b8c65afce986fad40c912eafe402863815c2261048dd6aeb204ec264510e625cf41996176c8a0ea09d4aae983045d253a8364aecd9f6eac47c811e9fd472f62805321600b8cd5adb10be325441301d1cb55bd55309fa7e908dba9e8820b5c2439826badcc9e6da346cf10e8fc462e61875220670a83d4acb00ae2244b16e42bcd479f6774cea6e80fdaa8ef810a532b38816aacc39d6ca245ce17eff3452d60865127660982dba3b709e12b4a15eb2acc469e667bcda5ef0ed9afee8009522a3f8069a3c29c63a144cd16eef2442c6"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_49344_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_49344:75"
+      ],
+      "source_sha256": "42143c41c267e5569e1332be827989e61f27388d4824f40649d02bb7fd7ff33f",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "80442d1a48aa00e9a773992fd9d65c7b5152ac90f529fe576aad97c970a4d755",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "b6f908543954304d8a4d71b537ee444ac2d2d066cff24df95cb73f717ba31c05",
+      "files_verified": {
+        "FINAL.BIN": "b95f130cb9302e528d4e0e0ed4bddaec99dc6279e59e538a7afb305ed274611e726c8429a6277c9a1eb0ad5abea8c055e263b8c65afce986fad40c912eafe402863815c2261048dd6aeb204ec264510e625cf41996176c8a0ea09d4aae983045d253a8364aecd9f6eac47c811e9fd472f62805321600b8cd5adb10be325441301d1cb55bd55309fa7e908dba9e8820b5c2439826badcc9e6da346cf10e8fc462e61875220670a83d4acb00ae2244b16e42bcd479f6774cea6e80fdaa8ef810a532b38816aacc39d6ca245ce17eff3452d60865127660982dba3b709e12b4a15eb2acc469e667bcda5ef0ed9afee8009522a3f8069a3c29c63a144cd16eef2442c6"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_65535_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_65535:75"
+      ],
+      "source_sha256": "5d0539257bec718b3c8365333b63938906919d833fd97c0f6589ad04568538eb",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "e8317188960cde89fb8b2bcc7c59171c085479cc1a5227eed24c460718b417c8",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "4b00bedec1258f428fff0a679ffdcd1e7c0ffedbd04f64eabc53d735017ec7b9",
+      "files_verified": {
+        "FINAL.BIN": "9f6d754ecf5b4f71047ce9f482ca92159ba2f7a3cc19fdd45c59da7d5b51934670f7fd47988506b9879ddf82bc333983c4c142e5c3d91bcef87f65cf000d8e210f05470a24bba10b4c49ca6d4b4183b660e7edb788f576a9f78dcff2ac2329f33431b2d533c90b3ee86f553f707dfe117f75b77a14ab917bbcb93a5dbbb1f3e81f878cf5abb13399e7fd3fe29c1319e32421a2c523397b2ed85f452f606dee016f65a76a049b816baca92a4daba1e39640c7cd97e8d55689d7ed2fd28c0309d31411923513296b1ec84fb51f505dde715f55975a748bf15b9c991abd9b91d386b0373d87d8c546f9c7dd1fc2fc7379c30401822503195b0e38bfa50f404dce614f"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "combo_seed_65535_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "combined-collections-files",
+        "seeded-differential"
+      ],
+      "expected_output": [
+        "PASS:combo_seed_65535:75"
+      ],
+      "source_sha256": "5d0539257bec718b3c8365333b63938906919d833fd97c0f6589ad04568538eb",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {},
+      "artifact_sha256": "6c95a0365202cbba033151698f1e3a76d093bcfd43cae538a36f617a5d361735",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "4b00bedec1258f428fff0a679ffdcd1e7c0ffedbd04f64eabc53d735017ec7b9",
+      "files_verified": {
+        "FINAL.BIN": "9f6d754ecf5b4f71047ce9f482ca92159ba2f7a3cc19fdd45c59da7d5b51934670f7fd47988506b9879ddf82bc333983c4c142e5c3d91bcef87f65cf000d8e210f05470a24bba10b4c49ca6d4b4183b660e7edb788f576a9f78dcff2ac2329f33431b2d533c90b3ee86f553f707dfe117f75b77a14ab917bbcb93a5dbbb1f3e81f878cf5abb13399e7fd3fe29c1319e32421a2c523397b2ed85f452f606dee016f65a76a049b816baca92a4daba1e39640c7cd97e8d55689d7ed2fd28c0309d31411923513296b1ec84fb51f505dde715f55975a748bf15b9c991abd9b91d386b0373d87d8c546f9c7dd1fc2fc7379c30401822503195b0e38bfa50f404dce614f"
+      },
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "resource_witness",
+      "opt": "0",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "stack-profiler-witness",
+        "heap-512"
+      ],
+      "expected_output": [
+        "PASS:resource_witness"
+      ],
+      "source_sha256": "54721691a975c21c87ba22f1995788c9c213b31783ef5e8ae28392f7b8efb9dc",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {
+        "tests/adapters/stack_opaque.S": "cf984c3dcfe2000b71f76450d8aab77ad4d6a8f98210b5ff10e26766eda55c1d"
+      },
+      "artifact_sha256": "25d0a66e6193474adf36b86f995c9b89c5f9ded2217bc22709de025ad847c1ca",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "53cbf85c20d4ec8b6dc1ef8447e84ebbdd42b2026542e7a95685be97a468911a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    },
+    {
+      "id": "resource_witness",
+      "opt": "2",
+      "input_hex": "4b",
+      "expected_exit": 0,
+      "requires": [
+        "std",
+        "stack-profiler-witness",
+        "heap-512"
+      ],
+      "expected_output": [
+        "PASS:resource_witness"
+      ],
+      "source_sha256": "54721691a975c21c87ba22f1995788c9c213b31783ef5e8ae28392f7b8efb9dc",
+      "support_sha256": "54db73ba6ca6114b0879d4f860c877b636dabd342a06a50115b15d546abee745",
+      "host": "PASS",
+      "native_probes_sha256": {
+        "tests/adapters/stack_opaque.S": "cf984c3dcfe2000b71f76450d8aab77ad4d6a8f98210b5ff10e26766eda55c1d"
+      },
+      "artifact_sha256": "3faeead616a740d466836fd329fc44f182466889f1e64bc7b4dc0fb653956787",
+      "resources": null,
+      "completed": true,
+      "exit_status": 0,
+      "returned_to_basic": true,
+      "screen_sha256": "53cbf85c20d4ec8b6dc1ef8447e84ebbdd42b2026542e7a95685be97a468911a",
+      "files_verified": {},
+      "volume_files_verified": {},
+      "storage_image_sha256": null,
+      "status": "PASS",
+      "verified": true,
+      "storage": "decb"
+    }
+  ],
+  "unoptimized_qualification": [
+    {
+      "id": "main_vec",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/main_vec/O0/result.json"
+    },
+    {
+      "id": "collections_seq",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/collections_seq/O0/result.json"
+    },
+    {
+      "id": "collections_tree",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/collections_tree/O0/result.json"
+    },
+    {
+      "id": "collections_hash",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/collections_hash/O0/result.json"
+    },
+    {
+      "id": "strings_rc",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/strings_rc/O0/result.json"
+    },
+    {
+      "id": "path_ffi",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/path_ffi/O0/result.json"
+    },
+    {
+      "id": "io_buffers",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/io_buffers/O0/result.json"
+    },
+    {
+      "id": "fs_update",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/fs_update/O0/result.json"
+    },
+    {
+      "id": "fs_paths",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/fs_paths/O0/result.json"
+    },
+    {
+      "id": "float_basic",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_basic/O0/result.json"
+    },
+    {
+      "id": "float_math",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_math/O0/result.json"
+    },
+    {
+      "id": "float_text",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_text/O0/result.json"
+    },
+    {
+      "id": "panic_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/panic_hook/O0/result.json"
+    },
+    {
+      "id": "input_lines",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/input_lines/O0/result.json"
+    },
+    {
+      "id": "platform",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/platform/O0/result.json"
+    },
+    {
+      "id": "collections_hashset",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/collections_hashset/O0/result.json"
+    },
+    {
+      "id": "io_errors",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/io_errors/O0/result.json"
+    },
+    {
+      "id": "fs_copy",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/fs_copy/O0/result.json"
+    },
+    {
+      "id": "float_format",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_format/O0/result.json"
+    },
+    {
+      "id": "float_parse64",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_parse64/O0/result.json"
+    },
+    {
+      "id": "float_trig",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_trig/O0/result.json"
+    },
+    {
+      "id": "float_log",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_log/O0/result.json"
+    },
+    {
+      "id": "float_powi",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_powi/O0/result.json"
+    },
+    {
+      "id": "float_cast",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_cast/O0/result.json"
+    },
+    {
+      "id": "float_round",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_round/O0/result.json"
+    },
+    {
+      "id": "float_power",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_power/O0/result.json"
+    },
+    {
+      "id": "float_ieee",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_ieee/O0/result.json"
+    },
+    {
+      "id": "float_fma",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_fma/O0/result.json"
+    },
+    {
+      "id": "float_fma64",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_fma64/O0/result.json"
+    },
+    {
+      "id": "fd_ownership",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/fd_ownership/O0/result.json"
+    },
+    {
+      "id": "io_errno",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/io_errno/O0/result.json"
+    },
+    {
+      "id": "alloc_api",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/alloc_api/O0/result.json"
+    },
+    {
+      "id": "oom_hook",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/oom_hook/O0/result.json"
+    },
+    {
+      "id": "panic_format",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/panic_format/O0/result.json"
+    },
+    {
+      "id": "fs_modes",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/fs_modes/O0/result.json"
+    },
+    {
+      "id": "panic_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/panic_default/O0/result.json"
+    },
+    {
+      "id": "oom_default",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/oom_default/O0/result.json"
+    },
+    {
+      "id": "io_platform",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/io_platform/O0/result.json"
+    },
+    {
+      "id": "float_math_runtime",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_math_runtime/O0/result.json"
+    },
+    {
+      "id": "float_math_runtime64",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_math_runtime64/O0/result.json"
+    },
+    {
+      "id": "float_parse_boundaries32",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_parse_boundaries32/O0/result.json"
+    },
+    {
+      "id": "float_parse_boundaries64",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/float_parse_boundaries64/O0/result.json"
+    },
+    {
+      "id": "stress_heap",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/stress_heap/O0/result.json"
+    },
+    {
+      "id": "stress_collections_file",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/stress_collections_file/O0/result.json"
+    },
+    {
+      "id": "stress_disk_full",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/stress_disk_full/O0/result.json"
+    },
+    {
+      "id": "arith_u64_div10",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/arith_u64_div10/O0/result.json"
+    },
+    {
+      "id": "combo_seed_1_k75",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/combo_seed_1_k75/O0/result.json"
+    },
+    {
+      "id": "combo_seed_6809_k75",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/combo_seed_6809_k75/O0/result.json"
+    },
+    {
+      "id": "combo_seed_49344_k75",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/combo_seed_49344_k75/O0/result.json"
+    },
+    {
+      "id": "combo_seed_65535_k75",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/combo_seed_65535_k75/O0/result.json"
+    },
+    {
+      "id": "resource_witness",
+      "status": "PASS",
+      "diagnosis": null,
+      "original_result": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb/resource_witness/O0/result.json"
+    }
+  ],
+  "unoptimized_counts": {
+    "PASS": 51
+  },
+  "evidence_root": "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb",
+  "limitations": [
+    "Fixed 64 KiB machine budget; arbitrary combinations can still exceed available RAM",
+    "Compact debug profile keeps application MIR at O0 and LLVM functions optnone; dependencies use Oz; module-level LTO can specialize library calls",
+    "RS-DOS has no subdirectories, links, persistent permissions, OS pipes or stack backtrace service",
+    "Environment/process management, time, synchronization, threads, networking and unwinding excluded",
+    "Not upstream Rust std or a proof of arbitrary-program/compiler correctness"
+  ],
+  "storage": {
+    "kind": "decb"
+  }
+}

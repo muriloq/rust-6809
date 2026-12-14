@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Audit observer/heap packets plus ordinary completion; export memory CSV/JSON."""
+import argparse,csv,hashlib,json
+from pathlib import Path
+from profile_std_memory import unpack,BINARY
+from test_std_os9 import validate
+from os9 import validate_locations
+ROOT=Path(__file__).resolve().parents[1]
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def require(condition,message):
+ if not condition:raise SystemExit(message)
+
+def main():
+ p=argparse.ArgumentParser(__doc__);p.add_argument('run',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+ run=a.run.resolve();report=json.loads((run/'summary.json').read_text());require(report['status']=='PASS','memory campaign failed')
+ cal=report['calibration'];require(cal['status']=='PASS' and cal['observer_peak_bytes']==135 and cal['binary_sha256']==sha(BINARY),'observer calibration/binary changed')
+ require([r['cycles'] for r in cal['clock_controls']['records'][:3]]==[7,25,77],'timing controls failed')
+ for path,digest in report['observer_sources_sha256'].items():require(sha(ROOT/path)==digest,'observer source changed: '+path)
+ specs={name:{s['id']:s for s in json.loads((ROOT/('tests/std/cases.json' if name=='decb' else 'tests/std/os9.json')).read_text())} for name in ['decb','os9']}
+ requested=report['requested'];expected={(p,n,o) for p in requested['profiles'] for n in requested['cases'] for o in requested['opts']}
+ require({(r['profile'],r['id'],r['opt']) for r in report['results']}==expected,'requested measurement matrix incomplete')
+ seen=set();rows=[]
+ for r in report['results']:
+  key=(r['profile'],r['id'],r['opt']);require(key not in seen,'duplicate measurement');seen.add(key)
+  require(r.get('verified') and r['status']=='PASS','unverified resource measurement')
+  platform='decb' if r['profile']=='decb' else 'os9';f=run/r['profile']/r['id']/('O'+r['opt']);spec=specs[platform][r['id']]
+  require(sha(ROOT/spec['source'])==r['source_sha256']==sha(f/Path(spec['source']).name),'test body changed')
+  require(sha(f/('package/test.bin' if platform=='decb' else 'package/test.os9'))==r['artifact_sha256'],'instrumented binary changed')
+  m=r['resources'];before,after=unpack(bytes.fromhex(m['heap_packet_hex']));require([before,after]==[m['heap_before'],m['heap_after']],'heap packet differs from reported metrics')
+  minimum,maximum,samples,bad=map(int,m['observer_packet'].split())
+  require(not bad and samples>0 and (minimum,maximum,samples)==(m['minimum_sp'],m['maximum_sp'],m['observed_instructions']),'stack packet differs')
+  require(m['caller_sp']-minimum==m['peak_stack_bytes'] and maximum<=m['caller_sp'],'invalid stack interval')
+  require(after['live']<=after['peak']<=after['capacity'],'invalid arena peak')
+  if r['id']=='resource_witness':require(m['peak_stack_bytes']>=1028 and after==dict(capacity=512,live=0,peak=48,allocations=2,failures=0),'known live frames/allocations were not measured')
+  if platform=='os9':
+   work=f/'vector-001';v=spec['vectors'][0];names=['output','status','done','locations','errors',*v.get('expected_files',{})]
+   files={n:(work/n).read_bytes() for n in names if (work/n).is_file()}
+   require(validate(files,v)['verified'],'OS-9 logical oracle failed');validate_locations(files['locations'],2)
+  else:
+   state=json.loads((f/'state.json').read_text());require(state['actual_exit']==0 and state['startup_handshake'] and state['expected_firmware_hex']==state['observed_firmware_hex'],'BASIC completion failed')
+   require(sha(f/'screen.bin')==r['screen_sha256'],'screen evidence changed')
+  rows.append(dict(profile=r['profile'],id=r['id'],opt=r['opt'],peak_stack_bytes=m['peak_stack_bytes'],peak_rust_heap_block_bytes=after['peak'],final_live_heap_bytes=after['live'],allocations=after['allocations'],allocation_failures=after['failures'],observed_instructions=samples))
+ for profile in {r['profile'] for r in report['results']}:
+  root=run/profile;manifest=json.loads((root/'build.json').read_text())
+  for name,digest in manifest['source_sha256'].items():require(sha(ROOT/name)==digest,'runtime source changed')
+  for name,digest in manifest['snapshot_sha256'].items():require(sha(root/'sysroot'/name)==digest,'profiled sysroot changed')
+ a.output.parent.mkdir(parents=True,exist_ok=True)
+ with a.output.with_suffix('.csv').open('w') as stream:
+  writer=csv.DictWriter(stream,fieldnames=list(rows[0]),lineterminator='\n');writer.writeheader();writer.writerows(rows)
+ a.output.write_text(json.dumps(dict(status='PASS',evidence_root=str(run),calibration=cal,scope='ordinary main user instructions; excludes CRT, OS-9 kernel/common page and IRQ frames; Rust arena block bytes exclude C/OS buffers',results=rows,csv_sha256=sha(a.output.with_suffix('.csv'))),indent=2)+'\n')
+ print('PASS:',len(rows),'verified stack/heap measurements')
+if __name__=='__main__':main()

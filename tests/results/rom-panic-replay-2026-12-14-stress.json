@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "suite": "panic",
+  "llvm_sha256": "ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204",
+  "targets": [
+    {
+      "target": "rom",
+      "configurations": 8,
+      "verified_vectors": 16,
+      "verified_rust_panics": 10
+    }
+  ],
+  "total_configurations": 8,
+  "total_verified_vectors": 16,
+  "total_verified_rust_panics": 10,
+  "kernels": [],
+  "evidence_root": "build/ci-fast-final/qualification/rom-panic",
+  "targeted_reruns": [],
+  "failures": []
+}

@@ -1,0 +1,223 @@
+{
+  "mode": "audit",
+  "status": "PASS",
+  "stages": [
+    {
+      "name": "unit",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ],
+      "timeout": 300,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 2.556237644981593
+    },
+    {
+      "name": "arena",
+      "command": [
+        "/home/muriloq/rust-6809/.tools/bootstrap/bin/cargo",
+        "test",
+        "--manifest-path",
+        "crates/coco-runtime/Cargo.toml",
+        "--features",
+        "alloc",
+        "--offline"
+      ],
+      "timeout": 300,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.11634547903668135
+    },
+    {
+      "name": "backend",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_backend.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/backend"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 1.4351679719984531
+    },
+    {
+      "name": "audit-decb",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-decb",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/std-decb-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.5909696570015512
+    },
+    {
+      "name": "audit-differential-decb",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/differential/decb",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/differential-decb-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.4334901920519769
+    },
+    {
+      "name": "audit-hdbdos",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-hdbdos",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/std-hdbdos-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.6021172020118684
+    },
+    {
+      "name": "audit-differential-hdbdos",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/differential/hdbdos",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/differential-hdbdos-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.43572044104803354
+    },
+    {
+      "name": "audit-os9",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-os9",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/std-os9-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 6.6224921839893796
+    },
+    {
+      "name": "audit-differential-os9",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/differential/os9",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/differential-os9-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 3.149827710003592
+    },
+    {
+      "name": "audit-memory",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_memory.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/std-memory",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/std-memory-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.8996086129918694
+    },
+    {
+      "name": "audit-kernels",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_benchmarks.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/benchmark-kernels"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 13.43193500599591
+    },
+    {
+      "name": "audit-rom-smoke",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_results.py",
+        "--target",
+        "rom",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/rom-smoke",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/rom-smoke-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.21842791297240183
+    },
+    {
+      "name": "audit-rom-panic",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_results.py",
+        "--target",
+        "rom",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/rom-panic",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/rom-panic-report.json",
+        "--suite",
+        "panic"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.11670510098338127
+    },
+    {
+      "name": "audit-parser",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_os9_parser.py",
+        "/home/muriloq/rust-6809/build/ci-fast-final/qualification/parser-profile",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/parser-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.07426520599983633
+    },
+    {
+      "name": "div10-mutation",
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_div10.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/ci-final-audit/div10-mutation"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 8.539284764032345
+    }
+  ]
+}

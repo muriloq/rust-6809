@@ -1,0 +1,193 @@
+{
+  "status": "PASS",
+  "machine": "CoCo 1/2, original 6809, 64 KiB",
+  "host_executions": 14,
+  "verified_target_executions": 14,
+  "original_f64_expected_bits_preserved": 21,
+  "extra_f64_special_input_checks": 15,
+  "file_lengths_bytes": [
+    33
+  ],
+  "rows": [
+    {
+      "id": "float_parse64_l1",
+      "opt": "0",
+      "input_hex": "4b",
+      "module_bytes": 25308,
+      "header_data_bytes": 3668,
+      "reserved_stack_bytes": 3072,
+      "rounded_module_plus_declared_data_bytes": 29184,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": false,
+      "module_sha256": "2f6e1e3ec5c9e6f206062004790fb98c78b4b0df339e0a35abdc777694537487"
+    },
+    {
+      "id": "float_parse64_l1",
+      "opt": "2",
+      "input_hex": "4b",
+      "module_bytes": 19890,
+      "header_data_bytes": 3404,
+      "reserved_stack_bytes": 3072,
+      "rounded_module_plus_declared_data_bytes": 23552,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": false,
+      "module_sha256": "1bcc32a1c644c5dad49e05d7d835e838aa4d3b33be12c51f6be68dc427e83bfa"
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "0",
+      "input_hex": "30",
+      "module_bytes": 26914,
+      "header_data_bytes": 4240,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 31488,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "8b0ffc5e081cedd8d5d144efaf5c9a1c883039d21004ee80f44d3a54e256cf18"
+    },
+    {
+      "id": "combo_btree_file_l1_k48",
+      "opt": "2",
+      "input_hex": "30",
+      "module_bytes": 18921,
+      "header_data_bytes": 3760,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 22784,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "a3594ee6bc666aef0e398d215cd6eda8a578a93e67d0ca2a80c9dcd8c93cc705"
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "module_bytes": 26914,
+      "header_data_bytes": 4240,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 31488,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "8b0ffc5e081cedd8d5d144efaf5c9a1c883039d21004ee80f44d3a54e256cf18"
+    },
+    {
+      "id": "combo_btree_file_l1_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "module_bytes": 18921,
+      "header_data_bytes": 3760,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 22784,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "a3594ee6bc666aef0e398d215cd6eda8a578a93e67d0ca2a80c9dcd8c93cc705"
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "0",
+      "input_hex": "5a",
+      "module_bytes": 26914,
+      "header_data_bytes": 4240,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 31488,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "8b0ffc5e081cedd8d5d144efaf5c9a1c883039d21004ee80f44d3a54e256cf18"
+    },
+    {
+      "id": "combo_btree_file_l1_k90",
+      "opt": "2",
+      "input_hex": "5a",
+      "module_bytes": 18921,
+      "header_data_bytes": 3760,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 22784,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "a3594ee6bc666aef0e398d215cd6eda8a578a93e67d0ca2a80c9dcd8c93cc705"
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "0",
+      "input_hex": "30",
+      "module_bytes": 26296,
+      "header_data_bytes": 3984,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 30464,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "de28560048b38c701a9594a2f1f2c933412e2f3aae31a627aaee46d4f915730d"
+    },
+    {
+      "id": "combo_hash_file_l1_k48",
+      "opt": "2",
+      "input_hex": "30",
+      "module_bytes": 20891,
+      "header_data_bytes": 3744,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 24832,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "70656ad624c39273bdd3806057ee393505a94e8523800fb8ee8c0cc75ab3e669"
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "0",
+      "input_hex": "4b",
+      "module_bytes": 26296,
+      "header_data_bytes": 3984,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 30464,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "de28560048b38c701a9594a2f1f2c933412e2f3aae31a627aaee46d4f915730d"
+    },
+    {
+      "id": "combo_hash_file_l1_k75",
+      "opt": "2",
+      "input_hex": "4b",
+      "module_bytes": 20891,
+      "header_data_bytes": 3744,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 24832,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "70656ad624c39273bdd3806057ee393505a94e8523800fb8ee8c0cc75ab3e669"
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "0",
+      "input_hex": "5a",
+      "module_bytes": 26296,
+      "header_data_bytes": 3984,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 30464,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "de28560048b38c701a9594a2f1f2c933412e2f3aae31a627aaee46d4f915730d"
+    },
+    {
+      "id": "combo_hash_file_l1_k90",
+      "opt": "2",
+      "input_hex": "5a",
+      "module_bytes": 20891,
+      "header_data_bytes": 3744,
+      "reserved_stack_bytes": 2560,
+      "rounded_module_plus_declared_data_bytes": 24832,
+      "initial_c_heap_growth_request_bytes": 0,
+      "rust_std_entry": true,
+      "module_sha256": "70656ad624c39273bdd3806057ee393505a94e8523800fb8ee8c0cc75ab3e669"
+    }
+  ],
+  "execution_report_sha256": "4aa747657a3d0d009bc8da7901d54ddc1192f65ceba88620c90e34838f00bd87",
+  "original_full_sources_sha256": {
+    "tests/std/float_parse_boundaries64.rs": "b93c2ba2861caf90ac86b88eed8726abd3cfb366fd737674c5e5bed4c9b9cbad",
+    "tests/std/generated/combo_seed_1.rs": "3add9ceafc54750bf50ad3721e7bbb138f9f064d9a4d857a2a6a4f205496d75b"
+  },
+  "scope": [
+    "Compact combinations split BTreeMap/array and Vec/HashMap/custom hasher/file into separate programs",
+    "Float body uses the real Rust core parser; only its entry, panic and I/O adapter are freestanding",
+    "Header data includes static storage and declared stack; subtotal excludes kernel, shell, supervisor and kernel filesystem buffers",
+    "Large 257-byte/full-combination std tests remain unchanged for the larger profiles"
+  ],
+  "evidence_root": "/home/muriloq/rust-6809/build/l1-complete-smoke/os9-l1-small"
+}
