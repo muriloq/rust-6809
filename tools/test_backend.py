@@ -48,6 +48,10 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "build/backend-tests")
     folder = parser.parse_args().output.resolve()
     folder.mkdir(parents=True, exist_ok=True)
+    from test_compiler_fences import check as compiler_fences
+    compiler_fences(folder / 'compiler-fences')
+    from test_critical_types import check as critical_types
+    critical_types(folder / 'critical-types')
     bounds = subprocess.run([str(ROOT / 'tools/mc6809-decb-clang'), '-mcpu=mc6809',
                              str(ROOT / 'tests/compiler/decb-bss.S'), '-o', str(folder / 'overflow.bin')],
                             capture_output=True, text=True)

@@ -52,6 +52,16 @@ algorithm and input vectors. The failed IR/diagnostic remains in
 `build/arena-regressions/os9/library_arena/O2`. This is a known compiler
 limitation, not a claim to unrestricted OS-9 inlining/register allocation.
 
+## Firmware-compatible drivers and interrupt exclusion
+
+The [critical-section and firmware driver API](interrupts-and-drivers.md) adds
+nested IRQ/FIRQ masking, lifetime-scoped mutex access, BASIC console/keyboard/
+joysticks/DAC, firmware-chained VSYNC and a full-state CART FIRQ wrapper. OS-9
+uses kernel SS.Ready/SS.Joy through native paths. Its dedicated execution gate
+includes independent register/DP/stack probes, external device inputs and
+mutation controls. The older raw hardware API below keeps its own contract;
+its limitations do not describe the newer firmware API.
+
 ## ROM hardware ownership
 
 The `hardware` module is excluded from OS-9. Construct its Hardware token only
@@ -105,4 +115,4 @@ python3 tools/smoke.py --target os9 --os9-profile nitros9-l2 --manifest tests/os
 python3 tools/benchmark_irq.py --output build/irq-new-measurement
 ```
 
-Native `write!` now supports tested u32 hexadecimal/decimal and u128/i128 decimal Display, including signed minimum and unsigned maximum. The platform decimal implementation divides a 16-byte magnitude by ten using u16 temporaries and delegates sign/padding to the real core Formatter. It avoids linking the substantially larger general 128-bit divider just to print a number. All 40 output bytes are transported independently; expected strings come from literal vectors. Floating formatting/parsing remain excluded.
+Native `write!` now supports tested u32 hexadecimal/decimal and u128/i128 decimal Display, including signed minimum and unsigned maximum. The platform decimal implementation divides a 16-byte magnitude by ten using u16 temporaries and delegates sign/padding to the real core Formatter. It avoids linking the substantially larger general 128-bit divider just to print a number. All 40 output bytes are transported independently; expected strings come from literal vectors. The [unified core](unified-core.md) now enables real f32/f64 parsing and formatting in no_std. Their executable qualification matrix is separate from these integer-formatting cases; complete floating formatting does not fit the original 16 KiB cartridge window.

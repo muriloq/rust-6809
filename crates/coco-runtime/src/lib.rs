@@ -5,6 +5,12 @@ pub mod arena;
 pub mod os9;
 #[cfg(all(target_arch="mc6809",not(target_os="os9")))]
 pub mod hardware;
+#[cfg(all(target_arch="mc6809",not(target_os="os9")))]
+pub mod critical;
+#[cfg(all(target_arch="mc6809",not(target_os="os9")))]
+pub mod basic;
+#[cfg(all(target_arch="mc6809",not(target_os="os9")))]
+pub mod interrupts;
 pub mod io;
 pub mod fs;
 pub mod time;

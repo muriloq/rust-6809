@@ -80,28 +80,28 @@ llvm-has-rust-patches = false
         quad_archive = build_f128("os9" if target.endswith("os9") else "rom", jobs=args.jobs)
         directory = sysroot / "lib/rustlib" / target / "lib"
         directory.mkdir(parents=True, exist_ok=True)
-        run([compiler, "-Zunstable-options", "--crate-name", "core", "--edition=2024", "--crate-type=rlib",
-             "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
-             "--cfg", "no_fp_fmt_parse",
-             "-Cpanic=abort", "-Copt-level=2", "-Ccodegen-units=1", "-Zforce-unstable-if-unmarked",
-             "--out-dir", directory, rust / "library/core/src/lib.rs"], env=env)
+        from core_sysroot import install
+        install(target,directory)
+        from build_core_builtins import build as build_builtins
+        import shutil
+        shutil.copyfile(build_builtins(ROOT/'build/core-builtins'/target,'os9' if target.endswith('os9') else 'rom'),directory/'libcoco_builtins.a')
         # Bind Rust's expected sysroot crate to the upstream native helper
         # archive. The rlib bundles the real implementations, not placeholder
         # Rust definitions or functions that return canned values.
         run([compiler, "-Zunstable-options", "--crate-name", "compiler_builtins", "--edition=2024", "--crate-type=rlib",
              "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
              "-Cpanic=abort", "-Copt-level=2", "-Lnative=" + str(ROOT / ".sources/mc6809/lib/clang/24/lib" / ("mc6809-unknown-os9" if target.endswith("os9") else "mc6809-unknown-unknown")),
-             "-Lnative=" + str(quad_archive.parent),
+             "-Lnative=" + str(quad_archive.parent), "-Lnative="+str(directory), "--cfg", "coco_fast_div10",
              "--out-dir", directory, ROOT / "runtime/native_builtins.rs"], env=env)
         run([compiler, "-Zunstable-options", "--crate-name", "alloc", "--edition=2024", "--crate-type=rlib",
              "--target", ROOT / "targets" / (target + ".json"), "--sysroot", sysroot,
-             "-Cpanic=abort", "-Copt-level=2", "-Zforce-unstable-if-unmarked",
+             "-Cpanic=abort", "-Copt-level=z", "--cfg", 'feature="optimize_for_size"', "-Zforce-unstable-if-unmarked",
              "--out-dir", directory, rust / "library/alloc/src/lib.rs"], env=env)
     paths = [compiler, ROOT / "patches/rustc-mc6809.patch", ROOT / "patches/llvm-mc6809-rust.patch", ROOT / "toolchain.lock.json",
-             ROOT / "build/llvm/lib/libLLVM.so.24.0git", ROOT / "runtime/native_builtins.rs", ROOT / "runtime/int128.rs",
+             ROOT / "build/llvm/lib/libLLVM.so.24.0git", ROOT / "runtime/native_builtins.rs", ROOT / "runtime/int128.rs", Path(__file__), ROOT/"tools/core_sysroot.py", ROOT/"tools/build_core_builtins.py", ROOT/"tools/compact_float_parse.py", ROOT/"runtime/std_core_os_functions.rs", ROOT/"runtime/std_os9_float.c", ROOT/"runtime/std_os9_float.S",
              ROOT / "runtime/core_decimal128.rs", ROOT / "runtime/f128.c", ROOT / "runtime/f128.h",
              ROOT / "runtime/softfloat/SOURCES.json", ROOT / "crates/coco-runtime/src/wide.rs",
-             *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib"))]
+             *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib")), *sorted((sysroot / "lib/rustlib").glob("*/lib/core-build.json")), *sorted((sysroot / "lib/rustlib").glob("*/lib/libcoco_builtins.a"))]
     hashes = {}
     for path in paths:
         digest = hashlib.sha256()

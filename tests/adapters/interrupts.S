@@ -1,0 +1,132 @@
+.section .text.coco_interrupt_probe,"ax",@progbits
+.globl coco_interrupt_probe
+coco_interrupt_probe:
+ pshs dp,y,u
+ ldd <0
+ pshs d
+ ldd <2
+ pshs d
+ ldd <4
+ pshs d
+ ldd <6
+ pshs d
+ ldd <8
+ pshs d
+ ldd <10
+ pshs d
+ ldd <12
+ pshs d
+ ldd <14
+ pshs d
+ ldd <16
+ pshs d
+ ldd <18
+ pshs d
+ ldd <20
+ pshs d
+ ldd <22
+ pshs d
+ sts probe_sp
+ clr probe_seen
+ ldd #0xa5a5
+ std <0
+ std <2
+ std <4
+ std <6
+ std <8
+ std <10
+ std <12
+ std <14
+ std <16
+ std <18
+ std <20
+ std <22
+ ldd #0x4567
+ ldx #0x89ab
+ ldy #0xcdef
+ ldu #0x1234
+1:
+ tst probe_seen
+ beq 1b
+ cmpd #0x4567
+ bne probe_bad
+ cmpx #0x89ab
+ bne probe_bad
+ cmpy #0xcdef
+ bne probe_bad
+ cmpu #0x1234
+ bne probe_bad
+ tfr dp,b
+ cmpb #0x20
+ bne probe_bad
+ tfr s,x
+ cmpx probe_sp
+ bne probe_bad
+ ldx #0x2000
+2:
+ lda ,x+
+ cmpa #0xa5
+ bne probe_bad
+ cmpx #0x2018
+ blo 2b
+ ldx #0
+ bra probe_restore
+probe_bad:
+ ldx #1
+probe_restore:
+ lda #0x20
+ tfr a,dp
+ puls d
+ std <22
+ puls d
+ std <20
+ puls d
+ std <18
+ puls d
+ std <16
+ puls d
+ std <14
+ puls d
+ std <12
+ puls d
+ std <10
+ puls d
+ std <8
+ puls d
+ std <6
+ puls d
+ std <4
+ puls d
+ std <2
+ puls d
+ std <0
+ puls dp,y,u,pc
+.section .text.coco_interrupt_clobber,"ax",@progbits
+.globl coco_interrupt_clobber
+coco_interrupt_clobber:
+ inc probe_seen
+ ldd #0x5a5a
+ std <0
+ std <2
+ std <4
+ std <6
+ std <8
+ std <10
+ std <12
+ std <14
+ std <16
+ std <18
+ std <20
+ std <22
+ ldd #0x9876
+ ldx #0x5432
+ ldy #0xaaaa
+ ldu #0xbbbb
+ pshs a
+ lda #0x69
+ tfr a,dp
+ puls a
+ rts
+.section .bss.interrupt_probe,"aw",@nobits
+probe_sp: .space 2
+probe_seen: .space 1

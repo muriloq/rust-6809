@@ -18,7 +18,8 @@ mod int128;
 unsafe extern "C" {}
 
 #[cfg(coco_fast_div10)]
-#[link(name="coco_builtins",kind="static",modifiers="-bundle")]
+#[cfg_attr(coco_selective_builtins,link(name="coco_builtins",kind="static",modifiers="-bundle"))]
+#[cfg_attr(not(coco_selective_builtins),link(name="coco_builtins",kind="static"))]
 unsafe extern "C" {}
 
 #[link(name = "coco_f128", kind = "static")]

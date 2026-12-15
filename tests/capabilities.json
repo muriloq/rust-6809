@@ -73,7 +73,12 @@
     "alloc",
     "core_format",
     "library_runtime",
-    "native_int128"
+    "native_int128",
+    "core_float_parse",
+    "core_float_format",
+    "critical_sections",
+    "basic_firmware",
+    "firmware_irq"
   ],
   "rom": [
     "add16",
@@ -151,7 +156,13 @@
     "core_format",
     "library_runtime",
     "native_int128",
-    "bare_hardware"
+    "bare_hardware",
+    "core_float_parse",
+    "core_float_format",
+    "critical_sections",
+    "basic_firmware",
+    "firmware_irq",
+    "cartridge_firq"
   ],
   "os9": [
     "add16",
@@ -228,6 +239,8 @@
     "alloc",
     "core_format",
     "library_runtime",
-    "native_int128"
+    "native_int128",
+    "core_float_parse",
+    "core_float_format"
   ]
 }

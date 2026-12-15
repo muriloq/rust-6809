@@ -42,6 +42,14 @@ impl Console {
  pub fn from_file(file: crate::fs::File) -> Self {Self {row:0,column:0,file:Some(file),error:false}}
  fn output_path(&self) -> i16 {self.file.as_ref().map_or(if self.error {2} else {1}, |f|f.fd)}
  fn input_path(&self) -> i16 {self.file.as_ref().map_or(0, |f|f.fd)}
+ /// Ask the OS-9 path driver without consuming input. An unsupported
+ /// GetStat remains an OS error. Regular files may merely acknowledge the
+ /// call; this service is not an EOF test.
+ #[cfg(target_os="os9")]
+ pub fn input_ready(&self)->Result<bool>{crate::os9::input_ready(self.input_path()as u8).map_err(|e|Error::Os(e as i16))}
+ /// Read the console driver's joystick service; no direct hardware access.
+ #[cfg(target_os="os9")]
+ pub fn joystick(&self,side:crate::os9::JoystickSide)->Result<crate::os9::Joystick>{crate::os9::joystick(self.input_path()as u8,side).map_err(|e|Error::Os(e as i16))}
  #[cfg(all(target_arch="mc6809", target_os="none"))]
  fn byte(&mut self, byte: u8) {
   use core::ptr::{read_volatile, write_volatile};

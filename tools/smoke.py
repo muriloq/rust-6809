@@ -200,6 +200,13 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                     record["attached_after_ready"] = int.from_bytes(remote.read(MAILBOX, 2), "big") == READY
                     if not record["attached_after_ready"]:
                         remote.until(ready)
+                    if "devices" in vector:
+                        from bench_measure import monitor
+                        if monitor(remote,"input version")!="coco-input-v1":
+                            raise RunnerError("external device tests require tools/setup_input_devices.py and XROAR")
+                        devices=vector["devices"]
+                        for key in range(32,128):
+                            if monitor(remote,f"input key {key} 0"):raise RunnerError("keyboard release failed")
                     for _ in range(ready_revisits):
                         # Advance beyond the current entry before waiting for its
                         # next visit; a breakpoint at the current PC proves nothing.
@@ -214,6 +221,13 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                         raise RunnerError("program reached input breakpoint without READY marker")
                     payload = sequence.to_bytes(2, "big") + b"".join(n.to_bytes(2, "big") for n in vector["input"])
                     remote.write(MAILBOX + 2, payload)
+                    if "devices" in vector:
+                        remote.until(labels[vector["devices_ready"]])
+                        for index,value in enumerate(devices.get("axes",[32767]*4)):
+                            if monitor(remote,f"input axis {index//2} {index%2} {value}"):raise RunnerError("joystick axis failed")
+                        if monitor(remote,f"input buttons {devices.get('buttons',0)}"):raise RunnerError("joystick buttons failed")
+                        if devices.get("key") and monitor(remote,f"input key {devices['key']} 1"):raise RunnerError("keyboard press failed")
+                        record["external_devices"]=devices
                     # Also stop at the Rust panic handler, if linked.
                     panic = labels.get("rust_panic")
                     if panic is not None:
@@ -377,7 +391,7 @@ def run_case(case, level, args):
             result["status"] = "PASS"
             return result
         target = ROOT / "targets" / {"decb": "mc6809-unknown-decb.json", "rom": "mc6809-unknown-none.json", "os9": "mc6809-unknown-os9.json"}[args.target]
-        shutil.copyfile(ROOT / "tests/adapters" / ("os9_core.rs" if args.target == "os9" else "target.rs"), folder / "target.rs")
+        shutil.copyfile(ROOT / "tests/adapters" / ("core_float_target.rs" if case.get("optimized_panic_adapter") else "os9_core.rs" if args.target == "os9" else "target.rs"), folder / "target.rs")
         if case.get("rust_features"):
             path = folder / "target.rs"
             path.write_text("#![feature(" + ",".join(case["rust_features"]) + ")]\n" + path.read_text())
@@ -391,6 +405,12 @@ def run_case(case, level, args):
         env = dict(os.environ, RUSTC_BOOTSTRAP="1")
         verify_compiler_unchanged(args)
         target_links = []
+        if "native_adapter_opt" in case:result["native_adapter_opt"]=case["native_adapter_opt"]
+        if case.get("optimized_panic_adapter"):
+            panic_source=ROOT/'tests/adapters/core_panic_adapter.rs'
+            command([args.rustc,'-Zunstable-options','--edition=2024','--crate-type=rlib','--crate-name=core_panic_adapter','--target',target,'--sysroot',ROOT/'build/sysroot','-Cpanic=abort','-Copt-level=z','-Cembed-bitcode=yes','--emit=link,asm,llvm-ir',panic_source,'--out-dir',folder],folder/'panic-adapter.log','COMPILE_FAIL',env=env)
+            target_links+=['--extern=core_panic_adapter='+str(folder/'libcore_panic_adapter.rlib')]
+            result['panic_adapter']=dict(opt='z',source_sha256=hashlib.sha256(panic_source.read_bytes()).hexdigest(),artifact_sha256=hashlib.sha256((folder/'libcore_panic_adapter.rlib').read_bytes()).hexdigest())
         if "runtime_library" in case["requires"]:
             runtime_options = runtime_flags(case,args.rustc,folder,level,folder/"rust-compile.log",
                                             ["-Zunstable-options","--target",target,"--sysroot",ROOT/"build/sysroot","-Cpanic=abort"],env)
@@ -405,10 +425,11 @@ def run_case(case, level, args):
             target_links += ["--extern=cross_support=" + str(folder / "libcross_support.rlib")]
         command([args.rustc, "-Zunstable-options", "--edition=2024", "--target", target, "--sysroot", ROOT / "build/sysroot",
                  "-C", "panic=abort", "-C", f"opt-level={level}", "-C", "overflow-checks=" + args.overflow_checks, "-C", "codegen-units=1",
-                 *( ["--crate-type=staticlib", "--emit=obj,asm,llvm-ir,link"] if "alloc" in case["requires"] else ["--emit=obj,asm,llvm-ir"] ), "--crate-name", "regression", folder / "target.rs",
+                 *( ["--crate-type=staticlib", "--emit=obj,asm,llvm-ir,link"] if "alloc" in case["requires"] or case.get("compact_lto") else ["--emit=obj,asm,llvm-ir"] ),
+                 *(["-Clto=fat","-Cembed-bitcode=yes","-Zmc6809-compact-std"] if case.get("compact_lto") else []), "--crate-name", "regression", folder / "target.rs",
                  "--out-dir", folder, *target_links], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
         verify_compiler_unchanged(args)
-        if "alloc" in case["requires"]:
+        if "alloc" in case["requires"] or case.get("compact_lto"):
             # Let rustc generate its real allocator linkage shims, which are
             # emitted during staticlib linking rather than raw object output.
             shutil.copyfile(folder / "regression.o", folder / "regression-code.o")
@@ -426,6 +447,7 @@ def run_case(case, level, args):
             probes += [folder / "cross_support.o"]
         if "runtime_library" in case["requires"]:
             probes += [folder / "coco_runtime.o", ROOT / "runtime/services.c"]
+            if args.target!='os9':probes += [ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/case.get('firmware_interrupt_adapter','runtime/interrupts.S')]
             if args.target == "decb":
                 from native_cc import compile_c
                 compile_c(args.clang, ROOT / "runtime/decb_fs.c", folder / "decb_fs.o", "2", folder / "link.log", extra_flags=["-Oz"])
@@ -436,8 +458,10 @@ def run_case(case, level, args):
             probes += [ROOT / case.get("irq_adapter", "runtime/irq.S")]
         if "os9_api" in case["requires"]:
             probes += [ROOT / "runtime/os9_api.S"]
+        probes += [ROOT / path for path in case.get("native_probes", [])]
         native_sources = [ROOT / "runtime/mulhi.c", target, *[Path(p) for p in probes if Path(p).suffix != ".o"]]
         native_sources += list((ROOT / "tests/adapters").glob("*.c"))
+        if case.get('optimized_panic_adapter'):native_sources += [ROOT/'tests/adapters/core_panic_adapter.rs',ROOT/'tests/adapters/core_float_target.rs']
         if args.target == "rom":
             native_sources += [ROOT / "runtime/cartridge.S", ROOT / "runtime/cartridge.ld"]
         if "runtime_library" in case["requires"]:
@@ -471,14 +495,14 @@ def run_case(case, level, args):
             probes += [c_source, ROOT / "tests/adapters/combinations.S"]
         libraries = ROOT / "build/sysroot/lib/rustlib" / target.stem / "lib"
         if args.target == "decb":
-            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(level), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
+            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(case.get("native_adapter_opt",level)), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib",
                      "-Wl,--gc-sections", "-Wl,-Map=" + str(folder / "program.map"),
                      "-o", folder / "test.bin"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             pack_disk(folder / "test.bin", folder / "test.dsk")
             artifact = folder / "test.dsk"
         elif args.target == "rom":
-            build_rom(folder, level, args.clang, libraries, probes)
+            build_rom(folder, case.get("native_adapter_opt",level), args.clang, libraries, probes)
             artifact = folder / "test.rom"
         else:
             flags = ["-Wl,--gc-sections", "-Wl,--defsym=__heap_size=128", "-Wl,--defsym=__os9_mem_request="+str(case.get("os9_memory_request",4096))]
@@ -486,8 +510,9 @@ def run_case(case, level, args):
             if PROFILES[args.os9_profile]["completion"] == "native":
                 command([args.clang, "-mcpu=mc6809", "-O2", "-DOS9_EMULATOR_COMPLETE=1", ROOT / "runtime/os9_completion.c", *flags,
                          "-o", folder / "finish.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
-            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(level), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
+            command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(case.get("native_adapter_opt",level)), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib", *flags,
+                     *(["-Wl,--defsym=__stack_size="+str(case["os9_stack_bytes"])] if "os9_stack_bytes" in case else []),
                      "-Wl,--os9-name=regression", "-Wl,-Map=" + str(folder / "program.map"), "-o", folder / "test.os9"],
                     folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             mmu_padding = [ROOT / "runtime/os9_mmu_padding.S"] if native_flags else []

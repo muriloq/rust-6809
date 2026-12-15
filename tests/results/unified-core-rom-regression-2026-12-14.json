@@ -1,0 +1,141 @@
+{
+  "status": "PASS",
+  "suite": "all",
+  "llvm_sha256": "ee50a245c666df5d1f3694ceeef1c538eb41a47ba37f6d59637dbe15f6430204",
+  "targets": [
+    {
+      "target": "rom",
+      "configurations": 190,
+      "verified_vectors": 4418,
+      "verified_rust_panics": 10
+    }
+  ],
+  "total_configurations": 190,
+  "total_verified_vectors": 4418,
+  "total_verified_rust_panics": 10,
+  "kernels": [
+    {
+      "id": "kernel_crc16",
+      "optimization": "0",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 6126,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_crc16",
+      "optimization": "2",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 1217,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_insertion_sort",
+      "optimization": "0",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 6143,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_insertion_sort",
+      "optimization": "2",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 1202,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_sieve",
+      "optimization": "0",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 5603,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_sieve",
+      "optimization": "2",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 4051,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_fixed_point",
+      "optimization": "0",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 7550,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_fixed_point",
+      "optimization": "2",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 1092,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_bytecode",
+      "optimization": "0",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 5877,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    },
+    {
+      "id": "kernel_bytecode",
+      "optimization": "2",
+      "target": "rom",
+      "linked_code_and_rodata_bytes": 3921,
+      "initialized_ram_bytes": 0,
+      "zeroed_ram_bytes": 0,
+      "direct_page_reserve_bytes": 256,
+      "padded_rom_bytes": 16384,
+      "cpu_cycles": null,
+      "measured_peak_stack": null
+    }
+  ],
+  "evidence_root": "build/core-unify-rom-regression",
+  "targeted_reruns": [],
+  "failures": []
+}

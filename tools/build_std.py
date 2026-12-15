@@ -2,7 +2,7 @@
 """Build the CoCo std platform fork in an isolated DECB or OS-9 sysroot."""
 import argparse,hashlib,json,os,re,shutil,subprocess
 from std_paths import remap_paths
-from compact_float_parse import apply as compact_float_parse
+from core_sysroot import install as install_core
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 TRIPLE='mc6809-unknown-decb'
@@ -88,21 +88,19 @@ def main():
   with (out/(name+'.log')).open('w') as log:
    log.write(repr(cmd)+'\n');log.flush();subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
   stamp.write_text(digest)
- # Upstream's no-atomics OS-error fallback is intentionally inert. Disk BASIC
- # uses a serialized immutable adapter pointer; no atomic API is advertised.
- corelink=out/'core'
- if not corelink.exists():corelink.symlink_to(ROOT/'.sources/rust/library/core',target_is_directory=True)
- coresrc=out/'core-src';shutil.copytree(ROOT/'.sources/rust/library/core',coresrc,dirs_exist_ok=True)
- shutil.copyfile(ROOT/'runtime/std_core_os_functions.rs',coresrc/'src/io/error/os_functions.rs')
- decimal=coresrc/'src/num/imp/dec2flt/mod.rs'
- decimal.write_text(compact_float_parse(decimal.read_text()))
- for neighbour in ('stdarch','portable-simd'):
-  link=out/neighbour
-  if not link.exists():link.symlink_to(ROOT/'.sources/rust/library'/neighbour,target_is_directory=True)
- rust('core',coresrc/'src/lib.rs',['-Ccodegen-units=1','-Zforce-unstable-if-unmarked','--cfg','feature="optimize_for_size"','--cfg','coco_compact_float_parse','-Copt-level=z'])
- from build_div10 import build as build_div10
- shutil.copyfile(build_div10(out/'div10-native',args.platform),lib/'libcoco_builtins.a')
- rust('compiler_builtins',ROOT/'runtime/native_builtins.rs',['--cfg','coco_fast_div10','-Lnative='+str(ROOT/('.sources/mc6809/lib/clang/24/lib/'+('mc6809-unknown-os9' if args.platform=='os9' else 'mc6809-unknown-unknown'))),'-Lnative='+str(ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2'))]+(['--cfg','coco_selective_builtins'] if args.platform=='os9' else []))
+ coresrc,core_info=install_core(TRIPLE,lib)
+ # Keep alloc's relative source includes pointed at the same prepared core.
+ for name in ('core','core-src'):
+  link=out/name
+  if link.is_symlink():link.unlink()
+  elif link.exists():shutil.rmtree(link)
+  link.symlink_to(coresrc,target_is_directory=True)
+ for name in ('stdarch','portable-simd'):
+  link=out/name
+  if not link.exists():link.symlink_to(ROOT/'.sources/rust/library'/name,target_is_directory=True)
+ from build_core_builtins import build as build_builtins
+ shutil.copyfile(build_builtins(out/'core-builtins-native',args.platform),lib/'libcoco_builtins.a')
+ rust('compiler_builtins',ROOT/'runtime/native_builtins.rs',['--cfg','coco_fast_div10','--cfg','coco_selective_builtins','-Lnative='+str(ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2'))])
  # Keep stack buffers bounded on the 16-bit target, without changing public I/O APIs.
  allocsrc=out/'alloc-src';shutil.copytree(ROOT/'.sources/rust/library/alloc',allocsrc,dirs_exist_ok=True)
  read=allocsrc/'src/io/read.rs';read.write_text(read.read_text().replace('target_os = "espidf" => 512,','any(target_os = "decb", target_os = "os9") => 256, target_os = "espidf" => 512,'))
@@ -123,7 +121,8 @@ def main():
  from native_cc import driver,compile_c
  objects=[]
  native_sources=['runtime/services.c','runtime/std_decb_fs.c','runtime/std_banked.S' if args.banked else 'runtime/services_decb.S','runtime/std_native.c','runtime/mulhi.c']+(['runtime/std_banked.c'] if args.banked else [])
- if args.platform=='os9':native_sources=['runtime/services.c','runtime/std_os9_fs.c','runtime/std_native.c','runtime/mulhi.c','runtime/std_os9_float.c','runtime/std_os9_float.S']
+ if args.platform=='os9':native_sources=['runtime/services.c','runtime/std_os9_fs.c','runtime/std_native.c','runtime/mulhi.c','runtime/os9_api.S']
+ if args.platform!='os9':native_sources+=['runtime/critical.S','runtime/basic_rom.S','runtime/interrupts.S']
  for i,file in enumerate(native_sources):
   obj=out/('native-'+str(i)+'.o');file=ROOT/file
   if file.suffix=='.c':
@@ -132,17 +131,18 @@ def main():
    compile_c(driver(args.platform),file,obj,'2',out/'native.log',os9=args.platform=='os9',extra_flags=flags)
   else:subprocess.run([str(driver(args.platform)),'-mcpu=mc6809','-c',str(file),'-o',str(obj)],check=True)
   objects.append(obj)
- archive=lib/('libcoco_std_'+args.platform+'.a');subprocess.run([str(ROOT/'.sources/mc6809/bin/llvm-ar'),'rcs',str(archive),*map(str,objects)],check=True)
+ archive=lib/('libcoco_std_'+args.platform+'.a');archive.unlink(missing_ok=True);subprocess.run([str(ROOT/'.sources/mc6809/bin/llvm-ar'),'rcs',str(archive),*map(str,objects)],check=True)
  rust('std',src/'lib.rs',['--extern=coco_runtime='+str(lib/'libcoco_runtime.rlib'),'--extern=hashbrown='+str(lib/'libhashbrown.rlib'),'--extern=alloc='+str(lib/'liballoc.rlib'),'--extern=libm='+str(lib/'liblibm.rlib'),'-Copt-level=z'])
  tracked=[compiler,ROOT/'build/llvm/lib/libLLVM.so.24.0git',target,ROOT/'toolchain.lock.json',ROOT/'patches/llvm-mc6809-rust.patch',ROOT/'patches/rustc-mc6809.patch',Path(__file__),ROOT/'tools/rustc_std.py',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'runtime/decb-std.ld',ROOT/'runtime/std_native.c',ROOT/'runtime/std_core_os_functions.rs',ROOT/'runtime/std_banked.c',ROOT/'runtime/std_banked.S',ROOT/'runtime/std_bank_stage.S',ROOT/'runtime/decb-std-banked.ld',ROOT/'runtime/decb-bank-bounds.ld',ROOT/'runtime/decb-bank-stage.ld',ROOT/'runtime/std_decb_fs.c',ROOT/'runtime/decb_fs.c',ROOT/'runtime/decb_fs.h',ROOT/'runtime/services.c',ROOT/'runtime/services_decb.S',ROOT/'runtime/mulhi.c',*sorted((ROOT/'runtime/std_decb').glob('*.rs'))]
  def hashes(files):return {str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in files if f.is_file()}
  tracked+=[ROOT/'runtime/std_os9_fs.c',ROOT/'runtime/std_os9_float.c',ROOT/'runtime/std_os9_float.S',ROOT/'tools/os9_std_link.py',ROOT/'tools/os9_math.py',original] if args.platform=='os9' else []
- tracked+=compiler_libraries+[ROOT/'tools/std_paths.py',ROOT/'tools/compact_float_parse.py']
+ tracked+=compiler_libraries+[ROOT/'tools/std_paths.py',ROOT/'tools/compact_float_parse.py',ROOT/'tools/core_sysroot.py',ROOT/'tools/build_core_builtins.py']
+ tracked += [ROOT/file for file in native_sources]
  tracked+=[ROOT/'tools/build_div10.py',ROOT/'runtime/udivdi10.S']
  tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
  tracked+=[ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py']
  tracked+=[ROOT/'tools'/name for name in ('build.py','patch_llvm.py','os9_llvm.py','f128_llvm.py','int128_llvm.py')]
- (out/'build.json').write_text(json.dumps(dict(platform=args.platform,sysroot=str(sysroot),heap_bytes=args.heap_bytes,banked=args.banked,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),source_sha256=hashes(tracked),generated_sha256=hashes(sorted(src.rglob('*.rs'))),library_sha256=hashes(sorted(lib.glob('*')))),indent=2)+'\n')
+ (out/'build.json').write_text(json.dumps(dict(platform=args.platform,core_build=core_info,sysroot=str(sysroot),heap_bytes=args.heap_bytes,banked=args.banked,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),source_sha256={**core_info['source_sha256'],**hashes(tracked)},generated_sha256=hashes(sorted(src.rglob('*.rs'))),library_sha256=hashes(sorted(lib.glob('*')))),indent=2)+'\n')
  # Retain the licenses of the pinned sources copied into this platform fork.
  licenses=out/'licenses';licenses.mkdir(exist_ok=True)
  for name in ['LICENSE-APACHE','LICENSE-MIT']:shutil.copyfile(ROOT/'.sources/rust'/name,licenses/('Rust-'+name))

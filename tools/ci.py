@@ -53,6 +53,7 @@ def main():
   ok=stage('differential',[py,'tools/differential_std.py','--output',out/'differential','--jobs',a.jobs],7200) and ok
  else:
   ok=stage('backend',[py,'tools/test_backend.py','--output',out/'backend']) and ok
+  if not stage('build-core',[py,'tools/build.py','--core-only']):return finish(False)
   for platform in ['decb','os9']:ok=stage('build-'+platform,[py,'tools/build_std.py','--platform',platform]) and ok
   small=stage('std-os9-l1-small',[py,'tools/test_std_os9.py','--manifest','tests/std/os9_l1.json','--profile','nitros9-l1','--output',out/'os9-l1-small','--jobs',a.jobs])
   ok=small and ok
@@ -70,6 +71,7 @@ def main():
   good=stage('std-os9',[py,'tools/test_std_os9.py','--output',out/'os9','--profile','nitros9-l2','tandy-l2','tandy-l2-beta','tandy-windowing','--cases',*cases,'--jobs',a.jobs])
   ok=good and ok
   if good:ok=stage('audit-os9',[py,'tools/report_std_os9.py',out/'os9','--output',out/'os9-report.json']) and ok
+  ok=stage('unified-core',[py,'tools/test_unified_core.py','--no-build','--output',out/'unified-core','--jobs',a.jobs]) and ok
  return finish(ok)
 
 if __name__=='__main__':raise SystemExit(main())

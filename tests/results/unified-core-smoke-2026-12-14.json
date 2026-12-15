@@ -1,0 +1,306 @@
+{
+  "mode": "smoke",
+  "status": "PASS",
+  "stages": [
+    {
+      "name": "unit",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ],
+      "timeout": 300,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 3.072662393000428
+    },
+    {
+      "name": "arena",
+      "command": [
+        "/home/muriloq/rust-6809/.tools/bootstrap/bin/cargo",
+        "test",
+        "--manifest-path",
+        "crates/coco-runtime/Cargo.toml",
+        "--features",
+        "alloc",
+        "--offline"
+      ],
+      "timeout": 300,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.12321980699925916
+    },
+    {
+      "name": "backend",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_backend.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/backend"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 1.425954461999936
+    },
+    {
+      "name": "build-core",
+      "command": [
+        "/usr/bin/python3",
+        "tools/build.py",
+        "--core-only"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 18.84914853399914
+    },
+    {
+      "name": "build-decb",
+      "command": [
+        "/usr/bin/python3",
+        "tools/build_std.py",
+        "--platform",
+        "decb"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 4.1774464889995215
+    },
+    {
+      "name": "build-os9",
+      "command": [
+        "/usr/bin/python3",
+        "tools/build_std.py",
+        "--platform",
+        "os9"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 8.990251825999621
+    },
+    {
+      "name": "std-os9-l1-small",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std_os9.py",
+        "--manifest",
+        "tests/std/os9_l1.json",
+        "--profile",
+        "nitros9-l1",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9-l1-small",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 70.34068352699978
+    },
+    {
+      "name": "audit-os9-l1-small",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_l1_std.py",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9-l1-small",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9-l1-small-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.9250157539991051
+    },
+    {
+      "name": "l1-f64-mutation",
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_l1_f64.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/l1-f64-mutation"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 4.93958884299991
+    },
+    {
+      "name": "std-l1-f64-mutation",
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_l1_f64.py",
+        "--case",
+        "float_parse64_std_l1",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/std-l1-f64-mutation"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 5.303044277000481
+    },
+    {
+      "name": "std-l1-f64-diagnostic",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std_os9.py",
+        "--manifest",
+        "tests/std/os9_l1_panic.json",
+        "--profile",
+        "nitros9-l1",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/std-l1-f64-diagnostic",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 4.739261694000561
+    },
+    {
+      "name": "audit-std-l1-f64-diagnostic",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/std-l1-f64-diagnostic",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/std-l1-f64-diagnostic-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.4159313900008783
+    },
+    {
+      "name": "std-decb",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/decb",
+        "--storage",
+        "decb",
+        "--cases",
+        "main_vec",
+        "arith_u64_div10",
+        "combo_seed_1_k75",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 26.72374219500034
+    },
+    {
+      "name": "audit-decb",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/decb",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/decb-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.3659589950002555
+    },
+    {
+      "name": "std-hdbdos",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/hdbdos",
+        "--storage",
+        "hdbdos",
+        "--cases",
+        "main_vec",
+        "arith_u64_div10",
+        "combo_seed_1_k75",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 25.41026846800014
+    },
+    {
+      "name": "audit-hdbdos",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/hdbdos",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/hdbdos-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.3746311560007598
+    },
+    {
+      "name": "std-os9",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std_os9.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9",
+        "--profile",
+        "nitros9-l2",
+        "tandy-l2",
+        "tandy-l2-beta",
+        "tandy-windowing",
+        "--cases",
+        "main_vec",
+        "arith_u64_div10",
+        "combo_seed_1_k75",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 96.38098730599995
+    },
+    {
+      "name": "audit-os9",
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/os9-report.json"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 0.9286158699997031
+    },
+    {
+      "name": "unified-core",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_unified_core.py",
+        "--no-build",
+        "--output",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core",
+        "--jobs",
+        "2"
+      ],
+      "timeout": 3600,
+      "status": "PASS",
+      "returncode": 0,
+      "wall_seconds": 568.8455853400001
+    }
+  ]
+}

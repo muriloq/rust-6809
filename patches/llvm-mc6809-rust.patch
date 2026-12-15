@@ -191,7 +191,15 @@
  
    // G_FCMP: no native FP compare — lower to GNU comparison libcalls
    // (__cmpsf2/__cmpdf2 and predicate variants). LegalizerHelper::libcall()
-@@ -611,10 +636,73 @@
+@@ -542,6 +567,7 @@
+   // An unconditional branch carries no type, so it needs no rule beyond
+   // being legal. It used to fall through to the legacy legalizer's default;
+   // with that gone the rule has to be stated.
++  getActionDefinitionsBuilder(G_FENCE).alwaysLegal();
+   getActionDefinitionsBuilder(G_BR).alwaysLegal();
+ 
+   // Traps: the 6809 has no trap instruction to spare (SWI is OS-9's system
+@@ -611,10 +637,73 @@
  bool MC6809LegalizerInfo::legalizeCustom(LegalizerHelper &Helper, MachineInstr &MI, LostDebugLocObserver &LocObserver) const {
    MachineRegisterInfo &MRI = MI.getMF()->getRegInfo();
    Helper.MIRBuilder.setInstrAndDebugLoc(MI);
@@ -265,7 +273,7 @@
    case G_FMINIMUM:
    case G_FMAXIMUM: {
      Register Dst = MI.getOperand(0).getReg();
-@@ -639,6 +727,13 @@
+@@ -639,6 +728,13 @@
    case G_SEXTLOAD:
    case G_ZEXTLOAD:
      return legalizeLoad(Helper, MRI, cast<GAnyLoad>(MI), LocObserver);
@@ -279,7 +287,7 @@
    case G_LOAD:
      // Bug #310 (2026-05-19): a G_LOAD whose dst type is larger
      // than its MMO memory type (partial-width load) reaches the
-@@ -1543,7 +1638,9 @@
+@@ -1543,7 +1639,9 @@
      return true;
    }
  
@@ -292,10 +300,19 @@
    // nothing carried between them, so a 32-bit one is two 16-bit ones.
 --- a/llvm/lib/Target/MC6809/GISel/MC6809InstructionSelector.cpp
 +++ b/llvm/lib/Target/MC6809/GISel/MC6809InstructionSelector.cpp
-@@ -1676,6 +1676,18 @@
+@@ -1676,6 +1676,27 @@
    MF = MBB->getParent();
    MRI = &MF->getRegInfo();
  
++  if (MI.getOpcode() == TargetOpcode::G_FENCE) {
++    // Only compiler fences are implemented, not a multi-agent atomic ABI.
++    if (MI.getOperand(1).getImm() != SyncScope::SingleThread)
++      report_fatal_error("MC6809 supports only singlethread compiler fences");
++    BuildMI(*MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::MEMBARRIER));
++    MI.eraseFromParent();
++    return true;
++  }
++
 +  // PHI elimination later inserts real copies for each incoming value.
 +  // A flag must therefore be captured as a byte at its producer before a
 +  // PHI can merge it with constants/other flags across basic blocks.
@@ -311,7 +328,7 @@
    // isPreISelOpcode is stolen from llvm-mos. Methinks it means "not a GlobalISel opcode".
    if (!MI.isPreISelOpcode()) {
      // A fake use only keeps a value around for the debugger, and a value wider
-@@ -1691,6 +1703,20 @@
+@@ -1691,6 +1712,20 @@
          MI.eraseFromParent();
          return true;
        }
@@ -332,7 +349,7 @@
      }
      // Ensure that target-independent pseudos like COPY have register classes.
      constrainGenericOp(MI);
-@@ -2290,12 +2316,14 @@
+@@ -2290,12 +2325,14 @@
    // Fuse a pointer advance with an adjacent same-base load/store into an
    // auto-increment / auto-decrement access (*p++ / *--p) before selectImpl
    // turns the G_PTR_ADD into a plain LEA.

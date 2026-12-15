@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "core_parse32",
+    "source": "tests/core_float/core_parse32.rs",
+    "requires": [
+      "core_float_parse"
+    ],
+    "groups": [
+      "core-float"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 2147483648
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 1065353216
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 3212836864
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 1117159424
+      },
+      {
+        "input": [
+          5,
+          0,
+          0
+        ],
+        "expected": 1036831949
+      },
+      {
+        "input": [
+          6,
+          0,
+          0
+        ],
+        "expected": 1266679808
+      },
+      {
+        "input": [
+          7,
+          0,
+          0
+        ],
+        "expected": 1266679810
+      },
+      {
+        "input": [
+          8,
+          0,
+          0
+        ],
+        "expected": 8388608
+      },
+      {
+        "input": [
+          9,
+          0,
+          0
+        ],
+        "expected": 8388607
+      },
+      {
+        "input": [
+          10,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          11,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          12,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          13,
+          0,
+          0
+        ],
+        "expected": 2139095039
+      },
+      {
+        "input": [
+          14,
+          0,
+          0
+        ],
+        "expected": 2139095040
+      },
+      {
+        "input": [
+          15,
+          0,
+          0
+        ],
+        "expected": 4286578688
+      },
+      {
+        "input": [
+          16,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          17,
+          0,
+          0
+        ],
+        "expected": 1065353216
+      },
+      {
+        "input": [
+          18,
+          0,
+          0
+        ],
+        "expected": 1065353217
+      },
+      {
+        "input": [
+          19,
+          0,
+          0
+        ],
+        "expected": 1065353216
+      },
+      {
+        "input": [
+          20,
+          0,
+          0
+        ],
+        "expected": 1065353216
+      },
+      {
+        "input": [
+          21,
+          0,
+          16
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          22,
+          0,
+          16
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          23,
+          0,
+          16
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          24,
+          0,
+          16
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          25,
+          0,
+          0
+        ],
+        "expected": 2139095040
+      },
+      {
+        "input": [
+          26,
+          0,
+          0
+        ],
+        "expected": 2139095040
+      },
+      {
+        "input": [
+          27,
+          0,
+          0
+        ],
+        "expected": 2139095040
+      },
+      {
+        "input": [
+          28,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          29,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          30,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          31,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          33,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          34,
+          0,
+          32
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          35,
+          0,
+          32
+        ],
+        "expected": 1
+      }
+    ],
+    "compact_lto": true,
+    "os9_stack_bytes": 4096,
+    "os9_memory_request": 0,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z"
+  },
+  {
+    "id": "core_parse64",
+    "source": "tests/core_float/core_parse64.rs",
+    "requires": [
+      "core_float_parse"
+    ],
+    "groups": [
+      "core-float"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          0,
+          0,
+          1
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          1,
+          0,
+          1
+        ],
+        "expected": 2147483648,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          2,
+          0,
+          1
+        ],
+        "expected": 1072693248,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          3,
+          0,
+          1
+        ],
+        "expected": 3220176896,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          4,
+          0,
+          1
+        ],
+        "expected": 1079169024,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          5,
+          0,
+          0
+        ],
+        "expected": 2576980378,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          5,
+          0,
+          1
+        ],
+        "expected": 1069128089,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          6,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          6,
+          0,
+          1
+        ],
+        "expected": 1048576,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          7,
+          0,
+          0
+        ],
+        "expected": 4294967295,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          7,
+          0,
+          1
+        ],
+        "expected": 1048575,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          8,
+          0,
+          0
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          8,
+          0,
+          1
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          9,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          9,
+          0,
+          1
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          10,
+          0,
+          0
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          10,
+          0,
+          1
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          11,
+          0,
+          0
+        ],
+        "expected": 4294967295,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          11,
+          0,
+          1
+        ],
+        "expected": 2146435071,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          12,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          12,
+          0,
+          1
+        ],
+        "expected": 2146435072,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          13,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          13,
+          0,
+          1
+        ],
+        "expected": 4293918720,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          14,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          14,
+          0,
+          1
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          15,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          15,
+          0,
+          1
+        ],
+        "expected": 1128267776,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          16,
+          0,
+          0
+        ],
+        "expected": 2,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          16,
+          0,
+          1
+        ],
+        "expected": 1128267776,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          17,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          17,
+          0,
+          1
+        ],
+        "expected": 1072693248,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          18,
+          0,
+          0
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          18,
+          0,
+          1
+        ],
+        "expected": 1072693248,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          19,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          19,
+          0,
+          1
+        ],
+        "expected": 1072693248,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          20,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          20,
+          0,
+          1
+        ],
+        "expected": 1072693248,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          21,
+          0,
+          16
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          22,
+          0,
+          16
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          23,
+          0,
+          16
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          24,
+          0,
+          16
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          25,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          25,
+          0,
+          1
+        ],
+        "expected": 2146435072,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          26,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          26,
+          0,
+          1
+        ],
+        "expected": 2146435072,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          27,
+          0,
+          0
+        ],
+        "expected": 0,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          27,
+          0,
+          1
+        ],
+        "expected": 2146435072,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          28,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          29,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          30,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          31,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          32,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          33,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          34,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      },
+      {
+        "input": [
+          35,
+          0,
+          32
+        ],
+        "expected": 1,
+        "simulated_seconds": 1200
+      }
+    ],
+    "compact_lto": true,
+    "os9_stack_bytes": 4096,
+    "os9_memory_request": 0,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z"
+  },
+  {
+    "id": "core_format32",
+    "source": "tests/core_float/core_format32.rs",
+    "requires": [
+      "core_float_format"
+    ],
+    "groups": [
+      "core-float"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 808333312
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 758132272
+      },
+      {
+        "input": [
+          2,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 825111040
+      },
+      {
+        "input": [
+          3,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 825112576
+      },
+      {
+        "input": [
+          4,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 926232114
+      },
+      {
+        "input": [
+          5,
+          65535,
+          0
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          5,
+          0,
+          0
+        ],
+        "expected": 758198830
+      },
+      {
+        "input": [
+          5,
+          1,
+          0
+        ],
+        "expected": 889192448
+      },
+      {
+        "input": [
+          6,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          6,
+          0,
+          0
+        ],
+        "expected": 1768842752
+      },
+      {
+        "input": [
+          7,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          7,
+          0,
+          0
+        ],
+        "expected": 761884262
+      },
+      {
+        "input": [
+          8,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          8,
+          0,
+          0
+        ],
+        "expected": 1314999808
+      }
+    ],
+    "compact_lto": true,
+    "os9_stack_bytes": 4096,
+    "os9_memory_request": 0,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z"
+  },
+  {
+    "id": "core_format64",
+    "source": "tests/core_float/core_format64.rs",
+    "requires": [
+      "core_float_format"
+    ],
+    "groups": [
+      "core-float"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 808333312
+      },
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 758132272
+      },
+      {
+        "input": [
+          2,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 825111040
+      },
+      {
+        "input": [
+          3,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 825112576
+      },
+      {
+        "input": [
+          4,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 926232114
+      },
+      {
+        "input": [
+          5,
+          65535,
+          0
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          5,
+          0,
+          0
+        ],
+        "expected": 758198830
+      },
+      {
+        "input": [
+          5,
+          1,
+          0
+        ],
+        "expected": 889192448
+      },
+      {
+        "input": [
+          6,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          6,
+          0,
+          0
+        ],
+        "expected": 1768842752
+      },
+      {
+        "input": [
+          7,
+          65535,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          7,
+          0,
+          0
+        ],
+        "expected": 761884262
+      },
+      {
+        "input": [
+          8,
+          65535,
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          8,
+          0,
+          0
+        ],
+        "expected": 1314999808
+      }
+    ],
+    "compact_lto": true,
+    "os9_stack_bytes": 4096,
+    "os9_memory_request": 0,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z"
+  }
+]

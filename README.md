@@ -19,6 +19,11 @@ The [subsequent std f64 reduction](docs/os9-l1-f64-std.md) brings the current
 Level 1 matrix to 32 configurations, with an ordinary Rust main/std I/O f64
 parser case verified at O0/O2 within 64 KiB.
 
+The [critical-section, IRQ/FIRQ and driver gate](docs/interrupts-and-drivers.md)
+adds BASIC-backed console/keyboard/joystick/DAC services and OS-9 kernel device
+queries, with external `.S` glue and independent register/stack probes:
+`python3 tools/test_interrupts.py --output build/firmware-check`.
+
 ## Reproduce
 
 The current bootstrap supports Linux x86-64, including WSL2. It needs Python 3.10+, `venv`, a C/C++ compiler, GNU make, tar, and the system dependencies for XRoar (SDL2 development headers enable its graphical UI). CMake, Ninja, Rust bootstrap tools, and compiler sources are installed locally. Downloads require network access.
@@ -57,7 +62,7 @@ python3 tools/bringup.py
 
 The default smoke command runs pipeline unit tests, compiler-interface checks, all shared cases at `-O0` and `-O2`, and the separate intentional-panic cases. It runs Disk BASIC `.dsk`, bare-metal cartridge `.rom`, then OS-9 program modules on the selected CoCo 1/2 and CoCo 3 disks. OS-9 execution uses four workers by default across cases and vectors (`--jobs 1` serializes execution; `--jobs 16` suits a larger machine); the earlier targets run cases sequentially unless `--parallel-machines` explicitly enables concurrent cases with private images, logs and debugger ports. By default, each target vector starts a fresh XRoar process and checks completion, vector identity, and output. Disk tests verify return to BASIC with the original stack and direct-page register. Cartridge tests verify stack restoration, a stack guard, and every mapped ROM byte; startup initializes RAM without BASIC calls. `--target decb`, `--target rom`, or `--target os9` selects one target. OS-9 additionally checks the child exit status, restored stack/DP/process base, binary result, and startup completion.
 
-`bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built from the pinned upstream sources using their `no_fp_fmt_parse` configuration; floating-point parsing/formatting is excluded. Native u128/i128 arithmetic and decimal Display are now included, with a small MC6809 byte-limb formatter. Upstream alloc is built with fallible allocation APIs and a bounded arena. This remains restricted core/alloc support.
+`bringup.py` independently reproduces the first constant-return milestone using an isolated `no_core` probe. It is not counted as core support or as a replacement for the shared suite. Target core is built once per target from pinned upstream sources and shared byte-for-byte between no_std and std, with the size-oriented exact decimal parser and real f32/f64 formatting enabled. See [the executable qualification matrix and memory limits](docs/unified-core.md). Native u128/i128 arithmetic and decimal Display are now included, with a small MC6809 byte-limb formatter. Upstream alloc is built with fallible allocation APIs and a bounded arena. This remains restricted core/alloc support.
 
 Results are under `build/results/PROFILE/CASE/OLEVEL/`, including sources, vectors, host output, compiler diagnostics, LLVM IR, assembly, object files, DECB binaries/disks or cartridge ELF/ROMs, XRoar logs, and result memory. Failures retain registers and nearby stack memory where the debugger remains available. Summary JSON records the actual execution status; an expected panic is retained as `PANIC_OR_TRAP` with a separate `verified` field.
 

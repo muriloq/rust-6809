@@ -28,10 +28,11 @@ and native platform services. This is not unrestricted Rust/std compatibility.
 | Layout, ABI IR, instruction subset | Compiler-interface checks, retained-operation checks, and actual generated-code execution |
 | Integrated kernels | CRC-16, insertion sort, sieve, fixed-point update and bounded bytecode interpreter; all have literal expected vectors |
 | Differential generation | Historical 2,048-program integer campaign; current grammar v2 adds references, aggregates, payload enums, cross-crate and indirect calls: 256 ROM programs, with the first 32 replayed on each of DECB and OS-9; 320 program/transport combinations and 3,840 target executions audited on the current compiler |
-| Restricted core/alloc | Real core with floating parsing/formatting excluded; tested native 128-bit decimal Display; real fallible alloc with bounded Vec/Box heap; unrestricted core/std is not claimed |
+| Restricted core/alloc | [Shared float-enabled core](unified-core.md) for no_std/std, with explicit f32/f64 parsing/formatting execution and memory matrix; native 128-bit decimal Display; real bounded alloc; unrestricted core/std is not claimed |
 | Software binary128 | Native Rust add/sub/mul/div and standalone four-mode/exception API; see [full-bit verification](f128.md); no native floating instructions |
+| IRQ/FIRQ and firmware drivers | [Critical sections, BASIC console/keyboard/joystick/DAC, independent CPU/DP/stack probes, OS-9 SS.Ready/SS.Joy](interrupts-and-drivers.md); `.S` glue, no Rust inline asm, no user-space OS-9 interrupt masking |
 | Runtime library/hardware | [Bounded wide integers, decimal formatting, reclaimable heap, ROM VSYNC IRQ/text/keyboard/DAC and OS-9 services](runtime-library.md); scope and test limits are explicit |
-| Unsupported scope | Unverified integer intrinsics/layouts, some aggressively inlined aligned OS-9 frames (the arena retains call boundaries), floating comparisons/conversions/formatting, unwinding, threads, std, Rust inline assembly |
+| Unsupported scope | Unverified integer intrinsics/layouts, some aggressively inlined aligned OS-9 frames (the arena retains call boundaries), unqualified floating operations (including the documented binary128 limits), unwinding, threads and Rust inline assembly; selected std platform services are qualified separately |
 | OS-9 scope | Startup, binary file I/O, fork/wait/signal, process storage/MMU preservation and relocation probes; broad OS API compatibility is not claimed |
 | True NitrOS-9 Level III | UNSUPPORTED: archived upgrade kit needs a compatible bootable base; the Tandy windowing archive's Level 3 label is not Level III kernel support |
 

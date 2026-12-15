@@ -1,0 +1,52 @@
+--- a/src/joystick.c
++++ b/src/joystick.c
+@@ -915,7 +915,12 @@
+ 
+ // Joystick reading
+ 
++static int coco_test_axes[2][2]={{-1,-1},{-1,-1}};
++static int coco_test_buttons=-1;
++void coco_input_axis(unsigned port,unsigned axis,unsigned value){coco_test_axes[port][axis]=value;}
++void coco_input_buttons(unsigned value){coco_test_buttons=value;}
+ int joystick_read_axis(int port, int axis_index) {
++	if(coco_test_axes[port][axis_index]>=0)return coco_test_axes[port][axis_index];
+ 	struct joystick *j = joystick_port[port];
+ 	if (j && j->axes[axis_index]) {
+ 		struct joystick_control *axis = j->axes[axis_index];
+@@ -938,6 +943,7 @@
+ // stick) or Coco3 (2 buttons per stick).
+ 
+ int joystick_read_buttons(void) {
++	if(coco_test_buttons>=0)return coco_test_buttons;
+ 	int buttons = 0;
+ 	if (read_button(0, 0))
+ 		buttons |= 1;
+--- a/src/gdb.c
++++ b/src/gdb.c
+@@ -79,6 +79,9 @@
+ #include "gdb.h"
+ #include "logging.h"
+ #include "machine.h"
++#include "keyboard.h"
++extern void coco_input_axis(unsigned,unsigned,unsigned);
++extern void coco_input_buttons(unsigned);
+ #include "mc6809/hd6309.h"
+ #include "mc6809/mc6809.h"
+ #include "mc6883.h"
+@@ -973,6 +976,16 @@
+ 	*reply = '\0';
+ 	if (0 == strcmp(cmd, "cycles")) {
+ 		sprintf(reply, "%zu cycles %s\n", (size_t) event_current_tick, args);
++ } else if (0 == strcmp(cmd,"input")) {
++  unsigned port,axis,value,key,down;
++  if(!strcmp(args,"version"))sprintf(reply,"coco-input-v1\n");
++  else if(sscanf(args,"axis %u %u %u",&port,&axis,&value)==3&&port<2&&axis<2&&value<65536)coco_input_axis(port,axis,value);
++  else if(sscanf(args,"buttons %u",&value)==1&&value<16)coco_input_buttons(value);
++  else if(sscanf(args,"key %u %u",&key,&down)==2&&key<128&&down<2){
++   struct keyboard_interface *ki=gip->machine->get_interface(gip->machine,"keyboard");
++   if(!ki)sprintf(reply,"error: no keyboard\n");
++   else if(down)keyboard_unicode_press(ki,key);else keyboard_unicode_release(ki,key);
++  }else sprintf(reply,"error: input command\n");
+ 	} else if (0 == strcmp(cmd, "trace")) {
+ 		logging.trace_cpu = atoi(args);
+ 	} else {

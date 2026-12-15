@@ -27,3 +27,12 @@ No CoCo firmware ROMs are included.
   disk geometry/FAT/directory and DSKCON interfaces are documented in
   [Disk BASIC Unravelled II](https://techheap.packetizer.com/computers/coco/unravelled_series/disk-basic-unravelled.pdf).
   No BASIC ROM source is copied into the runtime.
+
+- BASIC service/IRQ/FIRQ wrappers are original `.S` implementations based on
+  public vector addresses and the documented CoCo memory/PIA interfaces; see
+  [interfaces and references](interrupts-and-drivers.md). No ROM body is copied.
+- The optional input-test XRoar is built separately from the pinned GPL-3.0-or-later
+  source, with its original license files retained under `build/xroar-input/source`.
+  `tools/setup_input_devices.py` and `patches/xroar-input-devices.patch` reproduce
+  the keyboard/joystick stimulus adapter; it leaves guest instructions, RAM and
+  event timing unchanged. The requested normal XRoar installation is untouched.

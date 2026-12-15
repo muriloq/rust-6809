@@ -88,6 +88,10 @@ def main():
     after = legalizer(after)
     from int128_llvm import legalizer as integer_legalizer
     after = integer_legalizer(after)
+    # Single-thread fences order accesses against interrupt handlers. Keep a
+    # machine barrier through scheduling, even though the CPU needs no opcode.
+    after = after.replace('  getActionDefinitionsBuilder(G_BR).alwaysLegal();',
+                          '  getActionDefinitionsBuilder(G_FENCE).alwaysLegal();\n  getActionDefinitionsBuilder(G_BR).alwaysLegal();')
     if path.read_text() != after:
         path.write_text(after)
     patch = list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
@@ -117,6 +121,17 @@ def main():
     if before_selector.count(marker) != 1:
         raise RuntimeError('unexpected pinned instruction selector')
     after_selector = before_selector.replace(marker, capture + marker)
+    fence_marker = '  // isPreISelOpcode is stolen from llvm-mos.'
+    after_selector = after_selector.replace(fence_marker, '''  if (MI.getOpcode() == TargetOpcode::G_FENCE) {
+    // Only compiler fences are implemented, not a multi-agent atomic ABI.
+    if (MI.getOperand(1).getImm() != SyncScope::SingleThread)
+      report_fatal_error("MC6809 supports only singlethread compiler fences");
+    BuildMI(*MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::MEMBARRIER));
+    MI.eraseFromParent();
+    return true;
+  }
+
+''' + fence_marker)
     phi_marker = '  // isPreISelOpcode is stolen from llvm-mos.'
     phi_capture = '''  // PHI elimination later inserts real copies for each incoming value.
   // A flag must therefore be captured as a byte at its producer before a

@@ -44,7 +44,7 @@ def main():
     libraries=ROOT/'build/sysroot/lib/rustlib'/triple/'lib'
     level='2' if args.release else '0'
     if args.target=='rom':
-        probes=[ROOT/'runtime/services.c',ROOT/'runtime/rom_abort.S',*([ROOT/'runtime/irq.S'] if args.irq else [])]
+        probes=[ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S',ROOT/'runtime/services.c',ROOT/'runtime/rom_abort.S',*([ROOT/'runtime/irq.S'] if args.irq else [])]
         build_rom(folder,level,str(clang),libraries,probes,adapter,patched_c=True)
         artifact=folder/'test.rom'
     else:
@@ -53,7 +53,7 @@ def main():
         flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
         if args.target=='os9':flags+=['-Wl,--os9-name=application','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
         command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',ROOT/'runtime/services.c',
-                 *([ROOT/'runtime/os9_api.S'] if args.target=='os9' else [folder/'decb_fs.o',ROOT/'runtime/services_decb.S']),
+                 *([ROOT/'runtime/os9_api.S'] if args.target=='os9' else [folder/'decb_fs.o',ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']),
                  folder/'regression.o',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
         if args.target=='decb':
             pack_disk(artifact,folder/'test.dsk');artifact=folder/'test.dsk'

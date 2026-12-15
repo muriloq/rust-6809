@@ -1,0 +1,277 @@
+{
+  "status": "PASS",
+  "stages": [
+    {
+      "name": "rom",
+      "status": "PASS",
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/core_float.json",
+        "--jobs",
+        "2",
+        "--target",
+        "rom",
+        "--reuse-rom",
+        "--opt",
+        "2",
+        "--case",
+        "core_parse32",
+        "--case",
+        "core_parse64",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/rom"
+      ]
+    },
+    {
+      "name": "decb",
+      "status": "PASS",
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/core_float.json",
+        "--jobs",
+        "2",
+        "--target",
+        "decb",
+        "--case",
+        "core_parse32",
+        "--case",
+        "core_parse64",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/decb"
+      ]
+    },
+    {
+      "name": "nitros9-l2",
+      "status": "PASS",
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/core_float.json",
+        "--jobs",
+        "2",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2"
+      ]
+    }
+  ],
+  "core_identity": {
+    "mc6809-unknown-none": {
+      "copies": {
+        "no_std": "9bdcc0fceb3b9003b88c77b8b217e7dfdc70bb7ec7fda3b34f2cf95e7db2ed54",
+        "cache": "9bdcc0fceb3b9003b88c77b8b217e7dfdc70bb7ec7fda3b34f2cf95e7db2ed54"
+      },
+      "fingerprint": "8ef7e439f355b62247d9ce4dcf182be871441378e0601d43bdae20f04be3f920",
+      "features": [
+        "integer-format",
+        "float-format",
+        "float-parse",
+        "compact-exact-decimal-fallback",
+        "serialized-os-error-hooks"
+      ]
+    },
+    "mc6809-unknown-decb": {
+      "copies": {
+        "no_std": "b16af234e70bf010bda76b6eafea246181cbd55a61f605971a059896c1a51965",
+        "cache": "b16af234e70bf010bda76b6eafea246181cbd55a61f605971a059896c1a51965",
+        "std": "b16af234e70bf010bda76b6eafea246181cbd55a61f605971a059896c1a51965"
+      },
+      "fingerprint": "f1bb18b97c7ba0c666665d5968f69435dd92aac2a4013e659dfe73f6906b1085",
+      "features": [
+        "integer-format",
+        "float-format",
+        "float-parse",
+        "compact-exact-decimal-fallback",
+        "serialized-os-error-hooks"
+      ]
+    },
+    "mc6809-unknown-os9": {
+      "copies": {
+        "no_std": "01673d2003ead8452b504a72db888b873c8caebfb23f3bb42f1c7a3bb915670b",
+        "cache": "01673d2003ead8452b504a72db888b873c8caebfb23f3bb42f1c7a3bb915670b",
+        "std": "01673d2003ead8452b504a72db888b873c8caebfb23f3bb42f1c7a3bb915670b"
+      },
+      "fingerprint": "0d4b3832fb027c9576f29ad46a536d2f9e63df5be44bffb9eebd950b1c074c23",
+      "features": [
+        "integer-format",
+        "float-format",
+        "float-parse",
+        "compact-exact-decimal-fallback",
+        "serialized-os-error-hooks"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "core_parse32",
+      "target": "rom",
+      "profile": "rom",
+      "opt": "2",
+      "vectors": 36,
+      "artifact_sha256": "16d8ca40a7509f4ad13f1c37eb884dc84a889250bd342cd88e67f15ff9944cf6",
+      "source_sha256": "eefeaec8dc5e5cc307fc3b35a0577d7c1b8a67e59b17c8f3970e41eca16c0a7b",
+      "text_bytes": 15686,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/rom/rom/core_parse32/O2"
+    },
+    {
+      "id": "core_parse64",
+      "target": "rom",
+      "profile": "rom",
+      "opt": "2",
+      "vectors": 60,
+      "artifact_sha256": "5aed110483668cac5a24666a95ea0a93d6431dfc40c14490b7b513d814c69a58",
+      "source_sha256": "025fb33a27a4c19f366816398278382d5e62af493469003fc50ff6186d96f5f6",
+      "text_bytes": 15945,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/rom/rom/core_parse64/O2"
+    },
+    {
+      "id": "core_parse32",
+      "target": "decb",
+      "profile": "decb",
+      "opt": "0",
+      "vectors": 36,
+      "artifact_sha256": "2d187d5a9d9d372cdef84537436330ca496a4bdb1f3dfe87c8cd8e283098a3fb",
+      "source_sha256": "eefeaec8dc5e5cc307fc3b35a0577d7c1b8a67e59b17c8f3970e41eca16c0a7b",
+      "text_bytes": 15896,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/decb/decb/core_parse32/O0"
+    },
+    {
+      "id": "core_parse32",
+      "target": "decb",
+      "profile": "decb",
+      "opt": "2",
+      "vectors": 36,
+      "artifact_sha256": "add1505bca6367159cce421f0955b32756263364f4760195ffc4b76dff787a58",
+      "source_sha256": "eefeaec8dc5e5cc307fc3b35a0577d7c1b8a67e59b17c8f3970e41eca16c0a7b",
+      "text_bytes": 15558,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/decb/decb/core_parse32/O2"
+    },
+    {
+      "id": "core_parse64",
+      "target": "decb",
+      "profile": "decb",
+      "opt": "0",
+      "vectors": 60,
+      "artifact_sha256": "82603fc5ea79ad9f9c738140be56b5ba6ecc0777eaf11225c0ae5b0faf28050e",
+      "source_sha256": "025fb33a27a4c19f366816398278382d5e62af493469003fc50ff6186d96f5f6",
+      "text_bytes": 16229,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/decb/decb/core_parse64/O0"
+    },
+    {
+      "id": "core_parse64",
+      "target": "decb",
+      "profile": "decb",
+      "opt": "2",
+      "vectors": 60,
+      "artifact_sha256": "095e1f33d00338568e944fdff1400a4cd55b2c3e76d91e00bff74a9a689a0b03",
+      "source_sha256": "025fb33a27a4c19f366816398278382d5e62af493469003fc50ff6186d96f5f6",
+      "text_bytes": 15817,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/decb/decb/core_parse64/O2"
+    },
+    {
+      "id": "core_parse32",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "vectors": 36,
+      "artifact_sha256": "f53ea518ef3df29a0c45051cf673f26cb0662fd1e02f07fae84e2d3b1f85fed2",
+      "source_sha256": "eefeaec8dc5e5cc307fc3b35a0577d7c1b8a67e59b17c8f3970e41eca16c0a7b",
+      "text_bytes": 15665,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_parse32/O0"
+    },
+    {
+      "id": "core_parse32",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "vectors": 36,
+      "artifact_sha256": "e47dcb6da86c92692961d1cf2a07a34df2b2e9cef56ff343a27219e657e2c63f",
+      "source_sha256": "eefeaec8dc5e5cc307fc3b35a0577d7c1b8a67e59b17c8f3970e41eca16c0a7b",
+      "text_bytes": 15299,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_parse32/O2"
+    },
+    {
+      "id": "core_parse64",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "vectors": 60,
+      "artifact_sha256": "d090482084a7903b8d6e01675669506a9f688c3ea11677c9cafb454fcebad4d6",
+      "source_sha256": "025fb33a27a4c19f366816398278382d5e62af493469003fc50ff6186d96f5f6",
+      "text_bytes": 15948,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_parse64/O0"
+    },
+    {
+      "id": "core_parse64",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "vectors": 60,
+      "artifact_sha256": "8a51303a81c8466578010c21e174aa407b83e5b1b1572d026224de9040d19f12",
+      "source_sha256": "025fb33a27a4c19f366816398278382d5e62af493469003fc50ff6186d96f5f6",
+      "text_bytes": 15515,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_parse64/O2"
+    },
+    {
+      "id": "core_format32",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "vectors": 19,
+      "artifact_sha256": "70640a475e27dc1915450bb807ff22492c969bcadf7d16fd1cbcc93571d6db10",
+      "source_sha256": "a4cc17f7df47e45866c9b077470496608dbc4866f3b5b38aed082417f3cd7f03",
+      "text_bytes": 31753,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_format32/O0"
+    },
+    {
+      "id": "core_format32",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "vectors": 19,
+      "artifact_sha256": "da053941835c6ef877a31e252f087c2efcf12fa2a99e20b6d8b51c675b6672f1",
+      "source_sha256": "a4cc17f7df47e45866c9b077470496608dbc4866f3b5b38aed082417f3cd7f03",
+      "text_bytes": 30907,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_format32/O2"
+    },
+    {
+      "id": "core_format64",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "vectors": 19,
+      "artifact_sha256": "48c8247fc54c8a3dc5d6bd2dabb8f27841fddea3ccdaa44a5eef550f89d1d442",
+      "source_sha256": "7ed5b72b9071ec5a54482f5497e6de48a82734b828008c1a446f307a46243a1c",
+      "text_bytes": 32246,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_format64/O0"
+    },
+    {
+      "id": "core_format64",
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "vectors": 19,
+      "artifact_sha256": "ac186e286a492f758fb38022fa7377515967ea3e873cc12048a53c83e646265b",
+      "source_sha256": "7ed5b72b9071ec5a54482f5497e6de48a82734b828008c1a446f307a46243a1c",
+      "text_bytes": 31363,
+      "evidence": "/home/muriloq/rust-6809/build/core-unify-final-smoke/unified-core/nitros9-l2/nitros9-l2/core_format64/O2"
+    }
+  ],
+  "shared_ieee_helper_ownership_verified": true,
+  "verified_configurations": 14,
+  "verified_vectors": 556,
+  "scope": "Actual core-backed no_std binaries; same Rust bodies/explicit expected bits and formatting bytes on host and target; runtime inputs; O0 numerical body preserved with optnone",
+  "resource_limits": [
+    "Cartridge ROM stays 16 KiB: parsing qualified at O2; floating formatting exceeds that window",
+    "Standard Disk BASIC load region: parsing qualified at O0/O2 with separate size-optimized runtime adapters; complete floating formatting tested on CoCo 3 OS-9 Level 2 instead",
+    "No complete core/language coverage, arbitrary executable-fit guarantee or physical hardware qualification claimed"
+  ]
+}

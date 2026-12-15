@@ -1,0 +1,28 @@
+[
+  {
+    "id": "os9_devices_std",
+    "source": "tests/std/os9_devices.rs",
+    "requires": [
+      "std",
+      "kernel-devices",
+      "no-direct-irq"
+    ],
+    "required_symbols": [
+      "coco_os9_ready",
+      "coco_os9_joystick"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "ffff",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_devices_std 1"
+        ],
+        "target_output_contains": [
+          "PASS:os9_devices_std 1"
+        ],
+        "fpo9": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,310 @@
+[
+  {
+    "id": "runtime_critical",
+    "source": "tests/cases/runtime_critical.rs",
+    "requires": [
+      "runtime_library",
+      "critical_sections"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 4294901760
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          63
+        ],
+        "expected": 4290815259
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 4294901760
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/masks.S"
+    ]
+  },
+  {
+    "id": "runtime_basic_firmware",
+    "source": "tests/cases/runtime_basic_firmware.rs",
+    "requires": [
+      "runtime_library",
+      "basic_firmware"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          63
+        ],
+        "expected": 2774162148
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 4294901760
+      }
+    ]
+  },
+  {
+    "id": "runtime_firmware_irq",
+    "source": "tests/cases/runtime_firmware_irq.rs",
+    "requires": [
+      "runtime_library",
+      "firmware_irq"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 7624911
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          63
+        ],
+        "expected": 251060262
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 251731222
+      }
+    ]
+  },
+  {
+    "id": "runtime_interrupt_preservation",
+    "source": "tests/cases/runtime_interrupt_preservation.rs",
+    "requires": [
+      "runtime_library",
+      "cartridge_firq"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "native_probes": [
+      "tests/adapters/interrupts.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          62
+        ],
+        "expected": 2774162075
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65534
+        ],
+        "expected": 4294967295
+      },
+      {
+        "input": [
+          0,
+          65535,
+          1
+        ],
+        "expected": 65534
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          63
+        ],
+        "expected": 2774162074
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 4294967294
+      }
+    ]
+  },
+  {
+    "id": "runtime_basic_inputs",
+    "source": "tests/cases/runtime_basic_inputs.rs",
+    "requires": [
+      "runtime_library",
+      "basic_firmware"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "vectors": [
+      {
+        "input": [
+          16128,
+          15873,
+          16640
+        ],
+        "expected": 1056997121,
+        "devices": {
+          "axes": [
+            0,
+            65535,
+            1536,
+            64000
+          ],
+          "key": 65,
+          "buttons": 0
+        },
+        "devices_ready": "coco_devices_ready"
+      },
+      {
+        "input": [
+          4111,
+          8223,
+          23040
+        ],
+        "expected": 269449759,
+        "devices": {
+          "axes": [
+            15872,
+            16896,
+            32256,
+            33280
+          ],
+          "key": 90,
+          "buttons": 0
+        },
+        "devices_ready": "coco_devices_ready"
+      },
+      {
+        "input": [
+          63,
+          7968,
+          3
+        ],
+        "expected": 4136739,
+        "devices": {
+          "axes": [
+            65535,
+            0,
+            33280,
+            32256
+          ],
+          "key": 0,
+          "buttons": 3
+        },
+        "devices_ready": "coco_devices_ready"
+      },
+      {
+        "input": [
+          15873,
+          4111,
+          12288
+        ],
+        "expected": 1040269327,
+        "devices": {
+          "axes": [
+            1536,
+            64000,
+            15872,
+            16896
+          ],
+          "key": 48,
+          "buttons": 0
+        },
+        "devices_ready": "coco_devices_ready"
+      },
+      {
+        "input": [
+          4111,
+          8223,
+          1
+        ],
+        "expected": 269426720,
+        "devices": {
+          "axes": [
+            15872,
+            16896,
+            32256,
+            33280
+          ],
+          "key": 0,
+          "buttons": 1
+        },
+        "devices_ready": "coco_devices_ready"
+      },
+      {
+        "input": [
+          4111,
+          8223,
+          2
+        ],
+        "expected": 269426721,
+        "devices": {
+          "axes": [
+            15872,
+            16896,
+            32256,
+            33280
+          ],
+          "key": 0,
+          "buttons": 2
+        },
+        "devices_ready": "coco_devices_ready"
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/device_ready.S"
+    ]
+  }
+]

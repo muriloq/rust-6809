@@ -4,7 +4,7 @@
 
 The pinned rustc is built against LLVM-MC6809 directly. Its LLVM 24 APIs predate some APIs expected by the pinned Rust revision. The integration patch registers the MC6809 component and uses the fork's existing target-options, legacy emission, and ThinLTO interfaces. `patches/rustc-mc6809.patch` records all changes; `tools/patch_rust.py` reproduces them from the pinned source archive.
 
-The target builds upstream `core` with `no_fp_fmt_parse` and full upstream `alloc` with application-defined allocation-failure handling. Floating-point parsing/formatting remain excluded. Native u128/i128 arithmetic and decimal Display are now available; the MC6809 decimal adapter uses byte limbs and standard Formatter padding to fit cartridge ROM. The earlier `no_i128_fmt` fallback is retained as an optional configuration, but is no longer enabled by the normal build. This remains restricted core/alloc support. The isolated `tests/bringup/constant_no_core.rs` probe is only for testing the compiler/loader independently of core bring-up.
+The target installs the [same float-enabled core artifact](unified-core.md) in the no_std and std sysroots for a given target. Upstream `alloc` uses the matching size configuration and application-defined allocation-failure handling. Actual f32/f64 parser/formatter execution coverage and ROM/DECB memory limits are recorded separately. Native u128/i128 arithmetic and decimal Display are now available; the MC6809 decimal adapter uses byte limbs and standard Formatter padding to fit cartridge ROM. The earlier `no_i128_fmt` fallback is retained as an optional configuration, but is no longer enabled by the normal build. This remains restricted core/alloc support. The isolated `tests/bringup/constant_no_core.rs` probe is only for testing the compiler/loader independently of core bring-up.
 
 Custom target descriptions use `arch = "mc6809"`. Rust represents this as its explicit extensible architecture variant. This preserves `cfg(target_arch = "mc6809")` without borrowing another CPU's layout or behavior. Rust inline assembly is not yet implemented for this architecture; external assembly probes use LLVM's assembler.
 
@@ -86,3 +86,11 @@ an additional Rust/C ABI. Path lifetimes and native signed 16-bit transfer count
 are handled inside `coco_runtime::{io,fs,time}`. ROM text is direct volatile
 screen access. See [services](services.md) for ownership, error behavior and
 platform limitations.
+
+## Firmware hooks and critical sections
+
+The new [interrupt/driver ABI](interrupts-and-drivers.md) keeps startup and the
+original memory map. It adds balanced CC save/mask/restore, LLVM compiler
+barriers, runtime-DP scratch preservation for VSYNC and CART FIRQ, and public
+BASIC-vector calls with DP=0. OS-9 uses SWI2 GetStat device services rather than
+raw PIA/vector access. The legacy `runtime/irq.S` ABI remains available.
