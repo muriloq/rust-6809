@@ -31,7 +31,7 @@
       ],
       "reason": "No generic durability service implemented.",
       "evidence": "runtime/std_os9_fs.c",
-      "evidence_sha256": "970b7e436ba59b15559bc412e6866930a7fa5d6799aa0b089d1c53e8b27bfd27"
+      "evidence_sha256": "76b051d7981c761e7dbc2612924974c1ff70ac25972a193fb7a00bcdd5033b8f"
     },
     {
       "prefix": "std::fs::File::sync_data",
@@ -41,27 +41,7 @@
       ],
       "reason": "Delegates to unsupported sync_all.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
-    },
-    {
-      "prefix": "std::fs::File::set_permissions",
-      "status": "UNSUPPORTED",
-      "targets": [
-        "os9"
-      ],
-      "reason": "Changing OS-9 permissions is not implemented.",
-      "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
-    },
-    {
-      "prefix": "std::fs::set_permissions",
-      "status": "UNSUPPORTED",
-      "targets": [
-        "os9"
-      ],
-      "reason": "Changing OS-9 permissions is not implemented.",
-      "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
     },
     {
       "prefix": "std::fs::hard_link",
@@ -72,7 +52,7 @@
       ],
       "reason": "Link creation is not implemented; source existence errors are preserved.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
     },
     {
       "prefix": "std::fs::create_dir",
@@ -82,7 +62,7 @@
       ],
       "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
     },
     {
       "prefix": "std::fs::create_dir_all",
@@ -92,7 +72,7 @@
       ],
       "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
     },
     {
       "prefix": "std::fs::File::set_permissions",
@@ -102,7 +82,7 @@
       ],
       "reason": "Read-only=true is unsupported; the filesystem has no permission bits.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
     },
     {
       "prefix": "std::hash::RandomState",
@@ -191,6 +171,16 @@
       "reason": "Single-process RefCell locking; terminal CR is normalized, redirected streams are byte exact.",
       "evidence": "runtime/std_decb/io.rs",
       "evidence_sha256": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7"
+    },
+    {
+      "prefix": "std::env",
+      "status": "PARTIAL",
+      "targets": [
+        "os9"
+      ],
+      "reason": "Kernel working directory and CRT arguments only; no Unix environment-variable store or process spawning API.",
+      "evidence": "runtime/std_decb/env_os9.rs",
+      "evidence_sha256": "083f656c1e8aa736c53ba99f102b37ea2e94d20bf08c7eab75e64999b3233600"
     }
   ]
 }

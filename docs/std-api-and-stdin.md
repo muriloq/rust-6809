@@ -63,13 +63,17 @@ The output directory contains:
 - `inventory.csv` and `inventory.json`: public paths, namespace, classification,
   reasons, source/reference kinds and experimental-API indication.
 - `decb-exports.jsonl` and `os9-exports.jsonl`: compiler-resolved exports,
-  reexports, inherent methods, trait items and enum variants, with canonical
+  reexports, public fields, type-alias members (including primitive/slice aliases), inherent methods, trait items and
+  enum variants, with canonical
   definitions, compiler signature text, stability and source locations.
 - Parsed reference declarations from the pinned upstream Rust std source,
   unresolved reexports, unexpanded macro sites and compiler logs.
-- Twelve compile probes per target, saved diagnostics and exact commands.
+- Nineteen compile probes per target (including typed signature contracts),
+  saved diagnostics and exact commands.
 - A real-compiler fixture covering private-module public aliases, methods,
-  anonymous trait return types, macros, cfg, cfg_attr and cyclic reexports.
+  anonymous trait return types, fields, aliases, hidden variants, macros, cfg,
+  cfg_attr and cyclic reexports. Privately altered return types, generic
+  bounds and const qualifiers must trigger the metadata comparison.
 - Toolchain pins, compiler/LLVM/library hashes, source hashes and reviewed-policy
   hashes for reproducibility.
 
@@ -89,7 +93,8 @@ The classifications deliberately separate evidence:
 | `UNSUPPORTED` | Export exists, but the reviewed operation rejects requests |
 | `PARTIAL_BACKEND` | Backend support has explicit restrictions |
 | `NOT_EXPORTED` | Explicit reference declaration absent from that target namespace |
-| `CONDITIONAL_NOT_EXPORTED` | Absent declaration has a cfg gate; applicability remains unresolved |
+| `TARGET_NOT_APPLICABLE` | All known rustc-parsed cfg branches exclude this target |
+| `CONDITIONAL_NOT_EXPORTED` | Applicability depends on unknown library features/build flags |
 | `UNRESOLVED_REFERENCE` | Source reexport needs further expansion/resolution |
 
 Semantic restrictions live in `tools/api/semantics.json`, separate from automatic
@@ -97,17 +102,50 @@ availability detection. Each rule has a source SHA-256; a changed implementation
 requires reviewing the annotation. For example, `std::io::pipe` is exported but
 returns `Unsupported`; it is never counted as a working pipe implementation.
 
-This is a conservative API inventory, not a full std conformance result.
-Reference cfg/macro expansion, public fields, complete trait implementation
-coverage, primitive/aliased inherent methods and signature equivalence remain
-outside the comparison.
-Source paths affected by `#[path]` or complex reexports can remain unresolved.
-Compiler signature text is retained for inspection, not treated as proof of
-signature compatibility. There is no percentage claiming std completeness.
-Successful metadata probes establish name/type availability, not linking,
-6809 instruction generation, memory fit or correct execution.
+The inventory compares actual metadata against a reviewed public-API baseline.
+Names, namespaces, function/field types, const/async qualifiers and inherited generic clauses contribute
+to the fingerprints; source spans do not. Removing an export or changing its
+signature/bounds fails CI. Additions are reported without failing the gate.
+The baseline is compiler-specific. To review changes:
 
-Both gates run in `tools/ci.py smoke` and `full` after std builds. The normal
+```sh
+python3 tools/std_api_inventory.py --output build/api-review --baseline tools/api/baseline.json
+```
+
+After reviewing intentional changes and their tests, write a new baseline with
+`--write-baseline tools/api/baseline.json`. This is an explicit maintenance
+operation; CI never updates it automatically. The report retains the comparison
+and the new `api-snapshot.json`.
+
+The report also compares whitespace-normalized source signature spelling where
+both source declarations resolve. `SOURCE_TEXT_MATCH` and
+`SOURCE_TEXT_DIFFERENCE_REVIEW` are syntax results, not proofs of type equivalence:
+parameter names, aliases and equivalent bounds can differ. Typed compiler probes
+provide additional focused type checks against selected upstream interfaces.
+
+Target cfg expressions are serialized from the Rust AST and evaluated with three
+values: true, false or unknown. Target flags and known test/doc flags are resolved;
+custom standard-library features remain unknown. Ordinary cfg_attr changes to
+stability/docs do not incorrectly hide the whole API. Explicit chains of use/type
+aliases are resolved; source macros are still recorded when unexpanded.
+
+This remains a conservative std inventory. Complete macro expansion, primitive
+inherent methods and trait implementation conformance are not provided. Generic
+alias members retain their defining-item metadata signatures; the alias type
+itself is fingerprinted as well. Fields of hidden variants stay hidden. Paths
+involving complex `#[path]` mappings or qualified types may remain unresolved.
+Reference reexports from core/alloc use the compiled target libraries, so this
+comparison is not an independent upstream core/alloc conformance test. There is
+no std-completeness percentage. Metadata/type checks do not prove correct 6809
+execution or fit in RAM.
+
+Runtime evidence is separate from declaration status. With
+`--execution-evidence <contracts-run>/execution-evidence.json`, the inventory
+adds `VERIFIED_BOUNDED_CASES` and the test IDs from audited execution results.
+Source, result-summary and audit hashes must still match. This records specific
+observations, not complete behavioral validation of an API or every trait impl.
+
+The stdin, behavioral-contract and inventory gates run in `tools/ci.py smoke` and `full` after std builds. The normal
 smoke command, including earlier correctness gates, is:
 
 ```sh
@@ -118,3 +156,17 @@ The [2026-12-14 evidence summary](../tests/results/stdin-api-2026-12-14.json)
 records the 22-stage smoke pass, 44 verified stdin configurations, four detected
 CR-corruption mutations, 24 API compile probes and source/report hashes.
 Executions used XRoar; this is not physical CoCo qualification.
+
+For an unchanged core campaign, CI accepts the explicit
+`--reuse-unified-core <previous-PASS-run>/unified-core` option. It reruns the core
+artifact/source/vector/LLVM audit and marks `execution_reused` with the original
+execution directory; it does not relabel old execution as a fresh emulator run.
+The default command executes the whole core matrix. This increment retained the
+first smoke run (including its failed service time-budget cases), then used this
+option while rerunning the changed service contracts and all other smoke gates.
+
+The [2026-12-15 expansion qualification](../tests/results/std-expansion-2026-12-15.json)
+records 120 new verified configurations, 38 API probes, zero baseline regressions,
+the real return-type/bound/const mutation checks and four detected native-runtime
+mutations. The 23-stage smoke result explicitly records reuse and reauditing of
+the unchanged 556-vector core execution.

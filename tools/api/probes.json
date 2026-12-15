@@ -1,14 +1,104 @@
 [
- {"id":"file_open","path":"std::fs::File::open","body":"pub fn probe(path:&str){let _=std::fs::File::open(path);}"},
- {"id":"stdin_read","path":"std::io::Stdin","body":"use std::io::Read;pub fn probe(input:&mut std::io::Stdin){let _=input.read(&mut []);}"},
- {"id":"hashmap","path":"std::collections::HashMap","body":"pub fn probe(){let _:std::collections::HashMap<u16,u8>=std::collections::HashMap::new();}"},
- {"id":"pipe","path":"std::io::pipe","body":"pub fn probe(){let _=std::io::pipe();}"},
- {"id":"environment","path":"std::env::args","body":"pub use std::env::args;"},
- {"id":"threads","path":"std::thread","body":"pub use std::thread;"},
- {"id":"synchronization","path":"std::sync","body":"pub use std::sync;"},
- {"id":"network","path":"std::net","body":"pub use std::net;"},
- {"id":"time","path":"std::time","body":"pub use std::time;"},
- {"id":"process_command","path":"std::process::Command","body":"pub use std::process::Command;"},
- {"id":"unwinding","path":"std::panic::catch_unwind","body":"pub use std::panic::catch_unwind;"},
- {"id":"file_times","path":"std::fs::File::set_times","body":"pub fn probe(){let _=std::fs::File::set_times;}"}
+  {
+    "id": "file_open",
+    "path": "std::fs::File::open",
+    "body": "pub fn probe(path:&str){let _=std::fs::File::open(path);}"
+  },
+  {
+    "id": "stdin_read",
+    "path": "std::io::Stdin",
+    "body": "use std::io::Read;pub fn probe(input:&mut std::io::Stdin){let _=input.read(&mut []);}"
+  },
+  {
+    "id": "hashmap",
+    "path": "std::collections::HashMap",
+    "body": "pub fn probe(){let _:std::collections::HashMap<u16,u8>=std::collections::HashMap::new();}"
+  },
+  {
+    "id": "pipe",
+    "path": "std::io::pipe",
+    "body": "pub fn probe(){let _=std::io::pipe();}"
+  },
+  {
+    "id": "environment",
+    "path": "std::env::args",
+    "body": "pub use std::env::args;"
+  },
+  {
+    "id": "threads",
+    "path": "std::thread",
+    "body": "pub use std::thread;"
+  },
+  {
+    "id": "synchronization",
+    "path": "std::sync",
+    "body": "pub use std::sync;"
+  },
+  {
+    "id": "network",
+    "path": "std::net",
+    "body": "pub use std::net;"
+  },
+  {
+    "id": "time",
+    "path": "std::time",
+    "body": "pub use std::time;"
+  },
+  {
+    "id": "process_command",
+    "path": "std::process::Command",
+    "body": "pub use std::process::Command;"
+  },
+  {
+    "id": "unwinding",
+    "path": "std::panic::catch_unwind",
+    "body": "pub use std::panic::catch_unwind;"
+  },
+  {
+    "id": "file_times",
+    "path": "std::fs::File::set_times",
+    "body": "pub fn probe(){let _=std::fs::File::set_times;}"
+  },
+  {
+    "id": "open_signature",
+    "path": "std::fs::File::open",
+    "signature_contract": true,
+    "body": "pub fn probe<P:AsRef<std::path::Path>>(p:P)->std::io::Result<std::fs::File>{std::fs::File::open(p)}"
+  },
+  {
+    "id": "readonly_signature",
+    "path": "std::fs::File::set_permissions",
+    "signature_contract": true,
+    "body": "pub fn probe(f:&std::fs::File,p:std::fs::Permissions)->std::io::Result<()>{f.set_permissions(p)}"
+  },
+  {
+    "id": "env_cwd_signature",
+    "path": "std::env::current_dir",
+    "signature_contract": true,
+    "body": "pub fn probe()->std::io::Result<std::path::PathBuf>{std::env::current_dir()}"
+  },
+  {
+    "id": "env_chdir_signature",
+    "path": "std::env::set_current_dir",
+    "signature_contract": true,
+    "body": "pub fn probe<P:AsRef<std::path::Path>>(p:P)->std::io::Result<()>{std::env::set_current_dir(p)}"
+  },
+  {
+    "id": "env_args_signature",
+    "path": "std::env::args_os",
+    "signature_contract": true,
+    "body": "pub fn probe()->impl DoubleEndedIterator<Item=std::ffi::OsString>+ExactSizeIterator+core::iter::FusedIterator{std::env::args_os()}"
+  },
+  {
+    "id": "public_field",
+    "path": "std::ops::Range::start",
+    "signature_contract": true,
+    "body": "pub fn probe(r:std::ops::Range<u16>)->u16{r.start}"
+  },
+  {
+    "id": "alias_method",
+    "path": "std::io::Result::is_ok",
+    "signature_contract": true,
+    "body": "pub fn probe(r:std::io::Result<u8>)->bool{r.is_ok()}"
+  }
 ]

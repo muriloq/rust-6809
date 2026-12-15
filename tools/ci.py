@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='audit retained full-campaign evidence without recompiling unchanged executables');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='audit retained full-campaign evidence without recompiling unchanged executables');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--reuse-unified-core',type=Path,help='reaudit an unchanged PASS core execution instead of running its 556 vectors again');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
  out=a.output.resolve()
  if out.exists():p.error('fresh output directory required')
  out.mkdir(parents=True);rows=[];py=sys.executable
@@ -71,9 +71,11 @@ def main():
   good=stage('std-os9',[py,'tools/test_std_os9.py','--output',out/'os9','--profile','nitros9-l2','tandy-l2','tandy-l2-beta','tandy-windowing','--cases',*cases,'--jobs',a.jobs])
   ok=good and ok
   if good:ok=stage('audit-os9',[py,'tools/report_std_os9.py',out/'os9','--output',out/'os9-report.json']) and ok
-  ok=stage('unified-core',[py,'tools/test_unified_core.py','--no-build','--output',out/'unified-core','--jobs',a.jobs]) and ok
+  ok=stage('unified-core',[py,'tools/test_unified_core.py','--no-build','--output',out/'unified-core','--jobs',a.jobs,*(['--audit-run',a.reuse_unified_core]if a.reuse_unified_core else[])]) and ok
  if ok:
-  ok=stage('std-api',[py,'tools/std_api_inventory.py','--output',out/'std-api','--jobs',a.jobs],600)
+  ok=stage('std-contracts',[py,'tools/test_std_contracts.py','--output',out/'std-contracts','--jobs',a.jobs],3600)
+ if ok:
+  ok=stage('std-api',[py,'tools/std_api_inventory.py','--output',out/'std-api','--baseline','tools/api/baseline.json','--execution-evidence',out/'std-contracts/execution-evidence.json','--jobs',a.jobs],600)
  if ok:
   ok=stage('stdin',[py,'tools/test_stdin.py','--output',out/'stdin','--jobs',a.jobs],3600)
  if ok:

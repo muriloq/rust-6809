@@ -1,0 +1,12 @@
+{
+ "behavior_binary":["std::fs::File::open","std::fs::File::create","std::io::Read::read","std::io::Read::read_exact","std::io::Seek::seek"],
+ "behavior_utf8":["std::fs::read_to_string","std::io::Read::read_to_string","std::fs::read"],
+ "behavior_alloc":["std::vec::Vec::try_reserve_exact"],
+ "behavior_errors":["std::fs::File::open","std::fs::File::create","std::io::Read::read_exact"],
+ "behavior_partial":["std::io::copy","std::io::Write::write_all","std::io::Read::read"],
+ "os9_permissions":["std::fs::set_permissions","std::fs::File::set_permissions","std::fs::Metadata::permissions","std::fs::Permissions::readonly"],
+ "os9_cwd":["std::env::current_dir","std::env::set_current_dir"],
+ "os9_absolute_cwd":["std::env::current_dir","std::env::set_current_dir","std::path::absolute"],
+ "os9_arguments_empty":["std::env::args","std::env::args_os"],
+ "os9_arguments_values":["std::env::args","std::env::args_os"]
+}

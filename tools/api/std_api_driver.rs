@@ -27,14 +27,40 @@ fn actual(tcx: TyCtxt<'_>, id: DefId, path: &str, inherited_hidden: bool) {
     let loc = tcx.sess.source_map().lookup_char_pos(tcx.def_span(id).lo());
     let hidden = inherited_hidden || tcx.is_doc_hidden(id);
     let signature = if matches!(kind, DefKind::Fn | DefKind::AssocFn) {
-        format!("{:?}", tcx.fn_sig(id).instantiate_identity())
+        format!("{:?}; const={}; async={:?}", tcx.fn_sig(id).instantiate_identity(),tcx.is_const_fn(id),tcx.asyncness(id))
+    } else if matches!(kind, DefKind::Field | DefKind::Const | DefKind::AssocConst | DefKind::TyAlias | DefKind::Static{..}) {
+        format!("{:?}",tcx.type_of(id).instantiate_identity())
     } else { String::new() };
-    println!("{{\"record\":\"actual\",\"path\":{},\"kind\":{},\"canonical\":{},\"hidden\":{},\"stability\":{},\"signature\":{},\"source\":{},\"line\":{}}}",
+    let mut constraints=Vec::new();
+    if matches!(kind,DefKind::Fn|DefKind::AssocFn|DefKind::Struct|DefKind::Enum|DefKind::Union|DefKind::Trait|DefKind::TyAlias|DefKind::AssocTy){
+        let mut owner=Some(id);let mut seen=HashSet::new();
+        while let Some(did)=owner{if !seen.insert(did){break;}let p=tcx.clauses_of(did);constraints.extend(p.clauses.iter().map(|(predicate,_)|format!("{predicate:?}")));owner=p.parent;}
+    }
+    constraints.sort();constraints.dedup();
+    println!("{{\"record\":\"actual\",\"path\":{},\"kind\":{},\"canonical\":{},\"hidden\":{},\"stability\":{},\"signature\":{},\"constraints\":{},\"source\":{},\"line\":{}}}",
         json(path),json(&format!("{kind:?}")),json(&tcx.def_path_str(id)),hidden,
-        json(&format!("{:?}",tcx.lookup_stability(id))),json(&signature),json(&format!("{:?}",loc.file.name)),loc.line);
+        json(&format!("{:?}",tcx.lookup_stability(id))),json(&signature),json(&constraints.join("\n")),json(&format!("{:?}",loc.file.name)),loc.line);
 }
 fn associated(tcx: TyCtxt<'_>, id: DefId, path: &str, hidden: bool) {
     let kind = tcx.def_kind(id);
+    if kind == DefKind::TyAlias {
+        let ty=tcx.type_of(id).instantiate_identity().skip_norm_wip();
+        if let rustc_middle::ty::Adt(adt,_) = ty.kind() {
+            associated(tcx,adt.did(),path,hidden);
+        } else if let Some(simple)=rustc_middle::ty::fast_reject::simplify_type(tcx,ty,rustc_middle::ty::fast_reject::TreatParams::AsRigid){
+            for &owner in tcx.incoherent_impls(simple){
+                for item in tcx.associated_items(owner).named_items_in_definition_order(){
+                    if tcx.visibility(item.def_id).is_public(){actual(tcx,item.def_id,&format!("{path}::{}",item.name()),hidden);}
+                }
+            }
+        }
+        return;
+    }
+    if matches!(kind, DefKind::Struct | DefKind::Union) {
+        for field in &tcx.adt_def(id).non_enum_variant().fields {
+            if tcx.visibility(field.did).is_public(){actual(tcx,field.did,&format!("{path}::{}",field.name),hidden);}
+        }
+    }
     if matches!(kind, DefKind::Struct | DefKind::Enum | DefKind::Union | DefKind::Trait) {
         let owners = if kind == DefKind::Trait { vec![id] } else { tcx.inherent_impls(id).to_vec() };
         for owner in owners { for item in tcx.associated_items(owner).named_items_in_definition_order() {
@@ -45,7 +71,10 @@ fn associated(tcx: TyCtxt<'_>, id: DefId, path: &str, hidden: bool) {
     }
     if kind == DefKind::Enum {
         for variant in tcx.adt_def(id).variants() {
-            actual(tcx,variant.def_id,&format!("{path}::{}",variant.name),hidden);
+            let vp=format!("{path}::{}",variant.name);
+            actual(tcx,variant.def_id,&vp,hidden);
+            for field in &variant.fields {actual(tcx,field.did,&format!("{vp}::{}",field.name),hidden||tcx.is_doc_hidden(variant.def_id));}
+
         }
     }
 }
@@ -68,6 +97,20 @@ fn exports(tcx: TyCtxt<'_>, id: DefId, path: &str, parents: &mut HashSet<DefId>,
 fn span(compiler: &rustc_interface::interface::Compiler, s: rustc_span::Span) -> String {
     compiler.sess.source_map().span_to_snippet(s).unwrap_or_default()
 }
+fn cfg_expr(meta:&ast::MetaItem)->String{
+    let name=meta.path.segments.iter().map(|s|s.ident.name.to_string()).collect::<Vec<_>>().join("::");
+    if let Some(list)=meta.meta_item_list(){
+        return format!("{{\"op\":{},\"args\":[{}]}}",json(&name),list.iter().filter_map(|i|i.meta_item()).map(cfg_expr).collect::<Vec<_>>().join(","));
+    }
+    format!("{{\"atom\":{},\"value\":{}}}",json(&name),meta.value_str().map(|v|json(v.as_str())).unwrap_or_else(||"null".into()))
+}
+fn gating_expr(meta:&ast::MetaItem)->Option<String>{
+    if meta.has_name(rustc_span::sym::cfg){return meta.meta_item_list()?.first()?.meta_item().map(cfg_expr);}
+    if !meta.has_name(rustc_span::sym::cfg_attr){return None;}
+    let list=meta.meta_item_list()?;let condition=cfg_expr(list.first()?.meta_item()?);
+    let gates=list.iter().skip(1).filter_map(|i|i.meta_item()).filter_map(gating_expr).collect::<Vec<_>>();
+    if gates.is_empty(){None}else{Some(format!("{{\"op\":\"any\",\"args\":[{{\"op\":\"not\",\"args\":[{}]}},{{\"op\":\"all\",\"args\":[{}]}}]}}",condition,gates.join(",")))}
+}
 fn attributes(compiler: &rustc_interface::interface::Compiler, attrs: &[ast::Attribute]) -> String {
     fn gates(meta: &ast::MetaItem) -> bool {
         if meta.has_name(rustc_span::sym::cfg) { return true; }
@@ -75,7 +118,8 @@ fn attributes(compiler: &rustc_interface::interface::Compiler, attrs: &[ast::Att
             list.iter().skip(1).any(|m|m.meta_item().is_some_and(gates)))
     }
     attrs.iter().filter(|a|!a.is_doc_comment()).map(|a| {
-        let raw=span(compiler,a.span);
+        let mut raw=span(compiler,a.span);
+        if let Some(expr)=a.meta().and_then(|m|gating_expr(&m)){raw.push_str(&format!("\n//__inventory_cfg {expr}"));}
         // cfg_attr changing stability/docs/features does not remove the item.
         // Mark only payloads which can introduce an actual cfg gate.
         if !a.has_name(rustc_span::sym::cfg) && a.meta().is_some_and(|m|gates(&m)) {
@@ -85,6 +129,17 @@ fn attributes(compiler: &rustc_interface::interface::Compiler, attrs: &[ast::Att
 }
 fn source_record(path: &str, kind: &str, public: bool, attrs: &str, line: usize) {
     println!("{{\"record\":\"declaration\",\"path\":{},\"kind\":{},\"public\":{},\"attrs\":{},\"line\":{}}}",json(path),json(kind),public,json(attrs),line);
+}
+fn signature_record(compiler:&rustc_interface::interface::Compiler,path:&str,s:rustc_span::Span){
+    println!("{{\"record\":\"signature\",\"path\":{},\"signature\":{}}}",json(path),json(&span(compiler,s)));
+}
+fn source_fields(compiler:&rustc_interface::interface::Compiler,data:&ast::VariantData,path:&str,attrs:&str,enum_payload:bool){
+    for (i,field)in data.fields().iter().enumerate(){
+        let name=field.ident.map(|i|i.name.to_string()).unwrap_or_else(||i.to_string());
+        let path=format!("{path}::{name}");
+        source_record(&path,"Field",enum_payload||matches!(field.vis.kind,VisibilityKind::Public),&format!("{}\n{}",attrs,attributes(compiler,&field.attrs)),compiler.sess.source_map().lookup_char_pos(field.span.lo()).line);
+        signature_record(compiler,&path,field.ty.span);
+    }
 }
 fn associated_kind(kind: &ast::AssocItemKind) -> &'static str {
     match kind { ast::AssocItemKind::Fn(..)=>"AssocFn",ast::AssocItemKind::Const(..)=>"AssocConst",ast::AssocItemKind::Type(..)=>"AssocTy",_=>"Other" }
@@ -118,6 +173,7 @@ fn source(compiler: &rustc_interface::interface::Compiler, items: &[Box<ast::Ite
                 if let Some(ident)=member.kind.ident() {
                     let m=matches!(member.vis.kind,VisibilityKind::Public);
                     let a=format!("{}\n{}",attrs,attributes(compiler,&member.attrs));
+                    if let ast::AssocItemKind::Fn(f)=&member.kind{signature_record(compiler,&format!("{module}::{name}::{}",ident.name),f.sig.span);}
                     source_record(&format!("{module}::{name}::{}",ident.name),associated_kind(&member.kind),m,&a,compiler.sess.source_map().lookup_char_pos(member.span.lo()).line);
                 }
             }
@@ -135,12 +191,25 @@ fn source(compiler: &rustc_interface::interface::Compiler, items: &[Box<ast::Ite
             ItemKind::Static(..)=>"Static",ItemKind::MacroDef(..)=>"Macro",_=>"Other",
         };
         source_record(&path,kind,public,&attrs,line);
+        if let ItemKind::Mod(..)=&item.kind{
+            for a in &item.attrs{if a.has_name(rustc_span::sym::path){if let Some(file)=a.meta().and_then(|m|m.value_str()){
+                println!("{{\"record\":\"module_file\",\"path\":{},\"filename\":{}}}",json(&path),json(file.as_str()));
+            }}}
+        }
+        if let ItemKind::Fn(f)=&item.kind{signature_record(compiler,&path,f.sig.span);}
+        if let ItemKind::TyAlias(a)=&item.kind{
+            if let Some(ty)=&a.ty{if let ast::TyKind::Path(None,p)=&ty.kind{
+                let target=p.segments.iter().map(|s|s.ident.name.to_string()).collect::<Vec<_>>().join("::");
+                println!("{{\"record\":\"alias\",\"path\":{},\"module\":{},\"target\":{}}}",json(&path),json(module),json(&target));
+            }}
+        }
         match &item.kind {
             ItemKind::Mod(_,_,ModKind::Loaded(children,..))=>source(compiler,children,&path,&attrs),
             ItemKind::Trait(t)=>for member in &t.items {
-                if let Some(ident)=member.kind.ident(){source_record(&format!("{path}::{}",ident.name),associated_kind(&member.kind),true,&format!("{}\n{}",attrs,attributes(compiler,&member.attrs)),line);}
+                if let Some(ident)=member.kind.ident(){if let ast::AssocItemKind::Fn(f)=&member.kind{signature_record(compiler,&format!("{path}::{}",ident.name),f.sig.span);}source_record(&format!("{path}::{}",ident.name),associated_kind(&member.kind),true,&format!("{}\n{}",attrs,attributes(compiler,&member.attrs)),line);}
             },
-            ItemKind::Enum(_,_,def)=>for variant in &def.variants {source_record(&format!("{path}::{}",variant.ident.name),"Variant",true,&attrs,line);},
+            ItemKind::Struct(_,_,data)|ItemKind::Union(_,_,data)=>source_fields(compiler,data,&path,&attrs,false),
+            ItemKind::Enum(_,_,def)=>for variant in &def.variants {let vp=format!("{path}::{}",variant.ident.name);let va=format!("{}\n{}",attrs,attributes(compiler,&variant.attrs));source_record(&vp,"Variant",true,&va,line);source_fields(compiler,&variant.data,&vp,&va,true);},
             _=>{}
         }
     }

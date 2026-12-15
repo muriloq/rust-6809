@@ -53,3 +53,54 @@ class ApiInventory(unittest.TestCase):
         found,_=reference_exports([decl('std::hidden',attrs='#[doc(hidden)]')],[])
         self.assertFalse(found)
         self.assertEqual(absolute('std::m::n','super::super::item'),'std::item')
+
+class CompatibilityGates(unittest.TestCase):
+    def test_signature_change_removal_and_addition(self):
+        from api_inventory_compare import fingerprint,compare
+        old=fingerprint([dict(path='std::f',kind='Fn',signature='fn(u16)->u16',hidden=False)],namespace)
+        new=fingerprint([dict(path='std::f',kind='Fn',signature='fn(u16)->u8',hidden=False)],namespace)
+        self.assertEqual(compare(old,new)['changed'],['std::f|value'])
+        self.assertEqual(compare(old,{})['removed'],['std::f|value'])
+        self.assertEqual(compare({},old)['added'],['std::f|value'])
+        self.assertFalse(compare(old,old)['changed'])
+
+    def test_transitive_reexports_and_type_alias_members(self):
+        rows=[decl('std::private','Mod',False),decl('std::private::Original','Struct'),decl('std::private::Original::get','AssocFn'),
+              use('std::private','self::Original','Renamed',False),use('std','self::private::Renamed','Public',False),
+              decl('std::Alias','TyAlias'),dict(record='alias',path='std::Alias',module='std',target='private::Original')]
+        refs,unresolved=reference_exports(rows,[])
+        self.assertIn('std::Public::get',refs)
+        self.assertIn('std::Alias::get',refs)
+        self.assertFalse(unresolved)
+
+    def test_signature_syntax_is_not_type_equivalence(self):
+        from api_inventory_compare import normalize_source_signature
+        self.assertEqual(normalize_source_signature('fn x(a:u8) -> u16'),normalize_source_signature('fn x(a: u8)->u16'))
+        self.assertNotEqual(normalize_source_signature('fn x(a:Byte)'),normalize_source_signature('fn x(a:u8)'))
+
+class TargetCfg(unittest.TestCase):
+    def test_target_conditions_and_unknown_library_features(self):
+        from api_inventory_compare import eval_cfg
+        cfg={('target_os','os9'),('target_pointer_width','16')}
+        atom=lambda name,value=None:dict(atom=name,value=value)
+        self.assertTrue(eval_cfg(atom('target_os','os9'),cfg))
+        self.assertFalse(eval_cfg(atom('target_os','linux'),cfg))
+        self.assertIsNone(eval_cfg(atom('feature','backtrace'),cfg))
+        self.assertFalse(eval_cfg(dict(op='all',args=[atom('target_os','linux'),atom('feature','x')]),cfg))
+        self.assertTrue(eval_cfg(dict(op='any',args=[atom('target_os','os9'),atom('feature','x')]),cfg))
+        self.assertTrue(eval_cfg(dict(op='not',args=[atom('windows')]),cfg))
+
+    def test_excluded_target_is_distinct_from_missing_api(self):
+        attrs='#[cfg(unix)]\n//__inventory_cfg {"atom":"unix","value":null}'
+        self.assertEqual(classify('std::x',[decl('std::x',attrs=attrs)],{},'os9',[],set())[0],'TARGET_NOT_APPLICABLE')
+        self.assertEqual(classify('std::x',[decl('std::x',attrs=attrs)],{},'os9',[],{('unix',None)})[0],'NOT_EXPORTED')
+
+class BaselineCommand(unittest.TestCase):
+    def test_comparison_cannot_overwrite_its_own_oracle(self):
+        import subprocess,tempfile
+        root=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory()as folder:
+            out=Path(folder)/'result';baseline=Path(folder)/'baseline.json';baseline.write_text('original')
+            run=subprocess.run([sys.executable,str(root/'tools/std_api_inventory.py'),'--output',str(out),'--baseline',str(baseline),'--write-baseline',str(baseline)],capture_output=True,text=True)
+            self.assertEqual(run.returncode,2);self.assertIn('mutually exclusive',run.stderr)
+            self.assertEqual(baseline.read_text(),'original');self.assertFalse(out.exists())

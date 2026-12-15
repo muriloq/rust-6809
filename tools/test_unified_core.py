@@ -56,7 +56,7 @@ def audit(root,cases,identity):
  return rows
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--no-build',action='store_true');p.add_argument('--jobs',type=int,default=2);a=p.parse_args();out=a.output.resolve()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--no-build',action='store_true');p.add_argument('--audit-run',type=Path,help='reaudit an existing PASS run against current source, vectors and artifacts');p.add_argument('--jobs',type=int,default=2);a=p.parse_args();out=a.output.resolve()
  if out.exists():p.error('fresh output required')
  out.mkdir(parents=True);stages=[]
  def run(name,cmd):
@@ -66,16 +66,21 @@ def main():
   if r.returncode:raise RuntimeError('failed stage: '+name)
   print(name,'PASS',flush=True)
  try:
-  if not a.no_build:
+  if not a.no_build and not a.audit_run:
    run('build-core',[sys.executable,'tools/build.py','--core-only'])
    for platform in ['decb','os9']:run('build-std-'+platform,[sys.executable,'tools/build_std.py','--platform',platform])
   identity=core_identity();cases={c['id']:c for c in json.loads((ROOT/'tests/core_float.json').read_text())}
-  common=[sys.executable,'tools/smoke.py','--manifest','tests/core_float.json','--jobs',a.jobs]
-  run('rom',[*common,'--target','rom','--reuse-rom','--opt','2','--case','core_parse32','--case','core_parse64','--results-dir',out/'rom'])
-  run('decb',[*common,'--target','decb','--case','core_parse32','--case','core_parse64','--results-dir',out/'decb'])
-  run('nitros9-l2',[*common,'--target','os9','--os9-profile','nitros9-l2','--results-dir',out/'nitros9-l2'])
-  rows=audit(out,cases,identity)
-  result=dict(status='PASS',stages=stages,core_identity=identity,results=rows,shared_ieee_helper_ownership_verified=True,verified_configurations=len(rows),verified_vectors=sum(r['vectors'] for r in rows),
+  execution=out
+  if a.audit_run:
+   execution=a.audit_run.resolve()
+   if json.loads((execution/'summary.json').read_text()).get('status')!='PASS':raise ValueError('reused run must already be PASS')
+  else:
+   common=[sys.executable,'tools/smoke.py','--manifest','tests/core_float.json','--jobs',a.jobs]
+   run('rom',[*common,'--target','rom','--reuse-rom','--opt','2','--case','core_parse32','--case','core_parse64','--results-dir',out/'rom'])
+   run('decb',[*common,'--target','decb','--case','core_parse32','--case','core_parse64','--results-dir',out/'decb'])
+   run('nitros9-l2',[*common,'--target','os9','--os9-profile','nitros9-l2','--results-dir',out/'nitros9-l2'])
+  rows=audit(execution,cases,identity)
+  result=dict(status='PASS',execution_reused=bool(a.audit_run),execution_run=str(execution),stages=stages,core_identity=identity,results=rows,shared_ieee_helper_ownership_verified=True,verified_configurations=len(rows),verified_vectors=sum(r['vectors'] for r in rows),
    scope='Actual core-backed no_std binaries; same Rust bodies/explicit expected bits and formatting bytes on host and target; runtime inputs; O0 numerical body preserved with optnone',
    resource_limits=['Cartridge ROM stays 16 KiB: parsing qualified at O2; floating formatting exceeds that window','Standard Disk BASIC load region: parsing qualified at O0/O2 with separate size-optimized runtime adapters; complete floating formatting tested on CoCo 3 OS-9 Level 2 instead','No complete core/language coverage, arbitrary executable-fit guarantee or physical hardware qualification claimed'])
  except Exception as error:

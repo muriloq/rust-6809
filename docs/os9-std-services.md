@@ -119,3 +119,9 @@ retains exact boot hashes and Toolshed module listings:
 Absence from OS9Boot does not exclude later loading a manager from disk. Module
 presence likewise does not establish working Rust pipe endpoints. Enabling a
 new manager on Level I also needs a fresh RAM-budget measurement.
+
+The [2026-12-15 qualification](../tests/results/std-expansion-2026-12-15.json)
+contains the O0/O2 service matrix, bounded footprints, assembly-call checks and
+source hashes. The [completion timing](../tests/results/os9-cwd-completion-2026-12-15.json)
+retains the measured master-event counts and a command to reproduce the
+read-only diagnostic.

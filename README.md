@@ -159,3 +159,10 @@ cover redirected byte streams, real OS-9 Enter input and compiler-resolved publi
 API paths. Generate Markdown/CSV/JSON reports with
 `python3 tools/std_api_inventory.py --output build/std-api-check --jobs 4` after
 building both std sysroots. The standard smoke command runs both gates.
+
+[OS-9 std services and behavioral contracts](docs/os9-std-services.md) cover
+CRT arguments, kernel working directories, verified permissions and shared
+binary/UTF-8/EOF/allocation-recovery tests. Run
+`python3 tools/test_std_contracts.py --output build/std-contracts-check --jobs 4`.
+CI also checks the reviewed API baseline and associates audited execution cases
+with the inventory without treating declaration counts as full std support.

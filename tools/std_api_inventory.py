@@ -8,6 +8,7 @@ This inventory measures API presence, not successful code generation/execution.
 """
 import argparse,collections,concurrent.futures,csv,hashlib,json,os,subprocess,sys
 from pathlib import Path
+from api_inventory_compare import fingerprint,compare,normalize_source_signature,eval_cfg
 ROOT=Path(__file__).resolve().parents[1]
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -40,6 +41,7 @@ def absolute(module,source):
     return module+'::'+source
 
 def namespace(kind):
+    if kind=='Field':return 'field'
     if kind.startswith('Macro'):return 'macro'
     if kind in ('Mod','Struct','Enum','Union','Trait','TyAlias','TraitAlias','ForeignTy','AssocTy','Variant','PrimitiveOrBuiltin'):return 'type'
     if kind in ('Fn','Const','AssocFn','AssocConst')or kind.startswith(('Static','Ctor(')):return 'value'
@@ -48,14 +50,31 @@ def namespace(kind):
 def reference_exports(records,external):
     """Resolve explicit public source exports; retain unresolved macro branches."""
     declarations=collections.defaultdict(list);children=collections.defaultdict(set);uses=collections.defaultdict(list)
+    signatures=collections.defaultdict(list);aliases={}
+    for row in records:
+        if row['record']=='signature':signatures[row['path']].append(row['signature'])
+        elif row['record']=='alias':aliases[row['path']]=absolute(row['module'],row['target'])
     for row in records:
         if row['record']=='declaration':
+            row={**row,'source_signatures':signatures.get(row['path'],[])}
             declarations[row['path']].append(row);children[row['path'].rsplit('::',1)[0]].add(row['path'])
         elif row['record']=='use':uses[row['module']].append(row)
     for row in external:
         if row['hidden']:continue
         path=row['path'];declarations[path].append(dict(record='declaration',path=path,kind=row['kind'],public=True,attrs='',external_metadata=True))
         children[path.rsplit('::',1)[0]].add(path)
+    for _ in range(len(uses)+1):
+        changed=False
+        for module,rows in list(uses.items()):
+            for row in rows:
+                if row['glob']:continue
+                target=module+'::'+row['alias'];src=absolute(module,row['source'])
+                if target not in declarations and src in declarations:
+                    declarations[target]=[{**r,'path':target,'attrs':r.get('attrs','')+'\n'+row.get('attrs','')}for r in declarations[src]]
+                    changed=True
+                    if src in aliases:aliases[target]=aliases[src]
+                    else:aliases[target]=src
+        if not changed:break
     found=collections.defaultdict(list);unresolved=[]
     def visit(logical,canonical,ancestors,attrs=''):
         if canonical in ancestors:return
@@ -68,6 +87,7 @@ def reference_exports(records,external):
                 found[target].append(item)
                 if row['kind']in ('Mod','Struct','Enum','Union','Trait','TyAlias'):
                     visit(target,child,ancestors,item['attrs'])
+        if canonical in aliases:visit(logical,aliases[canonical],ancestors,attrs)
         for row in uses[canonical]:
             if not row['public'] or any(line.strip()=='#[doc(hidden)]'for line in row.get('attrs','').splitlines()):continue
             src=absolute(canonical,row['source']);attr=attrs+'\n'+row.get('attrs','')
@@ -87,7 +107,7 @@ def reference_exports(records,external):
     visit('std','std',set())
     return found,unresolved
 
-def classify(path,reference,actual,target,rules):
+def classify(path,reference,actual,target,rules,cfg=None):
     present=actual.get(path,[])
     if present:
         status='DECLARED';reason='Compiler-resolved public API; codegen/runtime semantics not inferred.'
@@ -97,6 +117,15 @@ def classify(path,reference,actual,target,rules):
         return status,reason
     if not reference:return 'UNMATCHED_TARGET','No resolved reference source export matched this target declaration.'
     attrs='\n'.join(r.get('attrs','')for r in reference)
+    if cfg is not None:
+        branch_values=[]
+        for row in reference:
+            values=[eval_cfg(json.loads(line.removeprefix('//__inventory_cfg ')),cfg)for line in row.get('attrs','').splitlines()if line.startswith('//__inventory_cfg ')]
+            branch_values.append(False if False in values else None if None in values else True)
+        if branch_values and all(v is False for v in branch_values):return 'TARGET_NOT_APPLICABLE','rustc-parsed cfg expressions exclude every known branch for this target.'
+        if branch_values and all(v is True for v in branch_values):
+            attrs='\n'.join(line for line in attrs.splitlines()if not line.lstrip().startswith(('#[cfg(', '#![cfg(')))
+
     if any(line.lstrip().startswith(('#[cfg(', '#![cfg('))for line in attrs.splitlines()):return 'CONDITIONAL_NOT_EXPORTED','Reference has cfg or a gating cfg_attr; source analysis does not assert that branch applies to this target.'
     if all(r.get('reference_unresolved')for r in reference):return 'UNRESOLVED_REFERENCE','Public source reexport target needs macro/cfg/type resolution; not counted as implemented or missing.'
     return 'NOT_EXPORTED','Reference public declaration exists; this logical path is not exported by the target std.'
@@ -120,7 +149,7 @@ def compile_probes(out,actual):
             elif codes and all(code in ['E0432','E0433','E0599']for code in codes):resolved=False
             else:raise RuntimeError('API probe failed for a reason other than absence: '+str(folder))
             if resolved!=(spec['path']in paths):raise RuntimeError('metadata/probe disagreement: '+str(folder))
-            reports.append(dict(platform=platform,id=spec['id'],path=spec['path'],resolved=resolved,codes=codes,command=cmd))
+            reports.append(dict(platform=platform,id=spec['id'],path=spec['path'],resolved=resolved,codes=codes,command=cmd,signature_contract=spec.get('signature_contract',False)))
     return reports
 
 def compiler_self_test(driver,out,env):
@@ -134,22 +163,34 @@ def compiler_self_test(driver,out,env):
     consumer=folder/'consumer.rs';consumer.write_text('#![no_std]\nextern crate inventory_fixture;\n')
     rows=invoke([driver,*flags,'--extern','inventory_fixture='+str(folder/'libinventory_fixture.rmeta'),consumer,'--out-dir',folder],folder/'actual.log',dict(env,COCO_API_CRATES='inventory_fixture'))
     paths={r['path']for r in rows if not r['hidden']}
-    for suffix in ['Alias','Alias::visible','IteratorFactory::values','generated','ordinary_attribute']:
+    for suffix in ['Alias','Alias::visible','IteratorFactory::values','generated','ordinary_attribute','Fields::visible','Tuple::0','FieldAlias::get','FieldAlias::visible','Byte::wrapping_add','Payload::Named::code','Payload::Tuple::0']:
         if 'inventory_fixture::'+suffix not in paths:raise RuntimeError('compiler inventory lost '+suffix)
-    for suffix in ['disabled','conditional_attribute','hidden','private_function','Alias::secret']:
+    for suffix in ['disabled','conditional_attribute','hidden','private_function','Alias::secret','Fields::secret','Tuple::1','FieldAlias::secret','Payload::Hidden','Payload::Hidden::secret','Payload::Disabled','Payload::Disabled::secret']:
         if 'inventory_fixture::'+suffix in paths:raise RuntimeError('compiler inventory exposed '+suffix)
     env_kinds={namespace(r['kind'])for r in rows if r['path']=='inventory_fixture::env'}
     if env_kinds!={'macro'}:raise RuntimeError('macro/module namespaces conflated')
     parsed=invoke([driver,*flags,source,'--out-dir',folder],folder/'source.log',dict(env,COCO_API_SOURCE_NAMESPACE='std'))
     refs,_=reference_exports(parsed,[])
+    if 'std::Payload::Hidden::secret'in refs:raise RuntimeError('hidden enum fields leaked into reference exports')
     if not any(r['record']=='unexpanded_macro'for r in parsed):raise RuntimeError('macro coverage not recorded')
     for suffix,status in [('disabled','CONDITIONAL_NOT_EXPORTED'),('conditional_attribute','CONDITIONAL_NOT_EXPORTED'),('ordinary_attribute','NOT_EXPORTED')]:
         if classify('std::'+suffix,refs['std::'+suffix],{},'os9',[])[0]!=status:raise RuntimeError('incorrect cfg classification: '+suffix)
-    (folder/'result.json').write_text(json.dumps(dict(status='PASS',actual=rows,reference=parsed),indent=2)+'\n')
+    # Compile an altered fixture privately: a real return-type change must be
+    # detected by the same metadata fingerprints used for the CI baseline.
+    changed=folder/'changed';changed.mkdir();altered=changed/'fixture.rs'
+    altered.write_text(source.read_text().replace('pub fn get(&self)->u16 { self.visible }','pub fn get(&self)->u32 { self.visible as u32 }').replace('fn bounded<T:Clone>', 'fn bounded<T:Clone+Default>').replace('pub const fn constant_api','pub fn constant_api'))
+    invoke([ROOT/'build/rust/host/stage1/bin/rustc',*flags,'--crate-name=inventory_fixture',altered,'--out-dir',changed],changed/'fixture.log',env)
+    changed_rows=invoke([driver,*flags,'--extern','inventory_fixture='+str(changed/'libinventory_fixture.rmeta'),consumer,'--out-dir',changed],changed/'actual.log',dict(env,COCO_API_CRATES='inventory_fixture'))
+    def fixture_fingerprint(items):return fingerprint([{**r,'path':r['path'].replace('inventory_fixture::','std::',1)}for r in items],namespace)
+    delta=compare(fixture_fingerprint(rows),fixture_fingerprint(changed_rows))
+    if not {'std::Fields::get|value','std::FieldAlias::get|value','std::bounded|value','std::constant_api|value'}<=set(delta['changed']):raise RuntimeError('real signature mutation escaped detection')
+    (folder/'result.json').write_text(json.dumps(dict(status='PASS',signature_mutation=delta,actual=rows,reference=parsed),indent=2)+'\n')
     return dict(status='PASS',source_sha256=sha(source))
 
 def main():
-    p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--jobs',type=int,default=4);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--jobs',type=int,default=4);p.add_argument('--execution-evidence',type=Path);p.add_argument('--baseline',type=Path);p.add_argument('--write-baseline',type=Path);a=p.parse_args()
+    if a.baseline and a.write_baseline:p.error('--baseline and --write-baseline are mutually exclusive')
+    out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     env=dict(os.environ,RUSTC_BOOTSTRAP='1');driver,driver_info=build_driver(out)
     self_test=compiler_self_test(driver,out,env)
     target=ROOT/'targets/mc6809-unknown-os9.json';base=[driver,'--crate-name=api_reference','-Zunstable-options','--edition=2024','--target',target,'--crate-type','lib','-Cpanic=abort']
@@ -189,7 +230,44 @@ def main():
     rules=json.loads((ROOT/'tools/api/semantics.json').read_text())['rules']
     for rule in rules:
         if not(ROOT/rule['evidence']).is_file() or sha(ROOT/rule['evidence'])!=rule['evidence_sha256']:raise RuntimeError('semantic evidence changed; review tools/api/semantics.json: '+rule['evidence'])
+    runtime_evidence=[]
+    behavior_map=json.loads((ROOT/'tools/api/behavior.json').read_text())
+    if a.execution_evidence:
+        current_specs={c['id']:c for name in ['behavior.json','os9_services.json']for c in json.loads((ROOT/'tests/std'/name).read_text())}
+        evidence=json.loads(a.execution_evidence.read_text())
+        if evidence['status']!='PASS':raise RuntimeError('behavior evidence is not PASS')
+        for check in evidence['checks']:
+            spec=current_specs[check['id']]
+            if check['source']!=spec['source']or hashlib.sha256(json.dumps(spec,sort_keys=True).encode()).hexdigest()!=check['case_sha256']:raise RuntimeError('behavior manifest changed after execution')
+            if not check['verified']or sha(ROOT/check['source'])!=check['source_sha256']:raise RuntimeError('stale behavior source')
+            if sha(check['result_summary'])!=check['summary_sha256']or sha(check['audit_report'])!=check['audit_sha256']:raise RuntimeError('behavior audit changed')
+            runtime_evidence.append(check)
+    target_cfg={}
+    for platform in actual:
+        lines=subprocess.check_output([str(ROOT/'build/rust/host/stage1/bin/rustc'),'-Zunstable-options','--target',str(ROOT/('targets/mc6809-unknown-'+platform+'.json')),'--print=cfg'],env=env,text=True).splitlines()
+        target_cfg[platform]={(line.split('=',1)[0],json.loads(line.split('=',1)[1])if '='in line else None)for line in lines}
     table=[];coverage={};modules=[]
+    actual_source={}
+    for platform in actual:
+        source_root=ROOT/('build/std'if platform=='decb'else'build/std-os9')/'src'
+        records_actual=[]
+        overrides={}
+        root_records=invoke([*base,source_root/'lib.rs'],reference_dir/(platform+'_root.log'),dict(env,COCO_API_SOURCE_NAMESPACE='std'))
+        records_actual.extend(root_records)
+        for row in root_records:
+            if row['record']=='module_file':overrides[(source_root/row['filename']).resolve()]=row['path']
+        for file in sorted(source_root.rglob('*.rs')):
+            if file.name=='lib.rs':continue
+            rel=file.relative_to(source_root);parts=list(rel.parts)
+            if any(p in ['tests','benches','sys']for p in parts):continue
+            ns=overrides.get(file.resolve(),'std::'+'::'.join(parts[:-1]+([]if file.stem=='mod'else[file.stem])))
+            log=reference_dir/(platform+'_'+str(rel).replace('/','_')+'.log')
+            parsed_file=invoke([*base,file],log,dict(env,COCO_API_SOURCE_NAMESPACE=ns))
+            records_actual.extend(parsed_file)
+            for row in parsed_file:
+                if row['record']=='module_file':overrides[(file.parent/row['filename']).resolve()]=row['path']
+        actual_source[platform]=reference_exports(records_actual,[r for r in actual[platform]if not r['path'].startswith('std::')])[0]
+
     for platform,rows in actual.items():
         external=[r for r in rows if not r['path'].startswith('std::')]
         refs,unresolved=reference_exports(records,external)
@@ -202,15 +280,30 @@ def main():
         for path,ns in sorted(keys):
             ref=[r for r in refs.get(path,[])if namespace(r['kind'])==ns]
             items=[r for r in exported.get(path,[])if namespace(r['kind'])==ns]
-            status,reason=classify(path,ref,{path:items},platform,rules)
-            table.append(dict(platform=platform,path=path,namespace=ns,status=status,reason=reason,actual_kinds=','.join(sorted({r['kind']for r in items})),reference_kinds=','.join(sorted({r['kind']for r in ref})),experimental=any('#[unstable' in r.get('attrs','')for r in ref)))
+            status,reason=classify(path,ref,{path:items},platform,rules,target_cfg[platform])
+            upstream_signatures=sorted({sig for r in ref for sig in r.get('source_signatures',[])})
+            port_signatures=sorted({sig for r in actual_source[platform].get(path,[])for sig in r.get('source_signatures',[])})
+            signature_status='UNRESOLVED'
+            if upstream_signatures and port_signatures:
+                signature_status='SOURCE_TEXT_MATCH'if {normalize_source_signature(v)for v in upstream_signatures}=={normalize_source_signature(v)for v in port_signatures}else'SOURCE_TEXT_DIFFERENCE_REVIEW'
+            verified_cases=sorted({r['id']for r in runtime_evidence if r['platform']==platform and path in behavior_map.get(r['id'],[])})if items else[]
+            table.append(dict(platform=platform,path=path,namespace=ns,status=status,reason=reason,execution_status='VERIFIED_BOUNDED_CASES'if verified_cases else'NOT_EXECUTED',verified_case_ids=verified_cases,signature_status=signature_status,upstream_signatures=upstream_signatures,port_signatures=port_signatures,actual_kinds=','.join(sorted({r['kind']for r in items})),reference_kinds=','.join(sorted({r['kind']for r in ref})),experimental=any('#[unstable' in r.get('attrs','')for r in ref)))
         for name in sorted(root_names):modules.append(dict(platform=platform,module='std::'+name,present=any(r['kind']=='Mod'for r in exported.get('std::'+name,[]))))
     with (out/'inventory.csv').open('w',newline='')as f:
         writer=csv.DictWriter(f,fieldnames=list(table[0]));writer.writeheader();writer.writerows(table)
     counts={p:dict(collections.Counter(r['status']for r in table if r['platform']==p))for p in actual}
     probes=compile_probes(out,actual)
-    report=dict(status='PASS',self_test=self_test,compile_probes=probes,scope='Compiler-resolved API surface, not implementation correctness or complete upstream compatibility',driver=driver_info,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),provenance=provenance,reference_sha256=reference_hashes,policy_sha256=sha(ROOT/'tools/api/semantics.json'),probes_sha256=sha(ROOT/'tools/api/probes.json'),reference_files=len(files)+1,coverage=coverage,counts=counts,modules=modules,entries=table,
-                limitations=['Reference macros/cfg are not expanded; unresolved and target-conditional declarations remain explicit.','Source reference exports are conservative; public fields, signatures, trait implementation coverage and primitive/aliased inherent methods are outside this comparison.','Semantic annotations are reviewed policy with source evidence, not inferred from API presence.'])
+    report=dict(status='PASS',execution_evidence=runtime_evidence,self_test=self_test,compile_probes=probes,scope='Compiler-resolved API surface, not implementation correctness or complete upstream compatibility',driver=driver_info,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),provenance=provenance,reference_sha256=reference_hashes,policy_sha256=sha(ROOT/'tools/api/semantics.json'),probes_sha256=sha(ROOT/'tools/api/probes.json'),reference_files=len(files)+1,coverage=coverage,counts=counts,modules=modules,entries=table,
+                limitations=['Reference macros/cfg are not fully expanded; transitive explicit aliases are resolved, remaining target-conditional declarations stay explicit.','Public fields and ADT/primitive/slice alias members are included; alias generic parameters retain defining-item metadata signatures. Source signature spelling is a review aid, not type equivalence. Complete trait implementations and primitive methods remain outside this comparison.','Semantic annotations are reviewed policy with source evidence, not inferred from API presence.'])
+    snapshot=dict(schema=2,compiler=driver_info['rustc_driver_sha256'],targets={p:fingerprint(rows,namespace)for p,rows in actual.items()})
+    (out/'api-snapshot.json').write_text(json.dumps(snapshot,indent=2)+'\n')
+    if a.write_baseline:a.write_baseline.write_text(json.dumps(snapshot,indent=2)+'\n')
+    report['baseline_comparison']={}
+    if a.baseline:
+        previous=json.loads(a.baseline.read_text())
+        if previous['schema']!=snapshot['schema']or previous['compiler']!=snapshot['compiler']:raise RuntimeError('API baseline compiler/schema differs; regenerate explicitly after review')
+        report['baseline_comparison']={p:compare(previous['targets'][p],snapshot['targets'][p])for p in actual}
+        if any(v['removed']or v['changed']for v in report['baseline_comparison'].values()):report['status']='API_REGRESSION'
     (out/'inventory.json').write_text(json.dumps(report,indent=2)+'\n')
     lines=['# CoCo std API inventory','','Generated from the pinned Rust source and actual compiler metadata. **DECLARED does not mean runtime-verified.**','','| Module | Disk BASIC | OS-9 |','|---|---|---|']
     for name in sorted(root_names):lines.append('| `std::'+name+'` | '+' | '.join('declared'if any(m['platform']==p and m['module']=='std::'+name and m['present']for m in modules)else'absent'for p in actual)+' |')
@@ -218,5 +311,6 @@ def main():
     for status in sorted({s for count in counts.values()for s in count}):lines.append('| '+status+' | '+' | '.join(str(counts[p].get(status,0))for p in actual)+' |')
     lines+=['','Counts are per path and namespace; a macro and module with the same spelling are separate rows.','','Full item/method paths and reasons: [inventory.csv](inventory.csv) and [inventory.json](inventory.json).','','## Scope limits','',*['- '+s for s in report['limitations']]]
     (out/'inventory.md').write_text('\n'.join(lines)+'\n')
-    print(json.dumps(dict(status='PASS',reference_files=len(files)+1,coverage=coverage,counts=counts)))
+    print(json.dumps(dict(status=report['status'],reference_files=len(files)+1,coverage=coverage,counts=counts)))
+    if report['status']!='PASS':raise SystemExit(1)
 if __name__=='__main__':main()

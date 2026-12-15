@@ -272,3 +272,10 @@ regressions. `tools/std_api_inventory.py` inspects actual target rustc metadata
 and pinned upstream declarations, retaining unsupported and unresolved APIs
 explicitly. API presence is separate from execution correctness; the report
 includes namespaces, reviewed semantic restrictions and compile-probe evidence.
+
+The [OS-9 std services and behavioral contracts](os9-std-services.md) add actual
+CRT arguments, data-directory changes and verified file-attribute changes, with
+an older-kernel fallback and explicit Level I budgets. The API inventory now
+includes fields/ADT alias members, target cfg evaluation, typed probes and a CI
+baseline of metadata signatures/generic bounds; audited bounded execution is
+reported separately from API presence.

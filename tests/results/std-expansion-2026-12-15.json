@@ -1,0 +1,994 @@
+{
+  "status": "PASS",
+  "consolidated_commits": [
+    "8359465",
+    "69ef6be",
+    "fa45135"
+  ],
+  "smoke": {
+    "path": "build/std-expansion-qualified",
+    "stages": 23,
+    "summary_sha256": "a1bb218a292b19fc6904c4a60f6b2d4df21d77c0697496c5f00130618af3add5"
+  },
+  "python_unit_tests": 212,
+  "contracts": {
+    "verified_configurations": 120,
+    "groups": [
+      {
+        "storage": "behavior-os9",
+        "profile": "nitros9-l1",
+        "configurations": 10
+      },
+      {
+        "storage": "behavior-os9",
+        "profile": "nitros9-l2",
+        "configurations": 10
+      },
+      {
+        "storage": "behavior-os9",
+        "profile": "tandy-l2",
+        "configurations": 10
+      },
+      {
+        "storage": "behavior-os9",
+        "profile": "tandy-l2-beta",
+        "configurations": 10
+      },
+      {
+        "storage": "behavior-os9",
+        "profile": "tandy-windowing",
+        "configurations": 10
+      },
+      {
+        "storage": "decb",
+        "profile": "decb",
+        "configurations": 10
+      },
+      {
+        "storage": "hdbdos",
+        "profile": "hdbdos",
+        "configurations": 10
+      },
+      {
+        "storage": "services-os9",
+        "profile": "nitros9-l1",
+        "configurations": 10
+      },
+      {
+        "storage": "services-os9",
+        "profile": "nitros9-l2",
+        "configurations": 10
+      },
+      {
+        "storage": "services-os9",
+        "profile": "tandy-l2",
+        "configurations": 10
+      },
+      {
+        "storage": "services-os9",
+        "profile": "tandy-l2-beta",
+        "configurations": 10
+      },
+      {
+        "storage": "services-os9",
+        "profile": "tandy-windowing",
+        "configurations": 10
+      }
+    ],
+    "mutation_controls": [
+      {
+        "symbol": "coco_std_readonly",
+        "id": "os9_permissions",
+        "opt": "0",
+        "detected": true,
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "symbol": "coco_std_readonly",
+        "id": "os9_permissions",
+        "opt": "2",
+        "detected": true,
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "symbol": "coco_std_read",
+        "id": "behavior_binary",
+        "opt": "0",
+        "detected": true,
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "symbol": "coco_std_read",
+        "id": "behavior_binary",
+        "opt": "2",
+        "detected": true,
+        "child_exit": 101,
+        "completed": true
+      }
+    ],
+    "os9_service_matrix": [
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_permissions",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25490,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 25600,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 29440,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_permissions",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 24150,
+          "declared_data_bytes": 3568,
+          "module_pages_bytes": 24320,
+          "data_pages_bytes": 3584,
+          "footprint_bytes": 27904,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 28225,
+          "declared_data_bytes": 3728,
+          "module_pages_bytes": 28416,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 32256,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 27742,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 27904,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 31744,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_arguments_empty",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 17989,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_arguments_empty",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16938,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_arguments_values",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 17989,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_arguments_values",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16938,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_absolute_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25211,
+          "declared_data_bytes": 3296,
+          "module_pages_bytes": 25344,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 28672,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l1",
+        "id": "os9_absolute_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 25722,
+          "declared_data_bytes": 3264,
+          "module_pages_bytes": 25856,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 29184,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_permissions",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25526,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 25600,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 29440,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_permissions",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 24186,
+          "declared_data_bytes": 3568,
+          "module_pages_bytes": 24320,
+          "data_pages_bytes": 3584,
+          "footprint_bytes": 27904,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 28261,
+          "declared_data_bytes": 3728,
+          "module_pages_bytes": 28416,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 32256,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 27778,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 27904,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 31744,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_arguments_empty",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_arguments_empty",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_arguments_values",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_arguments_values",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_absolute_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25247,
+          "declared_data_bytes": 3296,
+          "module_pages_bytes": 25344,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 28672,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "nitros9-l2",
+        "id": "os9_absolute_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 25758,
+          "declared_data_bytes": 3264,
+          "module_pages_bytes": 25856,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 29184,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_permissions",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25526,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 25600,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 29440,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_permissions",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 24186,
+          "declared_data_bytes": 3568,
+          "module_pages_bytes": 24320,
+          "data_pages_bytes": 3584,
+          "footprint_bytes": 27904,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 28261,
+          "declared_data_bytes": 3728,
+          "module_pages_bytes": 28416,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 32256,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 27778,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 27904,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 31744,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_arguments_empty",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_arguments_empty",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_arguments_values",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_arguments_values",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_absolute_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25247,
+          "declared_data_bytes": 3296,
+          "module_pages_bytes": 25344,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 28672,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2",
+        "id": "os9_absolute_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 25758,
+          "declared_data_bytes": 3264,
+          "module_pages_bytes": 25856,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 29184,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_permissions",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25526,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 25600,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 29440,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_permissions",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 24186,
+          "declared_data_bytes": 3568,
+          "module_pages_bytes": 24320,
+          "data_pages_bytes": 3584,
+          "footprint_bytes": 27904,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 28261,
+          "declared_data_bytes": 3728,
+          "module_pages_bytes": 28416,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 32256,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 27778,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 27904,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 31744,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_arguments_empty",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_arguments_empty",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_arguments_values",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_arguments_values",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_absolute_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25247,
+          "declared_data_bytes": 3296,
+          "module_pages_bytes": 25344,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 28672,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-l2-beta",
+        "id": "os9_absolute_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 25758,
+          "declared_data_bytes": 3264,
+          "module_pages_bytes": 25856,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 29184,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_permissions",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25526,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 25600,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 29440,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_permissions",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 24186,
+          "declared_data_bytes": 3568,
+          "module_pages_bytes": 24320,
+          "data_pages_bytes": 3584,
+          "footprint_bytes": 27904,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 28261,
+          "declared_data_bytes": 3728,
+          "module_pages_bytes": 28416,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 32256,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 27778,
+          "declared_data_bytes": 3664,
+          "module_pages_bytes": 27904,
+          "data_pages_bytes": 3840,
+          "footprint_bytes": 31744,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_arguments_empty",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_arguments_empty",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_arguments_values",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 18025,
+          "declared_data_bytes": 3188,
+          "module_pages_bytes": 18176,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 21504,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_arguments_values",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 16974,
+          "declared_data_bytes": 3172,
+          "module_pages_bytes": 17152,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 20480,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_absolute_cwd",
+        "opt": "0",
+        "footprint": {
+          "module_bytes": 25247,
+          "declared_data_bytes": 3296,
+          "module_pages_bytes": 25344,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 28672,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      },
+      {
+        "profile": "tandy-windowing",
+        "id": "os9_absolute_cwd",
+        "opt": "2",
+        "footprint": {
+          "module_bytes": 25758,
+          "declared_data_bytes": 3264,
+          "module_pages_bytes": 25856,
+          "data_pages_bytes": 3328,
+          "footprint_bytes": 29184,
+          "limit_bytes": 32768
+        },
+        "completed": true,
+        "child_exit": 0
+      }
+    ],
+    "representative_assembly": [
+      {
+        "id": "behavior_binary",
+        "assembly": "build/std-expansion-qualified/std-contracts/behavior-os9/nitros9-l1/behavior_binary/O2/package/test.s",
+        "sha256": "6e3fc196ca0ef51a360b348726380bcb6107295d8c658efece17f24578f01f5d",
+        "native_calls": [
+          "coco_std_read",
+          "coco_std_seek",
+          "coco_std_write"
+        ]
+      },
+      {
+        "id": "os9_permissions",
+        "assembly": "build/std-expansion-qualified/std-contracts/services-os9/nitros9-l1/os9_permissions/O2/package/test.s",
+        "sha256": "7172651bcb112823dfe872b9cb55c17b4500abd12e5dfa424351806fddb152c6",
+        "native_calls": [
+          "coco_std_readonly",
+          "coco_std_chmod"
+        ]
+      },
+      {
+        "id": "os9_cwd",
+        "assembly": "build/std-expansion-qualified/std-contracts/services-os9/nitros9-l1/os9_cwd/O2/package/test.s",
+        "sha256": "8b4711244e175581ecb1b281540f7e7179ed0e5650569d50ffad785bf4af3ce0",
+        "native_calls": [
+          "coco_std_chdir"
+        ]
+      }
+    ]
+  },
+  "api": {
+    "report": "build/std-expansion-qualified/std-api/inventory.md",
+    "inventory_sha256": "715d5e920ef90dde19f7edaea78fc4f4c8704f570f5cb05d2d2985f85c06baee",
+    "coverage": {
+      "decb": {
+        "actual_public_paths": 12408,
+        "reference_export_paths": 20351,
+        "unresolved_reexports": 321,
+        "unexpanded_macro_calls": 64
+      },
+      "os9": {
+        "actual_public_paths": 12415,
+        "reference_export_paths": 20351,
+        "unresolved_reexports": 321,
+        "unexpanded_macro_calls": 64
+      }
+    },
+    "compile_probes": 38,
+    "baseline": {
+      "decb": {
+        "removed": [],
+        "added": [],
+        "changed": []
+      },
+      "os9": {
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    "signature_mutation": {
+      "removed": [],
+      "added": [],
+      "changed": [
+        "std::FieldAlias::get|value",
+        "std::Fields::get|value",
+        "std::bounded|value",
+        "std::constant_api|value"
+      ]
+    },
+    "execution_evidence_configurations": 120
+  },
+  "core": {
+    "execution_reused": true,
+    "original_run": "/home/muriloq/rust-6809/build/std-expansion-ci/unified-core",
+    "verified_vectors": 556,
+    "source_and_artifact_reaudit": "PASS"
+  },
+  "diagnostics": {
+    "cwd_completion": "tests/results/os9-cwd-completion-2026-12-15.json",
+    "pipe_boots": "tests/results/os9-pipe-boot-2026-12-15.json",
+    "retained_failed_smoke_runs": [
+      "build/std-expansion-ci",
+      "build/std-expansion-ci-final"
+    ],
+    "final_cwd_simulated_seconds": 360
+  },
+  "sources_sha256": {
+    "runtime/std_decb/env_os9.rs": "083f656c1e8aa736c53ba99f102b37ea2e94d20bf08c7eab75e64999b3233600",
+    "runtime/std_decb/rt.rs": "7c62f596c9958cf529a97c8d32b3aa5bca51588a8dde3a9e46cc413eab8a9854",
+    "runtime/std_decb/fs.rs": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611",
+    "runtime/std_decb/lib.rs": "b08873113419ec6ca569509b2136e776c1501785d7833f629921367fa22d0523",
+    "runtime/std_os9_fs.c": "76b051d7981c761e7dbc2612924974c1ff70ac25972a193fb7a00bcdd5033b8f",
+    "runtime/os9_permissions.h": "f5878c6172ab46690c6510e36d09fd56c49236b6057f9085559e4b8333f21b07",
+    "runtime/os9_supervisor.S": "35d9cf9d1648da652e6e7a23656b313f8caf518b677281ef9e68df016bed717e",
+    "tools/test_std_os9.py": "878460e12c11176247b716ff14fae3d9360f67192ac780ccdc80ae820e93b6b5",
+    "tools/build_std.py": "398a084afdad393cce964ce533421b5b715721144d6ac6d067add2d7020be100",
+    "tools/std_api_inventory.py": "9d20857997f142b9e7a1de07985c99cc99ee0bd7d354521b1c1bd6000f33cf77",
+    "tools/api/std_api_driver.rs": "60aaba9d8c2543b97dfb3cd36e9656234d2050aafa17555ccdf56560bc157553",
+    "tools/api_inventory_compare.py": "baa076cfd498db56b908a9af91c498e3f0696c9724962cd74e975d81742e9184",
+    "tools/api/baseline.json": "0bb62774e3ccd11d2fc5ffce530ff1b631ef1302d0148a1ea95fe9b5ee4d9198",
+    "tools/api/probes.json": "13e21497a7124fdfbdf85a4fae645f540623a74b44f52291aef86b4106eb0fae",
+    "tools/api/behavior.json": "0da0ebcba983b020ceedf6e249f38805c753b7a983b15a0c73a1a8edef456353",
+    "tools/api/semantics.json": "ff489a50cf424834428a8ec9bdea415a46771d13dad8a97475973f7d4ea47dec",
+    "tools/test_std_contracts.py": "192aafd06b829a14a9779f5586b0411c54fb42ea417837099913f814d84cd467",
+    "tools/mutate_std_contracts.py": "a438b151864448a21c37611ea44276edd7158a29865098769f048dfbdebf2dcb",
+    "tools/profile_os9_completion.py": "f6e1173ebb711cbbc1ecc049d7cceffc1a65499b9f3f1d018af9a03b47154fa3",
+    "tools/test_unified_core.py": "0ad263fe07f3b61623c4d1a8391b3ba5effc6f4169672b7cfcaec3835c7c185b",
+    "tools/ci.py": "47128db9fbf8dca5d75af1fb2c5a9e31eaf6beb0676ce7d499ac6aa8bab1157b",
+    "tests/std/os9_services.json": "196ba0d1d52cd9148107f5c29b4eb1b98b839133f47804688e67830c46e0a05e",
+    "tests/std/behavior.json": "718354a7dba70cecc3bbb1f82fd8a25eb7942dda31742e89f8924687b2f5ca41",
+    "tests/compiler/api-inventory.rs": "6578657da3486371c768d0d03d5597ecd15c4ffeb70937caa350452d07e1f0ac",
+    "tests/compiler/os9-permissions.c": "4a8dc95d2b55688a6e6e083ea97c5aaf49c4363537bbefacffdc37b2b4288fd3",
+    "tests/std/behavior_binary.rs": "91afa5d5790eb564b9c2c6bbc517437660ebcc5490b73d439c0a8340d1bd1f6e",
+    "tests/std/behavior_utf8.rs": "9ccc5af1f67ba2a26aea9c745130f074d47213c8384cc40694c5316521a81e2d",
+    "tests/std/behavior_alloc.rs": "78eabad5fe162e64cc87900c4e4e54b24947919cb668a3323fa6aeb48825667d",
+    "tests/std/behavior_errors.rs": "9498af934be7febb5a190783f6652ff0cefed3f1c1db246a14ed878019155e96",
+    "tests/std/behavior_partial.rs": "e347c71f1ffff08890732bff468e7b0a2574f63c89658bc17f5cb6f41687d535",
+    "tests/std/os9_permissions.rs": "3f2efbd793faf064c10106fb626e59b273a86e88b07f84924f9b7fbc4eb54e14",
+    "tests/std/os9_cwd.rs": "ba59359b19c652a70c2cfab27d5d678ac69e5fff77430d3945d7a6eaf1f32a5b",
+    "tests/std/os9_absolute_cwd.rs": "ddd0a9f69cf6b03aaedbc5c8a5cbab9f91ebd53d781248b09a24fcf029b61494",
+    "tests/std/os9_arguments.rs": "9a2441cc7960f96cfd5a9f458b7d234260a72170d4c9f19d32d1c3098e841997"
+  },
+  "limitations": [
+    "XRoar, not physical CoCo validation.",
+    "Metadata exports and bounded execution cases do not prove full std/core conformance.",
+    "Reference macro expansion, complex path aliases, primitive module coverage and trait implementation conformance remain incomplete.",
+    "Command/Child and real Rust pipe endpoints remain absent/unsupported after the documented kernel assessment.",
+    "No threads, synchronization, unwinding, networking or time APIs were added."
+  ]
+}
