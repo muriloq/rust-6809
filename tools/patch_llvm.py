@@ -2,9 +2,20 @@
 """Narrow LLVM-MC6809 fixes demonstrated by Rust core and permanent probes."""
 from pathlib import Path
 import difflib
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp"
+
+
+def append_superoptimizer_patch(patch):
+    source = ROOT / "patches/llvm-mc6809-superopt.patch"
+    apply = ["git", "apply", "--directory=.sources/llvm"]
+    reverse = subprocess.run([*apply, "--check", "--reverse", source],
+                             cwd=ROOT, capture_output=True)
+    if reverse.returncode:
+        subprocess.run([*apply, source], cwd=ROOT, check=True)
+    patch.append(source.read_text())
 
 
 def main():
@@ -382,6 +393,7 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
         file.write_text(after)
     patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                                      fromfile="a/" + relative, tofile="b/" + relative))
+    append_superoptimizer_patch(patch)
     (ROOT / "patches/llvm-mc6809-rust.patch").write_text("".join(patch))
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reconstruct the LLVM patch in a temporary tree and compare local sources."""
-import argparse,hashlib,json,re,runpy,shutil,sys,tempfile
+import argparse,hashlib,json,re,runpy,shutil,subprocess,sys,tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'tools'))
 p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,default=root/'build/patch-verification.json');args=p.parse_args()
@@ -13,6 +13,10 @@ with tempfile.TemporaryDirectory(prefix='coco-patch-') as folder:
   if f.is_file():shutil.copyfile(f,temp/'.tools'/f.name)
  for name in files:
   dest=temp/'.sources/llvm'/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/'.sources/llvm'/name,dest)
+ superopt=Path('patches/llvm-mc6809-superopt.patch')
+ shutil.copyfile(root/superopt,temp/superopt)
+ # Reconstruct the pristine inputs for the static patch, including added tests.
+ subprocess.run(['git','apply','--reverse','--directory=.sources/llvm',str(superopt)],cwd=temp,check=True)
  ns=runpy.run_path(str(root/'tools/patch_llvm.py'));fn=ns['main'];fn.__globals__['ROOT']=temp
  fn();assert (temp/'patches/llvm-mc6809-rust.patch').read_bytes()==patch.read_bytes(),'patch reproduction differs'
  for name in files:assert sha(temp/'.sources/llvm'/name)==sha(root/'.sources/llvm'/name),'built source differs: '+name

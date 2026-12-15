@@ -1,0 +1,159 @@
+--- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
++++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
+@@ -95,6 +95,50 @@
+   bool foldMemoryRMW(MachineBasicBlock &MBB) const;
+ };
+ } // namespace
++
++static bool foldMaskedWordShift(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    std::array<MachineBasicBlock::iterator, 5> Seq;
++    auto Scan = It++;
++    unsigned N = 0;
++    for (; N != Seq.size() && Scan != MBB.end(); ++N, ++Scan)
++      Seq[N] = Scan;
++    if (N != Seq.size() || Seq[0]->getOpcode() != MC6809::LSRAa ||
++        Seq[1]->getOpcode() != MC6809::RORBa ||
++        Seq[2]->getOpcode() != MC6809::LSRAa ||
++        Seq[3]->getOpcode() != MC6809::RORBa ||
++        Seq[4]->getOpcode() != MC6809::ANDBi8 ||
++        !Seq[4]->getOperand(0).isImm())
++      continue;
++    int64_t Mask = Seq[4]->getOperand(0).getImm();
++    if (Mask < 0 || Mask > 63)
++      continue;
++
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(MBB);
++    for (auto End = MBB.end(); End != Scan;)
++      Live.stepBackward(*--End);
++    if (!Live.available(MF.getRegInfo(), MC6809::AA))
++      continue;
++
++    // The mask removes the two bits shifted from A into B. Carry after
++    // either pair is the original B bit 1. AND supplies identical N/Z/V.
++    BuildMI(MBB, Seq[0], Seq[0]->getDebugLoc(), TII.get(MC6809::LSRBa));
++    BuildMI(MBB, Seq[0], Seq[0]->getDebugLoc(), TII.get(MC6809::LSRBa));
++    It = Seq[4];
++    for (unsigned I = 0; I != 4; ++I)
++      Seq[I]->eraseFromParent();
++    Changed = true;
++  }
++  return Changed;
++}
++
+
+ bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
+   // A constant gone from between a value and its test leaves the test next
+@@ -117,6 +161,7 @@
+     Changed |= formWalkingCompareBranch(MBB);
+     Changed |= hoistDiamondFalseLoad(MBB);
+     Changed |= foldMemoryRMW(MBB);
++    Changed |= foldMaskedWordShift(MBB);
+   }
+   // Once more, for the constants the block passes moved.
+   Changed |= elideKnownConstants(MF);
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-masked-shift.mir
+@@ -0,0 +1,95 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}mask14
++# CHECK: LSRBa
++# CHECK-NEXT: LSRBa
++# CHECK-NEXT: ANDBi8 14
++# CHECK-LABEL: name: {{ *}}mask63_flags
++# CHECK: LSRBa
++# CHECK-NEXT: LSRBa
++# CHECK-NEXT: ANDBi8 63
++# CHECK-LABEL: name: {{ *}}mask64
++# CHECK: LSRAa
++# CHECK-NEXT: RORBa
++# CHECK-NEXT: LSRAa
++# CHECK-NEXT: RORBa
++# CHECK-LABEL: name: {{ *}}a_live
++# CHECK: LSRAa
++# CHECK-NEXT: RORBa
++# CHECK-NEXT: LSRAa
++# CHECK-NEXT: RORBa
++# CHECK-LABEL: name: {{ *}}a_live_successor
++# CHECK: LSRAa
++# CHECK-NEXT: RORBa
++# CHECK-NEXT: LSRAa
++# CHECK-NEXT: RORBa
++# Physical MIR regression cases for the optional preview pass.
++---
++name: mask14
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ANDBi8 14, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab, implicit-def $ab
++    RTSr implicit $ab, implicit $ss, implicit $su
++...
++---
++name: mask63_flags
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ANDBi8 63, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab, implicit-def $ab
++    RTSr implicit $ab, implicit $c, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: mask64
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ANDBi8 64, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab, implicit-def $ab
++    RTSr implicit $ab, implicit $ss, implicit $su
++...
++---
++name: a_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ANDBi8 14, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab, implicit-def $ab
++    RTSr implicit $ad, implicit $ss, implicit $su
++...
++---
++name: a_live_successor
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $ss, $su
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $aa, implicit $aa
++    RORBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ANDBi8 14, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab, implicit-def $ab
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $ss, $su
++    RTSr implicit $ad, implicit $ss, implicit $su
++...
