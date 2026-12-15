@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "scope": "Boot module inspection only; descriptor presence, endpoint behavior and runtime EOF not qualified",
+  "profiles": [
+    {
+      "profile": "nitros9-l1",
+      "boot": "/home/muriloq/rust-6809/build/os9/boot.dsk",
+      "boot_sha256": "3268ddedd56c872d118e1757f2c907477dc26cf623082958dad9cce51cd97d7f",
+      "module_listing": "   13 $C1 $8DB0AF . IOMan\n   27 $D1 $7E0230 . RBF\n    1 $E1 $EE0CB1 . rb1773\n   82 $F1 $B84117 . DD\n   18 $D1 $552B5C . SCF\n    2 $E1 $EB878C . VTIO\n    2 $C1 $3A1C91 . CoVDG\n   83 $F1 $022C0D . Term\n    9 $C1 $D6F0FD . Clock\n    1 $21 $15EE55 . Clock2\n    5 $11 $9833CC . SysGo\n   22 $11 $4AC0EF . Shell\n",
+      "pipe_module_present": false
+    },
+    {
+      "profile": "nitros9-l2",
+      "boot": "/home/muriloq/rust-6809/build/os9/nitros9-l2/boot.dsk",
+      "boot_sha256": "8a0aee9eb039504486d94709707fc2faada9d2544ffa01308386c898af4c807f",
+      "module_listing": "   20 $C1 $2FDFFD . KrnP2\n   13 $C1 $12CD6D . IOMan\n    1 $C0 $3DFEC1 . Init\n   38 $D1 $17EE6D . RBF\n    1 $E1 $A4EB50 . rb1773\n   82 $F1 $37B271 . DD\n   18 $D1 $A52D85 . SCF\n    4 $E1 $BEF803 . VTIO\n    2 $21 $8551C0 . co3hires\n    4 $C1 $5E41A0 . SndDrv\n    9 $C1 $99F182 . JoyDrv\n    3 $C1 $143160 . CoWin\n   83 $F1 $012B5D . Term\n    9 $C1 $9A36A3 . Clock\n    1 $21 $5833D2 . Clock2\n",
+      "pipe_module_present": false
+    },
+    {
+      "profile": "tandy-l2",
+      "boot": "/home/muriloq/rust-6809/build/os9/tandy-l2/boot.dsk",
+      "boot_sha256": "cb84efa16f6142111d4c8b6c1f2a0e4db719ea2c7eddf54a5628c16a0eeeb50e",
+      "module_listing": "   17 $C0 $47B370 . OS9p2\n   12 $C1 $FD1FEA . IOMan\n   67 $C0 $0B2322 . Init\n    5 $11 $1006FE . CC3Go\n    9 $C1 $D28AFD . Clock\n   28 $D1 $EFBE13 . RBF\n    9 $E1 $759161 . CC3Disk\n   82 $F1 $9B5FBA . D0\n   82 $F1 $F804B2 . D1\n   82 $F1 $5DE9AA . D2\n   82 $F1 $81F7BA . DD\n   13 $D1 $F946CA . SCF\n   16 $E1 $F737C2 . CC3IO\n   14 $C1 $6E4441 . GrfInt\n   83 $F1 $EC1C40 . Term\n   83 $F1 $75DEBB . W\n   83 $F1 $7CD180 . W1\n   83 $F1 $8EE4C6 . W2\n   83 $F1 $E42902 . W3\n   83 $F1 $119408 . W4\n   83 $F1 $C109F3 . W5\n   83 $F1 $A3C36E . W6\n   83 $F1 $AC6B4B . W7\n    9 $E1 $915957 . SIO\n   83 $F1 $ECEB09 . T1\n   12 $E1 $CC3EA4 . PRINTER\n   83 $F1 $FE3BAE . P\n   12 $E1 $3CB148 . MODPAK\n   83 $F1 $10D8D4 . M2\n   83 $F1 $F622ED . T3\n   12 $E1 $C1EA10 . ACIAPAK\n   82 $F1 $233912 . M1\n   82 $F1 $9E655D . T2\n    4 $D1 $AD6718 . PipeMan\n    2 $E1 $5B2B56 . Piper\n   80 $F1 $CC06AF . Pipe\n",
+      "pipe_module_present": true
+    },
+    {
+      "profile": "tandy-l2-beta",
+      "boot": "/home/muriloq/rust-6809/build/os9/tandy-l2-beta/boot.dsk",
+      "boot_sha256": "8dfa841c4b67bccd6f20a950ff952b63cd2a458125821f19909866a0930fe093",
+      "module_listing": "   18 $C0 $282F18 . OS9p2\n   15 $C1 $167D28 . IOMan\n  205 $C0 $220FE0 . Init\n   30 $D1 $EDE83D . RBF\n   12 $E1 $23BFD0 . CC3Disk\n   82 $F1 $B6B178 . D1\n   12 $E1 $23BFD0 . CC3Disk\n   82 $F1 $D5EA70 . D0\n   82 $F1 $B6B178 . D1\n   82 $F1 $CF4270 . DD\n   16 $D1 $6B10D1 . SCF\n   26 $E1 $BF223B . CC3IO\n    4 $C1 $CF118E . KeyDrv\n    6 $C1 $8D986D . JoyDrv\n    3 $C1 $E3F6EB . SndDrv\n   29 $C1 $5C15A8 . WindInt\n   83 $F1 $3023A6 . Term\n   83 $F1 $75DEBB . W\n   83 $F1 $7CD180 . W1\n   83 $F1 $8EE4C6 . W2\n   83 $F1 $E42902 . W3\n   83 $F1 $119408 . W4\n   83 $F1 $C109F3 . W5\n   83 $F1 $A3C36E . W6\n   83 $F1 $AC6B4B . W7\n    4 $D1 $AD6718 . PipeMan\n    2 $E1 $5B2B56 . Piper\n   80 $F1 $CC06AF . Pipe\n   17 $C1 $465D4C . Clock\n    2 $C1 $BED4B6 . Clock2\n",
+      "pipe_module_present": true
+    },
+    {
+      "profile": "tandy-windowing",
+      "boot": "/home/muriloq/rust-6809/build/os9/tandy-windowing/boot.dsk",
+      "boot_sha256": "bdd83502121de0831f4f8177d10f6553564bf5347d28606f856f8a2d307287f2",
+      "module_listing": "   17 $C0 $47B370 . OS9p2\n   12 $C1 $FD1FEA . IOMan\n   28 $D1 $EFBE13 . RBF\n   82 $F1 $C71036 . dd\n   12 $E1 $23BFD0 . CC3Disk\n   82 $F1 $97FAA2 . D0\n   82 $F1 $F4A1AA . D1\n   82 $F1 $834376 . D2\n   13 $D1 $C1BAB0 . SCF\n   25 $E1 $067B68 . CC3IO\n    3 $C1 $71C517 . KeyDrv\n    4 $C1 $7A9410 . JoyDrv\n    3 $C1 $E3F6EB . SndDrv\n   29 $C1 $5C15A8 . WindInt\n   83 $F1 $EC19F3 . Term\n   83 $F1 $75DEBB . W\n   83 $F1 $7CD180 . W1\n   83 $F1 $8EE4C6 . W2\n   83 $F1 $E42902 . W3\n   83 $F1 $119408 . W4\n   83 $F1 $C109F3 . W5\n   83 $F1 $A3C36E . W6\n   83 $F1 $AC6B4B . W7\n    0 $F1 $85D9E9 . W8\n    0 $F1 $017DC8 . W9\n    0 $F1 $27D1A8 . W10\n    0 $F1 $6B2DAA . W11\n   12 $E1 $C1EA10 . ACIAPAK\n   82 $F1 $1A655F . T2\n   12 $E1 $CC3EA4 . PRINTER\n   83 $F1 $FE3BAE . P\n    4 $D1 $AD6718 . PipeMan\n    2 $E1 $5B2B56 . Piper\n   80 $F1 $CC06AF . Pipe\n   14 $C1 $0B660F . Clock\n    3 $C1 $66DC09 . Clock2\n    6 $11 $D34D46 . v3_go\n   86 $C0 $34655E . Init\n",
+      "pipe_module_present": true
+    }
+  ]
+}

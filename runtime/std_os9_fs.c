@@ -102,3 +102,17 @@ int coco_std_rmdir(const char *path){
  error=n9_delete(path);return error?__os9_errno(error):0;
 }
 int coco_std_getcwd(char *p,unsigned n){return getcwd(p,n)?0:-1;}
+
+/* SS.Attr changes only the requested write bits; preserve DIR/SHARE/EXEC and
+ * read bits. SS.FD is read-only on Tandy kernels for attribute updates. */
+#include "os9_permissions.h"
+int coco_std_readonly(int fd,int readonly){return os9_set_readonly(fd,readonly);}
+
+int coco_std_chdir(const char *path){int error=n9_chgdir(path,OS9_READ);return error?__os9_errno(error):0;}
+int coco_std_chmod(const char *path,int readonly){
+ int fd,error=_os_open(path,OS9_READ,&fd),result,saved;
+ if(error){error=_os_open(path,OS9_READ|OS9_DIR,&fd);if(error)return __os9_errno(error);}
+ result=coco_std_readonly(fd,readonly);saved=errno;
+ if(close(fd)&&!result)return -1;
+ errno=saved;return result;
+}

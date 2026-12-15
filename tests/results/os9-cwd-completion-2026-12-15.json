@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "scope": "Unmodified O0 executables; read-only FF7E completion watchpoint with periodic counter sampling; no RAM/register/result writes",
+  "measurements": [
+    {
+      "profile": "tandy-l2",
+      "master_ticks": 3708851192,
+      "simulated_seconds": 259.0309097944012,
+      "samples": 33,
+      "completion_pc": 57725,
+      "verified_completion": true
+    },
+    {
+      "profile": "tandy-windowing",
+      "master_ticks": 2740948480,
+      "simulated_seconds": 191.43134672144086,
+      "samples": 30,
+      "completion_pc": 57725,
+      "verified_completion": true
+    }
+  ],
+  "reproduction_command": "python3 tools/profile_os9_completion.py --run build/std-expansion-ci-final/std-contracts/services-os9 --output build/cwd-completion-measurement",
+  "executables": {
+    "tandy-l2": "9f118909379121761102b5c6c4e7d141635b1fbbdcf12e050326b1162010e46f",
+    "tandy-windowing": "9f118909379121761102b5c6c4e7d141635b1fbbdcf12e050326b1162010e46f"
+  }
+}

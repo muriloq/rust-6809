@@ -12,7 +12,7 @@ unsafe extern "C" {
 fn checked(n:i16)->io::Result<usize>{if n<0{Err(io::Error::last_os_error())}else{Ok(n as usize)}}
 fn unsupported<T>()->io::Result<T>{Err(io::ErrorKind::Unsupported.into())}
 #[cfg(target_os="decb")]
-fn native_path(path:&Path)->io::Result<CString>{
+pub(crate) fn native_path(path:&Path)->io::Result<CString>{
  let b=path.as_os_str().as_encoded_bytes();let mut out=Vec::new();
  if b.len()>=3 && b[0]>=b'0'&&b[0]<=b'3'&&b[1]==b':'&&b[2]==b'/'{
   if b.len()==3 {out.extend_from_slice(&b[..2]);}else{out.extend_from_slice(&b[3..]);out.push(b':');out.push(b[0]);}
@@ -21,7 +21,7 @@ fn native_path(path:&Path)->io::Result<CString>{
  CString::new(out).map_err(|_|io::ErrorKind::InvalidInput.into())
 }
 #[cfg(target_os="os9")]
-fn native_path(path:&Path)->io::Result<CString>{let b=path.as_os_str().as_encoded_bytes();if b.is_empty()||b.len()>=128||b.iter().any(|&v|v<=32||v>=127){return Err(io::ErrorKind::InvalidInput.into());}CString::new(b).map_err(|_|io::ErrorKind::InvalidInput.into())}
+pub(crate) fn native_path(path:&Path)->io::Result<CString>{let b=path.as_os_str().as_encoded_bytes();if b.is_empty()||b.len()>=128||b.iter().any(|&v|v<=32||v>=127){return Err(io::ErrorKind::InvalidInput.into());}CString::new(b).map_err(|_|io::ErrorKind::InvalidInput.into())}
 pub struct File{fd:i16}
 impl fmt::Debug for File{fn fmt(&self,f:&mut fmt::Formatter<'_>)->fmt::Result{f.debug_struct("File").field("fd",&self.fd).finish()}}
 impl Drop for File{fn drop(&mut self){unsafe{coco_std_close(self.fd);}}}
@@ -38,7 +38,10 @@ impl File{
   Ok(Metadata{size:n as u64,kind:FileType((kind&3) as u8),readonly:kind&4!=0})}
  pub fn try_clone(&self)->io::Result<Self>{Ok(Self{fd:checked(unsafe{coco_std_dup(self.fd)})? as i16})}
  pub fn set_len(&self,size:u64)->io::Result<()>{let size=u32::try_from(size).map_err(|_|io::ErrorKind::FileTooLarge)?;checked(unsafe{coco_std_set_len(self.fd,size)})?;Ok(())}
- pub fn set_permissions(&self,p:Permissions)->io::Result<()>{if cfg!(target_os="os9")||p.readonly(){unsupported()}else{self.metadata()?;Ok(())}}
+ pub fn set_permissions(&self,p:Permissions)->io::Result<()>{
+  #[cfg(target_os="os9")] {unsafe extern "C"{fn coco_std_readonly(fd:i16,readonly:i16)->i16;}checked(unsafe{coco_std_readonly(self.fd,p.readonly() as i16)})?;Ok(())}
+  #[cfg(target_os="decb")] {if p.readonly(){unsupported()}else{self.metadata()?;Ok(())}}
+ }
  fn read_inner(&self,b:&mut[u8])->io::Result<usize>{checked(unsafe{coco_std_read(self.fd,b.as_mut_ptr(),b.len().min(32767) as u16)})}
  fn write_inner(&self,b:&[u8])->io::Result<usize>{checked(unsafe{coco_std_write(self.fd,b.as_ptr(),b.len().min(32767) as u16)})}
  fn seek_inner(&self,from:SeekFrom)->io::Result<u64>{
@@ -94,7 +97,10 @@ pub fn remove_dir<P:AsRef<Path>>(p:P)->io::Result<()>{if metadata(p.as_ref())?.i
 #[cfg(target_os="decb")]
 pub fn remove_dir_all<P:AsRef<Path>>(p:P)->io::Result<()>{remove_dir(p)}
 pub fn hard_link<P:AsRef<Path>,Q:AsRef<Path>>(a:P,_b:Q)->io::Result<()>{metadata(a)?;unsupported()}
-pub fn set_permissions<P:AsRef<Path>>(p:P,permissions:Permissions)->io::Result<()>{metadata(p)?;if cfg!(target_os="os9")||permissions.readonly(){unsupported()}else{Ok(())}}
+pub fn set_permissions<P:AsRef<Path>>(p:P,permissions:Permissions)->io::Result<()>{
+ #[cfg(target_os="os9")] {let name=native_path(p.as_ref())?;unsafe extern "C"{fn coco_std_chmod(p:*const u8,readonly:i16)->i16;}checked(unsafe{coco_std_chmod(name.as_ptr().cast(),permissions.readonly()as i16)})?;Ok(())}
+ #[cfg(target_os="decb")] {metadata(p)?;if permissions.readonly(){unsupported()}else{Ok(())}}
+}
 #[derive(Debug,Default)]pub struct DirBuilder{recursive:bool}
 impl DirBuilder{pub fn new()->Self{Self::default()}pub fn recursive(&mut self,recursive:bool)->&mut Self{self.recursive=recursive;self}pub fn create<P:AsRef<Path>>(&self,p:P)->io::Result<()>{if self.recursive{create_dir_all(p)}else{create_dir(p)}}}
 impl crate::os::fd::AsRawFd for File{fn as_raw_fd(&self)->crate::os::fd::RawFd{self.fd}}

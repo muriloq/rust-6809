@@ -7,6 +7,12 @@ from native_cc import compile_c,driver
 ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+def process_arguments(vector):
+ arguments=vector.get('args',[])
+ if type(arguments)is not list or any(not isinstance(a,str)or not a or any(ord(c)<=32 or ord(c)>=127 or c in '\\"'for c in a)for a in arguments)or len(' '.join(arguments))>96:
+  raise ValueError('OS-9 test args must be a bounded list of printable words')
+ return arguments
+
 def host_stdin(vector):
  data=bytes.fromhex(vector['stdin_hex'])
  binary=vector.get('binary_stdin',False)
@@ -62,7 +68,8 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   for name,value in vector.get('input_files',{}).items():
    if Path(name).name!=name or name in ('','.','..'):raise ValueError('invalid host fixture filename')
    (hostfolder/name).write_bytes(bytes.fromhex(value))
-  host=subprocess.run([folder/'host'],input=host_stdin(vector),capture_output=True,cwd=hostfolder,env=env,timeout=30)
+  arguments=process_arguments(vector)
+  host=subprocess.run([folder/'host',*arguments],input=host_stdin(vector),capture_output=True,cwd=hostfolder,env=env,timeout=30)
   (folder/'host-output').write_bytes(host.stdout);(folder/'host-errors').write_bytes(host.stderr)
   row['host_exit']=host.returncode
   if (host.returncode!=0 if vector['expected_exit']==0 else host.returncode>=0) or any(s.encode() not in host.stdout+host.stderr for s in vector['host_output_contains']):
@@ -102,6 +109,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   from memory_profile import resolve
   supervisor_request=resolve(spec.get('memory_profile'),'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
   common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request='+str(supervisor_request)]
+  if arguments:common+=['-DOS9_TEST_PARAMS="'+' '.join(arguments)+'"']
   command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',folder/'runner.os9'],folder/'supervisor.log')
   command([driver('os9'),*common,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',folder/'finish.os9'],folder/'supervisor.log')
   row['supervisor_sha256']=sha(folder/'runner.os9')

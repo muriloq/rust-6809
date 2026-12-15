@@ -6,7 +6,7 @@ os9_run_child:
     pshs y,u
     leax child_name,pcr
     leau child_params,pcr
-    ldy #1
+    ldy #child_params_end-child_params
     lda #0x11
     clrb
     swi2
@@ -34,7 +34,11 @@ wrong_child:
 child_name:
     .ascii "regression\r"
 child_params:
+#ifdef OS9_TEST_PARAMS
+    .ascii OS9_TEST_PARAMS
+#endif
     .byte 13
+child_params_end:
 
     .globl os9_load_padding
     .type os9_load_padding,@function

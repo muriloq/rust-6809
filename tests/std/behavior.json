@@ -1,0 +1,131 @@
+[
+  {
+    "id": "behavior_binary",
+    "source": "tests/std/behavior_binary.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:behavior_binary"
+        ],
+        "target_output_contains": [
+          "PASS:behavior_binary"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "BINARY.BIN": "4b5a69780f1e2d3cc3d2e1f08796a5b45b6a79081f2e3dccd3e2f18097a6b5446b7a09182f3ecddce3f28190a7b645547b0a19283fceddecf38291a0b74655640b1a2938cfdeedfc8392a1b0475665741b2a39c8dfeefd8c93a2b140576675042b3ac9d8effe8d9ca3b24150677605143bcad9e8ff8e9dacb342516077061524cb"
+        }
+      }
+    ]
+  },
+  {
+    "id": "behavior_utf8",
+    "source": "tests/std/behavior_utf8.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:behavior_utf8"
+        ],
+        "target_output_contains": [
+          "PASS:behavior_utf8"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "UTF8.BIN": "41ff42c3280d00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "behavior_alloc",
+    "source": "tests/std/behavior_alloc.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:behavior_alloc"
+        ],
+        "target_output_contains": [
+          "PASS:behavior_alloc"
+        ],
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "behavior_errors",
+    "source": "tests/std/behavior_errors.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:behavior_errors"
+        ],
+        "target_output_contains": [
+          "PASS:behavior_errors"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "RECOVER.BIN": "4b0dff"
+        }
+      }
+    ]
+  },
+  {
+    "id": "behavior_partial",
+    "source": "tests/std/behavior_partial.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:behavior_partial"
+        ],
+        "target_output_contains": [
+          "PASS:behavior_partial"
+        ],
+        "fpo9": false
+      }
+    ]
+  }
+]

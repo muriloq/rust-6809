@@ -22,6 +22,7 @@ pub mod io;
 pub mod fs;
 pub mod panic;
 pub mod process;
+#[cfg(target_os="os9")]#[path="env_os9.rs"]pub mod env;
 pub mod rt;
 mod sys;
 pub mod ffi;

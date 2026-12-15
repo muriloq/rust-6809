@@ -1,0 +1,139 @@
+[
+  {
+    "id": "os9_permissions",
+    "source": "tests/std/os9_permissions.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_permissions"
+        ],
+        "target_output_contains": [
+          "PASS:os9_permissions"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "PERM.BIN": "4b0dff"
+        }
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/os9_attributes.c"
+    ],
+    "rust_modules": {
+      "std_os9_services.rs": "tests/adapters/std_os9_services.rs"
+    }
+  },
+  {
+    "id": "os9_cwd",
+    "source": "tests/std/os9_cwd.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_cwd"
+        ],
+        "target_output_contains": [
+          "PASS:os9_cwd"
+        ],
+        "fpo9": false,
+        "expected_files": {
+          "CWD.BIN": "4b0dff"
+        },
+        "simulated_seconds": 360
+      }
+    ]
+  },
+  {
+    "id": "os9_arguments_empty",
+    "source": "tests/std/os9_arguments.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "00",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_arguments"
+        ],
+        "target_output_contains": [
+          "PASS:os9_arguments"
+        ],
+        "fpo9": false
+      }
+    ]
+  },
+  {
+    "id": "os9_arguments_values",
+    "source": "tests/std/os9_arguments.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_arguments"
+        ],
+        "target_output_contains": [
+          "PASS:os9_arguments"
+        ],
+        "fpo9": false,
+        "args": [
+          "alpha",
+          "Z9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "os9_absolute_cwd",
+    "source": "tests/std/os9_absolute_cwd.rs",
+    "requires": [
+      "std",
+      "behavioral-contract"
+    ],
+    "memory_profile": "os9-l1-64k",
+    "os9_stack_bytes": 2048,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "host_output_contains": [
+          "PASS:os9_absolute_cwd"
+        ],
+        "target_output_contains": [
+          "PASS:os9_absolute_cwd"
+        ],
+        "fpo9": false
+      }
+    ]
+  }
+]
