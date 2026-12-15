@@ -78,7 +78,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
     limits = [execution_limits(profile, vector) for vector in vectors]
     completion_trap = config["completion"] == "native" and os.environ.get("OS9_COMPLETION_TRAP", "1") != "0"
     (folder / "os9-runtime.json").write_text(json.dumps(dict(boot=str(boot),
-        boot_sha256=hashlib.sha256(boot.read_bytes()).hexdigest(), xroar=str(binary), utility=str(utility),
+        boot_sha256=hashlib.sha256(boot.read_bytes()).hexdigest(), xroar=str(binary), xroar_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), utility=str(utility),
         **defaults, vector_limits=limits, relocation_probe=relocate, profile=profile,
         configuration=config, completion_trap=completion_trap, firmware_sha256=hashlib.sha256(firmware.read_bytes()).hexdigest(),
         additional_modules={str(p):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in additional_modules}), indent=2) + "\n")
@@ -91,6 +91,13 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
         limit = limits[(sequence - 1) % len(vectors)]
         record.update(limit)
         try:
+            active_observer = observer
+            if "keyboard_protocol" in vector:
+                from os9_input import keys_for, observe
+                keys_for(vector)
+                if observer is not None:
+                    raise RunnerError("keyboard input and resource observers require separate runs")
+                active_observer = lambda remote: observe(remote, vector, work / "keyboard-observer.json", legacy_keyboard=not coco3)
             disk = work / ("test" + config.get("disk_suffix", ".dsk"))
             shutil.copyfile(boot, disk)
             (work / "input").write_bytes(bytes.fromhex(vector["stdin_hex"]) if "stdin_hex" in vector else b"".join(n.to_bytes(2, "big") for n in vector["input"]))
@@ -148,7 +155,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                 args += ["-bas", str(roms / "bas13.rom")]
             with (work / "xroar.log").open("w") as log:
                 log.write(repr(args) + "\n"); log.flush()
-                if observer is None:
+                if active_observer is None:
                     run = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=limit["wall_seconds"])
                 else:
                     from coco import Remote, startup_lease
@@ -170,7 +177,7 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                         except BaseException:
                             run.kill();run.wait();raise
                     try:
-                        record["resources"]=observer(remote)
+                        record["resources"]=active_observer(remote)
                         if remote.command('D')!='OK':raise RunnerError("GDB detach failed")
                         run.wait(timeout=limit["wall_seconds"])
                     finally:
@@ -187,6 +194,9 @@ def execute_os9(folder, vectors, relocate=False, profile="nitros9-l1", executor=
                 elif name in ("output", "status", "done", "locations", "panic-log"):
                     files[name] = b""
             record.update(validator(files, vector) if validator else validate_files(files["output"], files["status"], files["done"], vector))
+            if "keyboard_protocol" in vector:
+                from os9_input import require_completion
+                require_completion(record)
             if record["child_exit"] == 0:
                 record["locations"] = validate_locations(files["locations"], config["level"])
                 if padded:

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "runtime_irq_firq_lifecycle",
+    "source": "tests/cases/runtime_irq_firq_lifecycle.rs",
+    "requires": [
+      "runtime_library",
+      "cartridge_firq"
+    ],
+    "groups": [
+      "firmware",
+      "combined_drivers"
+    ],
+    "native_probes": [
+      "tests/adapters/interrupts.S",
+      "tests/adapters/interrupt_stress.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 1127372139
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          1
+        ],
+        "expected": 2237976046
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 2228294531
+      }
+    ]
+  },
+  {
+    "id": "runtime_irq_driver_interleave",
+    "source": "tests/cases/runtime_irq_driver_interleave.rs",
+    "requires": [
+      "runtime_library",
+      "firmware_irq"
+    ],
+    "groups": [
+      "firmware",
+      "combined_drivers"
+    ],
+    "native_probes": [
+      "tests/adapters/interrupts.S",
+      "tests/adapters/interrupt_stress.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 65535
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          1
+        ],
+        "expected": 3491932361
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 2182109638
+      }
+    ]
+  },
+  {
+    "id": "runtime_irq_hook_churn",
+    "source": "tests/cases/runtime_irq_hook_churn.rs",
+    "requires": [
+      "runtime_library",
+      "cartridge_firq"
+    ],
+    "groups": [
+      "firmware",
+      "combined_drivers"
+    ],
+    "native_probes": [
+      "tests/adapters/interrupts.S",
+      "tests/adapters/interrupt_stress.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 269964795
+      },
+      {
+        "input": [
+          42330,
+          23205,
+          1
+        ],
+        "expected": 2986567581
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 3082627317
+      }
+    ]
+  }
+]

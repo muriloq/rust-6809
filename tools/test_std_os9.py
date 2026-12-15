@@ -7,6 +7,14 @@ from native_cc import compile_c,driver
 ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+def host_stdin(vector):
+ data=bytes.fromhex(vector['stdin_hex'])
+ binary=vector.get('binary_stdin',False)
+ if type(binary) is not bool:raise ValueError('binary_stdin must be boolean')
+ # Existing text cases adapt OS-9 CR lines to host LF. Binary transport tests
+ # must receive exactly the same bytes on both platforms, including CR/NUL/FF.
+ return data if binary else data.replace(b'\r',b'\n')
+
 def validate(files,vector):
  status=files['status'];output=files['output'];errors=files.get('errors',b'')
  if files['done']!=b'DONE \r':raise TimeoutError('OS-9 std completion file missing')
@@ -54,7 +62,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   for name,value in vector.get('input_files',{}).items():
    if Path(name).name!=name or name in ('','.','..'):raise ValueError('invalid host fixture filename')
    (hostfolder/name).write_bytes(bytes.fromhex(value))
-  host=subprocess.run([folder/'host'],input=bytes.fromhex(vector['stdin_hex']).replace(b'\r',b'\n'),capture_output=True,cwd=hostfolder,env=env,timeout=30)
+  host=subprocess.run([folder/'host'],input=host_stdin(vector),capture_output=True,cwd=hostfolder,env=env,timeout=30)
   (folder/'host-output').write_bytes(host.stdout);(folder/'host-errors').write_bytes(host.stderr)
   row['host_exit']=host.returncode
   if (host.returncode!=0 if vector['expected_exit']==0 else host.returncode>=0) or any(s.encode() not in host.stdout+host.stderr for s in vector['host_output_contains']):
@@ -69,6 +77,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   link=[str(wrapper),str(ROOT/'tests/adapters/os9_locations.S'),'-Wl,--wrap=main',*flags]
   row['native_probes_sha256']={p:sha(ROOT/p) for p in spec.get('native_probes',[])}
   link += [str(ROOT/p) for p in spec.get('native_probes',[])]
+  link += spec.get('native_link_args',[])
   if mutant:
    c=folder/'mutant.c';c.write_text('int __wrap_coco_console_write(int fd,const void *p,unsigned n){(void)fd;(void)p;return n;}\n')
    obj=folder/'mutant.o';compile_c(driver('os9'),c,obj,'2',folder/'native.log',os9=True)
@@ -140,6 +149,8 @@ def main():
  manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
  manifest['case_manifest_sources']={str(args.manifest.resolve()):sha(args.manifest)}
  tracked=[Path(__file__),ROOT/'tools/rust_adapter.py',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
+ if any('keyboard_protocol' in v for s in specs for v in s['vectors']):
+  tracked += [ROOT/'tools/os9_input.py',ROOT/'tools/setup_input_devices.py',ROOT/'patches/xroar-input-devices.patch']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
  (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
  jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]

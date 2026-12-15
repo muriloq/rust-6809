@@ -155,8 +155,9 @@ or kernel driver registration is attempted.
 The tests open `/term`, require a successful joystick query for both sides on
 each configured profile (including the current NitrOS-9 Level I console), check
 idle console readiness, exact Bad Path Number errors and RBF acknowledgement.
-These query checks do not yet qualify OS-9 key-down events or all third-party
-console drivers. The dedicated BASIC input tests do cover key-down and exact
+These query checks alone do not qualify OS-9 key-down events; the combined
+regression section below adds those sequences. Third-party console drivers are
+not generally qualified. The dedicated BASIC input tests do cover key-down and exact
 analog positions. True NitrOS-9 Level III, NMI glue, arbitrary interrupt sources
 and standalone GIME/device drivers remain outside this increment.
 
@@ -216,3 +217,112 @@ controls passed. The general smoke gate passed 19 stages, including the 556
 unified-core vectors and existing HDB-DOS/OS-9 std cases; after the final native
 archive integration, both std sysroots were rebuilt, the eight device
 configurations were audited, and the quick gate passed again.
+
+## Combined regression gate and OS-9 keyboard input
+
+`tools/ci.py smoke` and `tools/ci.py full` now require the complete
+`firmware-drivers` stage after their existing build/execution checks. A failure
+in that stage makes CI fail. `quick` remains the host/unit gate. The same suite
+can be run directly after building the core/std sysroots and boot profiles:
+
+```sh
+python3 tools/ci.py smoke --output build/ci-drivers --jobs 4
+python3 tools/test_interrupts.py --output build/drivers-only --jobs 4
+```
+
+The driver gate includes external BASIC inputs, Cargo debug/release applications,
+ordinary std device programs and their audits, combined interrupt cases, OS-9
+keyboard sequences and deliberate mutations. Its result audit enumerates the
+required case/profile/optimization matrix explicitly; missing result files or
+vectors fail the gate. Numeric outputs must equal the literal expectations,
+with host PASS and verified completion. A keyboard case additionally needs all
+seven observed protocol phases; matching output alone is insufficient.
+
+| Stable case ID | Runtime vectors and coverage |
+|---|---|
+| `runtime_irq_firq_lifecycle` | `(0,65535,0)`, `(42330,23205,1)`, `(65535,1,65535)`; 2/3/5 repeated dual-hook lifetimes, alternating ownership order; both callbacks actually run; independent assembly checks every CPU register, DP temporary and S; nested sections keep both counters fixed while both PIA pending flags become set; canaries surround a 64-byte runtime-dependent buffer |
+| `runtime_irq_driver_interleave` | Same vectors; 4/5/7 rounds of VSYNC, firmware joystick, DAC and nested exclusion on ROM and Disk BASIC; dropping the hook while Audio still owns the mux must leave its interrupt-enable bit clear; enclosing mask state, PIA controls, stack and a 32-byte buffer plus canaries are checked |
+| `runtime_irq_hook_churn` | Same vectors; 256/257/511 install/remove pairs per optimization, alternating destruction order and keeping four nonlinear mixed values live; checks vectors, mask bits and S after every cycle. Both optimization levels total 2,048 dual-hook lifetimes. Actual delivery from both sources is independently required by the lifecycle case |
+| `runtime_os9_console_input` | Logical character triples `A/Z/0`, `M/B/9`, `Q/W/2`; each phase waits for SS.Ready, releases the physical key before consuming the queued byte, verifies the exact byte and returns to not-ready. A separate redirected stream must retain `52 00 FF 0D`, reach Read EOF, and retain RBF's acknowledgement semantics |
+| `os9_console_input_std` | The same Rust exercise body, through an ordinary std main/stdin adapter, with the `A/Z/0` vector and identical binary tail |
+
+The explicit arithmetic expectations live in `tests/interrupt_stress.json`
+and `tests/os9_input_cases.json`; the main source bodies are identical on host
+and target. Inputs arrive at runtime through the existing transport. The CoCo
+adapters only perform hardware/OS setup and assertions. The ordinary std case
+imports the same keyboard exercise through its declared Rust-module adapter.
+The combined no_std cases compile both the Rust body and runtime library at
+O0/O2. Ordinary std keeps its existing compact dependency policy while
+preserving application O0 bodies. Canary/data checks use volatile loads so
+optimized builds still read the actual guard bytes. No ROM/RAM limits were enlarged.
+
+### Keyboard protocol and retained evidence
+
+OS-9 input uses the existing debugger-observer execution path. Test-only
+`tests/adapters/os9_input.S` emits a phase through the same diagnostic port used
+by the resource profiler. This is not a production driver: actual readiness,
+reading, file operations and scheduling all use the existing kernel-backed
+runtime. The observer changes only external keyboard state. It does not write
+process RAM, instructions, registers or results, and does not alter event clocks.
+
+Phases 1/3/5 press a key; phases 2/4/6 release it after the guest has verified
+readiness; phase 7 marks completion. The guest waits eight kernel ticks after
+each release, checks the queued byte survives, consumes it, and requires
+not-ready afterward. Waiting accepts F$Sleep's documented unslept-tick return,
+with bounded retries. Each continue has the debugger timeout, and each stage
+has an outer watchdog. The trace records the phases, pressed/released state,
+actual Unicode chord, matrix masks, CPU/MMU state and emulator hash.
+
+CoCo 1/2 OS-9 and CoCo 3 VTIO use different alphabetic Shift conventions for
+the emulator's BASIC Unicode chords. The external adapter selects the physical
+chord appropriate to the profile; the Rust inputs and expected ASCII bytes stay
+unchanged. This qualifies the listed characters and default pinned console
+configurations, not every keyboard layout or third-party driver.
+
+Two adapter errors found during bring-up have permanent regressions:
+
+* Releasing every Unicode mapping can leave Shift held. `input reset` now
+  releases the actual matrix and modifiers together. Its masks must match
+  XRoar's unsigned `~0u` initialization: low-byte-only `255` masks produced
+  valid-looking low matrix bytes while preventing CoCo 3 keyboard delivery.
+* The ordinary std harness normally adapts OS-9 text CR lines to host LF.
+  Binary vectors now explicitly declare `binary_stdin: true`, preserving all
+  bytes, including CR/NUL/FF, on both paths. A unit test checks all 256 byte
+  values, and the execution case checks the exact four-byte tail.
+
+`keyboard-observer.json` retains progress even on protocol failure. An early
+phase 7 permits collection of the guest's real failure output and marks the
+protocol incomplete; it cannot turn into PASS. The wrong-key mutation presses B
+while keeping Rust input/expectation A and must produce `WRONG_RESULT` with
+`BA740042` at both O0 and O2. Existing DP-restore, joystick-axis and std-output
+mutation controls remain mandatory. None of these mutations modify the installed
+compiler, production runtime, normal XRoar installation or expected vectors.
+
+### Combined gate results, 2026-12-14
+
+The complete updated smoke CI passed **20 stages**, including the new mandatory
+15-stage driver gate. That gate verified **48 no_std configurations / 162
+runtime vectors**, **16 ordinary std configurations**, **4 Cargo applications**,
+and all expected mutation controls. The fresh quick gate and the driver gate's
+unit run both passed **198 Python tests**, alongside the existing 16 runtime
+host tests. The compiler/backend checks and the 556-vector unified-core matrix
+also passed in this CI run.
+
+All five OS-9 profiles passed the exact keyboard byte sequence, queued-byte
+survival after release, ready/not-ready transitions and redirected binary/EOF
+checks at O0/O2. CoCo 3 std passed the same exercise body at both levels on all
+four configured profiles. The optimized IR audit confirmed the four volatile
+canary loads in each combined buffer test on ROM and Disk BASIC. The unoptimized
+ROM text remained within the original cartridge window: the lifecycle,
+driver-interleave and hook-churn cases use 12,848, 15,079 and 7,515 text bytes,
+respectively; linker bounds and result guards remain enabled.
+
+Retained results and explicit vectors are in
+[`tests/results/combined-drivers-2026-12-14.json`](../tests/results/combined-drivers-2026-12-14.json).
+Full local logs, source snapshots, generated `.s`, images and observer traces
+are under `build/combined-drivers-ci/firmware-drivers`. For example, the generated
+lifecycle assembly is
+`build/combined-drivers-ci/firmware-drivers/combined-rom/rom/runtime_irq_firq_lifecycle/O2/regression.s`.
+The report audit checked all 48 source hashes and native dependencies against
+the current checkout. Physical CoCo/mini IDE validation is still the separate
+next step; it was not executed here.

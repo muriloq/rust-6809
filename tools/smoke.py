@@ -205,8 +205,7 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                         if monitor(remote,"input version")!="coco-input-v1":
                             raise RunnerError("external device tests require tools/setup_input_devices.py and XROAR")
                         devices=vector["devices"]
-                        for key in range(32,128):
-                            if monitor(remote,f"input key {key} 0"):raise RunnerError("keyboard release failed")
+                        if monitor(remote,"input reset"):raise RunnerError("keyboard release failed")
                     for _ in range(ready_revisits):
                         # Advance beyond the current entry before waiting for its
                         # next visit; a breakpoint at the current PC proves nothing.
@@ -469,6 +468,10 @@ def run_case(case, level, args):
             native_sources += [ROOT / "runtime/decb_fs.h", ROOT / "runtime/decb_fs.c"]
             if "hashmap" in case.get("runtime_features", []):
                 native_sources += list((ROOT / "crates/coco-runtime/vendor/hashbrown/src").rglob("*.rs"))
+        if args.target == "os9":
+            native_sources += [ROOT / "tools/os9.py"]
+            if any("keyboard_protocol" in v for v in case.get("target_vectors", case["vectors"])):
+                native_sources += [ROOT / "tools/os9_input.py", ROOT / "tools/setup_input_devices.py", ROOT / "patches/xroar-input-devices.patch"]
         if "cross_crate" in case["requires"]:
             native_sources += [ROOT / "tests/adapters/cross_support.rs"]
         result["dependency_sha256"] = {}

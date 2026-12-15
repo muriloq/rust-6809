@@ -1,0 +1,70 @@
+[
+  {
+    "id": "runtime_os9_console_input",
+    "source": "tests/cases/runtime_os9_console_input.rs",
+    "requires": [
+      "runtime_library",
+      "os9_api"
+    ],
+    "groups": [
+      "kernel_devices",
+      "keyboard_protocol"
+    ],
+    "native_probes": [
+      "tests/adapters/os9_input.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65,
+          90,
+          48
+        ],
+        "expected": 4259946,
+        "stdin_hex": "0041005a00305200ff0d",
+        "keyboard_protocol": {
+          "version": 1,
+          "keys": [
+            65,
+            90,
+            48
+          ]
+        }
+      },
+      {
+        "input": [
+          77,
+          66,
+          57
+        ],
+        "expected": 5046395,
+        "stdin_hex": "004d004200395200ff0d",
+        "keyboard_protocol": {
+          "version": 1,
+          "keys": [
+            77,
+            66,
+            57
+          ]
+        }
+      },
+      {
+        "input": [
+          81,
+          87,
+          50
+        ],
+        "expected": 5308517,
+        "stdin_hex": "0051005700325200ff0d",
+        "keyboard_protocol": {
+          "version": 1,
+          "keys": [
+            81,
+            87,
+            50
+          ]
+        }
+      }
+    ]
+  }
+]

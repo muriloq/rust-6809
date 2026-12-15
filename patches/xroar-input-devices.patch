@@ -33,13 +33,23 @@
  #include "mc6809/hd6309.h"
  #include "mc6809/mc6809.h"
  #include "mc6883.h"
-@@ -973,6 +976,16 @@
+@@ -973,6 +976,26 @@
  	*reply = '\0';
  	if (0 == strcmp(cmd, "cycles")) {
  		sprintf(reply, "%zu cycles %s\n", (size_t) event_current_tick, args);
 + } else if (0 == strcmp(cmd,"input")) {
 +  unsigned port,axis,value,key,down;
 +  if(!strcmp(args,"version"))sprintf(reply,"coco-input-v1\n");
++  else if(!strcmp(args,"reset")){
++   struct keyboard_interface *ki=gip->machine->get_interface(gip->machine,"keyboard");
++   if(!ki)sprintf(reply,"error: no keyboard\n");
++   else {for(unsigned i=0;i<8;i++){ki->keyboard_column[i]=~0u;ki->keyboard_row[i]=~0u;}DELEGATE_SAFE_CALL(ki->update);}
++  }
++  else if(!strcmp(args,"matrix")){
++   struct keyboard_interface *ki=gip->machine->get_interface(gip->machine,"keyboard");
++   if(!ki)sprintf(reply,"error: no keyboard\n");
++   else sprintf(reply,"%02x %02x %02x %02x %02x %02x %02x %02x\n",ki->keyboard_column[0]&255,ki->keyboard_column[1]&255,ki->keyboard_column[2]&255,ki->keyboard_column[3]&255,ki->keyboard_column[4]&255,ki->keyboard_column[5]&255,ki->keyboard_column[6]&255,ki->keyboard_column[7]&255);
++  }
 +  else if(sscanf(args,"axis %u %u %u",&port,&axis,&value)==3&&port<2&&axis<2&&value<65536)coco_input_axis(port,axis,value);
 +  else if(sscanf(args,"buttons %u",&value)==1&&value<16)coco_input_buttons(value);
 +  else if(sscanf(args,"key %u %u",&key,&down)==2&&key<128&&down<2){
