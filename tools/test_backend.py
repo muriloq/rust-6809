@@ -65,6 +65,9 @@ def main():
     subprocess.run([str(ROOT / ".tools/bootstrap/bin/rustc"), "--edition=2024", "-Copt-level=2",
                     str(ROOT / "tests/compiler/page-pattern.rs"), "-o", str(folder / "page-pattern-host")], check=True)
     subprocess.run([str(folder / "page-pattern-host")], check=True, timeout=10)
+    subprocess.run([str(ROOT / ".tools/bootstrap/bin/rustc"), "--edition=2024", "--test",
+                    str(ROOT / "tests/compiler/stdin-policy.rs"), "-o", str(folder / "stdin-policy")], check=True)
+    subprocess.run([str(folder / "stdin-policy")], check=True)
     compiler = ROOT / "build/rust/host/stage1/bin/rustc"
     target = ROOT / "targets/mc6809-unknown-decb.json"
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")

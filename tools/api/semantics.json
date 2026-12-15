@@ -1,0 +1,196 @@
+{
+  "description": "Reviewed semantic annotations, separate from automatic compiler export detection. DECLARED is never a runtime correctness claim.",
+  "rules": [
+    {
+      "prefix": "std::backtrace::Backtrace",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Status/disabled objects work; capture reports Unsupported because no stack walker exists.",
+      "evidence": "runtime/std_decb/backtrace.rs",
+      "evidence_sha256": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b"
+    },
+    {
+      "prefix": "std::io::pipe",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Returns ErrorKind::Unsupported.",
+      "evidence": "runtime/std_decb/pipe.rs",
+      "evidence_sha256": "4ad9d10936c47bd3ab218dffbcf7c39996e722458d07ff748fab8e45643dca05"
+    },
+    {
+      "prefix": "std::fs::File::sync_all",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "os9"
+      ],
+      "reason": "No generic durability service implemented.",
+      "evidence": "runtime/std_os9_fs.c",
+      "evidence_sha256": "970b7e436ba59b15559bc412e6866930a7fa5d6799aa0b089d1c53e8b27bfd27"
+    },
+    {
+      "prefix": "std::fs::File::sync_data",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "os9"
+      ],
+      "reason": "Delegates to unsupported sync_all.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::File::set_permissions",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "os9"
+      ],
+      "reason": "Changing OS-9 permissions is not implemented.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::set_permissions",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "os9"
+      ],
+      "reason": "Changing OS-9 permissions is not implemented.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::hard_link",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Link creation is not implemented; source existence errors are preserved.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::create_dir",
+      "status": "PLATFORM_LIMITED",
+      "targets": [
+        "decb"
+      ],
+      "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::create_dir_all",
+      "status": "PLATFORM_LIMITED",
+      "targets": [
+        "decb"
+      ],
+      "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::fs::File::set_permissions",
+      "status": "PARTIAL",
+      "targets": [
+        "decb"
+      ],
+      "reason": "Read-only=true is unsupported; the filesystem has no permission bits.",
+      "evidence": "runtime/std_decb/fs.rs",
+      "evidence_sha256": "29b8ffe976cbd35e0800f02ac0af334af67811a1a9816ca65899780a58cfe090"
+    },
+    {
+      "prefix": "std::hash::RandomState",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Predictable counter seed; no entropy source.",
+      "evidence": "runtime/std_decb/hash.rs",
+      "evidence_sha256": "33bf374578ccede2bce5331a155f8b1491ded16456fe9dcd95689da870f110f9"
+    },
+    {
+      "prefix": "std::io::Stdin",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Single-process RefCell locking; terminal CR is normalized, redirected streams are byte exact.",
+      "evidence": "runtime/std_decb/io.rs",
+      "evidence_sha256": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7"
+    },
+    {
+      "prefix": "std::panic",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Reporting/hooks and abort supported; unwinding/catch_unwind are absent.",
+      "evidence": "runtime/std_decb/panic.rs",
+      "evidence_sha256": "b9c39f755332fce2ce5e45413eb3998b6e4d531a99b121e712891891c3257d8d"
+    },
+    {
+      "prefix": "std::process",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Termination and exit only; general Command/Child process management absent.",
+      "evidence": "runtime/std_decb/process.rs",
+      "evidence_sha256": "9bcdb2788058cc9d92890e32adcf92c1b744b7128b86c33ab32e27678c54c12f"
+    },
+    {
+      "prefix": "std::primitive::f128",
+      "status": "PARTIAL_BACKEND",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Only documented arithmetic lowering qualified; declarations do not establish comparisons/conversions/math support.",
+      "evidence": "docs/f128.md",
+      "evidence_sha256": "7dd77a3eeb5318be37737c91f3bbc096a2b434a55dfe7913b1c8d572bb7f2099"
+    },
+    {
+      "prefix": "std::backtrace::Backtrace::capture",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Returns an object with BacktraceStatus::Unsupported.",
+      "evidence": "runtime/std_decb/backtrace.rs",
+      "evidence_sha256": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b"
+    },
+    {
+      "prefix": "std::backtrace::Backtrace::force_capture",
+      "status": "UNSUPPORTED",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Returns an object with BacktraceStatus::Unsupported.",
+      "evidence": "runtime/std_decb/backtrace.rs",
+      "evidence_sha256": "06fdaa5e417e05b7946b701d48a4916eabe5ac58810f861aa7dff25c0e27d91b"
+    },
+    {
+      "prefix": "std::io::StdinLock",
+      "status": "PARTIAL",
+      "targets": [
+        "decb",
+        "os9"
+      ],
+      "reason": "Single-process RefCell locking; terminal CR is normalized, redirected streams are byte exact.",
+      "evidence": "runtime/std_decb/io.rs",
+      "evidence_sha256": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7"
+    }
+  ]
+}

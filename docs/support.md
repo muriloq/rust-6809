@@ -30,7 +30,7 @@ and native platform services. This is not unrestricted Rust/std compatibility.
 | Differential generation | Historical 2,048-program integer campaign; current grammar v2 adds references, aggregates, payload enums, cross-crate and indirect calls: 256 ROM programs, with the first 32 replayed on each of DECB and OS-9; 320 program/transport combinations and 3,840 target executions audited on the current compiler |
 | Restricted core/alloc | [Shared float-enabled core](unified-core.md) for no_std/std, with explicit f32/f64 parsing/formatting execution and memory matrix; native 128-bit decimal Display; real bounded alloc; unrestricted core/std is not claimed |
 | Software binary128 | Native Rust add/sub/mul/div and standalone four-mode/exception API; see [full-bit verification](f128.md); no native floating instructions |
-| IRQ/FIRQ and firmware drivers | [Critical sections, BASIC console/keyboard/joystick/DAC, independent CPU/DP/stack probes, OS-9 SS.Ready/SS.Joy](interrupts-and-drivers.md); `.S` glue, no Rust inline asm, no user-space OS-9 interrupt masking |
+| IRQ/FIRQ and firmware drivers | [Critical sections, simultaneous IRQ/FIRQ, repeated hook lifetimes, BASIC console/keyboard/joystick/DAC, independent CPU/DP/stack/canary checks, OS-9 press/release/SS.Ready and redirected binary input](interrupts-and-drivers.md); mandatory smoke/full CI gate, `.S` glue, no user-space OS-9 interrupt masking |
 | Runtime library/hardware | [Bounded wide integers, decimal formatting, reclaimable heap, ROM VSYNC IRQ/text/keyboard/DAC and OS-9 services](runtime-library.md); scope and test limits are explicit |
 | Unsupported scope | Unverified integer intrinsics/layouts, some aggressively inlined aligned OS-9 frames (the arena retains call boundaries), unqualified floating operations (including the documented binary128 limits), unwinding, threads and Rust inline assembly; selected std platform services are qualified separately |
 | OS-9 scope | Startup, binary file I/O, fork/wait/signal, process storage/MMU preservation and relocation probes; broad OS API compatibility is not claimed |
@@ -263,3 +263,12 @@ The [ordinary std f64 entry](os9-l1-f64-std.md) now executes the complete
 I/O and default panic reporting. Its numerical O0 body remains optnone; the
 test adapter is a separate Oz Rust crate. The generated module plus declared
 data fits the explicit budget, and measured main stack fits its reservation.
+
+## Automatic API inventory and binary input
+
+[Binary stdin and the API inventory](std-api-and-stdin.md) document byte-exact
+OS-9 redirected reads, real-terminal CR handling and the shared host/CoCo
+regressions. `tools/std_api_inventory.py` inspects actual target rustc metadata
+and pinned upstream declarations, retaining unsupported and unresolved APIs
+explicitly. API presence is separate from execution correctness; the report
+includes namespaces, reviewed semantic restrictions and compile-probe evidence.

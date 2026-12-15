@@ -47,7 +47,7 @@ def specs():
   vectors=[dict(stdin_hex='4b',expected_exit=0,host_output_contains=['PASS:float_parse64_std_l1'],target_output_contains=['PASS:float_parse64_std_l1'],fpo9=False,simulated_seconds=1200)]))
  result.append(dict(id='stdin_exact_l1',source='tests/std/stdin_exact_l1.rs',requires=['std','stdin-exact','stdin-lock','stdin-eof'],
   memory_profile='os9-l1-64k',os9_stack_bytes=1536,os9_memory_request_bytes=0,
-  vectors=[dict(stdin_hex='4b2a0dff',expected_exit=0,host_output_contains=['PASS:stdin_exact_l1'],target_output_contains=['PASS:stdin_exact_l1'],fpo9=False)]))
+  vectors=[dict(stdin_hex='4b2a0dff',binary_stdin=True,expected_exit=0,host_output_contains=['PASS:stdin_exact_l1'],target_output_contains=['PASS:stdin_exact_l1'],fpo9=False)]))
  for kind in ['btree','hash']:
   name='combo_'+kind+'_file_l1'
   for k in KEYS:

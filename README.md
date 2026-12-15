@@ -23,6 +23,9 @@ The [critical-section, IRQ/FIRQ and driver gate](docs/interrupts-and-drivers.md)
 adds BASIC-backed console/keyboard/joystick/DAC services and OS-9 kernel device
 queries, with external `.S` glue and independent register/stack probes:
 `python3 tools/test_interrupts.py --output build/firmware-check`.
+This gate is mandatory in CI `smoke`/`full` and includes simultaneous IRQ/FIRQ,
+repeated hook lifetimes, audio/joystick interaction, Cargo applications and real
+OS-9 keyboard press/release with independent redirected binary input.
 
 ## Reproduce
 
@@ -150,3 +153,9 @@ The [2026-12-14 qualification](docs/std-qualification-2026-12-14.md) audits
 OS-9 Level II profiles, plus ROM regressions and recalibrated kernel benchmarks.
 [Updated charts](benchmarks/charts/README.md) include the separately measured
 OS-9 decimal parser. Physical hardware validation remains pending.
+
+The [binary stdin regression gate and automatic std API inventory](docs/std-api-and-stdin.md)
+cover redirected byte streams, real OS-9 Enter input and compiler-resolved public
+API paths. Generate Markdown/CSV/JSON reports with
+`python3 tools/std_api_inventory.py --output build/std-api-check --jobs 4` after
+building both std sysroots. The standard smoke command runs both gates.

@@ -72,6 +72,12 @@ def main():
   ok=good and ok
   if good:ok=stage('audit-os9',[py,'tools/report_std_os9.py',out/'os9','--output',out/'os9-report.json']) and ok
   ok=stage('unified-core',[py,'tools/test_unified_core.py','--no-build','--output',out/'unified-core','--jobs',a.jobs]) and ok
+ if ok:
+  ok=stage('std-api',[py,'tools/std_api_inventory.py','--output',out/'std-api','--jobs',a.jobs],600)
+ if ok:
+  ok=stage('stdin',[py,'tools/test_stdin.py','--output',out/'stdin','--jobs',a.jobs],3600)
+ if ok:
+  ok=stage('firmware-drivers',[py,'tools/test_interrupts.py','--output',out/'firmware-drivers','--jobs',a.jobs],3600)
  return finish(ok)
 
 if __name__=='__main__':raise SystemExit(main())

@@ -257,7 +257,7 @@
     ],
     "vectors": [
       {
-        "stdin_hex": "4b4c0d",
+        "stdin_hex": "4b4c0a",
         "expected_exit": 0,
         "target_output_contains": [
           "PASS:input_lines"

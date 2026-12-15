@@ -84,7 +84,8 @@
         "target_output_contains": [
           "PASS:stdin_exact_l1"
         ],
-        "fpo9": false
+        "fpo9": false,
+        "binary_stdin": true
       }
     ]
   },

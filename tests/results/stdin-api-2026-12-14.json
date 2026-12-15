@@ -1,0 +1,152 @@
+{
+  "status": "PASS",
+  "smoke": {
+    "path": "build/stdin-api-ci",
+    "stages": 22,
+    "summary_sha256": "b30fcbe4d9acddb3d21a9a649aed46586c9f026dc48863665d704a394a272dba"
+  },
+  "python_unit_tests": 204,
+  "new_stdin_policy_rust_tests": 2,
+  "stdin": {
+    "verified_configurations": 44,
+    "suites": [
+      {
+        "suite": "binary",
+        "verified_configurations": 30,
+        "summary": "build/stdin-api-ci/stdin/binary/summary.json"
+      },
+      {
+        "suite": "l1-exact",
+        "verified_configurations": 2,
+        "summary": "build/stdin-api-ci/stdin/l1-exact/summary.json"
+      },
+      {
+        "suite": "os9-lines",
+        "verified_configurations": 8,
+        "summary": "build/stdin-api-ci/stdin/os9-lines/summary.json"
+      },
+      {
+        "suite": "decb",
+        "verified_configurations": 2,
+        "summary": "build/stdin-api-ci/stdin/decb/summary.json"
+      },
+      {
+        "suite": "hdbdos",
+        "verified_configurations": 2,
+        "summary": "build/stdin-api-ci/stdin/hdbdos/summary.json"
+      }
+    ],
+    "mutation_controls": [
+      {
+        "id": "stdin_binary",
+        "opt": "0",
+        "status": "PANIC_OR_TRAP",
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "id": "stdin_binary",
+        "opt": "2",
+        "status": "PANIC_OR_TRAP",
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "id": "stdin_binary_lines",
+        "opt": "0",
+        "status": "PANIC_OR_TRAP",
+        "child_exit": 101,
+        "completed": true
+      },
+      {
+        "id": "stdin_binary_lines",
+        "opt": "2",
+        "status": "PANIC_OR_TRAP",
+        "child_exit": 101,
+        "completed": true
+      }
+    ]
+  },
+  "api": {
+    "reference_files": 243,
+    "compile_probes": 24,
+    "compiler_fixture": {
+      "status": "PASS",
+      "source_sha256": "82faa9c8222578da7e6b0b6f47cf2928113d04824695e315d8ea2fceaa821289"
+    },
+    "coverage": {
+      "decb": {
+        "actual_public_paths": 6714,
+        "reference_export_paths": 7436,
+        "unresolved_reexports": 355,
+        "unexpanded_macro_calls": 64
+      },
+      "os9": {
+        "actual_public_paths": 6715,
+        "reference_export_paths": 7436,
+        "unresolved_reexports": 355,
+        "unexpanded_macro_calls": 64
+      }
+    },
+    "counts": {
+      "decb": {
+        "DECLARED": 6751,
+        "UNRESOLVED_REFERENCE": 271,
+        "NOT_EXPORTED": 1458,
+        "PARTIAL": 47,
+        "UNSUPPORTED": 4,
+        "PLATFORM_LIMITED": 2,
+        "CONDITIONAL_NOT_EXPORTED": 999
+      },
+      "os9": {
+        "DECLARED": 6751,
+        "UNRESOLVED_REFERENCE": 271,
+        "NOT_EXPORTED": 1458,
+        "PARTIAL": 46,
+        "UNSUPPORTED": 8,
+        "CONDITIONAL_NOT_EXPORTED": 999
+      }
+    },
+    "report": "build/stdin-api-ci/std-api/inventory.md",
+    "report_sha256": "241383f858ad4e7333d71ed6fabaa5fe74a5b9d922e9a101246d805896a6efa3",
+    "limitations": [
+      "Reference macros/cfg are not expanded; unresolved and target-conditional declarations remain explicit.",
+      "Source reference exports are conservative; public fields, signatures, trait implementation coverage and primitive/aliased inherent methods are outside this comparison.",
+      "Semantic annotations are reviewed policy with source evidence, not inferred from API presence."
+    ]
+  },
+  "shared_core_verified_vectors": 556,
+  "sources_sha256": {
+    "runtime/std_decb/io.rs": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7",
+    "runtime/std_decb/io/stdin_policy.rs": "863853177d8c81307d69981cd0bf41a4efdcea5ba39dd974d30302600f5ddff0",
+    "tools/build_std.py": "9bdbf946f15a5f52fc32ab667f3744880e424a0400f7fc1f75162c92a5f5880d",
+    "tools/std_api_inventory.py": "42eeb17f3bd898c0c88dc5cb38cf59ddbaf7d027a649dcfd787f680d31d59656",
+    "tools/api/std_api_driver.rs": "5c0c0c60b549349618c6bfff07602272aab6014ceee6ac3c7964342cb9b8d1fd",
+    "tools/api/probes.json": "707fb29413e71d8b56d914ca4993e08eeaff934bcf15875ca1501abc1d12e434",
+    "tools/api/semantics.json": "f9b43c6efe86460f585a8b90dcb5700b18827df0bd0c18f1c07ba14ff0274aa3",
+    "tools/test_stdin.py": "93a673dcf62de916fdfb1682156672f1eddc134bcd9d0e14c1b8f1ff824171a0",
+    "tools/mutate_stdin.py": "0411007edbf5c5713a9ea5dba81097ff156fefa6ccc0554d2df4994e610ca9a2",
+    "tests/std/stdin_binary.json": "aedcc06306dce9a295e76282548564bfc2e92c6155f285085f79e8135df68dc0",
+    "tests/compiler/api-inventory.rs": "82faa9c8222578da7e6b0b6f47cf2928113d04824695e315d8ea2fceaa821289",
+    "tests/unit/test_std_api_inventory.py": "4d87f1cd06bb499b20f16e4f7028760d938485b77f33d69718b3f192d10ac18f",
+    "tools/test_std_os9.py": "8c3f862c7440488b8b620a82dce876cf17ed9d64788a06c0e851b0f5b0153a3c",
+    "tools/os9_input.py": "f03304ba3560f35ec05f806a0170cac44f6e4174ee152ad6907a8c3dfd79a462",
+    "tests/adapters/stdin_terminal.c": "55be108ae06df11e53e95b2d9cb046145d8ddf1a03f0094038f572ef0dd9ed98",
+    "tests/std/stdin_binary.rs": "c2f4dde59a76030b5eb4c94c524c646bed53593b612d894871daba7542ae4542",
+    "tests/std/stdin_binary_lines.rs": "b4fa2872f4d7b8ce5be706a8d803645b601e53c91b109f98fede4402eb6b897c",
+    "tests/std/stdin_terminal.rs": "8bdd77028c07fbfa49d1fa27cdfdb5044a88abb675d570f0bf901aa4c67df10b",
+    "tests/compiler/stdin-policy.rs": "6bdaac4dad1458e326cb3ff82502da787e441af08c7f663b3857e65906afd8c9",
+    "tools/ci.py": "ffef9fb66cc73b945c83a48ac205e006386da2d24b08009443ae0add17eead79",
+    "tools/test_backend.py": "f1d3570f8b1d3cb9c7ed1f9430d1a60d42b66bb40c0cca5853d080a613c3e1b1",
+    "tools/l1_std_cases.py": "066acd57f93bc25419b4dfbf770316fdfd17d4254ad01da2befa70ba9a256ebf",
+    "tests/std/os9.json": "e2cef2751a9c534d5a2e842098332cde501c0c929f445329ab06f30b23a974fd",
+    "tests/std/os9_l1.json": "b9782825929ad8c18321b869512500488ab98bca6f208fc7b8c0b1ba3df781a5",
+    "tests/std/stdin_exact_l1.rs": "6eb21bccae791a28ed52b3ec9025f4b18145386bea95cbd047d8cc6aba546aab",
+    "tests/unit/test_os9_input.py": "b234c3fb17be75fb5d58615506661916f29a403fd98c0f2576c7591fb792e8fb"
+  },
+  "limits": [
+    "Emulator execution, not physical CoCo qualification.",
+    "API presence is distinct from code generation and runtime correctness.",
+    "Disk BASIC stdin is interactive; native DOS stdin redirection and pipes were not added."
+  ]
+}

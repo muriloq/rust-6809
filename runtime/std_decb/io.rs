@@ -1,6 +1,7 @@
 pub use alloc_crate::io::*;
 pub use alloc_crate::io::{Read,Write,Result,Error,ErrorKind,Seek,SeekFrom,BufRead};
 mod error;
+mod stdin_policy;
 pub mod prelude {pub use super::{Read,Write,Seek,BufRead};}
 use coco_runtime::io as native;
 fn convert(e:native::Error)->Error{match e{native::Error::Os(n)=>Error::from_raw_os_error(n as _),native::Error::Unsupported=>ErrorKind::Unsupported.into(),native::Error::InvalidInput=>ErrorKind::InvalidInput.into(),native::Error::OutOfMemory=>ErrorKind::OutOfMemory.into(),native::Error::UnexpectedEof=>ErrorKind::UnexpectedEof.into(),native::Error::WriteZero=>ErrorKind::WriteZero.into(),native::Error::TooLarge=>ErrorKind::FileTooLarge.into()}}
@@ -19,7 +20,7 @@ pub struct StdinLock<'a>{state:core::cell::RefMut<'a,Input>}
 impl core::fmt::Debug for StdinLock<'_>{fn fmt(&self,f:&mut core::fmt::Formatter<'_>)->core::fmt::Result{f.write_str("StdinLock")}}
 impl BufRead for StdinLock<'_>{
  fn fill_buf(&mut self)->Result<&[u8]>{
-  if !self.state.pending{let mut byte=[0];let n=result(native::Read::read(&mut native::stdin(),&mut byte))?;if n==0{return Ok(&[]);}if byte[0]==13{byte[0]=10;}self.state.byte=byte;self.state.pending=true;}
+  if !self.state.pending{let mut byte=[0];let n=result(native::Read::read(&mut native::stdin(),&mut byte))?;if n==0{return Ok(&[]);}byte[0]=stdin_policy::input_byte(byte[0],byte[0]==13&&terminal(0));self.state.byte=byte;self.state.pending=true;}
   Ok(&self.state.byte)
  }
  fn consume(&mut self,n:usize){if n>0{self.state.pending=false;}}

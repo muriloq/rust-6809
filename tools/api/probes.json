@@ -1,0 +1,14 @@
+[
+ {"id":"file_open","path":"std::fs::File::open","body":"pub fn probe(path:&str){let _=std::fs::File::open(path);}"},
+ {"id":"stdin_read","path":"std::io::Stdin","body":"use std::io::Read;pub fn probe(input:&mut std::io::Stdin){let _=input.read(&mut []);}"},
+ {"id":"hashmap","path":"std::collections::HashMap","body":"pub fn probe(){let _:std::collections::HashMap<u16,u8>=std::collections::HashMap::new();}"},
+ {"id":"pipe","path":"std::io::pipe","body":"pub fn probe(){let _=std::io::pipe();}"},
+ {"id":"environment","path":"std::env::args","body":"pub use std::env::args;"},
+ {"id":"threads","path":"std::thread","body":"pub use std::thread;"},
+ {"id":"synchronization","path":"std::sync","body":"pub use std::sync;"},
+ {"id":"network","path":"std::net","body":"pub use std::net;"},
+ {"id":"time","path":"std::time","body":"pub use std::time;"},
+ {"id":"process_command","path":"std::process::Command","body":"pub use std::process::Command;"},
+ {"id":"unwinding","path":"std::panic::catch_unwind","body":"pub use std::panic::catch_unwind;"},
+ {"id":"file_times","path":"std::fs::File::set_times","body":"pub fn probe(){let _=std::fs::File::set_times;}"}
+]
