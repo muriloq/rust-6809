@@ -1,0 +1,1020 @@
+{
+  "date": "2026-12-16",
+  "suite": "BTreeSet core/alloc API boundary regression",
+  "status": "PASS",
+  "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+  "gate": {
+    "status": "PASS",
+    "configurations": 176,
+    "verified_target_executions": 1542,
+    "supporting_combinations": 22,
+    "mutation": "PASS",
+    "api_inventory": "PASS",
+    "inventory_typed_sites": {
+      "decb": 426,
+      "os9": 426
+    }
+  },
+  "target_matrix": {
+    "HDB-DOS": "O0 and O2; BTreeSet generic operation helpers compiled at -Oz in O0 configuration",
+    "NitrOS-9 Level I": "O0 and O2",
+    "NitrOS-9 Level II": "O0 and O2"
+  },
+  "case_count": 6,
+  "vectors_per_case": 12,
+  "cases": [
+    {
+      "id": "alloc_api_btreeset_range",
+      "source": "tests/no_std_api/btreeset_range.rs",
+      "source_sha256": "059df137aa397a30fbbadc6670301df3ddcb3008fe506d35a2ea37a6a63b186e",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 786432
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 786463
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 17563648
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 122175270
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 786448
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 17563710
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 17563648
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 67819209
+        },
+        {
+          "input": [
+            63,
+            15,
+            63
+          ],
+          "expected": 17563648
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 17563657
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 786439
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 786447
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_range/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_range/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_range/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_range/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_range/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_range/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_range/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_range/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_range/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T, A>::range",
+        "alloc::collections::BTreeSet::<T>::new"
+      ]
+    },
+    {
+      "id": "alloc_api_btreeset_retain",
+      "source": "tests/no_std_api/btreeset_retain.rs",
+      "source_sha256": "8253d4a53f6b143faf60eb67279327bdde79db60afd704c068f7fa9cd3f64d09",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 50339594
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 50339626
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 11206469
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 58753013
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 16711903
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 34774979
+        },
+        {
+          "input": [
+            0,
+            0,
+            63
+          ],
+          "expected": 50331669
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 2057
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 50348045
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 50389061
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_retain/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_retain/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_retain/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_retain/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_retain/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_retain/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_retain/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_retain/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_retain/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::contains",
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T, A>::retain",
+        "alloc::collections::BTreeSet::<T>::new"
+      ],
+      "helper_source": "tests/adapters/api_verifier.rs",
+      "helper_source_sha256": "9c6a5558f71989a5b792d567d56f2db16a8971e10fa06a5ab90b44dbfaa85482"
+    },
+    {
+      "id": "alloc_api_btreeset_split_off",
+      "source": "tests/no_std_api/btreeset_split_off.rs",
+      "source_sha256": "ffcd9746c6896d509f0b195c0561405d2201425fb04ca9660b713d7e623b4a46",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 520159235
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 16777216
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 768
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 1157693445
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 3758096384
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 3741384711
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 3321954310
+        },
+        {
+          "input": [
+            0,
+            0,
+            63
+          ],
+          "expected": 1056964608
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 151060481
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 654311424
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 1862336516
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_split_off/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_split_off/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_split_off/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_split_off/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_split_off/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_split_off/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_split_off/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_split_off/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_split_off/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::contains",
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T, A>::split_off",
+        "alloc::collections::BTreeSet::<T>::new"
+      ],
+      "helper_source": "tests/adapters/api_verifier.rs",
+      "helper_source_sha256": "9c6a5558f71989a5b792d567d56f2db16a8971e10fa06a5ab90b44dbfaa85482"
+    },
+    {
+      "id": "alloc_api_btreeset_append",
+      "source": "tests/no_std_api/btreeset_append.rs",
+      "source_sha256": "77ec1925ae1e6af1766c1aa6646dc6e36766ef4ae09c2f36427dd25848b84247",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 520093696
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 520093696
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 268632067
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 520224771
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 537067523
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 184745987
+        },
+        {
+          "input": [
+            0,
+            0,
+            63
+          ],
+          "expected": 1056964608
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 16777216
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 117637122
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 251854851
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_append/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_append/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_append/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_append/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_append/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_append/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_append/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_append/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_append/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::append",
+        "alloc::collections::BTreeSet::<T, A>::contains",
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T>::new"
+      ],
+      "helper_source": "tests/adapters/api_verifier.rs",
+      "helper_source_sha256": "9c6a5558f71989a5b792d567d56f2db16a8971e10fa06a5ab90b44dbfaa85482"
+    },
+    {
+      "id": "alloc_api_btreeset_remove",
+      "source": "tests/no_std_api/btreeset_remove.rs",
+      "source_sha256": "ae54e17a6a1765fcf33efadba7d5107295e745590743f6111020bff14050b46c",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 459039
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 65536
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 655647
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 196624
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 196895
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 655392
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 327947
+        },
+        {
+          "input": [
+            0,
+            0,
+            63
+          ],
+          "expected": 319
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 257
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 263
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 271
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_remove/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_remove/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_remove/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_remove/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_remove/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_remove/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_remove/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_remove/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_remove/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::contains",
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T, A>::remove",
+        "alloc::collections::BTreeSet::<T>::new"
+      ],
+      "helper_source": "tests/adapters/api_verifier.rs",
+      "helper_source_sha256": "9c6a5558f71989a5b792d567d56f2db16a8971e10fa06a5ab90b44dbfaa85482"
+    },
+    {
+      "id": "alloc_api_btreeset_pop_extremes",
+      "source": "tests/no_std_api/btreeset_pop_extremes.rs",
+      "source_sha256": "580a92348cf74ae7c8c33e272c8d16cc31d81e84ce8667a2eb3a1b4b600d4c37",
+      "inputs": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 65022
+        },
+        {
+          "input": [
+            31,
+            0,
+            31
+          ],
+          "expected": 50596888
+        },
+        {
+          "input": [
+            0,
+            1,
+            0
+          ],
+          "expected": 65023
+        },
+        {
+          "input": [
+            31,
+            31,
+            31
+          ],
+          "expected": 50596871
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            16
+          ],
+          "expected": 513
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            31
+          ],
+          "expected": 50658047
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            32
+          ],
+          "expected": 65022
+        },
+        {
+          "input": [
+            4660,
+            43981,
+            11
+          ],
+          "expected": 50446333
+        },
+        {
+          "input": [
+            0,
+            0,
+            63
+          ],
+          "expected": 50595072
+        },
+        {
+          "input": [
+            8,
+            8,
+            1
+          ],
+          "expected": 16841984
+        },
+        {
+          "input": [
+            64,
+            32,
+            7
+          ],
+          "expected": 50595168
+        },
+        {
+          "input": [
+            224,
+            96,
+            15
+          ],
+          "expected": 50595200
+        }
+      ],
+      "runs": {
+        "hdbdos": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_pop_extremes/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_pop_extremes/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/hdbdos/decb/alloc_api_btreeset_pop_extremes/O2/result.json"
+          }
+        },
+        "nitros9-l1": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_pop_extremes/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_pop_extremes/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_pop_extremes/O2/result.json"
+          }
+        },
+        "nitros9-l2": {
+          "O0": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_pop_extremes/O0/result.json",
+            "map": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_pop_extremes/O0/program.map"
+          },
+          "O2": {
+            "status": "PASS",
+            "host_status": "PASS",
+            "vectors": 12,
+            "verified": true,
+            "artifact": "build/no-std-api-btreeset-finalplus-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_pop_extremes/O2/result.json"
+          }
+        }
+      },
+      "typed_calls": [
+        "alloc::collections::BTreeSet::<T, A>::insert",
+        "alloc::collections::BTreeSet::<T, A>::len",
+        "alloc::collections::BTreeSet::<T, A>::pop_first",
+        "alloc::collections::BTreeSet::<T, A>::pop_last",
+        "alloc::collections::BTreeSet::<T>::new"
+      ],
+      "helper_source": "tests/adapters/api_verifier.rs",
+      "helper_source_sha256": "9c6a5558f71989a5b792d567d56f2db16a8971e10fa06a5ab90b44dbfaa85482"
+    }
+  ],
+  "artifacts": {
+    "gate_summary": "build/no-std-api-btreeset-finalplus-2026-12-16/summary.json",
+    "inventory_report": "build/no-std-api-btreeset-finalplus-2026-12-16/api-inventory/report.md",
+    "mutation_summary": "build/no-std-api-btreeset-finalplus-2026-12-16/mutation/summary.json"
+  },
+  "physical_coco": "not run"
+}

@@ -37,8 +37,8 @@ fn actual(tcx: TyCtxt<'_>, id: DefId, path: &str, inherited_hidden: bool) {
         while let Some(did)=owner{if !seen.insert(did){break;}let p=tcx.clauses_of(did);constraints.extend(p.clauses.iter().map(|(predicate,_)|format!("{predicate:?}")));owner=p.parent;}
     }
     constraints.sort();constraints.dedup();
-    println!("{{\"record\":\"actual\",\"path\":{},\"kind\":{},\"canonical\":{},\"hidden\":{},\"stability\":{},\"signature\":{},\"constraints\":{},\"source\":{},\"line\":{}}}",
-        json(path),json(&format!("{kind:?}")),json(&tcx.def_path_str(id)),hidden,
+    println!("{{\"record\":\"actual\",\"path\":{},\"kind\":{},\"canonical\":{},\"def_path_hash\":{},\"hidden\":{},\"stability\":{},\"signature\":{},\"constraints\":{},\"source\":{},\"line\":{}}}",
+        json(path),json(&format!("{kind:?}")),json(&tcx.def_path_str(id)),json(&format!("{:?}",tcx.def_path_hash(id))),hidden,
         json(&format!("{:?}",tcx.lookup_stability(id))),json(&signature),json(&constraints.join("\n")),json(&format!("{:?}",loc.file.name)),loc.line);
 }
 fn associated(tcx: TyCtxt<'_>, id: DefId, path: &str, hidden: bool) {
@@ -214,12 +214,64 @@ fn source(compiler: &rustc_interface::interface::Compiler, items: &[Box<ast::Ite
         }
     }
 }
+// Typed callsites for explicitly selected execution witnesses. This is HIR
+// after rustc analysis, not text matching or a substitute Rust parser.
+struct CallSites<'tcx> {
+    tcx: TyCtxt<'tcx>,
+    owner: rustc_hir::def_id::LocalDefId,
+    types: &'tcx rustc_middle::ty::TypeckResults<'tcx>,
+}
+impl<'tcx> CallSites<'tcx> {
+    fn emit(&self, expr: &'tcx rustc_hir::Expr<'tcx>, did: DefId, receiver: String, type_arguments: String) {
+        let tcx=self.tcx;
+        let name=tcx.crate_name(did.krate);
+        let api_verifier_call=std::env::var_os("COCO_API_CALLS").is_some()&&name.as_str()=="api_verifier";
+        if !did.is_local() && name.as_str()!="core" && name.as_str()!="alloc" && !api_verifier_call {return;}
+        let loc=tcx.sess.source_map().lookup_char_pos(expr.span.lo());
+        let trait_item=if tcx.def_kind(did)==DefKind::AssocFn {
+            tcx.associated_item(did).trait_item_def_id().map(|id|tcx.def_path_str(id))
+        } else {None};
+        println!("{{\"record\":\"call\",\"owner\":{},\"callee\":{},\"trait_item\":{},\"receiver\":{},\"type_arguments\":{},\"callee_hash\":{},\"trait_item_hash\":{},\"public\":{},\"local\":{},\"source\":{},\"line\":{}}}",
+            json(&tcx.def_path_str(self.owner.to_def_id())),json(&tcx.def_path_str(did)),
+            trait_item.as_ref().map(|s|json(s)).unwrap_or_else(||"null".into()),json(&receiver),json(&type_arguments),json(&format!("{:?}",tcx.def_path_hash(did))),
+            if tcx.def_kind(did)==DefKind::AssocFn {tcx.associated_item(did).trait_item_def_id().map(|id|json(&format!("{:?}",tcx.def_path_hash(id)))).unwrap_or_else(||"null".into())}else{"null".into()},
+            tcx.visibility(did).is_public(),did.is_local(),json(&format!("{:?}",loc.file.name)),loc.line);
+    }
+}
+impl<'tcx> rustc_hir::intravisit::Visitor<'tcx> for CallSites<'tcx> {
+    fn visit_expr(&mut self, expr: &'tcx rustc_hir::Expr<'tcx>) {
+        match expr.kind {
+            rustc_hir::ExprKind::Call(callee,_) => {
+                if let rustc_middle::ty::FnDef(did,args) = self.types.expr_ty(callee).kind() {
+                    self.emit(expr,did,String::new(),format!("{args:?}"));
+                }
+            }
+            rustc_hir::ExprKind::MethodCall(_,receiver,_,_) => {
+                if let Some(did)=self.types.type_dependent_def_id(expr.hir_id) {
+                    self.emit(expr,did,format!("{:?}",self.types.expr_ty(receiver)),format!("{:?}",self.types.node_args(expr.hir_id)));
+                }
+            }
+            _=>{}
+        }
+        rustc_hir::intravisit::walk_expr(self,expr);
+    }
+}
+fn call_sites(tcx: TyCtxt<'_>) {
+    use rustc_hir::intravisit::Visitor;
+    for owner in tcx.hir_body_owners() {
+        let body=tcx.hir_body_owned_by(owner);
+        let mut visitor=CallSites{tcx,owner,types:tcx.typeck(owner)};
+        visitor.visit_expr(body.value);
+    }
+}
+
 struct Inventory {namespace:Option<String>}
 impl Callbacks for Inventory {
     fn after_crate_root_parsing(&mut self,compiler:&rustc_interface::interface::Compiler,krate:&mut ast::Crate)->Compilation {
         if let Some(namespace)=&self.namespace {source(compiler,&krate.items,namespace,&attributes(compiler,&krate.attrs));Compilation::Stop}else{Compilation::Continue}
     }
     fn after_analysis<'tcx>(&mut self,_:&rustc_interface::interface::Compiler,tcx:TyCtxt<'tcx>)->Compilation {
+        if std::env::var_os("COCO_API_CALLS").is_some(){call_sites(tcx);return Compilation::Stop;}
         let requested=std::env::var("COCO_API_CRATES").unwrap_or_else(|_|"std,core,alloc".into());
         for &c in tcx.crates(()) {let name=tcx.crate_name(c);if requested.split(',').any(|wanted|wanted==name.as_str()) {exports(tcx,DefId{krate:c,index:CRATE_DEF_INDEX},name.as_str(),&mut HashSet::new(),false);}}
         Compilation::Stop

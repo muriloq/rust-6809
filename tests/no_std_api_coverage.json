@@ -1,0 +1,1492 @@
+[
+  {
+    "id": "combo_api_string",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::string::String::as_bytes",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::from_utf8",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::insert_str",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::into_bytes",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::len",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::new",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::pop",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::push",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::push_str",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::remove",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::replace_range",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "alloc::string::String::try_reserve_exact",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::clone::Clone::clone",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::is_err",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::len",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      },
+      {
+        "callee": "core::str::<impl str>::is_char_boundary",
+        "witness": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+      }
+    ],
+    "scope": "Successful bounded allocation; UTF-8 boundaries, removed/popped chars and every final byte checked before rolling digest; zero heap usage after return."
+  },
+  {
+    "id": "combo_api_btree",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::entry",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::get_mut",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::insert",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::remove",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V>::new",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::btree_map::Entry::<'a, K, V, A>::and_modify",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "core::option::Option::<T>::as_ref",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      },
+      {
+        "callee": "core::option::Option::<T>::map",
+        "witness": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+      }
+    ],
+    "scope": "20 inserts including replacements; entry/get_mut updates and all parity-selected removals checked against a stack model. Independent verifier checks ordered keys/values, all gets, len/clear, exactly 20 drops and zero heap usage."
+  },
+  {
+    "id": "combo_api_deque_heap",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BinaryHeap::<T, A>::is_empty",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BinaryHeap::<T, A>::peek",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BinaryHeap::<T, A>::peek_mut",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BinaryHeap::<T, A>::pop",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BinaryHeap::<T, A>::push",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::BinaryHeap::<T>::new",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::as_slices",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::make_contiguous",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::pop_back",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::pop_front",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::push_back",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::push_front",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T, A>::try_reserve_exact",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "alloc::collections::VecDeque::<T>::new",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::iter::Iterator::rev",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::option::Option::<&T>::copied",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::option::Option::<T>::is_some",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::option::Option::<T>::unwrap",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::is_err",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::is_empty",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::len",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::swap",
+        "witness": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+      }
+    ],
+    "scope": "Check both slices after ring wrap, pop/push operations, every make_contiguous element, peek/peek_mut, all eight heap pops against independently sorted model; empty heap and zero heap usage."
+  },
+  {
+    "id": "combo_api_iterators",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::cmp::Ord::min",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::DoubleEndedIterator::next_back",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::copied",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::enumerate",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::filter",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::fold",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::map",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::rev",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::iter::Iterator::zip",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::option::Option::<&T>::copied",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::option::Option::<T>::and_then",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::option::Option::<T>::map",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::option::Option::<T>::unwrap_or",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::map",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::map_err",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::iter",
+        "witness": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+      }
+    ],
+    "scope": "Runtime lengths include zero, one and 12. Manual fold/count oracle plus explicit vectors check filter/map/fold, forward/reverse zip, Option/Result transformations and next/next_back."
+  },
+  {
+    "id": "combo_api_intrinsics_bits",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::intrinsics::add_with_overflow",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::bitreverse",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::bswap",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::ctlz",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::cttz",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::mul_with_overflow",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::intrinsics::sub_with_overflow",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::num::<impl u16>::rotate_left",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_sub",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+      }
+    ],
+    "scope": "Check each add/sub/multiply value and overflow flag against widened arithmetic; bit loops check reverse/zero counts. Digest of all results checked against fixed independent vectors."
+  },
+  {
+    "id": "combo_api_intrinsics_memory",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::cmp::Ord::min",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::intrinsics::copy",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::intrinsics::copy_nonoverlapping",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::intrinsics::volatile_load",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::intrinsics::volatile_store",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::intrinsics::write_bytes",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::iter::Iterator::rev",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::ptr::const_ptr::<impl *const T>::add",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::ptr::mut_ptr::<impl *mut T>::add",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+      }
+    ],
+    "scope": "Runtime lengths include 0, 1, 7, 8; both overlap directions. Each of ten words including canaries and volatile witness checked before digest."
+  },
+  {
+    "id": "combo_api_enum_niches",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::intrinsics::transmute",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::num::NonZero::<T>::new",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls.",
+        "export_paths": [
+          "core::num::NonZero::new",
+          "core::num::NonZeroU16::new"
+        ]
+      },
+      {
+        "callee": "core::option::Option::<&T>::copied",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::option::Option::<T>::map_or",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::option::Option::<T>::unwrap_or",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::ptr::read_volatile",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::ptr::write_volatile",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+      }
+    ],
+    "scope": "Explicit layout/niche observations plus runtime payload enum transitions, nullable pointer checks and logical output vectors; aligned volatile frame survives calls."
+  },
+  {
+    "id": "combo_api_uninit_drop",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::cell::Cell::<T>::get",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::cell::Cell::<T>::new",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::ManuallyDrop::<T>::drop",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::ManuallyDrop::<T>::new",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::MaybeUninit::<T>::assume_init_drop",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::MaybeUninit::<T>::assume_init_mut",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::MaybeUninit::<T>::assume_init_read",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::MaybeUninit::<T>::uninit",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::MaybeUninit::<T>::write",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::replace",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::mem::swap",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::ptr::read_volatile",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::ptr::write_volatile",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+      }
+    ],
+    "scope": "Initialized values only; move/replace/swap and explicit drop operations checked with counters 0,1,3,4 and explicit output vectors; aligned volatile witness survives calls."
+  },
+  {
+    "id": "combo_api_packed_aggregate",
+    "roots": [
+      "run",
+      "api_wire_roundtrip"
+    ],
+    "claims": [
+      {
+        "callee": "core::num::<impl u16>::wrapping_sub",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::num::<impl u32>::rotate_left",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::const_ptr::<impl *const T>::add",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::mut_ptr::<impl *mut T>::add",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::read_unaligned",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::read_volatile",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::write_unaligned",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::ptr::write_volatile",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/api_wire_probe.c"
+    ],
+    "scope": "Separate target C caller checks every returned packed field, size/offsets and exact arithmetic. Rust verifies target-specific repr(C) layout and aligned volatile frame; host uses Rust adapter."
+  },
+  {
+    "id": "combo_aligned_collections",
+    "manifest": "tests/no_std_combinations.json",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::rc::Rc::<T, A>::strong_count",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "alloc::rc::Rc::<T>::new",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::push",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::try_reserve_exact",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T>::new",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::cell::RefCell::<T>::borrow",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::cell::RefCell::<T>::borrow_mut",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::cell::RefCell::<T>::new",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::clone::Clone::clone",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_add",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::ptr::read_volatile",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::ptr::write_volatile",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::is_err",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+      }
+    ],
+    "scope": "Each vector checks mutable Vec elements and Rc<RefCell<(u16,u16)>> across runtime indirect aggregate calls; reference-count=2, aligned volatile witness and zero final heap usage."
+  },
+  {
+    "id": "combo_layout_memory",
+    "manifest": "tests/no_std_combinations.json",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::num::<impl u16>::rotate_left",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::num::<impl u32>::to_be_bytes",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::const_ptr::<impl *const T>::add",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::copy",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::mut_ptr::<impl *mut T>::add",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::read_unaligned",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::read_volatile",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::ptr::write_unaligned",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_mut_ptr",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::as_ptr",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::copy_from_slice",
+        "witness": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+      }
+    ],
+    "scope": "Packed loads/stores, explicit big-endian bytes, overlapping copy and every copied byte/canary across a page boundary; payload and aggregate-call output checked against fixed vectors."
+  },
+  {
+    "id": "combo_api_alloc_dst_tasks",
+    "roots": [
+      "run"
+    ],
+    "scope": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked.",
+    "claims": [
+      {
+        "callee": "alloc::vec::Vec::<T>::with_capacity",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::extend_from_slice",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::into_boxed_slice",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::iter",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::boxed::Box::<T>::new",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::rc::Rc::<T>::new",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::rc::Rc::<T, A>::downgrade",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::clone::Clone::clone",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::rc::Rc::<T, A>::strong_count",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::rc::Rc::<T, A>::weak_count",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::rc::Weak::<T, A>::upgrade",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "alloc::boxed::Box::<T>::pin",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::task::Waker::from_raw",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::task::Context::<'a>::from_waker",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::pin::Pin::<Ptr>::as_mut",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::future::Future::poll",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      },
+      {
+        "callee": "core::task::RawWaker::new",
+        "witness": "Six runtime vectors; independently modeled digest. Every boxed-slice element and dynamic trait result checked; Rc strong/weak counts, payload drop and Weak expiration checked; !Unpin future polled through Pin<Box<dyn Future>> with a no-allocation Waker; two exact drops and zero target arena use checked."
+      }
+    ]
+  },
+  {
+    "id": "combo_api_btree_retain",
+    "roots": [
+      "run"
+    ],
+    "scope": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared.",
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::retain",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V>::new",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::insert",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::get",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      },
+      {
+        "callee": "core::mem::size_of",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      },
+      {
+        "callee": "core::mem::align_of",
+        "witness": "Eight runtime-derived key/value pairs pass through BTreeMap::retain; each retained and rejected lookup, ordered digest, map length and zero target arena use are checked against six fixed vectors. size_of/align_of are checked with local invariants; host and 6809 sizes are intentionally not compared."
+      }
+    ]
+  },
+  {
+    "id": "core_api_slice_transpose",
+    "manifest": "tests/no_std_api_execution.json",
+    "roots": [
+      "run"
+    ],
+    "scope": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared.",
+    "claims": [
+      {
+        "callee": "core::slice::<impl [T]>::partition_point",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::binary_search_by_key",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::binary_search",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::option::Option::<core::result::Result<T, E>>::transpose",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::result::Result::<core::option::Option<T>, E>::transpose",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::iter::Iterator::try_fold",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::iter::Iterator::enumerate",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "core::iter::Iterator::copied",
+        "witness": "Six runtime vectors on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Runtime sorted slices verify partition_point, present and absent binary searches, and both directions of Option/Result transpose. try_fold checks both the prefix sum and the exact early-stop residual. Explicit expected digests are calculated by a separate Python model; no host/target layout equivalence is assumed."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T>::new",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::try_reserve_exact",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::push",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::as_slice",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      },
+      {
+        "callee": "core::result::Result::<T, E>::is_err",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Six fixed vectors run on host, HDB-DOS and NitrOS-9 I/II at O0/O2. A runtime-built Vec<u16> reserves, pushes twelve values, exposes its slice to partition_point/search/try_fold and transpose checks, is dropped, and returns the bounded target arena to zero. Independent Python digests check every output; host and target layout sizes are not compared."
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_vec_mutation_matrix",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::vec::Vec::<T>::new",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::reserve_exact",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::push",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::retain_mut",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::dedup_by_key",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::len",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::split_off",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::append",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::is_empty",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "alloc::vec::Vec::<T, A>::swap_remove",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "core::iter::Iterator::fold",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "core::slice::<impl [T]>::iter",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+      }
+    ],
+    "scope": "Six explicit runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Vec<u8> values are generated from three runtime inputs; each surviving value is checked through the rolling digest, and the bounded arena must return to zero after drop. Structural checks inspect retained MIR/IR and O0 6809 calls."
+  },
+  {
+    "id": "alloc_api_btreeset_algebra",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "core::iter::Iterator::fold",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T>::new",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::insert",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::iter::Iterator::copied",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::union",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::intersection",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::num::<impl u32>::wrapping_mul",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+      }
+    ],
+    "scope": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values are inserted into each runtime-derived set, forcing a B-tree node split (capacity 11). Union/intersection folds, both lengths and arena reclamation contribute to independently checked results."
+  },
+  {
+    "id": "alloc_api_btreeset_difference",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T>::new",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::insert",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::difference",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::Iterator::fold",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      }
+    ],
+    "scope": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+  },
+  {
+    "id": "alloc_api_btreeset_symmetric_difference",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T>::new",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::IntoIterator::into_iter",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::Iterator::next",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::insert",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::num::<impl u16>::wrapping_add",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::symmetric_difference",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::iter::Iterator::fold",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      },
+      {
+        "callee": "core::mem::drop",
+        "witness": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+      }
+    ],
+    "scope": "Six runtime vectors execute on host, HDB-DOS and NitrOS-9 I/II at O0/O2. Twelve distinct values per set force a B-tree node split; the symmetric_difference iterator is folded and its result, set lengths and final arena reclamation are checked against an independent model."
+  },
+  {
+    "id": "alloc_api_btreeset_range",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::range",
+        "witness": "The runtime low/high bounds exercise empty, singleton, interior and end-of-keyspace intervals; all returned values and set length match 12 explicit vectors."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "The runtime low/high bounds exercise empty, singleton, interior and end-of-keyspace intervals; all returned values and set length match 12 explicit vectors."
+      }
+    ],
+    "scope": "The runtime low/high bounds exercise empty, singleton, interior and end-of-keyspace intervals; all returned values and set length match 12 explicit vectors."
+  },
+  {
+    "id": "alloc_api_btreeset_retain",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::retain",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton and multi-entry trees. Retained membership, length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::contains",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton and multi-entry trees. Retained membership, length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton and multi-entry trees. Retained membership, length and arena reclamation are checked."
+      }
+    ],
+    "scope": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton and multi-entry trees. Retained membership, length and arena reclamation are checked.",
+    "helper_roots": [
+      "btreeset_retain_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_split_off",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::split_off",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton, multi-entry trees and pivots below, within and above all keys. Both sides are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton, multi-entry trees and pivots below, within and above all keys. Both sides are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::contains",
+        "witness": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton, multi-entry trees and pivots below, within and above all keys. Both sides are checked."
+      }
+    ],
+    "scope": "The O0 Disk BASIC wrapper reaches the shared size-optimized helper; runtime vectors cover empty, singleton, multi-entry trees and pivots below, within and above all keys. Both sides are checked.",
+    "helper_roots": [
+      "btreeset_split_off_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_append",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::append",
+        "witness": "Runtime vectors cover empty inputs, duplicate keys and nonempty set unions. The appended-from set is empty and every encoded membership/length result plus arena reclamation is checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Runtime vectors cover empty inputs, duplicate keys and nonempty set unions. The appended-from set is empty and every encoded membership/length result plus arena reclamation is checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::contains",
+        "witness": "Runtime vectors cover empty inputs, duplicate keys and nonempty set unions. The appended-from set is empty and every encoded membership/length result plus arena reclamation is checked."
+      }
+    ],
+    "scope": "Runtime vectors cover empty inputs, duplicate keys and nonempty set unions. The appended-from set is empty and every encoded membership/length result plus arena reclamation is checked.",
+    "helper_roots": [
+      "btreeset_append_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_remove",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::remove",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry trees, with both present and absent removal keys. Removal status, membership, length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::contains",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry trees, with both present and absent removal keys. Removal status, membership, length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry trees, with both present and absent removal keys. Removal status, membership, length and arena reclamation are checked."
+      }
+    ],
+    "scope": "Runtime vectors cover empty, singleton and multi-entry trees, with both present and absent removal keys. Removal status, membership, length and arena reclamation are checked.",
+    "helper_roots": [
+      "btreeset_remove_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_pop_extremes",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::pop_first",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry sets. Both Option outcomes, extrema, remaining length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::pop_last",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry sets. Both Option outcomes, extrema, remaining length and arena reclamation are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeSet::<T, A>::len",
+        "witness": "Runtime vectors cover empty, singleton and multi-entry sets. Both Option outcomes, extrema, remaining length and arena reclamation are checked."
+      }
+    ],
+    "scope": "Runtime vectors cover empty, singleton and multi-entry sets. Both Option outcomes, extrema, remaining length and arena reclamation are checked.",
+    "helper_roots": [
+      "btreeset_pop_extremes_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_range",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::range",
+        "witness": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors."
+      }
+    ],
+    "scope": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors.",
+    "helper_roots": [
+      "btreemap_range_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_retain",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::retain",
+        "witness": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked."
+      }
+    ],
+    "scope": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked.",
+    "helper_roots": [
+      "btreemap_retain_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_split_off",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::split_off",
+        "witness": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked."
+      }
+    ],
+    "scope": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked.",
+    "helper_roots": [
+      "btreemap_split_off_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_append",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::append",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::is_empty",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      }
+    ],
+    "scope": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs.",
+    "helper_roots": [
+      "btreemap_append_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_remove_entry",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::remove_entry",
+        "witness": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked."
+      }
+    ],
+    "scope": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked.",
+    "helper_roots": [
+      "btreemap_remove_entry_case"
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_pop_extremes",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::pop_first",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::pop_last",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      }
+    ],
+    "scope": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree.",
+    "helper_roots": [
+      "btreemap_pop_extremes_case"
+    ]
+  }
+]

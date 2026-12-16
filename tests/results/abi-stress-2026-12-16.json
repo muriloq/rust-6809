@@ -1,0 +1,968 @@
+{
+  "date": "2026-12-16",
+  "suite": "MC6809 ABI register, argument, frame and stack stress",
+  "status": "PASS",
+  "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+  "target_configurations": 24,
+  "verified_target_vector_executions": 426,
+  "overflow_checks": "on",
+  "profiles": {
+    "HDB-DOS": "O0/O2",
+    "NitrOS-9 Level I": "O0/O2",
+    "NitrOS-9 Level II": "O0/O2"
+  },
+  "cases": [
+    {
+      "id": "abi_register_pressure",
+      "source": "tests/cases/abi_register_pressure.rs",
+      "source_sha256": "1d7bccd47753f9a3552b9a26aa9c19e31c28ede7b954e47e430c0f1fd2b092be",
+      "vectors": [
+        {
+          "input": [
+            255,
+            65535,
+            0
+          ],
+          "expected": 255
+        },
+        {
+          "input": [
+            255,
+            65535,
+            1
+          ],
+          "expected": 512
+        },
+        {
+          "input": [
+            255,
+            65535,
+            2
+          ],
+          "expected": 201852932
+        },
+        {
+          "input": [
+            255,
+            65535,
+            3
+          ],
+          "expected": 16
+        },
+        {
+          "input": [
+            255,
+            65535,
+            4
+          ],
+          "expected": 16432
+        },
+        {
+          "input": [
+            255,
+            65535,
+            5
+          ],
+          "expected": 3231752320
+        },
+        {
+          "input": [
+            255,
+            65535,
+            6
+          ],
+          "expected": 65
+        },
+        {
+          "input": [
+            255,
+            65535,
+            7
+          ],
+          "expected": 33540
+        },
+        {
+          "input": [
+            255,
+            65535,
+            8
+          ],
+          "expected": 134743817
+        },
+        {
+          "input": [
+            255,
+            65535,
+            9
+          ],
+          "expected": 20
+        },
+        {
+          "input": [
+            255,
+            65535,
+            10
+          ],
+          "expected": 9260
+        },
+        {
+          "input": [
+            255,
+            65535,
+            11
+          ],
+          "expected": 1482182752
+        },
+        {
+          "input": [
+            255,
+            65535,
+            12
+          ],
+          "expected": 208
+        },
+        {
+          "input": [
+            255,
+            65535,
+            13
+          ],
+          "expected": 33217
+        },
+        {
+          "input": [
+            255,
+            65535,
+            14
+          ],
+          "expected": 2206417859
+        },
+        {
+          "input": [
+            255,
+            65535,
+            15
+          ],
+          "expected": 7
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            0
+          ],
+          "expected": 90
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            1
+          ],
+          "expected": 19639
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            2
+          ],
+          "expected": 134913394
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            3
+          ],
+          "expected": 236
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            4
+          ],
+          "expected": 38376
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            5
+          ],
+          "expected": 2696236016
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            6
+          ],
+          "expected": 33
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            7
+          ],
+          "expected": 12483
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            8
+          ],
+          "expected": 145580680
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            9
+          ],
+          "expected": 18
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            10
+          ],
+          "expected": 37416
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            11
+          ],
+          "expected": 1568877656
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            12
+          ],
+          "expected": 192
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            13
+          ],
+          "expected": 61857
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            14
+          ],
+          "expected": 2899977091
+        },
+        {
+          "input": [
+            32768,
+            42330,
+            15
+          ],
+          "expected": 135
+        }
+      ],
+      "profiles": {
+        "HDB-DOS": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_register_pressure/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_register_pressure/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_register_pressure/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_register_pressure/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level I": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_register_pressure/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_register_pressure/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_register_pressure/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_register_pressure/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level II": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_register_pressure/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_register_pressure/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 32,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_register_pressure/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_register_pressure/O2/regression.s"
+          }
+        ]
+      },
+      "structural_checks": {
+        "HDB-DOS": {
+          "volatile_live_sources": 16
+        },
+        "NitrOS-9 Level I": {
+          "volatile_live_sources": 16
+        },
+        "NitrOS-9 Level II": {
+          "volatile_live_sources": 16
+        }
+      },
+      "independent_probe": "tests/adapters/stress.c: opaque clobber call; optimized IR check confirms 16 independent volatile values survive to runtime selection"
+    },
+    {
+      "id": "abi_many_arguments",
+      "source": "tests/cases/abi_many_arguments.rs",
+      "source_sha256": "f7fc13d3ec5abf593e1a0a122326b7898b5620b1cfbcbb8d02a76a9ad0c9b92e",
+      "vectors": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            0,
+            0,
+            42330
+          ],
+          "expected": 5962842
+        },
+        {
+          "input": [
+            255,
+            1,
+            0
+          ],
+          "expected": 4278256129
+        },
+        {
+          "input": [
+            255,
+            1,
+            42330
+          ],
+          "expected": 22545495
+        },
+        {
+          "input": [
+            65535,
+            1,
+            0
+          ],
+          "expected": 4278320641
+        },
+        {
+          "input": [
+            65535,
+            1,
+            42330
+          ],
+          "expected": 27460183
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            0
+          ],
+          "expected": 2147483775
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            42330
+          ],
+          "expected": 2136669913
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            0
+          ],
+          "expected": 4283869695
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            42330
+          ],
+          "expected": 1062092917
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            0
+          ],
+          "expected": 16711422
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            42330
+          ],
+          "expected": 22676316
+        }
+      ],
+      "profiles": {
+        "HDB-DOS": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_many_arguments/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_many_arguments/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_many_arguments/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_many_arguments/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level I": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_many_arguments/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_many_arguments/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_many_arguments/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_many_arguments/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level II": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_many_arguments/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_many_arguments/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 12,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_many_arguments/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_many_arguments/O2/regression.s"
+          }
+        ]
+      },
+      "structural_checks": {},
+      "independent_probe": "tests/adapters/combinations.c: combinations_many and combinations_words validate mixed-width C arguments and stack-passed words"
+    },
+    {
+      "id": "abi_large_frame",
+      "source": "tests/cases/abi_large_frame.rs",
+      "source_sha256": "81e4286b7300b1fcac6d810aa598ec9b61fa03b8a1234f8261da7bbf0da0e05c",
+      "vectors": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            0,
+            0,
+            1
+          ],
+          "expected": 43
+        },
+        {
+          "input": [
+            0,
+            0,
+            2
+          ],
+          "expected": 80
+        },
+        {
+          "input": [
+            0,
+            0,
+            3
+          ],
+          "expected": 91
+        },
+        {
+          "input": [
+            0,
+            0,
+            4
+          ],
+          "expected": 128
+        },
+        {
+          "input": [
+            0,
+            0,
+            5
+          ],
+          "expected": 155
+        },
+        {
+          "input": [
+            0,
+            0,
+            6
+          ],
+          "expected": 0
+        },
+        {
+          "input": [
+            0,
+            0,
+            7
+          ],
+          "expected": 37
+        },
+        {
+          "input": [
+            0,
+            0,
+            8
+          ],
+          "expected": 48
+        },
+        {
+          "input": [
+            0,
+            0,
+            9
+          ],
+          "expected": 85
+        },
+        {
+          "input": [
+            0,
+            0,
+            10
+          ],
+          "expected": 128
+        },
+        {
+          "input": [
+            0,
+            0,
+            11
+          ],
+          "expected": 165
+        },
+        {
+          "input": [
+            255,
+            0,
+            0
+          ],
+          "expected": 255
+        },
+        {
+          "input": [
+            255,
+            0,
+            1
+          ],
+          "expected": 42
+        },
+        {
+          "input": [
+            255,
+            0,
+            2
+          ],
+          "expected": 79
+        },
+        {
+          "input": [
+            255,
+            0,
+            3
+          ],
+          "expected": 90
+        },
+        {
+          "input": [
+            255,
+            0,
+            4
+          ],
+          "expected": 127
+        },
+        {
+          "input": [
+            255,
+            0,
+            5
+          ],
+          "expected": 154
+        },
+        {
+          "input": [
+            255,
+            0,
+            6
+          ],
+          "expected": 255
+        },
+        {
+          "input": [
+            255,
+            0,
+            7
+          ],
+          "expected": 36
+        },
+        {
+          "input": [
+            255,
+            0,
+            8
+          ],
+          "expected": 47
+        },
+        {
+          "input": [
+            255,
+            0,
+            9
+          ],
+          "expected": 84
+        },
+        {
+          "input": [
+            255,
+            0,
+            10
+          ],
+          "expected": 127
+        },
+        {
+          "input": [
+            255,
+            0,
+            11
+          ],
+          "expected": 164
+        }
+      ],
+      "profiles": {
+        "HDB-DOS": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_large_frame/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_large_frame/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_large_frame/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_large_frame/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level I": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_large_frame/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_large_frame/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_large_frame/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_large_frame/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level II": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_large_frame/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_large_frame/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 24,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_large_frame/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_large_frame/O2/regression.s"
+          }
+        ]
+      },
+      "structural_checks": {
+        "HDB-DOS": {
+          "indexed_offsets_and_bits": [
+            [
+              -129,
+              16
+            ],
+            [
+              -128,
+              8
+            ],
+            [
+              -17,
+              8
+            ],
+            [
+              -16,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              16,
+              8
+            ],
+            [
+              127,
+              8
+            ],
+            [
+              128,
+              16
+            ]
+          ]
+        },
+        "NitrOS-9 Level I": {
+          "indexed_offsets_and_bits": [
+            [
+              -129,
+              16
+            ],
+            [
+              -128,
+              8
+            ],
+            [
+              -17,
+              8
+            ],
+            [
+              -16,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              16,
+              8
+            ],
+            [
+              127,
+              8
+            ],
+            [
+              128,
+              16
+            ]
+          ]
+        },
+        "NitrOS-9 Level II": {
+          "indexed_offsets_and_bits": [
+            [
+              -129,
+              16
+            ],
+            [
+              -128,
+              8
+            ],
+            [
+              -17,
+              8
+            ],
+            [
+              -16,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              16,
+              8
+            ],
+            [
+              127,
+              8
+            ],
+            [
+              128,
+              16
+            ]
+          ]
+        }
+      },
+      "independent_probe": "tests/adapters/stress.c and stress_checks.py: O2 disassembly verifies indexed offsets -129,-128,-17,-16,15,16,127,128 with the intended displacement widths"
+    },
+    {
+      "id": "abi_stack_balance",
+      "source": "tests/cases/abi_stack_balance.rs",
+      "source_sha256": "ded372fcdd9f2e1bf795094a88155a1256ab54f2aa4c38fcf9a08901e1cc4e0c",
+      "vectors": [
+        {
+          "input": [
+            255,
+            1,
+            0
+          ],
+          "expected": 24589
+        },
+        {
+          "input": [
+            65535,
+            1,
+            2047
+          ],
+          "expected": 24589
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            1000
+          ],
+          "expected": 24589
+        }
+      ],
+      "profiles": {
+        "HDB-DOS": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_stack_balance/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_stack_balance/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-hdbdos/decb/abi_stack_balance/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-hdbdos/decb/abi_stack_balance/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level I": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_stack_balance/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_stack_balance/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_stack_balance/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l1/os9/abi_stack_balance/O2/regression.s"
+          }
+        ],
+        "NitrOS-9 Level II": [
+          {
+            "optimization": "O0",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_stack_balance/O0/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_stack_balance/O0/regression.s"
+          },
+          {
+            "optimization": "O2",
+            "status": "PASS",
+            "target_vector_executions": 3,
+            "actual_matches_expected": true,
+            "artifact": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_stack_balance/O2/result.json",
+            "assembly": "build/btreemap-api-work/abi-nitros9-l2/os9/abi_stack_balance/O2/regression.s"
+          }
+        ]
+      },
+      "structural_checks": {},
+      "independent_probe": "tests/adapters/stress.S: checks S and U restoration and every callee result over 1,024 to 3,071 calls per vector"
+    }
+  ],
+  "artifacts": [
+    "build/btreemap-api-work/abi-hdbdos/decb-summary.json",
+    "build/btreemap-api-work/abi-nitros9-l1/os9-summary.json",
+    "build/btreemap-api-work/abi-nitros9-l2/nitros9-l2-summary.json"
+  ]
+}

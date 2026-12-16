@@ -1,0 +1,275 @@
+[
+  {
+    "id": "combo_aligned_collections",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 28
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 16648977
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 589842
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 491490
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 371306
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4294770694
+      }
+    ]
+  },
+  {
+    "id": "combo_layout_memory",
+    "requires": [
+      "aggregate_return",
+      "reference",
+      "array",
+      "call"
+    ],
+    "compact_lto": false,
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1509949440
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 1526595593
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 1529610726
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2784755707
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 257185107
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2782789690
+      }
+    ]
+  },
+  {
+    "id": "combo_os9_signal_collections",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "targets": [
+      "host",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 16843005
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 458749
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 32764
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 305826
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4294770689
+      }
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "os9_signal_owner": true
+  },
+  {
+    "id": "combo_arc_collection_events",
+    "source": "tests/cases/combo_arc_collection_events.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "runtime_features": [
+      "alloc",
+      "atomics",
+      "arc"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "os9_signal_owner": true,
+    "native_probes": [
+      "tests/adapters/interrupts.S",
+      "tests/adapters/interrupt_stress.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 205193
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 9370247
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 170571
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1213260404
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 1594047668
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 168133
+      }
+    ],
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    }
+  }
+]

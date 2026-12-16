@@ -1,0 +1,676 @@
+{
+  "status": "PASS",
+  "test_id": "combo_api_core_atomics",
+  "platform": "HDB-DOS / DECB 64 KiB",
+  "optimization_profiles": {
+    "O0": {
+      "status": "PASS",
+      "target_executions": 6,
+      "host": "PASS",
+      "source_sha256": "895b3c6d9f8725e8859d8af46437babb9fe4125cc1eda317478c5ee516f0aee2",
+      "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+      "vectors": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 552344827,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 28,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 0,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 552344827,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            255,
+            1,
+            1
+          ],
+          "expected": 159037391,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 183,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 1,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 159037391,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            65535,
+            1,
+            7
+          ],
+          "expected": 885517699,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 237,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 1,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 885517699,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            2
+          ],
+          "expected": 347864859,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 255,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 32767,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 347864859,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            6
+          ],
+          "expected": 3574383839,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 196,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 21845,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 3574383839,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            65535
+          ],
+          "expected": 2222054443,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": true,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 220,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 65535,
+            "u": 15886,
+            "s": 15611,
+            "pc": 16488
+          },
+          "actual": 2222054443,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        }
+      ],
+      "artifacts": "build/atomics-core/O0-restored-xroar/decb/combo_api_core_atomics/O0"
+    },
+    "O2": {
+      "status": "PASS",
+      "target_executions": 6,
+      "host": "PASS",
+      "source_sha256": "895b3c6d9f8725e8859d8af46437babb9fe4125cc1eda317478c5ee516f0aee2",
+      "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+      "vectors": [
+        {
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected": 552344827,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 32,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 552344827,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            255,
+            1,
+            1
+          ],
+          "expected": 159037391,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": true,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 9,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 159037391,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            65535,
+            1,
+            7
+          ],
+          "expected": 885517699,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 52,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 885517699,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            32768,
+            32767,
+            2
+          ],
+          "expected": 347864859,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": true,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 20,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 347864859,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            43690,
+            21845,
+            6
+          ],
+          "expected": 3574383839,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": false,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 213,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 3574383839,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        },
+        {
+          "input": [
+            65535,
+            65535,
+            65535
+          ],
+          "expected": 2222054443,
+          "storage": "hdbdos-ide",
+          "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547",
+          "runtime_reset": "fresh_machine",
+          "attached_after_ready": true,
+          "ready_revisits": 0,
+          "result_canaries": true,
+          "registers": {
+            "cc": 128,
+            "a": 132,
+            "b": 13,
+            "dp": 63,
+            "x": 15873,
+            "y": 15875,
+            "u": 15637,
+            "s": 15627,
+            "pc": 16488
+          },
+          "actual": 2222054443,
+          "status": "PASS",
+          "returned_to_basic": true,
+          "verified": true
+        }
+      ],
+      "artifacts": "build/atomics-core/O2-restored-xroar/decb/combo_api_core_atomics/O2"
+    }
+  },
+  "host_vector_runs": 12,
+  "verified_target_executions": 12,
+  "runtime_features": [
+    "AtomicU8",
+    "AtomicU16",
+    "AtomicPtr<u8>",
+    "load",
+    "store",
+    "swap",
+    "compare_exchange success/failure",
+    "fetch_add/sub/and/or/xor/nand",
+    "fence SeqCst",
+    "compiler_fence SeqCst"
+  ],
+  "os9_native_atomic_probe": {
+    "status": "UNSUPPORTED",
+    "diagnostic": "could not find AtomicU16 in atomic"
+  },
+  "backend_lowering": {
+    "status": "PASS",
+    "test": "tools/test_core_atomics.py",
+    "optimization_levels": [
+      "O0",
+      "O2"
+    ],
+    "IR": "tests/compiler/atomic-lowerings.ll"
+  },
+  "pinned_toolchain": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "source_sha256": {
+    "case": "895b3c6d9f8725e8859d8af46437babb9fe4125cc1eda317478c5ee516f0aee2",
+    "manifest": "1f49f87587f7a511ca26023f0e7b1da9dc068edb6257cc19f3e9361062d979c5",
+    "vectors": "e82782f247242982211b8d98da226545132ab986586082a4b1a211dc5b4d5115",
+    "llvm_patch_generator": "dc18aa1d34995ddfce49941f6d72972e0416fa64cf756e928710b0ccaa6de969",
+    "runtime_helpers": "b05ff94da470a6349c1e8fab6190f26e4f7b376978d56a7aa5be2a706ed00bc2",
+    "critical_assembly": "c098e4f1a5ae78016567a5c321406b3365b46708e58b4bd6633c6928efcf8906",
+    "decb_target": "be8dd582006dd42bf71ad1dfac7b3499f1c2f8e53b76ebec1d0b83b2539552c1",
+    "execution_checks": "34604827c5ff612e2580467d217a9403be41483a374257d0fa7a6d5f3c95175f",
+    "backend_test": "95b7dd80b0dda940c4be643c820f5fcd5f75fdfb5c6070329682bff994531c58",
+    "backend_ir": "9e9d61bfd2b029b5c7f316be66ec1895e102adba3303aaf77bee25b8b5da6152",
+    "api_probe_manifest": "351f4e03d4a2669a7e8d8b0f4db802730f2b8b771884cd4b5861dd6a7f762118",
+    "inventory_tool": "d1b02912d332ac82b024fc1eed3ef9909def287b49c31a8d6141753768629dc3"
+  },
+  "limitations": [
+    "No hardware atomic instruction exists on 6809; operations use IRQ/FIRQ-masked software helpers.",
+    "Single-CPU interrupt exclusion only; no SMP or process-shared guarantee.",
+    "No physical CoCo validation yet."
+  ],
+  "f64_f128_scope": "Excluded",
+  "native_atomic_inventory": {
+    "decb": "COMPILED",
+    "os9": "UNSUPPORTED",
+    "evidence": "build/core-atomics-inventory/summary.json"
+  },
+  "patch_verification": {
+    "status": "PASS",
+    "patch_sha256": "e4f44f509cae7670ec05cef7ebf691678a21c2b4e2069eb0bf851f4c4a34ed18"
+  },
+  "mutation_oracle": {
+    "mutation": "fetch_add writes the previous value unchanged",
+    "status": "EXPECTED_WRONG_RESULT_DETECTED",
+    "first_input": [
+      0,
+      0,
+      0
+    ],
+    "expected": 552344827,
+    "actual": 210680627,
+    "artifact": "build/atomics-core/mutated-fetch-add/decb/combo_api_core_atomics/O0/result.json"
+  },
+  "single_command_suite": "build/core-atomic-combined-suite-final/",
+  "irq_interleaving": {
+    "test_id": "core_atomic_irq_interleave",
+    "profile": {
+      "O0": {
+        "status": "PASS",
+        "target_executions": 3,
+        "host": "PASS",
+        "source_sha256": "6d10a0aabd40db14148efcec2de6e0e98a7dc0bb5ea737854e4c7ae178dbe818",
+        "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+        "assembly": "build/core-atomic-check-irq-complete/execute-irq-O0/decb/core_atomic_irq_interleave/O0/regression.s",
+        "disk": "build/core-atomic-check-irq-complete/execute-irq-O0/decb/core_atomic_irq_interleave/O0/test.dsk",
+        "vectors": [
+          {
+            "input": [
+              0,
+              65535,
+              0
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          },
+          {
+            "input": [
+              42330,
+              23205,
+              1
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          },
+          {
+            "input": [
+              65535,
+              1,
+              255
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          }
+        ]
+      },
+      "O2": {
+        "status": "PASS",
+        "target_executions": 3,
+        "host": "PASS",
+        "source_sha256": "6d10a0aabd40db14148efcec2de6e0e98a7dc0bb5ea737854e4c7ae178dbe818",
+        "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+        "assembly": "build/core-atomic-check-irq-complete/execute-irq-O2/decb/core_atomic_irq_interleave/O2/regression.s",
+        "disk": "build/core-atomic-check-irq-complete/execute-irq-O2/decb/core_atomic_irq_interleave/O2/test.dsk",
+        "vectors": [
+          {
+            "input": [
+              0,
+              65535,
+              0
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          },
+          {
+            "input": [
+              42330,
+              23205,
+              1
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          },
+          {
+            "input": [
+              65535,
+              1,
+              255
+            ],
+            "expected": 1,
+            "actual": 1,
+            "status": "PASS",
+            "verified": true,
+            "storage": "hdbdos-ide",
+            "firmware_sha256": "aecf385ede6b5f0a31e63b5436f782b58ea4ef11a35d8e957f1ef236a9406547"
+          }
+        ]
+      }
+    },
+    "contract": "Rust core AtomicU16 operations in a DECB VSYNC callback interleaved with foreground updates; XRoar only"
+  }
+}

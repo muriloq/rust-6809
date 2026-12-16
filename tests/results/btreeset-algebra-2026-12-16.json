@@ -1,0 +1,199 @@
+{
+  "id": "alloc_api_btreeset_algebra",
+  "status": "PASS",
+  "vectors_per_configuration": 6,
+  "target_configurations": 6,
+  "verified_target_executions": 36,
+  "host_comparisons": 36,
+  "target_matrix": [
+    {
+      "target": "decb",
+      "profile": "hdbdos",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "10956d45cec532663d80a4284680e04b2fa99becf4f2a2ad11c143815c42a592",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/hdbdos/decb/alloc_api_btreeset_algebra/O0"
+    },
+    {
+      "target": "decb",
+      "profile": "hdbdos",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "f025e109cdf94a3af32e1a1a4fc180ec1ca150b61b784220a64403815bae322d",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/hdbdos/decb/alloc_api_btreeset_algebra/O2"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l1",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "223d14c6c45385871b80196a6db86b3587aa49e2436970f0a29c0b13e5e8c371",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_algebra/O0"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l1",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "e7af42e652250833da22fdbc3b76102339586a25f021faf5faab06ff17de0cf3",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/nitros9-l1/os9/alloc_api_btreeset_algebra/O2"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "b0a4a38c5c21dc6f5c7016df34d38b96e33a0f434bdb7a564fbbbe81e8cbd002",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_algebra/O0"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "41ba968b218086902c60e98e42de51b7a1c13def64795fa136165c1ef9a0cfe1",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "btreeset_operations": [
+          "insert",
+          "union",
+          "intersection",
+          "len"
+        ]
+      },
+      "evidence": "/home/muriloq/rust-6809/build/no-std-api-btreeset-final-2026-12-16/nitros9-l2/nitros9-l2/alloc_api_btreeset_algebra/O2"
+    }
+  ],
+  "source_sha256": "252b107472b0f8e55c6a11140ea2b043ccfdc8237efbfde61894a5a14711c9fc",
+  "typed_api_claims": [
+    "core::iter::Iterator::fold",
+    "alloc::collections::BTreeSet::<T>::new",
+    "core::iter::IntoIterator::into_iter",
+    "core::iter::Iterator::next",
+    "alloc::collections::BTreeSet::<T, A>::insert",
+    "core::num::<impl u16>::wrapping_add",
+    "core::iter::Iterator::copied",
+    "alloc::collections::BTreeSet::<T, A>::union",
+    "alloc::collections::BTreeSet::<T, A>::intersection",
+    "alloc::collections::BTreeSet::<T, A>::len",
+    "core::num::<impl u32>::wrapping_mul",
+    "core::mem::drop"
+  ],
+  "decb_link_map_sizes": {
+    "O0": {
+      ".text": 15186,
+      ".data": 483,
+      ".bss": 688,
+      "bss_end": 32752
+    },
+    "O2": {
+      ".text": 8311,
+      ".data": 3,
+      ".bss": 688,
+      "bss_end": 25392
+    }
+  },
+  "decb_bss_limit": 32768,
+  "decb_o0_remaining_bytes": 16,
+  "vectors": [
+    {
+      "input": [
+        0,
+        0,
+        0
+      ],
+      "expected": 3992207790
+    },
+    {
+      "input": [
+        31,
+        0,
+        31
+      ],
+      "expected": 2928909829
+    },
+    {
+      "input": [
+        43690,
+        21845,
+        16
+      ],
+      "expected": 1012129514
+    },
+    {
+      "input": [
+        32768,
+        32767,
+        31
+      ],
+      "expected": 2084914141
+    },
+    {
+      "input": [
+        65535,
+        65535,
+        32
+      ],
+      "expected": 2483388228
+    },
+    {
+      "input": [
+        4660,
+        43981,
+        11
+      ],
+      "expected": 3613789751
+    }
+  ]
+}

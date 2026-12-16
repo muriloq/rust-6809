@@ -1,0 +1,2692 @@
+[
+  {
+    "id": "combo_api_string",
+    "source": "tests/no_std_api/collections_string.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3995884887
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 55236062
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3678551604
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 3068390930
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 645644758
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 3761027684
+      }
+    ],
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z"
+  },
+  {
+    "id": "combo_api_btree",
+    "source": "tests/no_std_api/collections_btree.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 2390013428
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 4135012829
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 1385451069
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2080706923
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 987583377
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2450230099
+      }
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/api_verifier.rs"
+  },
+  {
+    "id": "combo_api_deque_heap",
+    "source": "tests/no_std_api/collections_deque_heap.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1233069258
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 453748293
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2882320621
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 994221031
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 2473418213
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 1436930051
+      }
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    }
+  },
+  {
+    "id": "combo_api_iterators",
+    "source": "tests/no_std_api/core_iterators.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 65538
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2264060564
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1156946735
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 258663331
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2061867068
+      },
+      {
+        "input": [
+          1,
+          2,
+          12
+        ],
+        "expected": 3916042909
+      },
+      {
+        "input": [
+          2,
+          3,
+          15
+        ],
+        "expected": 2226090806
+      }
+    ]
+  },
+  {
+    "id": "combo_api_intrinsics_bits",
+    "source": "tests/no_std_api/core_intrinsics_bits.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 17952
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 2758076483
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2497034972
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1363329027
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 236251995
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2729568030
+      },
+      {
+        "input": [
+          1,
+          65535,
+          8
+        ],
+        "expected": 1638743985
+      },
+      {
+        "input": [
+          256,
+          255,
+          15
+        ],
+        "expected": 2146400903
+      },
+      {
+        "input": [
+          0,
+          1,
+          16
+        ],
+        "expected": 1857011249
+      },
+      {
+        "input": [
+          32768,
+          2,
+          0
+        ],
+        "expected": 3093433283
+      }
+    ],
+    "rust_features": [
+      "core_intrinsics"
+    ]
+  },
+  {
+    "id": "combo_api_intrinsics_memory",
+    "source": "tests/no_std_api/core_intrinsics_memory.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 994157887
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 1172191279
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3925336906
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2557629174
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 168580832
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2966506300
+      },
+      {
+        "input": [
+          1,
+          2,
+          8
+        ],
+        "expected": 1029779420
+      },
+      {
+        "input": [
+          255,
+          0,
+          16
+        ],
+        "expected": 3752415415
+      },
+      {
+        "input": [
+          32768,
+          255,
+          24
+        ],
+        "expected": 963609780
+      }
+    ],
+    "rust_features": [
+      "core_intrinsics"
+    ]
+  },
+  {
+    "id": "combo_api_enum_niches",
+    "source": "tests/no_std_api/layout_enum_niches.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 16580353
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 196605
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 131075
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 131075
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 131077
+      }
+    ]
+  },
+  {
+    "id": "combo_api_uninit_drop",
+    "source": "tests/no_std_api/layout_uninit_drop.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 16711930
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 4294901766
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2147483655
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 2863267847
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4294901764
+      }
+    ]
+  },
+  {
+    "id": "combo_api_packed_aggregate",
+    "source": "tests/no_std_api/layout_packed_aggregate.rs",
+    "requires": [
+      "reference",
+      "call",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 2139095167
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 4286580734
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 12614720
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 1434563029
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 65534
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/api_wire_probe.c"
+    ]
+  },
+  {
+    "id": "combo_api_alloc_dst_tasks",
+    "source": "tests/no_std_api/alloc_dst_tasks.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 513
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 25811457
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2356512058
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 3361178108
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 4122827834
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 1866362172
+      }
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    }
+  },
+  {
+    "id": "combo_api_btree_retain",
+    "source": "tests/no_std_api/btree_retain.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1310210836
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 945976220
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2491411356
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 4111950188
+      }
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    }
+  },
+  {
+    "id": "combo_api_inline_asm",
+    "source": "tests/no_std_api/inline_asm.rs",
+    "requires": [
+      "core_arch_asm_reg_i16"
+    ],
+    "rust_features": [
+      "asm_experimental_arch"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 33620222
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 131064
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 2147516418
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 2863311532
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2147483648
+      }
+    ]
+  },
+  {
+    "id": "combo_api_core_atomics",
+    "source": "tests/no_std_api/atomic_ops.rs",
+    "requires": [
+      "core_atomics_irq_masked"
+    ],
+    "targets": [
+      "host",
+      "decb"
+    ],
+    "native_probes": [
+      "runtime/critical.S"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 552344827
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 159037391
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 885517699
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 347864859
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 3574383839
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2222054443
+      }
+    ]
+  },
+  {
+    "id": "core_api_slice_transpose",
+    "source": "tests/no_std_api/core_slice_transpose.rs",
+    "requires": [
+      "runtime_library",
+      "alloc",
+      "reference",
+      "array"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 196608
+      },
+      {
+        "input": [
+          255,
+          65535,
+          5
+        ],
+        "expected": 3302069140
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          22
+        ],
+        "expected": 2671751399
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          47
+        ],
+        "expected": 2017808308
+      },
+      {
+        "input": [
+          65535,
+          1,
+          32
+        ],
+        "expected": 2393981963
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          31
+        ],
+        "expected": 2094901564
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_vec_mutation_matrix",
+    "source": "tests/no_std_api/vec_mutation_matrix.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 34
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 3060
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 255
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 55
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_algebra",
+    "source": "tests/no_std_api/btreeset_algebra.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3992207790
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 2928909829
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 1012129514
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 2084914141
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 2483388228
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 3613789751
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_difference",
+    "source": "tests/no_std_api/btreeset_difference.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3037725017
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 262716036
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 3766079097
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 2869313210
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 83340528
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 3035247265
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_symmetric_difference",
+    "source": "tests/no_std_api/btreeset_symmetric_difference.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1501034870
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 2468500249
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 4255773802
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 3855786685
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 603530852
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 3994077167
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_range",
+    "source": "tests/no_std_api/btreeset_range.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 786432
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 786463
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 17563648
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 122175270
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 786448
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 17563710
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 17563648
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 67819209
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 17563648
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 17563657
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 786439
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 786447
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreeset_retain",
+    "source": "tests/no_std_api/btreeset_retain.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 50339594
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 50339626
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 11206469
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 58753013
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 16711903
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 34774979
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 50331669
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 2057
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 50348045
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 50389061
+      }
+    ],
+    "rust_verifier": "tests/adapters/api_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreeset_split_off",
+    "source": "tests/no_std_api/btreeset_split_off.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 520159235
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 16777216
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 768
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 1157693445
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 3758096384
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 3741384711
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 3321954310
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 1056964608
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 151060481
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 654311424
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 1862336516
+      }
+    ],
+    "rust_verifier": "tests/adapters/api_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreeset_remove",
+    "source": "tests/no_std_api/btreeset_remove.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 459039
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 65536
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 655647
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 196624
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 196895
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 655392
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 327947
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 319
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 257
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 263
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 271
+      }
+    ],
+    "rust_verifier": "tests/adapters/api_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreeset_append",
+    "source": "tests/no_std_api/btreeset_append.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 520093696
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 520093696
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 268632067
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 520224771
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 537067523
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 184745987
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 1056964608
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 16777216
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 117637122
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 251854851
+      }
+    ],
+    "rust_verifier": "tests/adapters/api_verifier.rs"
+  },
+  {
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/api_verifier.rs",
+    "id": "alloc_api_btreeset_pop_extremes",
+    "source": "tests/no_std_api/btreeset_pop_extremes.rs",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 65022
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 50596888
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 65023
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 50596871
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 513
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 50658047
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 65022
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 50446333
+      },
+      {
+        "input": [
+          0,
+          0,
+          63
+        ],
+        "expected": 50595072
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 16841984
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 50595168
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 50595200
+      }
+    ]
+  },
+  {
+    "id": "alloc_api_btreemap_range",
+    "source": "tests/no_std_api/btreemap_range.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 786432
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 786463
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 17563649
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 989717929
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 786448
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 19789035
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 19723477
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 1062359693
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 20119567
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 17039361
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 786439
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 786447
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_retain",
+    "source": "tests/no_std_api/btreemap_retain.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 2780928798
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 1596857063
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 3682173214
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 3650302307
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 1906241482
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 603493091
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 1821998018
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 2844547759
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 1070051
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 1762745637
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 3234859331
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 365577739
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_split_off",
+    "source": "tests/no_std_api/btreemap_split_off.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1457625538
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 1292482025
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 865178242
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 1936505825
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 1459313130
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 3932648173
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 96355870
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 837098185
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 897313505
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 425371395
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 1108324677
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 2557063373
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_append",
+    "source": "tests/no_std_api/btreemap_append.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 67174400
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 134291231
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 83951617
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 67182336
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 134326853
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 134283488
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 67239903
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 134296774
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 134299440
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 67176457
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 67182631
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 67199087
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_remove_entry",
+    "source": "tests/no_std_api/btreemap_remove_entry.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1575852482
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 466705463
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 162149664
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 801023201
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 2558334304
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 362320402
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 648454816
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 3256282678
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 3397659166
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 3936967164
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 336103387
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 1737900082
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_pop_extremes",
+    "source": "tests/no_std_api/btreemap_pop_extremes.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 2830650327
+      },
+      {
+        "input": [
+          31,
+          0,
+          31
+        ],
+        "expected": 3238441867
+      },
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": 2610860863
+      },
+      {
+        "input": [
+          31,
+          31,
+          31
+        ],
+        "expected": 2872487095
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          16
+        ],
+        "expected": 320052467
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          31
+        ],
+        "expected": 3857537432
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          32
+        ],
+        "expected": 1766999048
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          11
+        ],
+        "expected": 1769382996
+      },
+      {
+        "input": [
+          63,
+          15,
+          63
+        ],
+        "expected": 1860663031
+      },
+      {
+        "input": [
+          8,
+          8,
+          1
+        ],
+        "expected": 3123216902
+      },
+      {
+        "input": [
+          64,
+          32,
+          7
+        ],
+        "expected": 3635243152
+      },
+      {
+        "input": [
+          224,
+          96,
+          15
+        ],
+        "expected": 1108260056
+      }
+    ],
+    "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  }
+]

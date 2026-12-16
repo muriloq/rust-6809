@@ -1,0 +1,201 @@
+{
+  "id": "alloc_api_vec_mutation_matrix",
+  "status": "PASS",
+  "date": "2026-12-16",
+  "scope": "bounded core/alloc Vec mutation API execution",
+  "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+  "source_sha256": "c80cfce3d411ebb7c764feea7c593255655851bead733f7d7b0d8a7ccfcfdcd6",
+  "manifest_sha256": "e58e50583b34f261a31c8cdd507663982d16b4d5942cc67182d3dc3763f9b9e0",
+  "oracle_sha256": "7d8030b7255fe68ac2d88263ff0d954a51cc1163e60a6d1d8893199061455517",
+  "target_configurations": 6,
+  "verified_target_executions": 36,
+  "host_comparisons": 36,
+  "target_matrix": [
+    {
+      "target": "decb",
+      "profile": "hdbdos",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "b78e09a530a458259ac64901f9f357565f230524761e99465d0e67c78168e6d0",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-hdbdos/decb/alloc_api_vec_mutation_matrix/O0"
+    },
+    {
+      "target": "decb",
+      "profile": "hdbdos",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "0ebe1e080cd052a0c4d63fa7e835f224cdaffcf72fe22db948d7cfcfc0ee7479",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-hdbdos/decb/alloc_api_vec_mutation_matrix/O2"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l1",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "f54f255d909bfd59142d2bcee58fd8863cd7a6650bcc8bd6e7d06945f1105517",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-os9/nitros9-l1/os9/alloc_api_vec_mutation_matrix/O0"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l1",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "bc21a39cd8682c7289b741f7716e9229184effd792837f701d52f24cc60bdec0",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-os9/nitros9-l1/os9/alloc_api_vec_mutation_matrix/O2"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "optimization": "O0",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "6b871e5abe58e96ed10477b491ccbf4ccafb24579116da538312a39947b2530f",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-os9/nitros9-l2/nitros9-l2/alloc_api_vec_mutation_matrix/O0"
+    },
+    {
+      "target": "os9",
+      "profile": "nitros9-l2",
+      "optimization": "O2",
+      "vectors": 6,
+      "status": "PASS",
+      "binary_sha256": "f930a83c68ac5ee3984bc013dcdc231c5df71c1e75f7f9e59faf0eb27c5af4a3",
+      "retained_operations": {
+        "runtime_input_call": true,
+        "vec_mutations": [
+          "retain_mut",
+          "dedup_by_key",
+          "split_off",
+          "append",
+          "swap_remove"
+        ]
+      },
+      "evidence": "build/api-vec-mutation-os9/nitros9-l2/nitros9-l2/alloc_api_vec_mutation_matrix/O2"
+    }
+  ],
+  "vectors": [
+    {
+      "input": [
+        0,
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        31,
+        0,
+        31
+      ],
+      "expected": 34
+    },
+    {
+      "input": [
+        43690,
+        21845,
+        16
+      ],
+      "expected": 3060
+    },
+    {
+      "input": [
+        32768,
+        32767,
+        31
+      ],
+      "expected": 3
+    },
+    {
+      "input": [
+        65535,
+        65535,
+        32
+      ],
+      "expected": 255
+    },
+    {
+      "input": [
+        4660,
+        43981,
+        11
+      ],
+      "expected": 55
+    }
+  ],
+  "typed_api_claims": [
+    "alloc::vec::Vec::<T>::new",
+    "alloc::vec::Vec::<T, A>::reserve_exact",
+    "alloc::vec::Vec::<T, A>::push",
+    "alloc::vec::Vec::<T, A>::retain_mut",
+    "alloc::vec::Vec::<T, A>::dedup_by_key",
+    "alloc::vec::Vec::<T, A>::len",
+    "alloc::vec::Vec::<T, A>::split_off",
+    "alloc::vec::Vec::<T, A>::append",
+    "alloc::vec::Vec::<T, A>::is_empty",
+    "alloc::vec::Vec::<T, A>::swap_remove",
+    "core::iter::IntoIterator::into_iter",
+    "core::iter::Iterator::next",
+    "core::iter::Iterator::fold",
+    "core::slice::<impl [T]>::iter",
+    "core::mem::drop"
+  ],
+  "typed_api_call_records": 34,
+  "limitations": [
+    "Physical CoCo validation unavailable.",
+    "No claim of BTreeSet algebra execution on Disk BASIC: its O0 build exceeded the writable BASIC RAM window."
+  ]
+}

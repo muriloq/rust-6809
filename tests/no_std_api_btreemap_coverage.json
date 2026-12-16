@@ -1,0 +1,136 @@
+[
+  {
+    "id": "alloc_api_btreemap_range",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::range",
+        "witness": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors."
+      }
+    ],
+    "scope": "Runtime low/high bounds cover empty, singleton, interior and keyspace-end ranges; folded key/value pairs and map length match 12 explicit vectors.",
+    "helper_roots": [
+      "btreemap_range_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  },
+  {
+    "id": "alloc_api_btreemap_retain",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::retain",
+        "witness": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked."
+      }
+    ],
+    "scope": "Runtime parity predicates retain and remove entries across a 12-key tree; every surviving key/value pair and length is checked.",
+    "helper_roots": [
+      "btreemap_retain_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  },
+  {
+    "id": "alloc_api_btreemap_split_off",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::split_off",
+        "witness": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked."
+      }
+    ],
+    "scope": "Runtime pivots below, within and above the populated keys split a multi-level tree; both maps are iterated and their lengths and contents are checked.",
+    "helper_roots": [
+      "btreemap_split_off_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  },
+  {
+    "id": "alloc_api_btreemap_append",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::append",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::is_empty",
+        "witness": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs."
+      }
+    ],
+    "scope": "Two runtime-derived maps include overlapping and disjoint keys; append empties the source, checks destination length and validates values at keys from both inputs.",
+    "helper_roots": [
+      "btreemap_append_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  },
+  {
+    "id": "alloc_api_btreemap_remove_entry",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::remove_entry",
+        "witness": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked."
+      }
+    ],
+    "scope": "Runtime vectors remove present and absent keys; the returned key/value pair, all remaining entries and length are checked.",
+    "helper_roots": [
+      "btreemap_remove_entry_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  },
+  {
+    "id": "alloc_api_btreemap_pop_extremes",
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::pop_first",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::pop_last",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree."
+      }
+    ],
+    "scope": "Both returned extrema and every remaining key/value pair are checked, including ordering and lengths on a split tree.",
+    "helper_roots": [
+      "btreemap_pop_extremes_case"
+    ],
+    "manifest": "tests/no_std_api_btreemap_execution.json"
+  }
+]

@@ -1,0 +1,145 @@
+[
+  {
+    "id": "iterator_option",
+    "api_paths": [
+      "core::iter::Iterator::fold",
+      "core::option::Option::map"
+    ],
+    "cases": [],
+    "body": "pub fn probe(a:u16)->u32{(0..a).map(|x|x as u32).fold(0,u32::wrapping_add)}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "unaligned_layout",
+    "api_paths": [
+      "core::ptr::read_unaligned",
+      "core::ptr::write_unaligned",
+      "core::mem::size_of",
+      "core::slice::copy_from_slice"
+    ],
+    "cases": [
+      "combo_layout_memory"
+    ],
+    "body": "#[repr(C,packed)]pub struct Wire{a:u8,b:u32} pub unsafe fn probe(p:*mut Wire,a:u32)->u32{unsafe{core::ptr::write_unaligned(&raw mut (*p).b,a);core::ptr::read_unaligned(&raw const (*p).b)}}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "vec_rc_refcell",
+    "api_paths": [
+      "alloc::vec::Vec::new",
+      "alloc::vec::Vec::try_reserve_exact",
+      "alloc::rc::Rc::new",
+      "core::cell::RefCell::borrow_mut"
+    ],
+    "cases": [
+      "combo_aligned_collections"
+    ],
+    "body": "pub fn probe(a:u16)->u32{let mut v=alloc::vec::Vec::new();if v.try_reserve_exact(2).is_err(){return 0;}v.push(a);let r=alloc::rc::Rc::new(core::cell::RefCell::new(v));r.borrow_mut().push(a);let n=r.borrow().len();n as u32}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "maps_queues",
+    "api_paths": [
+      "alloc::collections::BTreeMap::new",
+      "alloc::collections::VecDeque::new",
+      "alloc::collections::BinaryHeap::new"
+    ],
+    "cases": [],
+    "body": "pub fn probe(a:u16)->u32{let mut m=alloc::collections::BTreeMap::new();m.insert(a,a);let mut q=alloc::collections::VecDeque::new();q.push_back(a);let mut h=alloc::collections::BinaryHeap::new();h.push(a);m.len() as u32+q.pop_front().unwrap_or(0) as u32+h.pop().unwrap_or(0) as u32}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "string_box",
+    "api_paths": [
+      "alloc::string::String::new",
+      "alloc::boxed::Box::new"
+    ],
+    "cases": [],
+    "body": "pub fn probe(a:u8)->u32{let mut s=alloc::string::String::new();s.push((b'A'+(a&15))as char);let b=alloc::boxed::Box::new(a);s.len()as u32+*b as u32}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "intrinsic_overflow",
+    "attributes": "#![feature(core_intrinsics)]",
+    "api_paths": [
+      "core::intrinsics::add_with_overflow"
+    ],
+    "cases": [],
+    "body": "pub fn probe(a:u16,b:u16)->u32{let(r,o)=core::intrinsics::add_with_overflow(a,b);((o as u32)<<16)|r as u32}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "native_atomic",
+    "api_paths": [
+      "core::sync::atomic::AtomicU16"
+    ],
+    "cases": [],
+    "expect": "UNSUPPORTED",
+    "expect_by_target": {
+      "decb": "COMPILED",
+      "os9": "UNSUPPORTED"
+    },
+    "targets": ["decb", "os9"],
+    "diagnostic": "AtomicU16",
+    "body": "pub fn probe(a:u16)->u16{core::sync::atomic::AtomicU16::new(a).load(core::sync::atomic::Ordering::SeqCst)}"
+  },
+  {
+    "id": "inline_asm",
+    "api_paths": [
+      "core::arch::asm"
+    ],
+    "cases": [],
+    "expect": "UNSUPPORTED",
+    "diagnostic": "explicit register operands",
+    "attributes": "#![feature(asm_experimental_arch)]",
+    "body": "pub unsafe fn probe(a:u8){unsafe{core::arch::asm!(\"\",in(\"a\")a);}}"
+  },
+  {
+    "id": "boxed_dst_rc_weak",
+    "api_paths": [
+      "alloc::boxed::Box::into_boxed_slice",
+      "alloc::boxed::Box::new",
+      "alloc::rc::Rc::downgrade",
+      "alloc::rc::Weak::upgrade",
+      "alloc::rc::Rc::strong_count",
+      "alloc::rc::Rc::weak_count"
+    ],
+    "cases": [
+      "combo_api_alloc_dst_tasks"
+    ],
+    "body": "trait Fold{fn apply(&self,x:u16)->u16;}struct Add(u16);impl Fold for Add{fn apply(&self,x:u16)->u16{x.wrapping_add(self.0)}} pub fn probe(x:u16)->u32{let slice:alloc::boxed::Box<[u16]>=alloc::vec![x,2].into_boxed_slice();let object:alloc::boxed::Box<dyn Fold>=alloc::boxed::Box::new(Add(x));let strong=alloc::rc::Rc::new(x);let weak=alloc::rc::Rc::downgrade(&strong);let count=alloc::rc::Rc::strong_count(&strong)+alloc::rc::Rc::weak_count(&strong);let value=object.apply(slice[0])+*weak.upgrade().unwrap();count as u32+value as u32}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "pin_future_waker",
+    "api_paths": [
+      "core::pin::Pin::as_mut",
+      "core::future::Future::poll",
+      "core::task::Waker::from_raw",
+      "core::task::Context::from_waker",
+      "core::task::Poll::Ready"
+    ],
+    "cases": [
+      "combo_api_alloc_dst_tasks"
+    ],
+    "body": "use core::{future::Future,marker::PhantomPinned,pin::Pin,task::{Context,Poll,RawWaker,RawWakerVTable,Waker}};struct Ready(u16,PhantomPinned);impl Future for Ready{type Output=u16;fn poll(self:Pin<&mut Self>,_:&mut Context<'_>)->Poll<u16>{Poll::Ready(unsafe{self.get_unchecked_mut().0})}}unsafe fn clone(_: *const())->RawWaker{RawWaker::new(core::ptr::null(),&VT)}unsafe fn no(_: *const()){}static VT:RawWakerVTable=RawWakerVTable::new(clone,no,no,no);pub fn probe(x:u16)->u16{let mut f:Pin<alloc::boxed::Box<dyn Future<Output=u16>>>=alloc::boxed::Box::pin(Ready(x,PhantomPinned));let w=unsafe{Waker::from_raw(RawWaker::new(core::ptr::null(),&VT))};let mut c=Context::from_waker(&w);match Pin::as_mut(&mut f).poll(&mut c){Poll::Ready(y)=>y,Poll::Pending=>0}}",
+    "expect": "COMPILED"
+  },
+  {
+    "id": "btree_retain",
+    "api_paths": [
+      "alloc::collections::BTreeMap::new",
+      "alloc::collections::BTreeMap::insert",
+      "alloc::collections::BTreeMap::retain",
+      "alloc::collections::BTreeMap::get",
+      "alloc::collections::BTreeMap::len",
+      "core::mem::size_of",
+      "core::mem::align_of"
+    ],
+    "cases": [
+      "combo_api_btree_retain"
+    ],
+    "body": "pub fn probe(a:u16,b:u16,c:u16)->u32{let s=core::mem::size_of::<alloc::collections::BTreeMap<u8,u16>>();let n=core::mem::align_of::<alloc::collections::BTreeMap<u8,u16>>();if s<core::mem::size_of::<usize>()||!n.is_power_of_two(){return 0;}let mut m=alloc::collections::BTreeMap::new();for i in 0..8u16{m.insert((a as u8).wrapping_add(i as u8),a.wrapping_add(i*257)^b);}m.retain(|k,v|((*k as u16^*v^c)&1)==0);let mut d=0u32;for(k,v)in &m{d=d.wrapping_mul(33).wrapping_add(((*k as u32)<<16)|*v as u32);}d^m.len()as u32}",
+    "expect": "COMPILED"
+  }
+]

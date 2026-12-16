@@ -1,0 +1,13 @@
+[
+  {
+    "id": "core_atomic_irq_interleave",
+    "source": "tests/no_std_api/atomic_irq_core.rs",
+    "requires": ["runtime_library", "firmware_irq", "core_atomics_irq_masked"],
+    "targets": ["host", "decb"],
+    "vectors": [
+      {"input": [0, 65535, 0], "expected": 1},
+      {"input": [42330, 23205, 1], "expected": 1},
+      {"input": [65535, 1, 255], "expected": 1}
+    ]
+  }
+]

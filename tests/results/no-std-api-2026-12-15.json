@@ -1,0 +1,759 @@
+{
+  "status": "PASS",
+  "input_sha256": {
+    "build/llvm/lib/libLLVM.so.24.0git": "27ac802d7e869b36241652efc83922e23bd3942171e01f93a453dcbc03134014",
+    "tests/adapters/api_verifier.rs": "6f106d60d9fea146386d8491fe8c8735ef580cf43df0a71552e95f03369128e2",
+    "tests/adapters/api_wire_probe.c": "7abbcac77b58d4db65fe7d4f418fbc00d264b197b6bffe87bc6bc91d341cb1d3",
+    "tests/no_std_api/collections_btree.rs": "e5bfb235b2ecc7abaf11bd41361d55f7780ccaad45789f31d5287dc0892f1ff9",
+    "tests/no_std_api/collections_deque_heap.rs": "49c831f05eb24ab3e6e02c0d2d7d65c700f475731d6af7e53317c86bfecbe457",
+    "tests/no_std_api/collections_string.rs": "72bbc12370521533d3ab8681e375656091e447cad3b6b740d968ab0fc22129dc",
+    "tests/no_std_api/core_intrinsics_bits.rs": "c6644fffb7ef863c713cc39f3ff6ee2b428847953c05535b00cadfdf137aecc0",
+    "tests/no_std_api/core_intrinsics_memory.rs": "98cdb7b7eab3c46ae60d07da2333e2749ce9971f1c83711d54a6a42d65b8a600",
+    "tests/no_std_api/core_iterators.rs": "36129743bb8e733d0740fc01e753630ef53521da1e4ae15e5c554342c26bbd1a",
+    "tests/no_std_api/layout_enum_niches.rs": "0f015baf3300fc8ff3dac6b7d3dcd7527140b3e29e8f54a64bf095ce1c5807ec",
+    "tests/no_std_api/layout_packed_aggregate.rs": "1741ef67a870a6fb94057ba2a38cb1585b518d03fcf51e1ee6211fb313dfc6c7",
+    "tests/no_std_api/layout_uninit_drop.rs": "1dd89afe9c58324c63a273628a07203b643bb9c806d97e9a8fb248ad76338455",
+    "tests/no_std_api_coverage.json": "032483ca31fcb9896b93e2ca8c66c1331e096aa3d51836c012bcc023ffd1ed67",
+    "tests/no_std_api_execution.json": "68f3229e75489397bee3f7501fade0443691e2881d752b5a0edba0995ec337e3",
+    "tests/no_std_api_probes.json": "a31c76860c5a75fbd45ab6756fe804dcf841d1b26486594d681f8d591d8d5ab3",
+    "tests/no_std_combinations.json": "1c4232fc6e5aac25bbc2f946e6f85ac9161613cb4ec9e8127c372dc5ea4b6691",
+    "tests/unit/test_api_execution_qualification.py": "4879dc66b20092f8544dd6e6c81108e3aaf46780db2afc9045f0d8f1383063f4",
+    "tools/api/std_api_driver.rs": "130aaf28b54708c91fecbd92dd272c1922007254c7d13537a74dc2176291bbd8",
+    "tools/core_alloc_inventory.py": "05772d10137d25be4212095431ef1f4d90f006d1023af1cc0bd75ce94e8d510b",
+    "tools/no_std_api_baseline.py": "1156e5bffed79bf2c85b84af688905304cdd467a8ce74b849792572edd014081",
+    "tools/no_std_api_checks.py": "abc33f973a3c674f4a559bb107d0e467b3000cfefdd57f6e500ba6a3e736ce6f",
+    "tools/no_std_api_coverage.py": "c13ff38a853c0a3e7737808ec9d228e10595fb3efc7112e9f4dc74e1264d27c1",
+    "tools/no_std_api_vectors.py": "fc29efe81478f38a8e3f2e848c7cb9d8493964f5a2625c81f7b84a6baf47a29a",
+    "tools/test_no_std.py": "5edb60235e40d8f4d236169e85cd906939b1f8ff0be318f6d46c033fd7322e1b",
+    "tools/test_no_std_api.py": "7f434253e0e7b08eaa4caedddbaf14b57459938d598ce130aac2ae210dda5193"
+  },
+  "new_configurations": 54,
+  "verified_new_target_executions": 378,
+  "mapped_configurations": 70,
+  "baseline": {
+    "status": "PASS",
+    "mode": "REAUDITED_EXISTING_EXECUTIONS",
+    "configurations": 774,
+    "verified_target_executions": 14724,
+    "verified_expected_panics": 38,
+    "summary_sha256": "7da2cf999fb0c1375970add94353a679848c318c5037b413ea1449cc274ec265",
+    "source": "/home/muriloq/rust-6809/build/no-std-qualified"
+  },
+  "inventory": "/home/muriloq/rust-6809/build/no-std-api-final/api-inventory-1797375533491838486",
+  "mutation": "/home/muriloq/rust-6809/build/no-std-api-final/mutation-1797375533491838486",
+  "source_sha256": {
+    "tests/no_std_api/collections_string.rs": "72bbc12370521533d3ab8681e375656091e447cad3b6b740d968ab0fc22129dc",
+    "tests/no_std_api/collections_btree.rs": "e5bfb235b2ecc7abaf11bd41361d55f7780ccaad45789f31d5287dc0892f1ff9",
+    "tests/no_std_api/collections_deque_heap.rs": "49c831f05eb24ab3e6e02c0d2d7d65c700f475731d6af7e53317c86bfecbe457",
+    "tests/no_std_api/core_iterators.rs": "36129743bb8e733d0740fc01e753630ef53521da1e4ae15e5c554342c26bbd1a",
+    "tests/no_std_api/core_intrinsics_bits.rs": "c6644fffb7ef863c713cc39f3ff6ee2b428847953c05535b00cadfdf137aecc0",
+    "tests/no_std_api/core_intrinsics_memory.rs": "98cdb7b7eab3c46ae60d07da2333e2749ce9971f1c83711d54a6a42d65b8a600",
+    "tests/no_std_api/layout_enum_niches.rs": "0f015baf3300fc8ff3dac6b7d3dcd7527140b3e29e8f54a64bf095ce1c5807ec",
+    "tests/no_std_api/layout_uninit_drop.rs": "1dd89afe9c58324c63a273628a07203b643bb9c806d97e9a8fb248ad76338455",
+    "tests/no_std_api/layout_packed_aggregate.rs": "1741ef67a870a6fb94057ba2a38cb1585b518d03fcf51e1ee6211fb313dfc6c7",
+    "tests/cases/combo_aligned_collections.rs": "d6481b14595c15b94c96a3c375242bd056d7cd6ef3ba337a289bbb37aa8ef920",
+    "tests/cases/combo_layout_memory.rs": "e8db5586985d2d8e7bb1070582b64fac9cf36a5e1b58af8970adc2cacca1e928",
+    "tests/cases/combo_os9_signal_collections.rs": "1dccb1092b3f30d391bc36d92f503c4fe3db8d1ddef7e40c8743abae0b7a8c38"
+  },
+  "units": 246,
+  "llvm_sha256": "27ac802d7e869b36241652efc83922e23bd3942171e01f93a453dcbc03134014",
+  "pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "scope": "Bounded no_std uses on HDB-DOS/CoCo 1-2 and NitrOS-9 I/CoCo 1-2, II/CoCo 3; no physical hardware execution, ROM or Level III",
+  "raw_run": "/home/muriloq/rust-6809/build/no-std-api-final",
+  "raw_summary_sha256": "456ad487b91b8d6eda43f317e5a762a092311c79f0c4947ebcf1d43b3449abef",
+  "new_cases": [
+    {
+      "id": "combo_api_string",
+      "source": "tests/no_std_api/collections_string.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_btree",
+      "source": "tests/no_std_api/collections_btree.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_deque_heap",
+      "source": "tests/no_std_api/collections_deque_heap.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_iterators",
+      "source": "tests/no_std_api/core_iterators.rs",
+      "vectors": 8,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ],
+        [
+          1,
+          2,
+          12
+        ],
+        [
+          2,
+          3,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_intrinsics_bits",
+      "source": "tests/no_std_api/core_intrinsics_bits.rs",
+      "vectors": 10,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ],
+        [
+          1,
+          65535,
+          8
+        ],
+        [
+          256,
+          255,
+          15
+        ],
+        [
+          0,
+          1,
+          16
+        ],
+        [
+          32768,
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_intrinsics_memory",
+      "source": "tests/no_std_api/core_intrinsics_memory.rs",
+      "vectors": 9,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ],
+        [
+          1,
+          2,
+          8
+        ],
+        [
+          255,
+          0,
+          16
+        ],
+        [
+          32768,
+          255,
+          24
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_enum_niches",
+      "source": "tests/no_std_api/layout_enum_niches.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_uninit_drop",
+      "source": "tests/no_std_api/layout_uninit_drop.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "combo_api_packed_aggregate",
+      "source": "tests/no_std_api/layout_packed_aggregate.rs",
+      "vectors": 6,
+      "inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          1,
+          1
+        ],
+        [
+          65535,
+          1,
+          7
+        ],
+        [
+          32768,
+          32767,
+          2
+        ],
+        [
+          43690,
+          21845,
+          6
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    }
+  ],
+  "per_profile": {
+    "hdbdos": {
+      "configurations": 18,
+      "target_executions": 126
+    },
+    "nitros9-l1": {
+      "configurations": 18,
+      "target_executions": 126
+    },
+    "nitros9-l2": {
+      "configurations": 18,
+      "target_executions": 126
+    }
+  },
+  "api_inventory": {
+    "decb": {
+      "entries": 25777,
+      "bounded_cases_executed": 263,
+      "not_qualified": 25514,
+      "typed_call_sites": 288,
+      "typed_api_identities": 111,
+      "typed_calls_without_export": [
+        "core::ptr::const_ptr::<impl *const T>::add",
+        "core::ptr::mut_ptr::<impl *mut T>::add",
+        "core::slice::<impl [T]>::as_mut_ptr",
+        "core::slice::<impl [T]>::as_ptr",
+        "core::slice::<impl [T]>::copy_from_slice",
+        "core::slice::<impl [T]>::is_empty",
+        "core::slice::<impl [T]>::iter",
+        "core::slice::<impl [T]>::len",
+        "core::slice::<impl [T]>::swap",
+        "core::str::<impl str>::is_char_boundary"
+      ]
+    },
+    "os9": {
+      "entries": 25777,
+      "bounded_cases_executed": 263,
+      "not_qualified": 25514,
+      "typed_call_sites": 288,
+      "typed_api_identities": 111,
+      "typed_calls_without_export": [
+        "core::ptr::const_ptr::<impl *const T>::add",
+        "core::ptr::mut_ptr::<impl *mut T>::add",
+        "core::slice::<impl [T]>::as_mut_ptr",
+        "core::slice::<impl [T]>::as_ptr",
+        "core::slice::<impl [T]>::copy_from_slice",
+        "core::slice::<impl [T]>::is_empty",
+        "core::slice::<impl [T]>::iter",
+        "core::slice::<impl [T]>::len",
+        "core::slice::<impl [T]>::swap",
+        "core::str::<impl str>::is_char_boundary"
+      ]
+    }
+  },
+  "compile_probes": {
+    "decb": [
+      {
+        "id": "iterator_option",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "unaligned_layout",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "vec_rc_refcell",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "maps_queues",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "string_box",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "intrinsic_overflow",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "native_atomic",
+        "status": "UNSUPPORTED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "inline_asm",
+        "status": "UNSUPPORTED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      }
+    ],
+    "os9": [
+      {
+        "id": "iterator_option",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "unaligned_layout",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "vec_rc_refcell",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "maps_queues",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "string_box",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "intrinsic_overflow",
+        "status": "COMPILED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "native_atomic",
+        "status": "UNSUPPORTED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      },
+      {
+        "id": "inline_asm",
+        "status": "UNSUPPORTED",
+        "execution_status": "COMPILE_PROBE_ONLY"
+      }
+    ]
+  },
+  "negative_controls": {
+    "status": "PASS",
+    "mutation": "suppress target addition overflow flag",
+    "results": [
+      {
+        "profile": "hdbdos",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134476289
+      },
+      {
+        "profile": "hdbdos",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134476289
+      },
+      {
+        "profile": "nitros9-l1",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134476289
+      },
+      {
+        "profile": "nitros9-l1",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134476289
+      },
+      {
+        "profile": "nitros9-l2",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134476289
+      },
+      {
+        "profile": "nitros9-l2",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134476289
+      }
+    ]
+  },
+  "limits": [
+    "Bounded concrete types/vectors only; aliases are not independent functions or a completeness percentage",
+    "Explicit reachable typed calls only; implicit trait/drop calls and closure callees are not exhaustively enumerated",
+    "Layout constants checked as case observations, not counted as runtime functions",
+    "O0 mutation drivers remain optnone; core/alloc dependencies, panic adapters and BTreeMap checker are optimized for size",
+    "Native packed ABI C caller runs on 6809; host uses a Rust adapter",
+    "No OOM/panic expansion, new SIMD/variadic ABI, native atomics or inline-asm support claimed"
+  ]
+}

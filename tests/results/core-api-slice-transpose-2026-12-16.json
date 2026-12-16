@@ -1,0 +1,541 @@
+{
+  "status": "PASS",
+  "test_id": "core_api_slice_transpose",
+  "scope": "Vec allocation/release combined with core slice searches, Iterator::try_fold and Option/Result transpose; no host/target layout comparison",
+  "targets": [
+    "host",
+    "decb",
+    "os9"
+  ],
+  "profiles": [
+    "hdbdos",
+    "nitros9-l1",
+    "nitros9-l2"
+  ],
+  "optimization_levels": [
+    "O0",
+    "O2"
+  ],
+  "vectors_per_configuration": 6,
+  "verified_target_executions": 36,
+  "source_sha256": "044e899d9bcac4c97f5f9ced1df956a0b3fc4a1e8f82860c7d0f63e44995e59d",
+  "manifest_sha256": "e5f18da63dbdbbee3ddd2c8528d842a47c397819b698da75a304f9440f70f364",
+  "oracle_sha256": "679c99cc54b1047ec2f71768c48ab9f0e8f7bf4f1d59aae2cc5679eb213a52a0",
+  "typed_coverage_sha256": "eb73b4922234653f93837a02d9439de8b8b7db0ebcf7c859e09b6279765bfefb",
+  "structural_check_sha256": "a5e8af7ae93b1c3d2e52133922bc26eea44834d0f9292cdcc55dbcfefaa27c99",
+  "execution_audit_sha256": "81b2157d7cc2bfe1bac2455971f7335a0db06c826937da95b29367621d7ba2da",
+  "compiler_llvm_sha256": "6de7aa8d678f171e39e65208412f7121a238e2d98a9cea37665d5c933a31c1ed",
+  "typed_api_identities": {
+    "decb": 14,
+    "os9": 14
+  },
+  "typed_callees": {
+    "decb": [
+      "alloc::vec::Vec::<T, A>::as_slice",
+      "alloc::vec::Vec::<T, A>::push",
+      "alloc::vec::Vec::<T, A>::try_reserve_exact",
+      "alloc::vec::Vec::<T>::new",
+      "core::iter::Iterator::copied",
+      "core::iter::Iterator::enumerate",
+      "core::iter::Iterator::try_fold",
+      "core::mem::drop",
+      "core::option::Option::<core::result::Result<T, E>>::transpose",
+      "core::result::Result::<T, E>::is_err",
+      "core::result::Result::<core::option::Option<T>, E>::transpose",
+      "core::slice::<impl [T]>::binary_search",
+      "core::slice::<impl [T]>::binary_search_by_key",
+      "core::slice::<impl [T]>::partition_point"
+    ],
+    "os9": [
+      "alloc::vec::Vec::<T, A>::as_slice",
+      "alloc::vec::Vec::<T, A>::push",
+      "alloc::vec::Vec::<T, A>::try_reserve_exact",
+      "alloc::vec::Vec::<T>::new",
+      "core::iter::Iterator::copied",
+      "core::iter::Iterator::enumerate",
+      "core::iter::Iterator::try_fold",
+      "core::mem::drop",
+      "core::option::Option::<core::result::Result<T, E>>::transpose",
+      "core::result::Result::<T, E>::is_err",
+      "core::result::Result::<core::option::Option<T>, E>::transpose",
+      "core::slice::<impl [T]>::binary_search",
+      "core::slice::<impl [T]>::binary_search_by_key",
+      "core::slice::<impl [T]>::partition_point"
+    ]
+  },
+  "additional_visible_export_paths": {
+    "decb": 54,
+    "os9": 54
+  },
+  "prior_inventory_snapshot": "build/no-std-api-final/api-inventory-1797375533491838486",
+  "profiles_results": {
+    "hdbdos": {
+      "O0": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-hdbdos-v2/decb/core_api_slice_transpose/O0/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-hdbdos-v2/decb/core_api_slice_transpose/O0/program.map"
+      },
+      "O2": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-hdbdos-v2/decb/core_api_slice_transpose/O2/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-hdbdos-v2/decb/core_api_slice_transpose/O2/program.map"
+      }
+    },
+    "nitros9-l1": {
+      "O0": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-v2/nitros9-l1/os9/core_api_slice_transpose/O0/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-v2/nitros9-l1/os9/core_api_slice_transpose/O0/program.map"
+      },
+      "O2": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-v2/nitros9-l1/os9/core_api_slice_transpose/O2/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-v2/nitros9-l1/os9/core_api_slice_transpose/O2/program.map"
+      }
+    },
+    "nitros9-l2": {
+      "O0": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-v2/nitros9-l2/os9/core_api_slice_transpose/O0/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-v2/nitros9-l2/os9/core_api_slice_transpose/O0/program.map"
+      },
+      "O2": {
+        "status": "PASS",
+        "host": "PASS",
+        "target_executions": 6,
+        "arena_bytes_after_drop": 0,
+        "vectors": [
+          {
+            "input": [
+              0,
+              0,
+              0
+            ],
+            "expected": 196608,
+            "actual": 196608,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              255,
+              65535,
+              5
+            ],
+            "expected": 3302069140,
+            "actual": 3302069140,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              32768,
+              32767,
+              22
+            ],
+            "expected": 2671751399,
+            "actual": 2671751399,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              43690,
+              21845,
+              47
+            ],
+            "expected": 2017808308,
+            "actual": 2017808308,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              65535,
+              1,
+              32
+            ],
+            "expected": 2393981963,
+            "actual": 2393981963,
+            "status": "PASS",
+            "verified": true
+          },
+          {
+            "input": [
+              4660,
+              43981,
+              31
+            ],
+            "expected": 2094901564,
+            "actual": 2094901564,
+            "status": "PASS",
+            "verified": true
+          }
+        ],
+        "assembly": "build/core-api-slice-transpose-alloc-v2/nitros9-l2/os9/core_api_slice_transpose/O2/regression.s",
+        "link_map": "build/core-api-slice-transpose-alloc-v2/nitros9-l2/os9/core_api_slice_transpose/O2/program.map"
+      }
+    }
+  },
+  "execution_evidence": "build/core-api-slice-transpose-typed-alloc-v2/execution-evidence.json",
+  "typed_call_evidence": "build/core-api-slice-transpose-typed-alloc-v2/typed-calls.json",
+  "notes": [
+    "XRoar only; no physical CoCo validation.",
+    "f64/f128 were not built or tested by this case."
+  ]
+}

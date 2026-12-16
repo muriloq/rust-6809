@@ -31,6 +31,10 @@ class StageFailure(Exception):
 def runtime_flags(case, compiler, folder, level, log, target_flags=(), env=None):
     features = case.get("runtime_features", [])
     flags = [flag for feature in features for flag in ["--cfg", 'feature="'+feature+'"']]
+    if "atomics" in features or "arc" in features:
+        from atomic_dependencies import build
+        flags += build(compiler,folder,level,log,target_flags,env,arc="arc" in features,
+                       force_fallback="arc" in features and bool(target_flags))
     if "hashmap" in features:
         command([compiler, "--edition=2024", "--crate-type=rlib", "--crate-name=hashbrown",
                  "-Copt-level="+str(2 if target_flags else level), *target_flags,
@@ -136,8 +140,7 @@ def verified_outcome(record, vector):
     return record["status"] == expected and (expected != "PANIC_OR_TRAP" or record.get("panic_handler_reached", False))
 
 
-def build_rom(folder, level, clang, libraries, probes, transport=None, patched_c=False):
-    sources = [ROOT / "runtime/cartridge.S", transport or ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes]
+def compile_rom_sources(folder, level, clang, sources, patched_c=False):
     objects = []
     for index, source in enumerate(sources):
         if Path(source).suffix == ".o":
@@ -153,8 +156,12 @@ def build_rom(folder, level, clang, libraries, probes, transport=None, patched_c
                  "-ffunction-sections", "-fdata-sections", "-Xclang", "-target-feature", "-Xclang", "-static-stack",
                  "-DROM_TEST_POISON=1", "-c", source, "-o", output], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
         objects.append(output)
+    return objects
+
+
+def link_rom(folder, libraries, objects):
     command([ROOT / ".sources/mc6809/bin/ld.lld", "-T", ROOT / "runtime/cartridge.ld", "--gc-sections",
-             "-Map=" + str(folder / "program.map"), *objects, folder / "regression.o", "--start-group",
+             "-Map=" + str(folder / "program.map"), *objects, "--start-group",
              libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib",
              ROOT / ".sources/mc6809/lib/clang-runtimes/mc6809-unknown-unknown/lib/libc.a", "--end-group",
              "-o", folder / "cartridge.elf"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -166,7 +173,13 @@ def build_rom(folder, level, clang, libraries, probes, transport=None, patched_c
     (folder / "test.rom").write_bytes(raw.ljust(0x4000, b"\xff"))
 
 
-def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_revisits=0, reuse_rom=False, private_disk=False):
+def build_rom(folder, level, clang, libraries, probes, transport=None, patched_c=False):
+    sources = [ROOT / "runtime/cartridge.S", transport or ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes]
+    objects = compile_rom_sources(folder, level, clang, sources, patched_c)
+    link_rom(folder, libraries, [*objects, folder / "regression.o"])
+
+
+def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_revisits=0, reuse_rom=False, private_disk=False, storage=None, observer=None):
     labels = symbols(folder / "program.map")
     ready, complete = labels["inputs_ready"], labels["results_ready"]
     results = []
@@ -188,7 +201,14 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                     if kind == "decb" and private_disk:
                         run_artifact = prefix.with_suffix(".dsk")
                         shutil.copyfile(artifact or folder / "test.dsk",run_artifact)
-                    context = CoCo(run_artifact, prefix.with_suffix(".xroar.log"), kind, attach_delay, input_text=vector.get("stdin", ""))
+                    machine_kind=kind
+                    if storage and kind=="decb":
+                        from hdbdos import ide_image
+                        ide=prefix.with_suffix(".img");ide.write_bytes(ide_image({0:Path(run_artifact).read_bytes()}))
+                        run_artifact=ide;machine_kind="hdbdos"
+                        record["storage"]="hdbdos-ide"
+                        record["firmware_sha256"]=hashlib.sha256(Path(storage).read_bytes()).hexdigest()
+                    context = CoCo(run_artifact, prefix.with_suffix(".xroar.log"), machine_kind, attach_delay, input_text=vector.get("stdin", ""),firmware_rom=storage)
                 with context as machine:
                     remote = machine.remote
                     if reuse_rom and sequence > 1:
@@ -234,6 +254,8 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                     trap = labels.get("native_trap")
                     if trap is not None:
                         remote.breakpoint(trap)
+                    if observer is not None:
+                        record["resources"] = observer(remote)
                     try:
                         remote.until(complete)
                     except (RunnerError, TimeoutError):
@@ -276,6 +298,9 @@ def execute(folder, vectors, kind="decb", artifact=None, attach_delay=0, ready_r
                             raise RunnerError("cartridge ROM mapping/content mismatch")
                 if kind == "decb" and private_disk:
                     image = Path(run_artifact).read_bytes()
+                    if storage:
+                        from hdbdos import extract_volume
+                        image=extract_volume(image)
                     record["disk_sha256"] = hashlib.sha256(image).hexdigest()
                     if vector.get("disk_files"):
                         files = read_files(image)
@@ -353,6 +378,11 @@ def run_case(case, level, args):
                      "-Copt-level=" + level, *runtime_options, ROOT / "crates/coco-runtime/src/lib.rs", "--out-dir", folder],
                     folder / "host-compile.log", "COMPILE_FAIL")
             host_links += ["--extern=coco_runtime=" + str(folder / "libcoco_runtime.rlib"), "-Ldependency="+str(folder)]
+        if case.get("rust_verifier"):
+            command([args.host_rustc, "--edition=2024", "--crate-type=rlib", "--crate-name=api_verifier",
+                     "-Copt-level=z", "--emit=link,llvm-ir,asm", *(["--extern=coco_runtime="+str(folder/"libcoco_runtime.rlib"),"-Ldependency="+str(folder)] if case.get("verifier_runtime") else []), ROOT / case["rust_verifier"], "--out-dir", folder],
+                    folder / "host-compile.log", "COMPILE_FAIL")
+            host_links += ["--extern=api_verifier=" + str(folder / "libapi_verifier.rlib")]
         if "c_aggregate" in case["requires"]:
             command(["cc", "-c", ROOT / "tests/adapters/aggregate.c", "-o", folder / "host-aggregate.o"],
                     folder / "host-compile.log", "COMPILE_FAIL")
@@ -411,12 +441,20 @@ def run_case(case, level, args):
             target_links+=['--extern=core_panic_adapter='+str(folder/'libcore_panic_adapter.rlib')]
             result['panic_adapter']=dict(opt='z',source_sha256=hashlib.sha256(panic_source.read_bytes()).hexdigest(),artifact_sha256=hashlib.sha256((folder/'libcore_panic_adapter.rlib').read_bytes()).hexdigest())
         if "runtime_library" in case["requires"]:
+            runtime_level=case.get("runtime_optimizations",{}).get(args.target,level)
+            result["runtime_optimization"]=runtime_level
             runtime_options = runtime_flags(case,args.rustc,folder,level,folder/"rust-compile.log",
                                             ["-Zunstable-options","--target",target,"--sysroot",ROOT/"build/sysroot","-Cpanic=abort"],env)
             command([args.rustc, "-Zunstable-options", "--edition=2024", "--crate-type=rlib", "--crate-name=coco_runtime",
-                     "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=" + level,
-                     "--emit=obj,link", *runtime_options, ROOT / "crates/coco-runtime/src/lib.rs", "--out-dir", folder], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
+                     "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=" + runtime_level,
+                     "--emit=obj,link", "-Lnative="+str(ROOT/"build/sysroot/lib/rustlib"/target.stem/"lib"), *runtime_options, ROOT / "crates/coco-runtime/src/lib.rs", "--out-dir", folder], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
             target_links += ["--extern=coco_runtime=" + str(folder / "libcoco_runtime.rlib"), "-Ldependency="+str(folder)]
+        if case.get("rust_verifier"):
+            command([args.rustc, "-Zunstable-options", "--edition=2024", "--crate-type=rlib", "--crate-name=api_verifier",
+                     "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=z",
+                     "-Cembed-bitcode=yes", "--emit=link,llvm-ir,asm", *(["--extern=coco_runtime="+str(folder/"libcoco_runtime.rlib"),"-Ldependency="+str(folder)] if case.get("verifier_runtime") else []), ROOT / case["rust_verifier"], "--out-dir", folder],
+                    folder / "rust-compile.log", "COMPILE_FAIL", env=env)
+            target_links += ["--extern=api_verifier=" + str(folder / "libapi_verifier.rlib")]
         if "cross_crate" in case["requires"]:
             command([args.rustc, "-Zunstable-options", "--edition=2024", "--crate-type=rlib", "--crate-name=cross_support",
                      "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=" + level,
@@ -445,35 +483,46 @@ def run_case(case, level, args):
         if "cross_crate" in case["requires"]:
             probes += [folder / "cross_support.o"]
         if "runtime_library" in case["requires"]:
-            probes += [folder / "coco_runtime.o", ROOT / "runtime/services.c"]
+            # A staticlib already contains the exported critical-section provider.
+            # Linking its original object as well duplicates the strong C symbols.
+            bundled_atomics=bool(set(case.get("runtime_features",[])) & {"atomics","arc"}) and ("alloc" in case["requires"] or case.get("compact_lto"))
+            if not bundled_atomics:probes += [folder / "coco_runtime.o"]
+            if args.target=='rom':probes += [ROOT/'runtime/services.c']
+            else:probes += [ROOT/'build/sysroot/lib/rustlib'/('mc6809-unknown-'+args.target)/'lib/libcoco_platform.a']
             if args.target!='os9':probes += [ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/case.get('firmware_interrupt_adapter','runtime/interrupts.S')]
-            if args.target == "decb":
-                from native_cc import compile_c
-                compile_c(args.clang, ROOT / "runtime/decb_fs.c", folder / "decb_fs.o", "2", folder / "link.log", extra_flags=["-Oz"])
-                probes += [folder / "decb_fs.o", ROOT / "runtime/services_decb.S"]
-            if args.target == "os9" and "os9_api" not in case["requires"]:
-                probes += [ROOT / "runtime/os9_api.S"]
+            if args.target=='decb':probes += [ROOT/'runtime/services_decb.S']
+            if args.target=='os9':probes += ['-DCOCO_RUNTIME_ARGS=1']
+            if args.target=='os9' and set(case.get('runtime_features',[])) & {'atomics','arc'} and not case.get('os9_signal_owner'):probes += ['-DCOCO_OS9_ATOMICS=1']
+            if case.get('os9_signal_child_probe'):probes += ['-DCOCO_OS9_SIGNAL_CHILD=1']
+            if case.get('process_child_probe'):probes += ['-DCOCO_PROCESS_PROBE=1']
         if "runtime_irq" in case["requires"]:
             probes += [ROOT / case.get("irq_adapter", "runtime/irq.S")]
-        if "os9_api" in case["requires"]:
+        if "os9_api" in case["requires"] and "runtime_library" not in case["requires"]:
             probes += [ROOT / "runtime/os9_api.S"]
         probes += [ROOT / path for path in case.get("native_probes", [])]
-        native_sources = [ROOT / "runtime/mulhi.c", target, *[Path(p) for p in probes if Path(p).suffix != ".o"]]
+        native_sources = [ROOT / "runtime/mulhi.c", target, *[Path(p) for p in probes if Path(p).suffix not in (".o",".a") and not str(p).startswith("-")]]
         native_sources += list((ROOT / "tests/adapters").glob("*.c"))
         if case.get('optimized_panic_adapter'):native_sources += [ROOT/'tests/adapters/core_panic_adapter.rs',ROOT/'tests/adapters/core_float_target.rs']
         if args.target == "rom":
             native_sources += [ROOT / "runtime/cartridge.S", ROOT / "runtime/cartridge.ld"]
         if "runtime_library" in case["requires"]:
             native_sources += list((ROOT / "crates/coco-runtime/src").glob("*.rs"))
-            native_sources += [ROOT / "runtime/decb_fs.h", ROOT / "runtime/decb_fs.c"]
+            from platform_services import sources as service_sources
+            native_sources += [ROOT / "runtime/decb_fs.h", ROOT / "runtime/decb_fs.c", ROOT/"runtime/os9_permissions.h", ROOT/"tools/platform_services.py"]
+            if args.target!="rom":native_sources += [ROOT/name for name in service_sources(args.target)]+[ROOT/"build/sysroot/lib/rustlib"/("mc6809-unknown-"+args.target)/"lib/libcoco_platform.a"]
+            if set(case.get("runtime_features",[])) & {"atomics","arc"}:
+                native_sources += [ROOT/"tools/atomic_dependencies.py",ROOT/"crates/coco-runtime/vendor/atomics-sources.json"]
+                for name in ["critical-section","portable-atomic","portable-atomic-util"]:native_sources += list((ROOT/"crates/coco-runtime/vendor"/name).rglob("*.rs"))
             if "hashmap" in case.get("runtime_features", []):
                 native_sources += list((ROOT / "crates/coco-runtime/vendor/hashbrown/src").rglob("*.rs"))
+        if getattr(args,"storage_rom",None):native_sources += [ROOT/"tools/hdbdos.py",Path(args.storage_rom)]
         if args.target == "os9":
-            native_sources += [ROOT / "tools/os9.py"]
+            native_sources += [ROOT / "tools/os9.py",ROOT/"tools/clang_coco.py",ROOT/"tools/os9_std_link.py",ROOT/".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/mc6809-os9.lds"]
             if any("keyboard_protocol" in v for v in case.get("target_vectors", case["vectors"])):
                 native_sources += [ROOT / "tools/os9_input.py", ROOT / "tools/setup_input_devices.py", ROOT / "patches/xroar-input-devices.patch"]
         if "cross_crate" in case["requires"]:
             native_sources += [ROOT / "tests/adapters/cross_support.rs"]
+        if case.get("rust_verifier"):native_sources += [ROOT / case["rust_verifier"]]
         result["dependency_sha256"] = {}
         for index, source in enumerate(native_sources):
             source = source.resolve()
@@ -535,7 +584,7 @@ def run_case(case, level, args):
             result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile, executor=args.vector_executor)
         else:
             result["vectors"] = execute(folder, case.get("target_vectors", case["vectors"]), args.target, artifact,
-                                        attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0), reuse_rom=args.reuse_rom, private_disk=case.get("disk_writes",False))
+                                        attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0), reuse_rom=args.reuse_rom, private_disk=case.get("disk_writes",False), storage=getattr(args,"storage_rom",None))
         result["status"] = next((r["status"] for r in result["vectors"] if not r["verified"]), "PASS")
         verify_compiler_unchanged(args)
     except StageFailure as error:
@@ -562,6 +611,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=4, help="maximum concurrent emulators/compilations; disk BASIC/ROM stay sequential unless --parallel-machines")
     parser.add_argument("--parallel-machines", action="store_true", help="also run independent disk BASIC/ROM cases concurrently, with private images and debugger ports")
     parser.add_argument("--panic", action="store_true", help="run the separate intentional-panic suite")
+    parser.add_argument("--storage",choices=["decb","hdbdos"],default="decb",help="DECB execution transport; HDB-DOS uses existing IDE adapter")
     parser.add_argument("--host-rustc", default=str(ROOT / ".tools/bootstrap/bin/rustc"))
     parser.add_argument("--rustc", default=str(ROOT / "build/rust/host/stage1/bin/rustc"))
     parser.add_argument("--clang")
@@ -573,6 +623,11 @@ def main():
         parser.error("--jobs must be positive")
     (ROOT / "build").mkdir(exist_ok=True)
     args.results_dir.mkdir(parents=True, exist_ok=True)
+    args.storage_rom=None
+    if args.storage=="hdbdos":
+        if args.target!="decb":parser.error("--storage hdbdos requires --target decb")
+        from hdbdos import firmware
+        args.storage_rom=firmware(args.results_dir/"firmware")
     library = args.llvm_library
     args.llvm_signature = file_signature(library) if library.exists() else None
     args.llvm_sha256 = hashlib.sha256(library.read_bytes()).hexdigest() if library.exists() else None

@@ -94,3 +94,23 @@ original memory map. It adds balanced CC save/mask/restore, LLVM compiler
 barriers, runtime-DP scratch preservation for VSYNC and CART FIRQ, and public
 BASIC-vector calls with DP=0. OS-9 uses SWI2 GetStat device services rather than
 raw PIA/vector access. The legacy `runtime/irq.S` ABI remains available.
+
+## ABI stress regression results (2026-12-16)
+
+The existing `abi_register_pressure`, `abi_many_arguments`, `abi_large_frame`
+and `abi_stack_balance` cases were rerun at O0/O2 on HDB-DOS, NitrOS-9 Level I
+and Level II. All 24 target configurations passed, covering 426 runtime input
+vectors. The cases hold mixed-width values live across calls, pass enough mixed
+arguments to use stack slots, and access frame offsets around 15/16 and
+127/128 plus negative offsets. The O2 object disassembly check confirms the
+expected 5-, 8- and 16-bit indexed addressing modes. The stack probe makes up
+to 3,071 sequential calls while checking that S, U and each return value are
+restored. `abi_many_arguments` uses an
+independent native C caller probe; `abi_stack_balance` uses an external 6809
+assembly caller/callee probe, so Rust-to-Rust agreement is not the only ABI
+oracle.
+
+The exact sources, vectors, O0/O2 statuses, generated assembly and emulator
+artifacts are recorded in
+[`abi-stress-2026-12-16.json`](../tests/results/abi-stress-2026-12-16.json)
+and under `build/btreemap-api-work/abi-*`.
