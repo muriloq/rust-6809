@@ -666,7 +666,7 @@
    // For each SCC, the set of SCCs that call into it. A caller must be placed
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -95,6 +95,102 @@
+@@ -95,6 +95,143 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -766,15 +766,57 @@
 +  }
 +  return Changed;
 +}
++
++// SUB #-1 and INC produce the same byte. NEG overwrites all their NZVC
++// differences, so the pair is equivalent even when those flags remain live.
++// H is undefined after NEG and must not be observed by this context.
++static bool foldIncrementNegation(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    auto Subtract = It++;
++    unsigned Opcode = Subtract->getOpcode();
++    if (It == MBB.end() ||
++        (Opcode != MC6809::SUBAi8 && Opcode != MC6809::SUBBi8) ||
++        Subtract->isBundled() || It->isBundled() ||
++        Subtract->getNumExplicitOperands() != 1 ||
++        !Subtract->getOperand(0).isImm())
++      continue;
++    int64_t Immediate = Subtract->getOperand(0).getImm();
++    bool IsA = Opcode == MC6809::SUBAi8;
++    if ((Immediate != -1 && Immediate != 255) ||
++        It->getOpcode() != (IsA ? MC6809::NEGAa : MC6809::NEGBa) ||
++        It->getNumExplicitOperands() != 0)
++      continue;
++
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(MBB);
++    for (auto End = MBB.end(), After = std::next(It); End != After;)
++      Live.stepBackward(*--End);
++    if (!Live.available(MF.getRegInfo(), MC6809::H))
++      continue;
++
++    BuildMI(MBB, Subtract, Subtract->getDebugLoc(),
++            TII.get(IsA ? MC6809::INCAa : MC6809::INCBa));
++    Subtract->eraseFromParent();
++    Changed = true;
++  }
++  return Changed;
++}
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,6 +213,8 @@
+@@ -117,6 +254,9 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
 +    Changed |= foldMaskedWordShift(MBB);
 +    Changed |= foldCarryMaterialization(MBB);
++    Changed |= foldIncrementNegation(MBB);
    }
    // Once more, for the constants the block passes moved.
    Changed |= elideKnownConstants(MF);
@@ -1105,5 +1147,165 @@
 +    liveins: $ad, $c, $ss, $su
 +    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
 +    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-increment-negation.mir
+@@ -0,0 +1,157 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}incneg_a
++# CHECK: INCAa
++# CHECK-NEXT: NEGAa
++# CHECK-NEXT: RTSr
++# CHECK-LABEL: name: {{ *}}incneg_b
++# CHECK: INCBa
++# CHECK-NEXT: NEGBa
++# CHECK-NEXT: RTSr
++# CHECK-LABEL: name: {{ *}}incneg_unsigned_255
++# CHECK: INCBa
++# CHECK-NEXT: NEGBa
++# CHECK-NEXT: RTSr
++# CHECK-LABEL: name: {{ *}}reject_nonminusone
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_wrong_accumulator
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_intervening_load
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_subtract_without_negate
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_halfcarry_live
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_cc_live
++# CHECK: SUB
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: SUB
++---
++name: incneg_a
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    NEGAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: incneg_b
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: incneg_unsigned_255
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 255, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_nonminusone
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_wrong_accumulator
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_intervening_load
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_subtract_without_negate
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_halfcarry_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su, $h
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
++---
++name: reject_cc_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su, $cc
++    SUBAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    NEGAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $cc
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++body: |
++  bb.0:
++    liveins: $ad, $ss, $su
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_halfcarry_successor
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    SUBAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    NEGAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $nz, $v, $c, $h, $ss, $su
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
++---
++name: reject_cross_block
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $ss, $su
++    SUBBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $ss, $su
++    NEGBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab
 +    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
 +...
