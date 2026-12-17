@@ -15,8 +15,12 @@ with tempfile.TemporaryDirectory(prefix='coco-patch-') as folder:
   dest=temp/'.sources/llvm'/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/'.sources/llvm'/name,dest)
  superopt=Path('patches/llvm-mc6809-superopt.patch')
  shutil.copyfile(root/superopt,temp/superopt)
- # Reconstruct the pristine inputs for the static patch, including added tests.
- subprocess.run(['git','apply','--reverse','--directory=.sources/llvm',str(superopt)],cwd=temp,check=True)
+ # Reconstruct pristine inputs for the static patch, including added tests.
+ # Several fragments touch the same LLVM source file; reverse them in the
+ # opposite order in which the generator appends them.
+ fragments=[f for f in re.split(r'(?m)(?=^--- )',superopt.read_text()) if f.strip()]
+ for fragment in reversed(fragments):
+  subprocess.run(['git','apply','--reverse','--directory=.sources/llvm','-'],cwd=temp,input=fragment.encode(),check=True)
  ns=runpy.run_path(str(root/'tools/patch_llvm.py'));fn=ns['main'];fn.__globals__['ROOT']=temp
  fn();assert (temp/'patches/llvm-mc6809-rust.patch').read_bytes()==patch.read_bytes(),'patch reproduction differs'
  for name in files:assert sha(temp/'.sources/llvm'/name)==sha(root/'.sources/llvm'/name),'built source differs: '+name

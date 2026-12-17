@@ -205,3 +205,16 @@ comparison was performed in this increment. Generated `seed*` directories
 contain per-seed source, executables, disk images and logs; deleting those
 build outputs preserves the aggregate summaries but removes the detailed
 per-seed evidence needed for later audits.
+
+The next stress batch reuses the named regression cases in `tests/cases.json`:
+ABI pressure/many-argument/large-frame/stack-balance, parallel-value and
+multi-branch control-flow joins, nested break/continue and compare-use-across-
+call, plus overlapping copy, page crossing, static relocation and unaligned
+access. All cases passed at O0/O2 with the pinned LLVM library. Each target
+profile had 28 configurations: 526 verified HDB-DOS vectors and 534 vectors
+per NitrOS-9 level (the relocation case has additional OS-9 placement runs),
+for 1,594 verified target executions total. Results and `.dsk` artifacts are
+under `build/stress-{abi,flow,memory}-*-pinned/`. The seed-only temporary
+directories were removed after the allocation campaign; the allocation
+summaries remain, while its per-seed source and disk evidence was intentionally
+discarded.

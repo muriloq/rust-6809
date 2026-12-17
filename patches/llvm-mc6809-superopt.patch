@@ -1,14 +1,19 @@
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -32,6 +32,7 @@
+@@ -32,6 +32,12 @@
  #include "llvm/CodeGen/MachineBasicBlock.h"
  #include "llvm/CodeGen/MachineInstrBuilder.h"
  #include "llvm/CodeGen/MachineJumpTableInfo.h"
++#include "llvm/CodeGen/MachineFrameInfo.h"
++#include "llvm/CodeGen/TargetFrameLowering.h"
++#include "llvm/IR/Constants.h"
++#include "llvm/IR/GlobalAlias.h"
++#include "llvm/IR/GlobalVariable.h"
 +#include "llvm/CodeGen/PseudoSourceValue.h"
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -95,6 +96,351 @@
+@@ -95,6 +101,352 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -357,10 +362,11 @@
 +
 +static bool elideZeroHighLogicalTest(MachineBasicBlock &MBB);
 +static bool elideZeroLowLogicalTest(MachineBasicBlock &MBB);
++static bool elideUnreadStaticSpillStores(MachineFunction &MF);
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +463,22 @@
+@@ -117,12 +469,23 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -381,10 +387,11 @@
 +    Changed |= foldZeroImmediate(MBB);
 +    Changed |= elideAdjacentFrameReload(MBB);
 +  }
++  Changed |= elideUnreadStaticSpillStores(MF);
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1252,214 @@
+@@ -896,6 +1259,214 @@
      }
    }
    return Use;
@@ -599,6 +606,175 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
+@@ -1401,6 +1972,168 @@
+     if (LiveOut.contains(*AI))
+       return false;
+   return true;
++}
++
++// Delete only byte stores to unread compiler spill slots in static memory.
++// A spill has no source-language address; private, unescaped alias storage and
++// the whole-function scan below additionally exclude concrete MC observers.
++static bool elideUnreadStaticSpillStores(MachineFunction &MF) {
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const MachineFrameInfo &Frame = MF.getFrameInfo();
++  if (Frame.hasCalls() || Frame.isFrameAddressTaken())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  auto StorageRoot = [](const GlobalValue *GV) -> const GlobalVariable * {
++    if (const auto *A = dyn_cast<GlobalAlias>(GV))
++      return dyn_cast_or_null<GlobalVariable>(A->getAliaseeObject());
++    return dyn_cast<GlobalVariable>(GV);
++  };
++  auto PrivateStorage = [](const GlobalVariable *Root, unsigned &Budget) {
++    SmallVector<const Value *, 16> Work{Root};
++    SmallPtrSet<const Value *, 16> Seen;
++    while (!Work.empty()) {
++      if (!Budget)
++        return false;
++      --Budget;
++      const Value *V = Work.pop_back_val();
++      if (!Seen.insert(V).second)
++        continue;
++      for (const User *U : V->users()) {
++        if (!Budget)
++          return false;
++        --Budget;
++        if (const auto *A = dyn_cast<GlobalAlias>(U)) {
++          if (!A->hasPrivateLinkage())
++            return false;
++        } else if (const auto *C = dyn_cast<ConstantExpr>(U)) {
++          if (C->getOpcode() != Instruction::GetElementPtr &&
++              C->getOpcode() != Instruction::BitCast &&
++              C->getOpcode() != Instruction::AddrSpaceCast)
++            return false;
++        } else {
++          return false; // an IR load/address escape or another global's initializer
++        }
++        Work.push_back(U);
++      }
++    }
++    return true;
++  };
++  bool Changed = false;
++  for (MachineBasicBlock &MBB : MF)
++    for (MachineInstr &Store : make_early_inc_range(MBB)) {
++      if ((Store.getOpcode() != MC6809::STBi_o16PC && Store.getOpcode() != MC6809::STBe) ||
++          Store.isBundled() || Store.getNumExplicitOperands() != 1 ||
++          !Store.getOperand(0).isGlobal() || Store.memoperands().size() != 1)
++        continue;
++      const MachineMemOperand *SM = *Store.memoperands_begin();
++      const auto *FS = dyn_cast_or_null<FixedStackPseudoSourceValue>(SM->getPseudoValue());
++      if (!FS || !SM->isStore() || SM->isLoad() || SM->isVolatile() || SM->isAtomic() ||
++          SM->getSize() != LocationSize::precise(1) || SM->getOffset() != 0)
++        continue;
++      int FI = FS->getFrameIndex();
++      if (FI < 0 || FI >= Frame.getObjectIndexEnd() || Frame.isDeadObjectIndex(FI) ||
++          !Frame.isSpillSlotObjectIndex(FI) || Frame.getObjectSize(FI) != 1 ||
++          Frame.getStackID(FI) != TargetStackID::Mc6809Static ||
++          Store.getOperand(0).getOffset() != Frame.getObjectOffset(FI))
++        continue;
++      const auto *Alias = dyn_cast<GlobalAlias>(Store.getOperand(0).getGlobal());
++      const GlobalVariable *Root = Alias ? StorageRoot(Alias) : nullptr;
++      if (!Alias || !Alias->hasPrivateLinkage() || !Root || !Root->hasPrivateLinkage() ||
++          !Root->hasInitializer() || Root->isConstant() || Root->isThreadLocal())
++        continue;
++      const auto *Region = dyn_cast<ArrayType>(Alias->getValueType());
++      const auto *Storage = dyn_cast<ArrayType>(Root->getValueType());
++      int64_t Offset = Store.getOperand(0).getOffset();
++      // Only a direct alias of a bounded byte array is handled here; do not
++      // infer an alias/GEP offset from its stripped base object alone.
++      if (Alias->getAliasee() != Root || !Region || !Storage ||
++          !Region->getElementType()->isIntegerTy(8) ||
++          !Storage->getElementType()->isIntegerTy(8) ||
++          Region->getNumElements() > Storage->getNumElements() || Offset < 0 ||
++          static_cast<uint64_t>(Offset) >= Region->getNumElements() ||
++          Root->getAddressSpace() != 0 || Alias->getAddressSpace() != 0)
++        continue;
++      unsigned Budget = 2048;
++      if (!PrivateStorage(Root, Budget))
++        continue;
++      bool Unread = true;
++      for (const MachineBasicBlock &Block : MF) {
++        if (!Budget) { Unread = false; break; }
++        --Budget; // Empty blocks consume the shared budget too.
++        for (const MachineInstr &MI : Block) {
++          if (!Budget) { Unread = false; break; }
++          --Budget;
++          if (MI.isDebugInstr())
++            continue;
++          if (MI.isCall() || MI.isInlineAsm() || MI.isBundled() ||
++              (MI.isIndirectBranch() && !MI.isReturn())) {
++            Unread = false; break;
++          }
++          bool SymbolUse = false;
++          for (const MachineOperand &MO : MI.operands())
++            if (MO.isGlobal() && StorageRoot(MO.getGlobal()) == Root)
++              SymbolUse = true;
++          if (SymbolUse && (!MI.mayStore() || MI.mayLoad())) {
++            Unread = false; break; // includes aliases, raw-address LEAs and reads
++          }
++          for (const MachineMemOperand *MMO : MI.memoperands()) {
++            const auto *Other = dyn_cast_or_null<FixedStackPseudoSourceValue>(MMO->getPseudoValue());
++            if (MMO->isVolatile() || MMO->isAtomic() ||
++                (MMO->isLoad() && (!Other || Other->getFrameIndex() == FI)))
++              Unread = false;
++          }
++          if (!Unread)
++            break;
++          if (!MI.memoperands_empty())
++            continue;
++          // These reads are compiler imaginary registers or dynamic-stack
++          // restores/returns, disjoint from a static spill. Unknown pointer
++          // loads and loads whose memory provenance was lost are rejected.
++          bool PrivateDP = MC6809InstrInfo::getDirLoadStore(MI.getOpcode()) &&
++                           MI.getNumExplicitOperands() == 1 && MI.getOperand(0).isReg() &&
++                           (MC6809::Imag8RegClass.contains(MI.getOperand(0).getReg()) ||
++                            MC6809::Imag16RegClass.contains(MI.getOperand(0).getReg()));
++          // The target's ALU-immediate descriptors conservatively carry
++          // mayLoad too. These fixed immediate opcodes cannot read memory.
++          bool ImmediateLogic = MI.getOpcode() == MC6809::ANDAi8 ||
++                                MI.getOpcode() == MC6809::ANDBi8 ||
++                                MI.getOpcode() == MC6809::ORAi8 ||
++                                MI.getOpcode() == MC6809::ORBi8 ||
++                                MI.getOpcode() == MC6809::EORAi8 ||
++                                MI.getOpcode() == MC6809::EORBi8;
++          bool KnownRegister = MI.getOpcode() == MC6809::ASLBa ||
++                               MI.getOpcode() == MC6809::ROLAa ||
++                               MI.getOpcode() == MC6809::TFRp;
++          bool KnownStack = MI.getOpcode() == MC6809::PSHSs ||
++                            MI.getOpcode() == MC6809::PULSs ||
++                            MI.getOpcode() == MC6809::PULSpc ||
++                            MI.getOpcode() == MC6809::RTSr;
++          bool LocalBranch = MI.isBranch() && llvm::any_of(MI.operands(),
++                              [](const MachineOperand &MO) { return MO.isMBB(); });
++          bool PlainStore = MI.mayStore() && !MI.mayLoad();
++          if (!PrivateDP && !ImmediateLogic && !KnownRegister && !KnownStack &&
++              !LocalBranch && !PlainStore && !MI.isMetaInstruction()) {
++            Unread = false; break;
++          }
++        }
++        if (!Unread)
++          break;
++      }
++      if (!Unread || !flagDeadAfter(MBB, Store, MC6809::N, TRI) ||
++          !flagDeadAfter(MBB, Store, MC6809::Z, TRI) ||
++          !flagDeadAfter(MBB, Store, MC6809::V, TRI))
++        continue;
++      bool ExtraDef = false;
++      for (const MachineOperand &MO : Store.operands())
++        if (MO.isReg() && MO.isDef() && !TRI.regsOverlap(MO.getReg(), MC6809::CC))
++          ExtraDef = true;
++      if (ExtraDef || Store.readsRegister(MC6809::CC, &TRI))
++        continue;
++      Store.eraseFromParent();
++      Changed = true;
++    }
++  return Changed;
+ }
+ 
+ namespace {
 --- a/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
 @@ -6662,7 +6662,7 @@
@@ -2947,4 +3123,643 @@
 +    liveins: $ab, $ss
 +    Store_i8_Sym $ab, @slot, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile store (s8) into @slot)
 +    RTSr implicit $ab, implicit $ss
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-unread-static-spill-store.mir
+@@ -0,0 +1,636 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++--- |
++  @root_dead_or = private global [1 x i8] zeroinitializer
++  @slot_dead_or = private alias [1 x i8], ptr @root_dead_or
++  @other_dead_or = private alias [1 x i8], ptr @root_dead_or
++  define void @dead_or() { ret void }
++  @root_dead_and = private global [1 x i8] zeroinitializer
++  @slot_dead_and = private alias [1 x i8], ptr @root_dead_and
++  @other_dead_and = private alias [1 x i8], ptr @root_dead_and
++  define void @dead_and() { ret void }
++  @root_dead_eor = private global [1 x i8] zeroinitializer
++  @slot_dead_eor = private alias [1 x i8], ptr @root_dead_eor
++  @other_dead_eor = private alias [1 x i8], ptr @root_dead_eor
++  define void @dead_eor() { ret void }
++  @root_dead_absolute = private global [1 x i8] zeroinitializer
++  @slot_dead_absolute = private alias [1 x i8], ptr @root_dead_absolute
++  @other_dead_absolute = private alias [1 x i8], ptr @root_dead_absolute
++  define void @dead_absolute() { ret void }
++  @root_dead_c_live = private global [1 x i8] zeroinitializer
++  @slot_dead_c_live = private alias [1 x i8], ptr @root_dead_c_live
++  @other_dead_c_live = private alias [1 x i8], ptr @root_dead_c_live
++  define void @dead_c_live() { ret void }
++  @root_dead_diamond = private global [1 x i8] zeroinitializer
++  @slot_dead_diamond = private alias [1 x i8], ptr @root_dead_diamond
++  @other_dead_diamond = private alias [1 x i8], ptr @root_dead_diamond
++  define void @dead_diamond() { ret void }
++  @root_reject_load = private global [1 x i8] zeroinitializer
++  @slot_reject_load = private alias [1 x i8], ptr @root_reject_load
++  @other_reject_load = private alias [1 x i8], ptr @root_reject_load
++  define void @reject_load() { ret void }
++  @root_reject_other_alias = private global [1 x i8] zeroinitializer
++  @slot_reject_other_alias = private alias [1 x i8], ptr @root_reject_other_alias
++  @other_reject_other_alias = private alias [1 x i8], ptr @root_reject_other_alias
++  define void @reject_other_alias() { ret void }
++  @root_reject_root_read = private global [1 x i8] zeroinitializer
++  @slot_reject_root_read = private alias [1 x i8], ptr @root_reject_root_read
++  @other_reject_root_read = private alias [1 x i8], ptr @root_reject_root_read
++  define void @reject_root_read() { ret void }
++  @root_reject_address_escape = private global [1 x i8] zeroinitializer
++  @slot_reject_address_escape = private alias [1 x i8], ptr @root_reject_address_escape
++  @other_reject_address_escape = private alias [1 x i8], ptr @root_reject_address_escape
++  define void @reject_address_escape() { ret void }
++  @root_reject_unknown_read = private global [1 x i8] zeroinitializer
++  @slot_reject_unknown_read = private alias [1 x i8], ptr @root_reject_unknown_read
++  @other_reject_unknown_read = private alias [1 x i8], ptr @root_reject_unknown_read
++  define void @reject_unknown_read() { ret void }
++  @root_reject_inline_asm = private global [1 x i8] zeroinitializer
++  @slot_reject_inline_asm = private alias [1 x i8], ptr @root_reject_inline_asm
++  @other_reject_inline_asm = private alias [1 x i8], ptr @root_reject_inline_asm
++  define void @reject_inline_asm() { ret void }
++  @root_reject_call = private global [1 x i8] zeroinitializer
++  @slot_reject_call = private alias [1 x i8], ptr @root_reject_call
++  @other_reject_call = private alias [1 x i8], ptr @root_reject_call
++  define void @reject_call() { ret void }
++  @root_reject_live_n = private global [1 x i8] zeroinitializer
++  @slot_reject_live_n = private alias [1 x i8], ptr @root_reject_live_n
++  @other_reject_live_n = private alias [1 x i8], ptr @root_reject_live_n
++  define void @reject_live_n() { ret void }
++  @root_reject_live_z = private global [1 x i8] zeroinitializer
++  @slot_reject_live_z = private alias [1 x i8], ptr @root_reject_live_z
++  @other_reject_live_z = private alias [1 x i8], ptr @root_reject_live_z
++  define void @reject_live_z() { ret void }
++  @root_reject_live_v = private global [1 x i8] zeroinitializer
++  @slot_reject_live_v = private alias [1 x i8], ptr @root_reject_live_v
++  @other_reject_live_v = private alias [1 x i8], ptr @root_reject_live_v
++  define void @reject_live_v() { ret void }
++  @root_reject_live_cc = private global [1 x i8] zeroinitializer
++  @slot_reject_live_cc = private alias [1 x i8], ptr @root_reject_live_cc
++  @other_reject_live_cc = private alias [1 x i8], ptr @root_reject_live_cc
++  define void @reject_live_cc() { ret void }
++  @root_reject_volatile = private global [1 x i8] zeroinitializer
++  @slot_reject_volatile = private alias [1 x i8], ptr @root_reject_volatile
++  @other_reject_volatile = private alias [1 x i8], ptr @root_reject_volatile
++  define void @reject_volatile() { ret void }
++  @root_reject_atomic = private global [1 x i8] zeroinitializer
++  @slot_reject_atomic = private alias [1 x i8], ptr @root_reject_atomic
++  @other_reject_atomic = private alias [1 x i8], ptr @root_reject_atomic
++  define void @reject_atomic() { ret void }
++  @root_reject_no_mmo = private global [1 x i8] zeroinitializer
++  @slot_reject_no_mmo = private alias [1 x i8], ptr @root_reject_no_mmo
++  @other_reject_no_mmo = private alias [1 x i8], ptr @root_reject_no_mmo
++  define void @reject_no_mmo() { ret void }
++  @root_reject_not_spill = private global [1 x i8] zeroinitializer
++  @slot_reject_not_spill = private alias [1 x i8], ptr @root_reject_not_spill
++  @other_reject_not_spill = private alias [1 x i8], ptr @root_reject_not_spill
++  define void @reject_not_spill() { ret void }
++  @root_reject_dynamic = private global [1 x i8] zeroinitializer
++  @slot_reject_dynamic = private alias [1 x i8], ptr @root_reject_dynamic
++  @other_reject_dynamic = private alias [1 x i8], ptr @root_reject_dynamic
++  define void @reject_dynamic() { ret void }
++  @root_reject_public_alias = private global [1 x i8] zeroinitializer
++  @slot_reject_public_alias = alias [1 x i8], ptr @root_reject_public_alias
++  @other_reject_public_alias = private alias [1 x i8], ptr @root_reject_public_alias
++  define void @reject_public_alias() { ret void }
++  @root_reject_public_root = global [1 x i8] zeroinitializer
++  @slot_reject_public_root = private alias [1 x i8], ptr @root_reject_public_root
++  @other_reject_public_root = private alias [1 x i8], ptr @root_reject_public_root
++  define void @reject_public_root() { ret void }
++  @root_reject_ir_escape = private global [1 x i8] zeroinitializer
++  @slot_reject_ir_escape = private alias [1 x i8], ptr @root_reject_ir_escape
++  @other_reject_ir_escape = private alias [1 x i8], ptr @root_reject_ir_escape
++  @escape_reject_ir_escape = global ptr @slot_reject_ir_escape
++  define void @reject_ir_escape() { ret void }
++  @root_reject_frame_address = private global [1 x i8] zeroinitializer
++  @slot_reject_frame_address = private alias [1 x i8], ptr @root_reject_frame_address
++  @other_reject_frame_address = private alias [1 x i8], ptr @root_reject_frame_address
++  define void @reject_frame_address() { ret void }
++  @root_reject_offset = private global [1 x i8] zeroinitializer
++  @slot_reject_offset = private alias [1 x i8], ptr @root_reject_offset
++  @other_reject_offset = private alias [1 x i8], ptr @root_reject_offset
++  define void @reject_offset() { ret void }
++  @root_reject_untracked = private global [1 x i8] zeroinitializer
++  @slot_reject_untracked = private alias [1 x i8], ptr @root_reject_untracked
++  @other_reject_untracked = private alias [1 x i8], ptr @root_reject_untracked
++  define void @reject_untracked() { ret void }
++  @root_reject_region_bounds = private global [1 x i8] zeroinitializer
++  @slot_reject_region_bounds = private alias [1 x i8], ptr @root_reject_region_bounds
++  @other_reject_region_bounds = private alias [1 x i8], ptr @root_reject_region_bounds
++  define void @reject_region_bounds() { ret void }
++  @root_reject_negative_offset = private global [1 x i8] zeroinitializer
++  @slot_reject_negative_offset = private alias [1 x i8], ptr @root_reject_negative_offset
++  @other_reject_negative_offset = private alias [1 x i8], ptr @root_reject_negative_offset
++  define void @reject_negative_offset() { ret void }
++  @root_reject_successor_load = private global [1 x i8] zeroinitializer
++  @slot_reject_successor_load = private alias [1 x i8], ptr @root_reject_successor_load
++  @other_reject_successor_load = private alias [1 x i8], ptr @root_reject_successor_load
++  define void @reject_successor_load() { ret void }
++  @root_dead_forwarded_load = private global [1 x i8] zeroinitializer
++  @slot_dead_forwarded_load = private alias [1 x i8], ptr @root_dead_forwarded_load
++  @other_dead_forwarded_load = private alias [1 x i8], ptr @root_dead_forwarded_load
++  define void @dead_forwarded_load() { ret void }
++  @root_reject_gep_alias = private global [1 x i8] zeroinitializer
++  @slot_reject_gep_alias = private alias [1 x i8], ptr getelementptr (i8, ptr @root_reject_gep_alias, i16 1)
++  @other_reject_gep_alias = private alias [1 x i8], ptr @root_reject_gep_alias
++  define void @reject_gep_alias() { ret void }
++  @root_reject_short_storage = private global [0 x i8] zeroinitializer
++  @slot_reject_short_storage = private alias [1 x i8], ptr @root_reject_short_storage
++  @other_reject_short_storage = private alias [1 x i8], ptr @root_reject_short_storage
++  define void @reject_short_storage() { ret void }
++...
++# CHECK-LABEL: name: {{ *}}dead_or
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}dead_and
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}dead_eor
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}dead_absolute
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}dead_c_live
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}dead_diamond
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}reject_load
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_other_alias
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_root_read
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_address_escape
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_unknown_read
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_inline_asm
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_call
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_live_n
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_live_z
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_live_v
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_live_cc
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_volatile
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_atomic
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_no_mmo
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_not_spill
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_dynamic
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_public_alias
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_public_root
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_ir_escape
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_frame_address
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_offset
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_region_bounds
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_negative_offset
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_successor_load
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}dead_forwarded_load
++# CHECK-NOT: STB
++# CHECK-LABEL: name: {{ *}}reject_gep_alias
++# CHECK: STB
++# CHECK-LABEL: name: {{ *}}reject_short_storage
++# CHECK: STB
++---
++name: dead_or
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_or, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_and
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_and, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ANDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_eor
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_eor, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    EORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_absolute
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBe @slot_dead_absolute, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_c_live
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_c_live, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_diamond
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_diamond, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    Bbc_OnlyZ 7, %bb.1, implicit $z
++    BRAb %bb.2
++  bb.1:
++    liveins: $ad, $ss
++    RTSr implicit $ad, implicit $ss
++  bb.2:
++    liveins: $ad, $ss
++    RTSr implicit $ad, implicit $ss
++...
++---
++name: reject_load
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_load, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    INCBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab
++    LDBi_o16PC @slot_reject_load, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_other_alias
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_other_alias, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    LDAi_o16PC @other_reject_other_alias, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_root_read
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_root_read, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    LDAi_o16PC @root_reject_root_read, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_address_escape
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_address_escape, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    LEAXi_o16PC @slot_reject_address_escape, implicit-def $ix, implicit-def $z, implicit-def $ix
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_unknown_read
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_unknown_read, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    LDAi_o0 $ix, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_inline_asm
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_inline_asm, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    INLINEASM &"", 1
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_call
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_call, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    JSRe 1234, implicit $ss, implicit $su
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_live_n
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_live_n, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    RTSr implicit $ad, implicit $n, implicit $ss
++...
++---
++name: reject_live_z
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_live_z, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    RTSr implicit $ad, implicit $z, implicit $ss
++...
++---
++name: reject_live_v
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_live_v, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    RTSr implicit $ad, implicit $v, implicit $ss
++...
++---
++name: reject_live_cc
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_live_cc, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    RTSr implicit $ad, implicit $cc, implicit $ss
++...
++---
++name: reject_volatile
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_volatile, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (volatile store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_atomic
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_atomic, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store unordered (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_no_mmo
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_no_mmo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_not_spill
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_not_spill, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_dynamic
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: default }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_dynamic, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_public_alias
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_public_alias, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_public_root
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_public_root, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_ir_escape
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_ir_escape, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_frame_address
++tracksRegLiveness: true
++frameInfo:
++  isFrameAddressTaken: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_frame_address, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_offset
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_offset + 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_untracked, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_region_bounds
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 1, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_region_bounds + 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_negative_offset
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_negative_offset - 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_successor_load
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_successor_load, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    BRAb %bb.1
++  bb.1:
++    liveins: $ad, $ss, $cc
++    LDBi_o16PC @slot_reject_successor_load, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0)
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: dead_forwarded_load
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_dead_forwarded_load, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    LDBi_o16PC @slot_dead_forwarded_load, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_gep_alias
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_gep_alias, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
++---
++name: reject_short_storage
++tracksRegLiveness: true
++stack:
++  - { id: 0, type: spill-slot, offset: 0, size: 1, alignment: 1, stack-id: mc6809-static }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $su, $ss, $cc
++    STBi_o16PC @slot_reject_short_storage, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
++    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
 +...
