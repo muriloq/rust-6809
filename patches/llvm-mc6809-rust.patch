@@ -666,7 +666,15 @@
    // For each SCC, the set of SCCs that call into it. A caller must be placed
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -95,6 +95,258 @@
+@@ -32,6 +32,7 @@
+ #include "llvm/CodeGen/MachineBasicBlock.h"
+ #include "llvm/CodeGen/MachineInstrBuilder.h"
+ #include "llvm/CodeGen/MachineJumpTableInfo.h"
++#include "llvm/CodeGen/PseudoSourceValue.h"
+ #include "llvm/CodeGen/TargetInstrInfo.h"
+ #include "llvm/CodeGen/TargetSubtargetInfo.h"
+ #include "llvm/Support/CommandLine.h"
+@@ -95,6 +96,351 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -920,12 +928,105 @@
 +  return Changed;
 +}
 +
++// An adjacent reload of the register just stored is redundant, including
++// NZV: plain same-width stores and loads set identical flags and preserve C.
++// Require matching fixed-stack MMOs, not just matching assembly addresses:
++// missing provenance, volatile/atomic memory and arbitrary pointers stay put.
++static bool elideAdjacentFrameReload(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  auto Access = [](const MachineInstr &MI)
++      -> std::optional<MC6809InstrInfo::IdxLoadStore> {
++    if (auto LS = MC6809InstrInfo::getIdxLoadStore(MI.getOpcode()))
++      return LS;
++    if (auto LS = MC6809InstrInfo::getDirLoadStore(MI.getOpcode()))
++      return LS;
++    // A symbolic PC operand denotes the same location after relocation.
++    // Equal numeric PC displacements at different PCs do NOT do so.
++    if (MI.getNumExplicitOperands() != 1 || !MI.getOperand(0).isGlobal())
++      return std::nullopt;
++    switch (MI.getOpcode()) {
++#define FRAME_SYM_ACCESS(R, Reg) \
++    case MC6809::LD##R##i_o16PC: \
++    case MC6809::LD##R##e: return MC6809InstrInfo::IdxLoadStore{MC6809::Reg, false}; \
++    case MC6809::ST##R##i_o16PC: \
++    case MC6809::ST##R##e: return MC6809InstrInfo::IdxLoadStore{MC6809::Reg, true};
++      FRAME_SYM_ACCESS(A, AA)
++      FRAME_SYM_ACCESS(B, AB)
++      FRAME_SYM_ACCESS(D, AD)
++      FRAME_SYM_ACCESS(X, IX)
++      FRAME_SYM_ACCESS(Y, IY)
++      FRAME_SYM_ACCESS(U, SU)
++#undef FRAME_SYM_ACCESS
++    default: return std::nullopt;
++    }
++  };
++  auto FrameMemory = [](const MachineInstr &MI) -> const MachineMemOperand * {
++    if (MI.memoperands().size() != 1)
++      return nullptr;
++    const MachineMemOperand *MMO = *MI.memoperands_begin();
++    if (MMO->isVolatile() || MMO->isAtomic() ||
++        !isa_and_nonnull<FixedStackPseudoSourceValue>(MMO->getPseudoValue()))
++      return nullptr;
++    return MMO;
++  };
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    MachineInstr &Load = *It++;
++    auto L = Access(Load);
++    if (!L || L->IsStore || Load.isBundled())
++      continue;
++    Register R = L->Value;
++    if (R != MC6809::AA && R != MC6809::AB && R != MC6809::AD &&
++        R != MC6809::IX && R != MC6809::IY && R != MC6809::SU)
++      continue;
++    auto Prev = Load.getIterator();
++    while (Prev != MBB.begin() && std::prev(Prev)->isDebugInstr())
++      --Prev;
++    if (Prev == MBB.begin())
++      continue;
++    MachineInstr &Store = *--Prev;
++    auto S = Access(Store);
++    if (!S || !S->IsStore || S->Value != R || Store.isBundled() ||
++        Store.modifiesRegister(R, &TRI) || Load.readsRegister(MC6809::CC, &TRI))
++      continue;
++    const MachineMemOperand *SM = FrameMemory(Store), *LM = FrameMemory(Load);
++    if (!SM || !LM || !SM->isStore() || SM->isLoad() ||
++        !LM->isLoad() || LM->isStore() ||
++        SM->getPseudoValue() != LM->getPseudoValue() ||
++        SM->getOffset() != LM->getOffset() ||
++        SM->getSize() != LM->getSize() ||
++        SM->getSize() != LocationSize::precise(MC6809InstrInfo::getValueRegBytes(R)))
++      continue;
++    unsigned N = Store.getNumExplicitOperands();
++    if (N != Load.getNumExplicitOperands())
++      continue;
++    bool Same = true;
++    for (unsigned I = 0; I != N; ++I)
++      Same &= Store.getOperand(I).isIdenticalTo(Load.getOperand(I));
++    for (const MachineOperand &MO : Load.operands())
++      if (MO.isReg() && MO.isDef() && !TRI.regsOverlap(MO.getReg(), R) &&
++          !TRI.regsOverlap(MO.getReg(), MC6809::CC))
++        Same = false;
++    if (!Same)
++      continue;
++    MC6809ValueTracker::clearKillsToPriorDef(Load, R, TRI);
++    for (Register F : {MC6809::NZ, MC6809::N, MC6809::Z, MC6809::V})
++      Store.clearRegisterDeads(F);
++    Load.eraseFromParent();
++    Changed = true;
++  }
++  return Changed;
++}
++
 +static bool elideZeroHighLogicalTest(MachineBasicBlock &MBB);
 +static bool elideZeroLowLogicalTest(MachineBasicBlock &MBB);
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +369,21 @@
+@@ -117,12 +463,22 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -944,11 +1045,12 @@
 +    Changed |= elideZeroHighLogicalTest(MBB);
 +    Changed |= elideZeroLowLogicalTest(MBB);
 +    Changed |= foldZeroImmediate(MBB);
++    Changed |= elideAdjacentFrameReload(MBB);
 +  }
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1157,214 @@
+@@ -896,6 +1252,214 @@
      }
    }
    return Use;
@@ -1163,6 +1265,44 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
+--- a/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
++++ b/llvm/lib/Target/MC6809/MC6809InstrInfo.cpp
+@@ -6662,7 +6662,7 @@
+     Register Stage = getPhysRegFor(Dst);
+     MachineIRBuilder B(MBB, MI.getIterator());
+     unsigned StagePushed = pushStagingReg(B, Stage);
+-    BuildMI(MBB, MI, MI.getDebugLoc(), get(getSymLoadOpcode(Stage, IsDP, IsPIC))).add(SymOp).addDef(Stage, RegState::Implicit);
++    BuildMI(MBB, MI, MI.getDebugLoc(), get(getSymLoadOpcode(Stage, IsDP, IsPIC))).add(SymOp).addDef(Stage, RegState::Implicit).cloneMemRefs(MI);
+     dematerializeReg(B, Stage, Dst, MF);
+     pullStagingReg(B, Stage, StagePushed);
+     MI.eraseFromParent();
+@@ -6671,7 +6671,7 @@
+ 
+   unsigned Opc = getSymLoadOpcode(Dst, IsDP, IsPIC);
+   assert(Opc && "no global-symbol load opcode for destination register");
+-  BuildMI(MBB, MI, MI.getDebugLoc(), get(Opc)).add(SymOp).addDef(Dst, RegState::Implicit);
++  BuildMI(MBB, MI, MI.getDebugLoc(), get(Opc)).add(SymOp).addDef(Dst, RegState::Implicit).cloneMemRefs(MI);
+   MI.eraseFromParent();
+ }
+ 
+@@ -6692,7 +6692,7 @@
+     Register Stage = getPhysRegFor(Src);
+     StagePushed = pushStagingReg(B, Stage);
+     materializeReg(B, Src, MF);
+-    BuildMI(MBB, MI, MI.getDebugLoc(), get(getSymStoreOpcode(Stage, IsDP, IsPIC))).add(SymOp);
++    BuildMI(MBB, MI, MI.getDebugLoc(), get(getSymStoreOpcode(Stage, IsDP, IsPIC))).add(SymOp).cloneMemRefs(MI);
+     pullStagingReg(B, Stage, StagePushed);
+     MI.eraseFromParent();
+     return;
+@@ -6700,7 +6700,7 @@
+ 
+   unsigned Opc = getSymStoreOpcode(Src, IsDP, IsPIC);
+   assert(Opc && "no global-symbol store opcode for source register");
+-  BuildMI(MBB, MI, MI.getDebugLoc(), get(Opc)).add(SymOp);
++  BuildMI(MBB, MI, MI.getDebugLoc(), get(Opc)).add(SymOp).cloneMemRefs(MI);
+   MI.eraseFromParent();
+ }
+ 
 --- /dev/null
 +++ b/llvm/test/CodeGen/MC6809/superopt-masked-shift.mir
 @@ -0,0 +1,95 @@
@@ -3063,4 +3203,414 @@
 +    CLRBa implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def dead $c, implicit-def $ab
 +    CMPDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
 +    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-adjacent-frame-reload.mir
+@@ -0,0 +1,375 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++--- |
++  @slot = internal global [2 x i8] zeroinitializer
++  @cell = external global i8
++  define void @keep_a_stack() { ret void }
++  define void @keep_b_stack() { ret void }
++  define void @keep_d_stack() { ret void }
++  define void @keep_x_stack() { ret void }
++  define void @keep_y_stack() { ret void }
++  define void @keep_u_stack() { ret void }
++  define void @keep_b_symbol() { ret void }
++  define void @reject_no_mmo() { ret void }
++  define void @reject_missing_load_mmo() { ret void }
++  define void @reject_volatile_store() { ret void }
++  define void @reject_volatile_load() { ret void }
++  define void @reject_atomic_load() { ret void }
++  define void @reject_atomic_store() { ret void }
++  define void @reject_offset() { ret void }
++  define void @reject_frame() { ret void }
++  define void @reject_size() { ret void }
++  define void @reject_clobber() { ret void }
++  define void @reject_flags() { ret void }
++  define void @reject_untracked() { ret void }
++  define void @reject_value() { ret void }
++  define void @reject_numeric_pc() { ret void }
++  define void @reject_nonframe() { ret void }
++  define void @reject_symbol_no_mmo() { ret void }
++...
++# CHECK-LABEL: name: {{ *}}keep_a_stack
++# CHECK-NOT: LDAi_
++# CHECK-LABEL: name: {{ *}}keep_b_stack
++# CHECK-NOT: LDBi_
++# CHECK-LABEL: name: {{ *}}keep_d_stack
++# CHECK-NOT: LDDi_
++# CHECK-LABEL: name: {{ *}}keep_x_stack
++# CHECK-NOT: LDXi_
++# CHECK-LABEL: name: {{ *}}keep_y_stack
++# CHECK-NOT: LDYi_
++# CHECK-LABEL: name: {{ *}}keep_u_stack
++# CHECK-NOT: LDUi_
++# CHECK-LABEL: name: {{ *}}keep_b_symbol
++# CHECK-NOT: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_no_mmo
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_missing_load_mmo
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_volatile_store
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_volatile_load
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_atomic_load
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_atomic_store
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_offset
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_frame
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_size
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_clobber
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_flags
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_value
++# CHECK: LDAi_
++# CHECK-LABEL: name: {{ *}}reject_numeric_pc
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_nonframe
++# CHECK: LDBi_
++# CHECK-LABEL: name: {{ *}}reject_symbol_no_mmo
++# CHECK: LDBi_
++---
++name: keep_a_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STAi_o8 45, $ss, implicit killed $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDAi_o8 45, $ss, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_b_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 45, $ss, implicit killed $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 45, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_d_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STDi_o8 45, $ss, implicit killed $ad, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s16) into %stack.0, align 1)
++    LDDi_o8 45, $ss, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit-def $aq, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s16) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_x_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STXi_o8 45, $ss, implicit killed $ix, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s16) into %stack.0, align 1)
++    LDXi_o8 45, $ss, implicit-def $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s16) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_y_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STYi_o8 45, $ss, implicit killed $iy, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s16) into %stack.0, align 1)
++    LDYi_o8 45, $ss, implicit-def $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s16) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_u_stack
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STUi_o8 45, $ss, implicit killed $su, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s16) into %stack.0, align 1)
++    LDUi_o8 45, $ss, implicit-def $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s16) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: keep_b_symbol
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o16PC @slot, implicit killed $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o16PC @slot, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_no_mmo
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_missing_load_mmo
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_volatile_store
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (volatile store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_volatile_load
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_atomic_load
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load unordered (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_atomic_store
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store unordered (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_offset
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 9, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_frame
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.1, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_size
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s16) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_clobber
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    INCBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_flags
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_value
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDAi_o8 8, $ss, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_numeric_pc
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o16PC 7, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into %stack.0, align 1)
++    LDBi_o16PC 7, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_nonframe
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o8 8, $ss, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v :: (store (s8) into @cell, align 1)
++    LDBi_o8 8, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from @cell, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_symbol_no_mmo
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++  - { id: 1, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    STBi_o16PC @slot, implicit $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v
++    LDBi_o16PC @slot, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-symbol-memory-operands.mir
+@@ -0,0 +1,29 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=post-ra-pseudos -verify-machineinstrs %s -o - | FileCheck %s
++# RUN: llc -mtriple=mc6809-unknown-decb -relocation-model=pic -run-pass=post-ra-pseudos -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}sym_load
++# CHECK: :: (volatile load (s8) from @slot)
++# CHECK-LABEL: name: {{ *}}sym_store
++# CHECK: :: (volatile store (s8) into @slot)
++--- |
++  @slot = internal global i8 0
++  define void @sym_load() { ret void }
++  define void @sym_store() { ret void }
++...
++---
++name: sym_load
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ss
++    $ab = Load_i8_Sym @slot, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile load (s8) from @slot)
++    RTSr implicit $ab, implicit $ss
++...
++---
++name: sym_store
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ab, $ss
++    Store_i8_Sym $ab, @slot, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile store (s8) into @slot)
++    RTSr implicit $ab, implicit $ss
 +...

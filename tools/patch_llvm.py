@@ -2,6 +2,7 @@
 """Narrow LLVM-MC6809 fixes demonstrated by Rust core and permanent probes."""
 from pathlib import Path
 import difflib
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,10 +12,17 @@ NAME = "llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp"
 def append_superoptimizer_patch(patch):
     source = ROOT / "patches/llvm-mc6809-superopt.patch"
     apply = ["git", "apply", "--directory=.sources/llvm"]
-    reverse = subprocess.run([*apply, "--check", "--reverse", source],
-                             cwd=ROOT, capture_output=True)
-    if reverse.returncode:
-        subprocess.run([*apply, source], cwd=ROOT, check=True)
+    # The generator may have regenerated one source while other files already
+    # contain the static patch. Apply/check each file separately so that this
+    # mixed state remains idempotent without reversing unrelated source edits.
+    for fragment in re.split(r"(?m)(?=^--- )", source.read_text()):
+        if not fragment.strip():
+            continue
+        data = fragment.encode()
+        reverse = subprocess.run([*apply, "--check", "--reverse", "-"],
+                                 cwd=ROOT, input=data, capture_output=True)
+        if reverse.returncode:
+            subprocess.run([*apply, "-"], cwd=ROOT, input=data, check=True)
     patch.append(source.read_text())
 
 
