@@ -12,26 +12,27 @@ from no_std_api_baseline import reaudit
 from test_no_std import ROOT, PROFILES, audit_smoke, sha
 
 
-def collect(out):
+def collect(out,llvm_library):
     records=[];sources={};vectors=0
     for profile in PROFILES:
-        rs,ss,vs,ps=audit_smoke(out/profile,ROOT/'tests/no_std_api_execution.json',None,profile)
+        rs,ss,vs,ps=audit_smoke(out/profile,ROOT/'tests/no_std_api_execution.json',None,profile,llvm_library)
         if ps:raise ValueError('unexpected panic')
         records+=rs;sources.update(ss);vectors+=vs
     for spec in json.loads((ROOT/'tests/no_std_api_execution.json').read_text()):
         helper=spec.get('rust_verifier')
         if helper:sources[helper]=sha(ROOT/helper)
-    evidence=dict(status='PASS',llvm_sha256=sha(ROOT/'build/llvm/lib/libLLVM.so.24.0git'),cases=records,source_sha256=sources)
+    evidence=dict(status='PASS',llvm_sha256=sha(llvm_library),cases=records,source_sha256=sources)
     (out/'execution-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     return evidence,vectors
 
 
 def main():
     p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--jobs',type=int,default=4)
+    p.add_argument('--llvm-library',type=Path,default=Path(os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')),help='frozen LLVM shared library also selected by LD_LIBRARY_PATH')
     p.add_argument('--baseline',type=Path,help='reaudit an existing full gate instead of rerunning its combination cases')
     p.add_argument('--audit-only',action='store_true',help='reaudit existing complete executions, do not rerun them')
-    a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=a.audit_only)
-    inputs=[ROOT/'tools/test_no_std_api.py',ROOT/'tools/test_no_std.py',ROOT/'tools/smoke.py',ROOT/'tools/atomic_dependencies.py',ROOT/'tools/core_alloc_inventory.py',ROOT/'tools/api/std_api_driver.rs',ROOT/'tests/unit/test_api_execution_qualification.py',ROOT/'build/llvm/lib/libLLVM.so.24.0git',ROOT/'tests/no_std_combinations.json']
+    a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=a.audit_only);a.llvm_library=a.llvm_library.resolve()
+    inputs=[ROOT/'tools/test_no_std_api.py',ROOT/'tools/test_no_std.py',ROOT/'tools/smoke.py',ROOT/'tools/atomic_dependencies.py',ROOT/'tools/core_alloc_inventory.py',ROOT/'tools/std_api_inventory.py',ROOT/'tools/api/std_api_driver.rs',ROOT/'tests/unit/test_api_execution_qualification.py',a.llvm_library,ROOT/'tests/no_std_combinations.json']
     inputs+=list((ROOT/'tools').glob('no_std_api*.py'))+list((ROOT/'tests').glob('no_std_api*.json'))+list((ROOT/'tests/no_std_api').glob('*.rs'))+list((ROOT/'tests/adapters').glob('api_*'))
     inputs += [ROOT/spec['rust_verifier'] for spec in json.loads((ROOT/'tests/no_std_api_execution.json').read_text()) if spec.get('rust_verifier')]
     signature={str(p.relative_to(ROOT)):sha(p)for p in sorted(set(inputs))}
@@ -54,10 +55,10 @@ def main():
     if not a.audit_only:
         for profile in PROFILES:
             cmd=[sys.executable,'tools/smoke.py','--manifest','tests/no_std_api_execution.json','--target','decb' if profile=='hdbdos' else 'os9',
-                 '--results-dir',out/profile,'--jobs',a.jobs,'--overflow-checks','on']
+                 '--results-dir',out/profile,'--jobs',a.jobs,'--overflow-checks','on','--llvm-library',a.llvm_library]
             cmd+=['--storage','hdbdos'] if profile=='hdbdos' else ['--os9-profile',profile]
             stage(profile,cmd)
-    evidence,vectors=collect(out)
+    evidence,vectors=collect(out,a.llvm_library)
     new_configurations=len(evidence['cases'])
     baseline=None
     if a.baseline:
@@ -69,10 +70,10 @@ def main():
             folder=out/('combinations-'+profile)
             if not a.audit_only:
                 cmd=[sys.executable,'tools/smoke.py','--manifest','tests/no_std_combinations.json','--target','decb' if profile=='hdbdos' else 'os9',
-                     '--results-dir',folder,'--jobs',a.jobs,'--overflow-checks','on']
+                     '--results-dir',folder,'--jobs',a.jobs,'--overflow-checks','on','--llvm-library',a.llvm_library]
                 cmd+=['--storage','hdbdos'] if profile=='hdbdos' else ['--os9-profile',profile]
                 stage('combinations-'+profile,cmd)
-            rs,ss,_,_=audit_smoke(folder,ROOT/'tests/no_std_combinations.json',None,profile)
+            rs,ss,_,_=audit_smoke(folder,ROOT/'tests/no_std_combinations.json',None,profile,a.llvm_library)
             evidence['cases']+=rs;evidence['source_sha256'].update(ss)
     (out/'execution-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     mutation=fresh('mutation');inventory=fresh('api-inventory')

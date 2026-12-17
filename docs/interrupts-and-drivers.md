@@ -1,7 +1,9 @@
 # Critical sections, interrupts and firmware drivers
 
-The original 6809 implementation lives in external `.S` files. Rust inline
-`asm!` remains unsupported. ROM and Disk BASIC expose `critical`, `basic` and
+The original interrupt handlers and 6809 implementation live in external `.S`
+files. Rust inline `asm!` supports an initial subset: operand-free templates
+and the generic `reg` constraint for `i8`/`i16`; it does not replace the
+external handler/driver boundary. ROM and Disk BASIC expose `critical`, `basic` and
 `interrupts` in `coco_runtime`. OS-9 exposes kernel-backed services instead;
 its process API never masks IRQ/FIRQ or installs PIA/vector hooks.
 

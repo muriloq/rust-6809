@@ -1,12 +1,17 @@
 """Namespace-aware public API compatibility checks between compiler inventories."""
-import hashlib,json
+import hashlib,json,re
+
+def normalize_metadata(text):
+    # DefIndex/CrateNum and private impl sequence are compiler bookkeeping.
+    # Keep DefPath, type spelling, region binder indices and all constraints.
+    return re.sub(r'\{impl#\d+\}', '{impl}', re.sub(r'DefId\(\d+:\d+ ~ ', 'DefId(', text))
 
 def fingerprint(rows,namespace):
     grouped={}
     for row in rows:
         if row.get('hidden')or not row['path'].startswith('std::'):continue
         key=row['path']+'|'+namespace(row['kind'])
-        grouped.setdefault(key,set()).add((row['kind'],row.get('signature',''),row.get('constraints','')))
+        grouped.setdefault(key,set()).add((row['kind'],normalize_metadata(row.get('signature','')),normalize_metadata(row.get('constraints',''))))
     return {key:hashlib.sha256(json.dumps(sorted(values),separators=(',',':')).encode()).hexdigest()for key,values in sorted(grouped.items())}
 
 def compare(old,new):

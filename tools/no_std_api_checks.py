@@ -99,6 +99,7 @@ def inspect_operations(folder,name,level):
         'alloc_api_btreemap_retain':('btreemap_retain_case',['retain']),
         'alloc_api_btreemap_split_off':('btreemap_split_off_case',['split_off']),
         'alloc_api_btreemap_append':('btreemap_append_case',['append']),
+        'alloc_api_btreemap_append_large_os9':('btreemap_append_large_case',['append']),
         'alloc_api_btreemap_remove_entry':('btreemap_remove_entry_case',['remove_entry']),
         'alloc_api_btreemap_pop_extremes':('btreemap_pop_extremes_case',['pop_first','pop_last']),
     }

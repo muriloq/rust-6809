@@ -1,6 +1,6 @@
 --- a/src/gdb.c
 +++ b/src/gdb.c
-@@ -84,6 +84,57 @@
+@@ -84,6 +84,58 @@
  #include "mc6883.h"
  #include "xroar.h"
  
@@ -43,8 +43,9 @@
 +  unsigned init = DELEGATE_CALL(part->get_register, target->reg_num[coco_profile_init]);
 +  if (!(init & 1)) return;
 +  /* The kernel switches task MMU before restoring the user stack. Its
-+     common top-page instructions are outside the user interval. */
-+  if (DELEGATE_CALL(target->reg_part[8]->get_register, target->reg_num[8]) >= 0xe000) return;
++     common top-page instructions are outside the default user interval.
++     An explicitly validated module range may contain user code above $e000. */
++  if (!coco_code_active && pc >= 0xe000) return;
 +  unsigned char pages[16];
 +  if (debug_get_register_composite(target,coco_profile_page,16,pages)!=16) return;
 +  if ((pages[8]&63)!=coco_profile_bank) return;
@@ -58,7 +59,7 @@
  struct gdb_interface_private {
  	struct machine *machine;
  
-@@ -160,6 +211,7 @@
+@@ -160,6 +212,7 @@
  	*gip = (struct gdb_interface_private){0};
  
  	gip->machine = m;
@@ -66,7 +67,7 @@
  	gip->run_state = gdb_run_state_running;
  	gip->listenfd = -1;
  	gip->sockfd = -1;
-@@ -973,6 +1025,32 @@
+@@ -973,6 +1026,32 @@
  	*reply = '\0';
  	if (0 == strcmp(cmd, "cycles")) {
  		sprintf(reply, "%zu cycles %s\n", (size_t) event_current_tick, args);

@@ -1,5 +1,8 @@
 # CoCo platform services
 
+The active HDB-DOS / NitrOS-9 I/II service unification and qualification command
+are documented in [shared services](shared-services.md).
+
 The separate [Disk BASIC std port](std-diskbasic.md) now provides a real `std`
 crate. This document describes the existing `coco-runtime` services used by
 freestanding ROM/DECB/OS-9 applications.
@@ -21,7 +24,8 @@ packaging and loaders are retained.
 | `fs::read`, `read_limited`, `write` | Unsupported | Yes, explicit RAM limits | Yes, explicit RAM limits |
 | `fs::read_dir` | Unsupported | Flat root directory | Hierarchical native directories |
 | `time::calendar`, `sleep_ticks` | Unsupported | Unsupported | F$Time / F$Sleep |
-| Arc, threads, networking, unwinding | Not provided | Not provided | Not provided |
+| `Arc`, software atomics | Outside current scope | Optional [interrupt-exclusion implementation](atomics-and-arc.md); deferred IRQ releases | Optional [private-process provider](atomics-and-arc.md), with deferred/polled signals |
+| Threads, networking, unwinding | Not provided | Not provided | Not provided |
 
 ## Heap and collections
 

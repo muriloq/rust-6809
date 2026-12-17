@@ -120,9 +120,17 @@ each case's `regression.s`, beside LLVM IR, linker map and diagnostics.
 ## Remaining limits
 
 This is still a restricted Rust port. Unlisted intrinsics/layouts need further
-qualification. The known aggressively inlined aligned-frame allocator issue,
-Rust inline assembly, broader IRQ/FIRQ ownership and physical hardware validation
-remain separate work. Binary128 still has its documented four arithmetic
+qualification. The reproduced inlined arena/aligned-frame allocator failure is
+[fixed with permanent regressions](os9-aligned-frames.md). Rust inline assembly
+beyond its initial supported subset, broader IRQ/FIRQ ownership and physical
+hardware validation remain separate work. Native core atomics are available on
+DECB only; OS-9 keeps them disabled. Binary128 still has its documented four arithmetic
 operations; this change does not qualify its comparisons, conversions, square
-root, FMA or text formatting. Atomics, threads and unwinding were not added.
+root, FMA or text formatting. The optional wider software atomics/Arc provider
+is qualified separately in [its provider scope](atomics-and-arc.md); threads and unwinding
+remain unsupported.
 The larger standard-library services remain an optional platform layer.
+
+The [consolidated no_std gate](no-std-qualification.md) refreshes core/alloc,
+checks shared core identity and audits API qualification gaps on the active
+HDB-DOS/NitrOS-9 I/II scope.

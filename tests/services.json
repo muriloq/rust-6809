@@ -68,7 +68,11 @@
         "expected": 1
       }
     ],
-    "disk_writes": true
+    "disk_writes": true,
+    "runtime_optimizations": {
+      "decb": "z"
+    },
+    "compact_lto": true
   },
   {
     "id": "services_console",

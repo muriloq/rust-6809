@@ -267,4 +267,14 @@ MODELS['alloc_api_btreeset_append']=btreeset_append
 MODELS['alloc_api_btreeset_remove']=btreeset_remove
 MODELS['alloc_api_btreeset_pop_extremes']=btreeset_pop_extremes
 MODELS.update(alloc_api_btreemap_range=btreemap_range,alloc_api_btreemap_retain=btreemap_retain,alloc_api_btreemap_split_off=btreemap_split_off,alloc_api_btreemap_append=btreemap_append,alloc_api_btreemap_remove_entry=btreemap_remove_entry,alloc_api_btreemap_pop_extremes=btreemap_pop_extremes)
+
+def btreemap_append_large(a,b,salt):
+    value=0x811c9dc5
+    for key in range(128):
+        index=key//2
+        item=((a+index*257)&MASK if key%2==0 else (b+index*521)&MASK)^salt
+        value=((value*0x01000193)&0xffffffff)^((key<<16)|item)
+    return value
+
+MODELS['alloc_api_btreemap_append_large_os9']=btreemap_append_large
 MODELS['combo_api_core_atomics']=core_atomics

@@ -1,0 +1,174 @@
+{
+  "status": "PASS",
+  "scope": "Historical before snapshot versus current after; compare identical input vectors. Fixed prologue reservations exclude register saves/alignment/callees; observed call-chain stack is the primary measure. Code+read-only+writeable static+observed stack is not the OS total reserved footprint.",
+  "rows": [
+    {
+      "profile": "hdbdos",
+      "opt": "0",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 1797,
+      "after_stack_bytes_common": 997,
+      "after_stack_bytes_all_inputs": 997,
+      "stack_saved_bytes_common": 800,
+      "before_code_and_rodata_bytes": 5967,
+      "after_code_and_rodata_bytes": 6235,
+      "before_fixed_exercise_frame": 1696,
+      "after_fixed_exercise_frame": 656,
+      "after_fixed_rounds_frame": 230,
+      "after_fixed_holes_frame": 204,
+      "after_largest_allocator_frame": 20,
+      "peak_components_saved_common": 532
+    },
+    {
+      "profile": "hdbdos",
+      "opt": "2",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 839,
+      "after_stack_bytes_common": 823,
+      "after_stack_bytes_all_inputs": 823,
+      "stack_saved_bytes_common": 16,
+      "before_code_and_rodata_bytes": 4365,
+      "after_code_and_rodata_bytes": 4363,
+      "before_fixed_exercise_frame": 768,
+      "after_fixed_exercise_frame": 752,
+      "after_fixed_rounds_frame": 0,
+      "after_fixed_holes_frame": 0,
+      "after_largest_allocator_frame": 22,
+      "peak_components_saved_common": 18
+    },
+    {
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 1878,
+      "after_stack_bytes_common": 989,
+      "after_stack_bytes_all_inputs": 989,
+      "stack_saved_bytes_common": 889,
+      "before_code_and_rodata_bytes": 9392,
+      "after_code_and_rodata_bytes": 8883,
+      "before_fixed_exercise_frame": 1792,
+      "after_fixed_exercise_frame": 656,
+      "after_fixed_rounds_frame": 239,
+      "after_fixed_holes_frame": 206,
+      "after_largest_allocator_frame": 22,
+      "peak_components_saved_common": 1398
+    },
+    {
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 821,
+      "after_stack_bytes_common": 805,
+      "after_stack_bytes_all_inputs": 805,
+      "stack_saved_bytes_common": 16,
+      "before_code_and_rodata_bytes": 9060,
+      "after_code_and_rodata_bytes": 9191,
+      "before_fixed_exercise_frame": 784,
+      "after_fixed_exercise_frame": 768,
+      "after_fixed_rounds_frame": 0,
+      "after_fixed_holes_frame": 0,
+      "after_largest_allocator_frame": 5,
+      "peak_components_saved_common": -115
+    },
+    {
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 1878,
+      "after_stack_bytes_common": 989,
+      "after_stack_bytes_all_inputs": 989,
+      "stack_saved_bytes_common": 889,
+      "before_code_and_rodata_bytes": 9428,
+      "after_code_and_rodata_bytes": 8919,
+      "before_fixed_exercise_frame": 1792,
+      "after_fixed_exercise_frame": 656,
+      "after_fixed_rounds_frame": 239,
+      "after_fixed_holes_frame": 206,
+      "after_largest_allocator_frame": 22,
+      "peak_components_saved_common": 1398
+    },
+    {
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "compared_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "before_stack_bytes_common": 821,
+      "after_stack_bytes_common": 805,
+      "after_stack_bytes_all_inputs": 805,
+      "stack_saved_bytes_common": 16,
+      "before_code_and_rodata_bytes": 9096,
+      "after_code_and_rodata_bytes": 9227,
+      "before_fixed_exercise_frame": 784,
+      "after_fixed_exercise_frame": 768,
+      "after_fixed_rounds_frame": 0,
+      "after_fixed_holes_frame": 0,
+      "after_largest_allocator_frame": 5,
+      "peak_components_saved_common": -115
+    }
+  ]
+}

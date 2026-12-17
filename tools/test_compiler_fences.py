@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retain compiler barriers through scheduling; reject unsupported atomic fences."""
+"""Retain single-thread and 6809 IRQ-serialized system fences as barriers."""
 import argparse,json,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -14,11 +14,13 @@ def check(folder):
   body=mir.read_text().split('body:',1)[1]
   assert body.count('MEMBARRIER')==4,'compiler barrier lost before scheduling'
   with (folder/('object-O'+level+'.log')).open('w')as log:subprocess.run([str(llc),'-mcpu=mc6809','-O'+level,'-verify-machineinstrs','-filetype=obj',str(source),'-o',str(folder/('fence-O'+level+'.o'))],check=True,stdout=log,stderr=log)
-  bad=folder/'system-fence.ll';bad.write_text(source.read_text().replace('syncscope("singlethread") ',''))
-  result=subprocess.run([str(llc),'-mcpu=mc6809','-O'+level,str(bad),'-o',str(folder/'unsupported.s')],capture_output=True,text=True)
-  (folder/('unsupported-O'+level+'.log')).write_text(result.stderr)
-  assert result.returncode!=0 and 'supports only singlethread compiler fences' in result.stderr
-  rows.append(dict(opt=level,compiler_barriers=4,unsupported_system_fence_rejected=True))
+  system=folder/'system-fence.ll';system.write_text(source.read_text().replace('syncscope("singlethread") ',''))
+  system_mir=folder/('system-fence-O'+level+'.mir')
+  with (folder/('system-fence-O'+level+'.log')).open('w')as log:
+   subprocess.run([str(llc),'-mcpu=mc6809','-O'+level,'-verify-machineinstrs','-stop-after=instruction-select',str(system),'-o',str(system_mir)],check=True,stdout=log,stderr=log)
+  system_body=system_mir.read_text().split('body:',1)[1]
+  assert system_body.count('MEMBARRIER')==4,'6809 system fence did not remain an ordering barrier'
+  rows.append(dict(opt=level,compiler_barriers=4,system_fences_serialized_by_irq_masking=True))
  (folder/'summary.json').write_text(json.dumps(dict(status='PASS',checks=rows),indent=2)+'\n')
  return rows
 if __name__=='__main__':

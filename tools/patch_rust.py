@@ -15,6 +15,8 @@ def main():
         prefix = archive.getnames()[0].split('/')[0]
         for name in ["compiler/rustc_llvm/build.rs", "compiler/rustc_llvm/src/lib.rs",
                      "compiler/rustc_target/src/callconv/mod.rs",
+                     "compiler/rustc_target/src/asm/mod.rs",
+                     "compiler/rustc_codegen_llvm/src/asm.rs",
                      "library/core/src/ffi/primitives.rs",
                      "library/core/src/fmt/num.rs",
                      "compiler/rustc_llvm/llvm-wrapper/PassWrapper.cpp",
@@ -153,6 +155,88 @@ mod unsupported_wide_format {
         }
         match &spec.arch {
             Arch::X86 => x86::compute_rust_abi_info(cx, self),''')
+    asm_target = "compiler/rustc_target/src/asm/mod.rs"
+    edit(asm_target, "mod msp430;", "mod msp430;\nmod mc6809;")
+    edit(asm_target, "pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};",
+         "pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};\npub use mc6809::Mc6809InlineAsmRegClass;")
+    edit(asm_target, "    CSKY,\n}", "    CSKY,\n    Mc6809,\n}")
+    edit(asm_target, "    CSKY(CSKYInlineAsmRegClass),\n    // Placeholder for invalid register constraints for the current target",
+         "    CSKY(CSKYInlineAsmRegClass),\n    Mc6809(Mc6809InlineAsmRegClass),\n    // Placeholder for invalid register constraints for the current target")
+    edit(asm_target, "            Self::CSKY(r) => r.name(),\n            Self::Err => rustc_span::sym::reg,",
+         "            Self::CSKY(r) => r.name(),\n            Self::Mc6809(r) => r.name(),\n            Self::Err => rustc_span::sym::reg,")
+    edit(asm_target, "            Self::CSKY(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::CSKY),\n            Self::Err => unreachable!",
+         "            Self::CSKY(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::CSKY),\n            Self::Mc6809(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::Mc6809),\n            Self::Err => unreachable!")
+    edit(asm_target, "            Self::CSKY(r) => r.suggest_modifier(arch, ty),\n            Self::Err => unreachable!",
+         "            Self::CSKY(r) => r.suggest_modifier(arch, ty),\n            Self::Mc6809(r) => r.suggest_modifier(arch, ty),\n            Self::Err => unreachable!")
+    edit(asm_target, "            Self::CSKY(r) => r.default_modifier(arch),\n            Self::Err => unreachable!",
+         "            Self::CSKY(r) => r.default_modifier(arch),\n            Self::Mc6809(r) => r.default_modifier(arch),\n            Self::Err => unreachable!")
+    edit(asm_target, "            Self::CSKY(r) => r.supported_types(arch).into(),\n            Self::Err => unreachable!",
+         "            Self::CSKY(r) => r.supported_types(arch).into(),\n            Self::Mc6809(r) => r.supported_types(arch).into(),\n            Self::Err => unreachable!")
+    edit(asm_target, "            Self::CSKY(r) => r.valid_modifiers(arch),\n            Self::Err => unreachable!",
+         "            Self::CSKY(r) => r.valid_modifiers(arch),\n            Self::Mc6809(r) => r.valid_modifiers(arch),\n            Self::Err => unreachable!")
+    edit(asm_target, "            Arch::Other(_) => None,", '''            Arch::Other(name) if name == "mc6809" => Some(Self::Mc6809),
+            Arch::Other(_) => None,''')
+    edit(asm_target, '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmReg::parse(name)?),
+        })''', '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmReg::parse(name)?),
+            InlineAsmArch::Mc6809 => {
+                return Err("MC6809 inline asm does not support explicit register operands yet")
+            }
+        })''')
+    edit(asm_target, '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmRegClass::parse(name)?),
+        })''', '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmRegClass::parse(name)?),
+            InlineAsmArch::Mc6809 => Self::Mc6809(Mc6809InlineAsmRegClass::parse(name)?),
+        })''')
+    edit(asm_target, '''        InlineAsmArch::CSKY => {
+            let mut map = csky::regclass_map();
+            csky::fill_reg_map(arch, reloc_model, target_features, target, &mut map);
+            map
+        }
+    }''', '''        InlineAsmArch::CSKY => {
+            let mut map = csky::regclass_map();
+            csky::fill_reg_map(arch, reloc_model, target_features, target, &mut map);
+            map
+        }
+        InlineAsmArch::Mc6809 => mc6809::regclass_map(),
+    }''')
+    llvm_asm = "compiler/rustc_codegen_llvm/src/asm.rs"
+    edit(llvm_asm, '''                InlineAsmArch::M68k => {
+                    constraints.push("~{ccr}".to_string());
+                }
+                InlineAsmArch::CSKY => {''', '''                InlineAsmArch::M68k => {
+                    constraints.push("~{ccr}".to_string());
+                }
+                InlineAsmArch::Mc6809 => {
+                    constraints.push("~{cc}".to_string());
+                }
+                InlineAsmArch::CSKY => {''')
+    edit(llvm_asm, '            CSKY(CSKYInlineAsmRegClass::freg) => "f",',
+         '            CSKY(CSKYInlineAsmRegClass::freg) => "f",\n            Mc6809(Mc6809InlineAsmRegClass::reg) => "r",')
+    edit(llvm_asm, '        CSKY(_) => None,', '        CSKY(_) => None,\n        Mc6809(_) => None,')
+    edit(llvm_asm, '        CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),',
+         '        CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),\n        Mc6809(Mc6809InlineAsmRegClass::reg) => cx.type_i16(),')
+    mc6809_asm = "compiler/rustc_target/src/asm/mc6809.rs"
+    mc6809_asm_text = '''use rustc_span::Symbol;
+
+use super::{InlineAsmArch, InlineAsmType, ModifierInfo};
+
+def_reg_class! {
+    Mc6809 Mc6809InlineAsmRegClass {
+        reg,
+    }
+}
+
+impl Mc6809InlineAsmRegClass {
+    pub fn valid_modifiers(self, _arch: InlineAsmArch) -> &'static [char] { &[] }
+    pub fn suggest_class(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<Self> { None }
+    pub fn suggest_modifier(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<ModifierInfo> { None }
+    pub fn default_modifier(self, _arch: InlineAsmArch) -> Option<ModifierInfo> { None }
+    pub fn supported_types(self, _arch: InlineAsmArch) -> &'static [(InlineAsmType, Option<Symbol>)] {
+        match self { Self::reg => types! { _: I8, I16; } }
+    }
+}
+'''
+    changes[mc6809_asm] = ("", mc6809_asm_text)
+
     # This fork is an earlier LLVM 24 snapshot than rustc's LLVM-24 API
     # conditionals expect. Keep the working legacy emission interface; do not
     # remove optimizations or replace any target operation.
@@ -232,7 +316,8 @@ where Ty: TyAbiInterface<'a, C> + Copy,
         if not path.exists() or path.read_text() != after:
             path.write_text(after)
     names = ["compiler/rustc_llvm/build.rs", "compiler/rustc_llvm/src/lib.rs",
-             "compiler/rustc_target/src/callconv/mod.rs", "library/core/src/ffi/primitives.rs",
+             "compiler/rustc_target/src/callconv/mod.rs", asm_target, llvm_asm, mc6809_asm,
+             "library/core/src/ffi/primitives.rs",
              "library/core/src/fmt/num.rs", decimal_name, new_name, wrapper, reliable, *compact_files]
     patch = []
     with tarfile.open(ROOT / ".tools/rust.tar.gz") as archive:

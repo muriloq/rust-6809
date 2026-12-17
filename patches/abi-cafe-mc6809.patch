@@ -1,0 +1,321 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -116,6 +116,10 @@
+ 
+     let harness = Arc::new(TestHarness::new(test_rules, tests, &cfg));
+     debug!("initialized test harness!");
++
++    if let Some(directory) = std::env::var_os("ABI_CAFE_MC6809_DIRECTORY") {
++        return rt.block_on(harness::mc6809::execute(&harness, std::path::Path::new(&directory)));
++    }
+ 
+     // Run the tests
+     let mut tasks = vec![];
+--- a/src/harness/mod.rs
++++ b/src/harness/mod.rs
+@@ -16,6 +16,7 @@
+ mod build;
+ mod check;
+ mod generate;
++pub mod mc6809;
+ mod read;
+ pub mod report;
+ mod run;
+--- a/src/harness/check.rs
++++ b/src/harness/check.rs
+@@ -9,12 +9,21 @@
+ 
+ impl TestHarness {
+     pub async fn check_test(
++        &self,
++        key: &TestKey,
++        run: &RunOutput,
++    ) -> CheckOutput {
++        self.check_test_with_endian(key, run, cfg!(target_endian = "big")).await
++    }
++
++    pub(crate) async fn check_test_with_endian(
+         &self,
+         key: &TestKey,
+         RunOutput {
+             caller_funcs,
+             callee_funcs,
+         }: &RunOutput,
++        big_endian: bool,
+     ) -> CheckOutput {
+         let test = self
+             .test_with_vals(&key.test, key.options.val_generator)
+@@ -52,7 +61,7 @@
+                 let val_idx = expected_val.absolute_val_idx;
+                 let caller_val = caller_func.vals.get(val_idx).unwrap_or(&empty_val);
+                 let callee_val = callee_func.vals.get(val_idx).unwrap_or(&empty_val);
+-                if let Err(e) = self.check_val(&test, expected_val, caller_val, callee_val) {
++                if let Err(e) = self.check_val(&test, expected_val, caller_val, callee_val, big_endian) {
+                     results.push(SubtestDetails {
+                         result: Err(e),
+                         minimized: None,
+@@ -77,9 +86,10 @@
+         // This will be done again after all tests have been run, but it's
+         // useful to keep a version of this near the actual compilation/execution
+         // in case the compilers spit anything interesting to stdout/stderr.
+-        let names = test
+-            .types
+-            .all_funcs()
++        let names = options
++            .functions
++            .active_funcs(&test.types)
++            .into_iter()
+             .map(|func_id| self.full_subtest_name(key, &test.types.realize_func(func_id).name))
+             .collect::<Vec<_>>();
+         let max_name_len = names.iter().fold(0, |max, name| max.max(name.len()));
+@@ -124,6 +134,7 @@
+         expected_val: ValueRef,
+         caller_val: &ValBuffer,
+         callee_val: &ValBuffer,
++        big_endian: bool,
+     ) -> Result<(), CheckFailure> {
+         let types = &test.types;
+         // Enums and Taggeds are "fake" fields representing the semantic value (tag).
+@@ -136,8 +147,8 @@
+         // time we're here to print <other variant> and shrug.
+         if let Ty::Tagged(tagged_ty) = types.realize_ty(expected_val.ty) {
+             let expected_tag = expected_val.generate_idx(tagged_ty.variants.len());
+-            let caller_tag = load_tag(caller_val);
+-            let callee_tag = load_tag(callee_val);
++            let caller_tag = load_tag(caller_val, big_endian);
++            let callee_tag = load_tag(callee_val, big_endian);
+ 
+             if caller_tag != Some(expected_tag) || callee_tag != Some(expected_tag) {
+                 let expected = tagged_variant_name(tagged_ty, Some(expected_tag));
+@@ -147,8 +158,8 @@
+             }
+         } else if let Ty::Enum(enum_ty) = types.realize_ty(expected_val.ty) {
+             let expected_tag = expected_val.generate_idx(enum_ty.variants.len());
+-            let caller_tag = load_tag(caller_val);
+-            let callee_tag = load_tag(callee_val);
++            let caller_tag = load_tag(caller_val, big_endian);
++            let callee_tag = load_tag(callee_val, big_endian);
+ 
+             if caller_tag != Some(expected_tag) || callee_tag != Some(expected_tag) {
+                 let expected = enum_variant_name(enum_ty, Some(expected_tag));
+@@ -158,8 +169,8 @@
+             }
+         } else if let Ty::Primitive(PrimitiveTy::Bool) = types.realize_ty(expected_val.ty) {
+             let expected_tag = expected_val.generate_idx(2);
+-            let caller_tag = load_tag(caller_val);
+-            let callee_tag = load_tag(callee_val);
++            let caller_tag = load_tag(caller_val, big_endian);
++            let callee_tag = load_tag(callee_val, big_endian);
+ 
+             if caller_tag != Some(expected_tag) || callee_tag != Some(expected_tag) {
+                 let expected = bool_variant_name(expected_tag, Some(expected_tag));
+@@ -194,10 +205,15 @@
+     }
+ }
+ 
+-fn load_tag(val: &ValBuffer) -> Option<usize> {
++fn load_tag(val: &ValBuffer, big_endian: bool) -> Option<usize> {
+     let buf = val.bytes.get(..4)?;
+     let bytes = <[u8; 4]>::try_from(buf).ok()?;
+-    Some(u32::from_ne_bytes(bytes) as usize)
++    let tag = if big_endian {
++        u32::from_be_bytes(bytes)
++    } else {
++        u32::from_le_bytes(bytes)
++    };
++    Some(tag as usize)
+ }
+ 
+ fn tagged_variant_name(tagged_ty: &kdl_script::types::TaggedTy, tag: Option<usize>) -> String {
+--- /dev/null
++++ b/src/harness/mc6809.rs
+@@ -0,0 +1,165 @@
++//! Export ABI Cafe's generated source and check traces from the CoCo runner.
++use std::{collections::BTreeMap, error::Error, fs, path::Path};
++
++use kdl_script::parse::LangRepr;
++use serde::{Deserialize, Serialize};
++
++use super::run::{FuncBuffer, TestBuffer, ValBuffer};
++use crate::{harness::test::*, harness::vals::ValueGeneratorKind, harness::TestHarness};
++
++#[derive(Serialize)]
++struct Case {
++    test: String,
++    function: String,
++    index: usize,
++    fields: Vec<usize>,
++    sources: BTreeMap<String, Source>,
++}
++
++#[derive(Serialize)]
++#[serde(untagged)]
++enum Source {
++    File { path: String },
++    Error { error: String, unsupported: bool },
++}
++
++#[derive(Deserialize)]
++struct Trace {
++    index: usize,
++    caller: BTreeMap<usize, Vec<u8>>,
++    callee: BTreeMap<usize, Vec<u8>>,
++}
++
++#[derive(Deserialize)]
++struct Request {
++    test: String,
++    caller: String,
++    callee: String,
++    trace: String,
++}
++
++fn options(index: usize) -> TestOptions {
++    TestOptions {
++        convention: CallingConvention::C,
++        functions: FunctionSelector::One { idx: index, args: ArgSelector::All },
++        repr: LangRepr::C,
++        val_writer: WriteImpl::HarnessCallback,
++        val_generator: ValueGeneratorKind::Graffiti,
++    }
++}
++
++fn buffer(index: usize, fields: BTreeMap<usize, Vec<u8>>) -> TestBuffer {
++    let mut funcs = Vec::new();
++    funcs.resize_with(index + 1, FuncBuffer::default);
++    let vals = &mut funcs[index].vals;
++    for (field, bytes) in fields {
++        if vals.len() <= field {
++            vals.resize_with(field + 1, ValBuffer::default);
++        }
++        vals[field].bytes = bytes;
++    }
++    TestBuffer {
++        funcs,
++        cur_func: Some(index),
++        had_missing_set_func: false,
++        had_double_writes: vec![],
++    }
++}
++
++async fn export(harness: &TestHarness, root: &Path) -> Result<(), Box<dyn Error>> {
++    use crate::error::GenerateError;
++
++    fs::create_dir(root.join("sources"))?;
++    let mut cases = Vec::new();
++    for test in harness.all_tests() {
++        for index in test.types.all_funcs() {
++            let options = options(index);
++            let with_values = harness.test_with_vals(&test.name, options.val_generator).await;
++            let mut fields = Vec::new();
++            if let Ok(values) = &with_values {
++                fields = values.vals.at_func(index).flatten()
++                    .filter(|field| field.should_write_val(&options))
++                    .map(|field| field.absolute_val_idx).collect();
++            }
++            // The cartridge callback ABI uses 16-bit function and field indices.
++            if index > u16::MAX as usize || fields.iter().any(|&field| field > u16::MAX as usize) {
++                return Err(format!("MC6809 callback index out of range for {}", test.name).into());
++            }
++            let mut sources = BTreeMap::new();
++            for (language, toolchain_id) in [("c", "clang"), ("rust", "rustc")] {
++                for role in [CallSide::Caller, CallSide::Callee] {
++                    let mut text = String::new();
++                    let result = async {
++                        let values = with_values.as_ref().map_err(|e| {
++                            GenerateError::Unsupported(crate::error::UnsupportedError::Other(format!("value tree: {e}")))
++                        })?;
++                        let lower = harness.test_with_toolchain(values.clone(), toolchain_id.into()).await?;
++                        let input = lower.with_options(options.clone())?;
++                        let toolchain = &harness.toolchains.toolchains[toolchain_id];
++                        match role {
++                            CallSide::Caller => toolchain.generate_caller(&mut text, input),
++                            CallSide::Callee => toolchain.generate_callee(&mut text, input),
++                        }
++                    }.await;
++                    let role = role.name();
++                    let source = match result {
++                        Ok(()) => {
++                            let extension = if language == "c" { "c" } else { "rs" };
++                            let path = format!("sources/{:04}-{role}.{extension}", cases.len());
++                            let (original, compact) = if language == "c" {
++                                ("harness/c/harness_prefix.h", "harness/mc6809/c_prefix.h")
++                            } else {
++                                ("harness/rust/harness_prefix.rs", "harness/mc6809/rust_prefix.rs")
++                            };
++                            let prefix = crate::files::get_file(original);
++                            if text.matches(&prefix).count() != 1 {
++                                return Err(format!("unexpected ABI Cafe callback prefix in {path}").into());
++                            }
++                            text = text.replacen(&prefix, &crate::files::get_file(compact), 1);
++                            fs::write(root.join(&path), text)?;
++                            Source::File { path }
++                        }
++                        Err(error) => Source::Error {
++                            unsupported: matches!(error, GenerateError::Unsupported(_)),
++                            error: error.to_string(),
++                        },
++                    };
++                    sources.insert(format!("{language}-{role}"), source);
++                }
++            }
++            cases.push(Case {
++                test: test.name.clone(),
++                function: test.types.realize_func(index).name.to_string(),
++                index, fields, sources,
++            });
++        }
++    }
++    fs::write(root.join("inventory.json"), serde_json::to_vec_pretty(&cases)?)?;
++    Ok(())
++}
++
++async fn check(harness: &TestHarness, root: &Path) -> Result<(), Box<dyn Error>> {
++    use super::report::{RunOutput, TestKey};
++    let requests: Vec<Request> = serde_json::from_slice(&fs::read(root.join("check-requests.json"))?)?;
++    let mut answers = Vec::new();
++    for request in requests {
++        let trace: Trace = serde_json::from_slice(&fs::read(root.join(&request.trace))?)?;
++        let options = options(trace.index);
++        harness.test_with_vals(&request.test, options.val_generator).await?;
++        let key = TestKey { test: request.test, caller: request.caller, callee: request.callee, options };
++        let values = RunOutput { caller_funcs: buffer(trace.index, trace.caller),
++                                 callee_funcs: buffer(trace.index, trace.callee) };
++        let result = harness.check_test_with_endian(&key, &values, true).await;
++        answers.push(result);
++    }
++    fs::write(root.join("checks.json"), serde_json::to_vec_pretty(&answers)?)?;
++    Ok(())
++}
++
++pub async fn execute(harness: &TestHarness, root: &Path) -> Result<(), Box<dyn Error>> {
++    if root.join("check-requests.json").is_file() {
++        check(harness, root).await
++    } else {
++        export(harness, root).await
++    }
++}
+--- /dev/null
++++ b/include/harness/mc6809/c_prefix.h
+@@ -0,0 +1,6 @@
++#define CALLER_VALS 0
++#define CALLEE_VALS 1
++extern void abi_set_func(uint8_t side, uint16_t index);
++extern void abi_write_val(uint8_t side, uint16_t index, const uint8_t *value, uint16_t size);
++#define set_func(vals, func_idx) abi_set_func(vals, func_idx)
++#define write_val(vals, val_idx, val) abi_write_val(vals, val_idx, (const uint8_t *)&(val), sizeof(val))
+--- /dev/null
++++ b/include/harness/mc6809/rust_prefix.rs
+@@ -0,0 +1,12 @@
++const CALLER_VALS: u8 = 0;
++const CALLEE_VALS: u8 = 1;
++extern "C" {
++    fn abi_set_func(side: u8, index: u16);
++    fn abi_write_val(side: u8, index: u16, value: *const u8, size: u16);
++}
++unsafe fn set_func(side: u8, index: u16) {
++    abi_set_func(side, index);
++}
++unsafe fn write_val<T>(side: u8, index: u16, value: &T) {
++    abi_write_val(side, index, value as *const T as *const u8, core::mem::size_of::<T>() as u16);
++}

@@ -58,6 +58,180 @@
          match &spec.arch {
              Arch::X86 => x86::compute_rust_abi_info(cx, self),
              Arch::RiscV32 | Arch::RiscV64 => riscv::compute_rust_abi_info(cx, self),
+--- a/compiler/rustc_target/src/asm/mod.rs
++++ b/compiler/rustc_target/src/asm/mod.rs
+@@ -187,6 +187,7 @@
+ mod m68k;
+ mod mips;
+ mod msp430;
++mod mc6809;
+ mod nvptx;
+ mod powerpc;
+ mod riscv;
+@@ -208,6 +209,7 @@
+ pub use m68k::{M68kInlineAsmReg, M68kInlineAsmRegClass};
+ pub use mips::{MipsInlineAsmReg, MipsInlineAsmRegClass};
+ pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};
++pub use mc6809::Mc6809InlineAsmRegClass;
+ pub use nvptx::{NvptxInlineAsmReg, NvptxInlineAsmRegClass};
+ pub use powerpc::{PowerPCInlineAsmReg, PowerPCInlineAsmRegClass};
+ pub use riscv::{RiscVInlineAsmReg, RiscVInlineAsmRegClass};
+@@ -248,6 +250,7 @@
+     Msp430,
+     M68k,
+     CSKY,
++    Mc6809,
+ }
+ 
+ impl InlineAsmArch {
+@@ -281,6 +284,7 @@
+             Arch::M68k => Some(Self::M68k),
+             Arch::CSky => Some(Self::CSKY),
+             Arch::Xtensa => Some(Self::Xtensa),
++            Arch::Other(name) if name == "mc6809" => Some(Self::Mc6809),
+             Arch::Other(_) => None,
+         }
+     }
+@@ -399,6 +403,9 @@
+             InlineAsmArch::Msp430 => Self::Msp430(Msp430InlineAsmReg::parse(name)?),
+             InlineAsmArch::M68k => Self::M68k(M68kInlineAsmReg::parse(name)?),
+             InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmReg::parse(name)?),
++            InlineAsmArch::Mc6809 => {
++                return Err("MC6809 inline asm does not support explicit register operands yet")
++            }
+         })
+     }
+ 
+@@ -511,6 +518,7 @@
+     Msp430(Msp430InlineAsmRegClass),
+     M68k(M68kInlineAsmRegClass),
+     CSKY(CSKYInlineAsmRegClass),
++    Mc6809(Mc6809InlineAsmRegClass),
+     // Placeholder for invalid register constraints for the current target
+     Err,
+ }
+@@ -538,6 +546,7 @@
+             Self::Msp430(r) => r.name(),
+             Self::M68k(r) => r.name(),
+             Self::CSKY(r) => r.name(),
++            Self::Mc6809(r) => r.name(),
+             Self::Err => rustc_span::sym::reg,
+         }
+     }
+@@ -567,6 +576,7 @@
+             Self::Msp430(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::Msp430),
+             Self::M68k(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::M68k),
+             Self::CSKY(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::CSKY),
++            Self::Mc6809(r) => r.suggest_class(arch, ty).map(InlineAsmRegClass::Mc6809),
+             Self::Err => unreachable!("Use of InlineAsmRegClass::Err"),
+         }
+     }
+@@ -599,6 +609,7 @@
+             Self::Msp430(r) => r.suggest_modifier(arch, ty),
+             Self::M68k(r) => r.suggest_modifier(arch, ty),
+             Self::CSKY(r) => r.suggest_modifier(arch, ty),
++            Self::Mc6809(r) => r.suggest_modifier(arch, ty),
+             Self::Err => unreachable!("Use of InlineAsmRegClass::Err"),
+         }
+     }
+@@ -631,6 +642,7 @@
+             Self::Msp430(r) => r.default_modifier(arch),
+             Self::M68k(r) => r.default_modifier(arch),
+             Self::CSKY(r) => r.default_modifier(arch),
++            Self::Mc6809(r) => r.default_modifier(arch),
+             Self::Err => unreachable!("Use of InlineAsmRegClass::Err"),
+         }
+     }
+@@ -666,6 +678,7 @@
+             Self::Msp430(r) => r.supported_types(arch).into(),
+             Self::M68k(r) => r.supported_types(arch).into(),
+             Self::CSKY(r) => r.supported_types(arch).into(),
++            Self::Mc6809(r) => r.supported_types(arch).into(),
+             Self::Err => unreachable!("Use of InlineAsmRegClass::Err"),
+         }
+     }
+@@ -708,6 +721,7 @@
+             InlineAsmArch::Msp430 => Self::Msp430(Msp430InlineAsmRegClass::parse(name)?),
+             InlineAsmArch::M68k => Self::M68k(M68kInlineAsmRegClass::parse(name)?),
+             InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmRegClass::parse(name)?),
++            InlineAsmArch::Mc6809 => Self::Mc6809(Mc6809InlineAsmRegClass::parse(name)?),
+         })
+     }
+ 
+@@ -741,6 +755,7 @@
+             Self::Msp430(r) => r.valid_modifiers(arch),
+             Self::M68k(r) => r.valid_modifiers(arch),
+             Self::CSKY(r) => r.valid_modifiers(arch),
++            Self::Mc6809(r) => r.valid_modifiers(arch),
+             Self::Err => unreachable!("Use of InlineAsmRegClass::Err"),
+         }
+     }
+@@ -1009,6 +1024,7 @@
+             csky::fill_reg_map(arch, reloc_model, target_features, target, &mut map);
+             map
+         }
++        InlineAsmArch::Mc6809 => mc6809::regclass_map(),
+     }
+ }
+ 
+--- a/compiler/rustc_codegen_llvm/src/asm.rs
++++ b/compiler/rustc_codegen_llvm/src/asm.rs
+@@ -317,6 +317,9 @@
+                 }
+                 InlineAsmArch::M68k => {
+                     constraints.push("~{ccr}".to_string());
++                }
++                InlineAsmArch::Mc6809 => {
++                    constraints.push("~{cc}".to_string());
+                 }
+                 InlineAsmArch::CSKY => {
+                     constraints.push("~{psr}".to_string());
+@@ -931,6 +934,7 @@
+             M68k(M68kInlineAsmRegClass::reg_data) => "d",
+             CSKY(CSKYInlineAsmRegClass::reg) => "r",
+             CSKY(CSKYInlineAsmRegClass::freg) => "f",
++            Mc6809(Mc6809InlineAsmRegClass::reg) => "r",
+             SpirV(SpirVInlineAsmRegClass::reg) => bug!("LLVM backend does not support SPIR-V"),
+             Err => unreachable!(),
+         }
+@@ -1048,6 +1052,7 @@
+         SpirV(SpirVInlineAsmRegClass::reg) => bug!("LLVM backend does not support SPIR-V"),
+         M68k(_) => None,
+         CSKY(_) => None,
++        Mc6809(_) => None,
+         Err => unreachable!(),
+     }
+ }
+@@ -1161,6 +1166,7 @@
+         M68k(M68kInlineAsmRegClass::reg_data) => cx.type_i32(),
+         CSKY(CSKYInlineAsmRegClass::reg) => cx.type_i32(),
+         CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),
++        Mc6809(Mc6809InlineAsmRegClass::reg) => cx.type_i16(),
+         SpirV(SpirVInlineAsmRegClass::reg) => bug!("LLVM backend does not support SPIR-V"),
+         Err => unreachable!(),
+     }
+--- /dev/null
++++ b/compiler/rustc_target/src/asm/mc6809.rs
+@@ -0,0 +1,19 @@
++use rustc_span::Symbol;
++
++use super::{InlineAsmArch, InlineAsmType, ModifierInfo};
++
++def_reg_class! {
++    Mc6809 Mc6809InlineAsmRegClass {
++        reg,
++    }
++}
++
++impl Mc6809InlineAsmRegClass {
++    pub fn valid_modifiers(self, _arch: InlineAsmArch) -> &'static [char] { &[] }
++    pub fn suggest_class(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<Self> { None }
++    pub fn suggest_modifier(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<ModifierInfo> { None }
++    pub fn default_modifier(self, _arch: InlineAsmArch) -> Option<ModifierInfo> { None }
++    pub fn supported_types(self, _arch: InlineAsmArch) -> &'static [(InlineAsmType, Option<Symbol>)] {
++        match self { Self::reg => types! { _: I8, I16; } }
++    }
++}
 --- a/library/core/src/ffi/primitives.rs
 +++ b/library/core/src/ffi/primitives.rs
 @@ -113,6 +113,7 @@

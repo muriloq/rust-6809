@@ -1,0 +1,25 @@
+struct "Packet" {
+    tag "u8"
+    word "u16"
+    wide "u32"
+}
+
+fn "scalar" {
+    inputs { first "u16"; second "u8"; }
+    outputs { _ "u16"; }
+}
+
+fn "stack_mix" {
+    inputs { a "u8"; b "u16"; c "u8"; d "u32"; e "u16"; f "i8"; g "i16"; }
+    outputs { _ "u32"; }
+}
+
+fn "aggregate" {
+    inputs { first "u8"; packet "Packet"; last "u16"; }
+    outputs { _ "Packet"; }
+}
+
+fn "synthetic_bool" {
+    inputs { a "bool"; b "bool"; }
+    outputs { _ "bool"; }
+}

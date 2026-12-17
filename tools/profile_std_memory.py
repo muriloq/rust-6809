@@ -179,7 +179,9 @@ def main():
        library,info=build_adapter(library_name,f/Path(path).name,f/'adapters'/library_name,sysroot)
        libraries+=['--extern='+library_name+'='+str(library)];row['rust_libraries'][library_name]=dict(info,original_source=path)
       budget=[]
-      if spec.get('memory_profile'):budget+=['--memory-profile',spec['memory_profile']]
+      from memory_profile import case_profile
+      memory_profile=case_profile(spec,profile)
+      if memory_profile:budget+=['--memory-profile',memory_profile]
       if spec.get('freestanding'):budget+=['--freestanding']
       for key,flag in [('os9_stack_bytes','--os9-stack-bytes'),('os9_memory_request_bytes','--os9-memory-request-bytes')]:
        if key in spec:budget += [flag,str(spec[key])]
@@ -194,7 +196,7 @@ def main():
        from os9 import execute_os9
        shutil.copyfile(f/'package/test.os9',f/'test.os9')
        from memory_profile import resolve
-       supervisor_request=resolve(spec.get('memory_profile'),'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
+       supervisor_request=resolve(memory_profile,'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
        common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request='+str(supervisor_request)]
        command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',f/'runner.os9'],f/'build.log')
        command([driver('os9'),*common,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',f/'finish.os9'],f/'build.log')

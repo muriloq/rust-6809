@@ -1,0 +1,187 @@
+{
+  "status": "PASS",
+  "scope": "Optional software atomics and Arc on 64 KiB HDB-DOS/DECB; OS-9 feature explicitly rejected",
+  "stages": [
+    {
+      "name": "unit",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 3.0717198660131544,
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ]
+    },
+    {
+      "name": "forced-host",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 1.119180965994019,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_atomics_host.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/atomics-qualified/forced-host"
+      ]
+    },
+    {
+      "name": "decb",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 49.940544463999686,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/atomics.json",
+        "--target",
+        "decb",
+        "--storage",
+        "decb",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/atomics-qualified/decb",
+        "--jobs",
+        "2"
+      ]
+    },
+    {
+      "name": "hdbdos",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 47.220405747997575,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/atomics.json",
+        "--target",
+        "decb",
+        "--storage",
+        "hdbdos",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/atomics-qualified/hdbdos",
+        "--jobs",
+        "2"
+      ]
+    },
+    {
+      "name": "mutation",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 10.502665931999218,
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_atomics.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/atomics-qualified/mutation"
+      ]
+    },
+    {
+      "name": "cargo",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 3.23323365500255,
+      "command": [
+        "/usr/bin/python3",
+        "tools/cargo_coco.py",
+        "--manifest-path",
+        "examples/atomics/Cargo.toml",
+        "--target",
+        "decb",
+        "--release",
+        "--output",
+        "/home/muriloq/rust-6809/build/atomics-qualified/cargo"
+      ]
+    },
+    {
+      "name": "os9-rejection",
+      "status": "PASS",
+      "exit": 1,
+      "seconds": 2.124076751002576,
+      "command": [
+        "/usr/bin/python3",
+        "tools/cargo_coco.py",
+        "--manifest-path",
+        "examples/atomics/Cargo.toml",
+        "--target",
+        "os9",
+        "--release",
+        "--output",
+        "/home/muriloq/rust-6809/build/atomics-qualified/os9-rejection"
+      ]
+    },
+    {
+      "name": "default-decb",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 14.235495282002375,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "decb",
+        "--storage",
+        "hdbdos",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/atomics-qualified/default-decb",
+        "--jobs",
+        "2"
+      ]
+    },
+    {
+      "name": "default-os9",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 28.110473442997318,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/atomics-qualified/default-os9",
+        "--jobs",
+        "2"
+      ]
+    }
+  ],
+  "configurations": 32,
+  "verified_feature_executions": 104,
+  "host_contended_increments": 80000,
+  "cargo_product_verified": true,
+  "os9_negative_diagnostic_verified": true,
+  "mutation_detected": true,
+  "unit_tests_latest": 217,
+  "forced_fallback_host_tests": 23,
+  "additional_checks": {
+    "unit_log": "build/atomics-pipeline-unit-final.log",
+    "unit_log_sha256": "349cefcb58f89d8660bc7e4a1b86263ab18e7113b197e1f5e7a37a6ad7f76798",
+    "post_run_source_and_vector_audit": "PASS"
+  },
+  "campaign": "build/atomics-qualified",
+  "campaign_summary_sha256": "5331af287917835db5764d3ba6e247e8c443b17d6b5d53f6781dee2292b4d7ca",
+  "sources_sha256": {
+    "tests/atomics.json": "70d062377d4041c89a87c13e525616f9051312738f7d1e20bf7fc1a3ceb7df32",
+    "crates/coco-runtime/src/atomic.rs": "9adfa3323300cd110b16b80e93d8fd32f1f419574e17631d0914a0a0cab2c3a3",
+    "crates/coco-runtime/src/sync.rs": "6ae882c180cc9021bcb0c968bf9052fa18e974c96f02d0f594b105604faa5286",
+    "crates/coco-runtime/vendor/atomics-sources.json": "3860b98896cedd28f28d2c88ef2f5734d7cdd92ccbbc388e1a7246c0df6b5679",
+    "patches/portable-atomic-mc6809.patch": "7bd51cacdb96cdb72888810a5a5be1ba5bae2a08a952fb9b0db1baa92688b4c3",
+    "tools/test_atomics.py": "fb66c217b8e60c3d6f02eedc95f1944a6bc826a4bd60b196072a6e8a949a8f61"
+  },
+  "remaining": [
+    "OS-9 kernel/signal-aware critical-section provider",
+    "Physical CoCo and mini IDE qualification",
+    "Actual external CART FIRQ source on HDB-DOS",
+    "Native core/alloc/std atomics and Arc APIs remain disabled"
+  ]
+}

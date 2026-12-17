@@ -104,3 +104,15 @@ class BaselineCommand(unittest.TestCase):
             run=subprocess.run([sys.executable,str(root/'tools/std_api_inventory.py'),'--output',str(out),'--baseline',str(baseline),'--write-baseline',str(baseline)],capture_output=True,text=True)
             self.assertEqual(run.returncode,2);self.assertIn('mutually exclusive',run.stderr)
             self.assertEqual(baseline.read_text(),'original');self.assertFalse(out.exists())
+
+class StableMetadata(unittest.TestCase):
+ def test_private_indices_do_not_change_public_signatures(self):
+  from api_inventory_compare import normalize_metadata
+  old="fn(&'^0.Named(DefId(2:4934 ~ std[2fee]::fs::{impl#2}::read::'_)) File)->u16"
+  new=old.replace('2:4934','9:9999').replace('impl#2','impl#3')
+  self.assertEqual(normalize_metadata(old),normalize_metadata(new))
+  for changed in [new.replace('u16','u8'),new.replace("'^0","'^1"),new.replace('File','Other')]:self.assertNotEqual(normalize_metadata(old),normalize_metadata(changed))
+ def test_constraints_keep_real_trait_bounds(self):
+  from api_inventory_compare import fingerprint,compare
+  row=dict(path='std::f',kind='Fn',signature='fn(T)',constraints='T: Clone')
+  self.assertEqual(compare(fingerprint([row],namespace),fingerprint([{**row,'constraints':'T: Copy'}],namespace))['changed'],['std::f|value'])

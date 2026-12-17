@@ -1,0 +1,2780 @@
+{
+  "status": "PASS",
+  "seed_count": 8,
+  "inputs": {
+    "tools/test_alloc_stress.py": "0bccf326f6b7a2cdab1c7c5ce353daf96376f4c065b208ed30d3cb95b18d90b2",
+    "tools/alloc_stress_models.py": "3d6f0acd77f05e2af6755b5a63fa93d8db42cf99113f893599925a687bf3afee",
+    "tools/differential_alloc.py": "db66609d79fd60657e1ea0b566ecac7b4fb94102a5ff9538682706d254cc4613",
+    "tools/profile_alloc_stress.py": "b3301d5e62c6951aec91d3be93b644ae6fe08d6a4c4d8f09a2eebbb1ee95b0b7",
+    "tools/mutate_alloc_stress.py": "32f88bd16b68f5c7e29ac1ec9e343d2ab7af0ac7356a4f4f3aedc9dd83ebff32",
+    "tools/smoke.py": "0389d01f3343c134818c2bbfd4dcb98c6fddcf7d38e8ac07343df99b1a586fcd",
+    "tests/unit/test_alloc_stress_campaign.py": "449ddfbfc34cad94fec2adf9dfc3ce3c024488b61f53b0da3950c646b9e90861",
+    "tests/alloc_stress.json": "f12f3aa61a849a08ee347d82a1115ffbb7501b1ca8aea2732aae3fdc4735573c",
+    "tests/adapters/alloc_verifier.rs": "55b607db92b276a1deadceb4340e4bf8ad856e95e1a9288f73af29daddf634da",
+    "tests/adapters/alloc_resource.c": "4668a360a44298ef8d1108046b67eb58eac81c1d823792b4efd7f46c642df0fc",
+    "tests/adapters/std_resource.S": "20007b82d9fb506ce39187b7bfe9b220040e7b431cea84dfd38898d17f4aff20",
+    "build/llvm/lib/libLLVM.so.24.0git": "27ac802d7e869b36241652efc83922e23bd3942171e01f93a453dcbc03134014",
+    "tests/alloc_stress/oom_deque.rs": "9917983ee3f41ab9299eb957baf504ccbd4243128dd9162e71202b69a96b924d",
+    "tests/alloc_stress/oom_string.rs": "a231baac38a46442d66708eec84f77c1d1c3fe845d0bdb591c006f5f76ddd292",
+    "tests/alloc_stress/fragmentation.rs": "5295b5fec065bb6955a372f18449946987d207b1955d47cdf9a440fac4a67db2",
+    "tests/alloc_stress/oom_exhaust.rs": "34be5f0119088055933ea68992194a5856661d27a6a66f5bb593031139847b63",
+    "tests/alloc_stress/churn.rs": "3fd88384a2a6c79780c6699837e191f789afc7a7e31f50f0de9b4a7f67d7d177",
+    "tests/alloc_stress/oom_vec.rs": "b26ca2a8882155bdda333872cab217bcb7e8cc7c921b506d6141f73492575183",
+    "tools/setup_stack_profiler.py": "c0162c42863b8fc337a59ea165f07a22b42e3bfa4050cb6166e105771d217a46",
+    "patches/xroar-stack-profiler.patch": "7ff73eb52a4724d5167f93b23b62b147298306631ead097a8b5656d93458e0e5",
+    ".tools/xroar-stack/bin/xroar": "4e4d2e0f4ab384562e994cd1214268ba775c0f792ce8a5ffcb10215344975e18"
+  },
+  "resource_root": "/home/muriloq/rust-6809/build/alloc-stress-qualified/resources-audit-1797381015929871497",
+  "stages": [
+    {
+      "name": "units",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ],
+      "status": "PASS",
+      "seconds": 5.197585547997733,
+      "exit": 0
+    },
+    {
+      "name": "patch",
+      "command": [
+        "/usr/bin/python3",
+        "tools/verify_backend_patch.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/alloc-stress-qualified/patch.json"
+      ],
+      "status": "PASS",
+      "seconds": 0.22399435000261292,
+      "exit": 0
+    },
+    {
+      "name": "backend",
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_backend.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/alloc-stress-qualified/backend"
+      ],
+      "status": "PASS",
+      "seconds": 3.3308166450005956,
+      "exit": 0
+    },
+    {
+      "name": "generated-hdbdos",
+      "status": "PASS_RETAINED",
+      "retained": true
+    },
+    {
+      "name": "generated-nitros9-l1",
+      "status": "PASS_RETAINED",
+      "retained": true
+    },
+    {
+      "name": "generated-nitros9-l2",
+      "status": "PASS_RETAINED",
+      "retained": true
+    },
+    {
+      "name": "negative-oom",
+      "status": "PASS_RETAINED",
+      "retained": true
+    },
+    {
+      "name": "resources",
+      "status": "PASS_RETAINED",
+      "retained": true
+    }
+  ],
+  "configurations": 84,
+  "target_executions": 504,
+  "profiled_executions": 168,
+  "baseline": {
+    "status": "PASS",
+    "mode": "REAUDITED_EXISTING_EXECUTIONS",
+    "configurations": 774,
+    "verified_target_executions": 14724,
+    "verified_expected_panics": 38,
+    "summary_sha256": "7da2cf999fb0c1375970add94353a679848c318c5037b413ea1449cc274ec265",
+    "source": "/home/muriloq/rust-6809/build/no-std-qualified"
+  },
+  "resource_limits_sha256": "94b8ca6470802acd9cc7628c6c3848519bde7012762ee234e46605307d293058",
+  "resource_limit_negative_controls": 4,
+  "pins": {
+    "rust": "8f1368f4836a330b160b483dbf2ee8dcc82e7786",
+    "llvm_mc6809": "ed76bb5197afa4eb5a3a2c0a6693f83cdb2900d1",
+    "llvm_mc6809_release": "SNAPSHOT-20261204",
+    "rust_bootstrap_date": "2026-11-10",
+    "rust_bootstrap_channel": "beta",
+    "rust_backtrace": "d902726a1dcdc1e1c66f73d1162181b5423c645b",
+    "rust_backtrace_sha256": "51fc2a0f549f1f57594c310885c59c2f1ecf86cc13169a0193819fd80bda2ffb",
+    "xroar": "1.13.1",
+    "xroar_archive_sha256": "75251696df8053d2fd6c02c30fc6f02506f074dbf9cc2fc6eaf2183a3739be7c",
+    "llvm_source_sha256": "ef09bd6d51c6304d31607881de104042944bfb498391d256b3e1f9b0edcc53f0",
+    "rust_source_sha256": "1194f066975c3b6e26dd8896a8683f538fff854d15a64faa2aa9766f58be2477",
+    "linux_x86_64_toolchain_sha256": "79b6547c0cffe1d5ee40d4b7ef8b5f5df298c85e38193950658fa0b8abba8dc5",
+    "ebdt": "629819e6fabc2e5091dc02f315d3b122c7bbabfe",
+    "os9": {
+      "nitros9": {
+        "revision": "96f1dd32c26921731921c0941e252a1353636237",
+        "sha256": "2fc89f468ec7d9199401d729c7d5a35cf9b27869fb9ba0d51994ea69299b78a4"
+      },
+      "toolshed": {
+        "revision": "47826086b3b76b24e49cb92e2f1ab9d949135ba8",
+        "sha256": "44fda9a25c2d887b14c97e668ad4f09c73a4a7eae0e538281710a508aa55ce4b"
+      },
+      "lwtools": {
+        "repository": "robert-belleman/lwtools",
+        "revision": "f8a5aecb8c76246c450f71b0afd7ea1a87113514",
+        "sha256": "046b5baa5bd8f1b4c563aed5507076d318a4b9daeee55e97f7ae93d05c87731b"
+      }
+    },
+    "coco3_media": {
+      "firmware": {
+        "url": "https://colorcomputerarchive.com/repo/ROMs/MAME-MESS/coco3.zip",
+        "sha256": "a7e35287874ca75f119ae1aeb565eb5edf4049f3fa733a68c4142b58f2d17c42",
+        "member": "coco3.rom",
+        "rom_sha256": "ad358430568250eb8330a37f85361d9ce67e5ae6d5a28c17b31802cd3953a5d2"
+      },
+      "tandy-l2": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v02.00.01%20%28360K%29%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6e4016b7ad1cd9ef627ef0200511c098e3bd7cd155a30fb41364ef5abe9f2579",
+        "archive": "os9-l2-2.00.01.zip",
+        "member": "OS-9 Level 2 v02.00.01 (360K) (Tandy) (OS-9) (Coco 3)/OS-9 Level 2 System TERM_WIN.dsk"
+      },
+      "tandy-l2-beta": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%202%20v03.00.02%20Beta%20%28Tandy%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "6aca6fa22cadfe98aec21bc3d55344ec17116082391e094b5631d77d722ba502",
+        "archive": "os9-l2-3.00.02.zip",
+        "member": "OS-9 Level 2 v03.00.02 Beta (Tandy) (OS-9) (Coco 3)/os9l2v030002cc_DS40_0.dsk"
+      },
+      "tandy-windowing": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/OS-9%20Level%203%20-%20The%20unreleased%20Tandy%20windowing%20environment%20%28Mike%20Rowen%29%20%28OS-9%29%20%28Coco%203%29.zip",
+        "sha256": "18ce9c077a952e35cecaab3b2302997e55d73200820feb13946d33bc0eaa391b",
+        "archive": "os9-l3.zip",
+        "member": "OS-9 Level 3 - The unreleased Tandy windowing environment (Mike Rowen) (OS-9) (Coco 3)/OS9L3D1.DSK"
+      },
+      "nitros9-l3": {
+        "url": "https://colorcomputerarchive.com/repo/Disks/Operating%20Systems/NitrOS-9%20Level%20III%20%28FARNA%20Systems%29.zip",
+        "sha256": "656547b738f24080b01feba9e64a3f9e9a41c0ee7d375a4387074bb6dfe8ab74",
+        "archive": "nitros9-l3.zip",
+        "member": "NitrOS-9 Level III (FARNA Systems)/NITROSL3.DSK"
+      }
+    },
+    "benchmarks": {
+      "cmoc": {
+        "version": "0.1.102",
+        "url": "http://sarrazip.com/dev/cmoc-0.1.102.tar.gz",
+        "sha256": "557ad7eb467110969f6de1c2b609271f9f9be133eac1d5f20229a920919630a9"
+      },
+      "local_parser_packages": [
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/flex_2.6.4-8build2_amd64.deb",
+          "filename": "flex_2.6.4-8build2_amd64.deb",
+          "sha256": "980674f410fa6cb5e41d1bdf434a9391dcec0ac8fae5194cd90f9598ae074d8d"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl-dev_2.6.4-8build2_amd64.deb",
+          "filename": "libfl-dev_2.6.4-8build2_amd64.deb",
+          "sha256": "8c65612bacfb9a9e03759f80f64ccba1ca977d3511e22c10fd881b55a762efe0"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/flex/libfl2_2.6.4-8build2_amd64.deb",
+          "filename": "libfl2_2.6.4-8build2_amd64.deb",
+          "sha256": "b36df0dcc7b3c8769b51790fb37f780a7ca6148448af30ce572ab584ddf8a84a"
+        },
+        {
+          "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/bison/bison_3.8.2%2bdfsg-1ubuntu0.22.04.1_amd64.deb",
+          "filename": "bison_2%3a3.8.2+dfsg-1ubuntu0.22.04.1_amd64.deb",
+          "sha256": "40ba998a24ce53a420fc3f8188b833fde276564df1a7e90acaf875f4f9b76c4e"
+        }
+      ]
+    },
+    "softfloat": {
+      "project": "Berkeley SoftFloat Release 3e",
+      "url": "https://github.com/ucb-bar/berkeley-softfloat-3",
+      "revision": "7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_url": "https://codeload.github.com/ucb-bar/berkeley-softfloat-3/tar.gz/7ba7965422693f5f45b41378481f25916673d3b1",
+      "archive_sha256": "dafd66b2e6089206e7a90266701fdf90c4eab1b2776b203eae6b1d5dd58460b0",
+      "specialization": "RISCV (canonical NaNs; no RISC-V machine code)",
+      "portable_path": "not-FAST_INT64; 32-bit memory limbs"
+    },
+    "z80_baseline": {
+      "sdcc": "4.0.0 #11528",
+      "z80ex": "1.1.21",
+      "packages": [
+        {
+          "filename": "libz80ex-dev_1.1.21-2_amd64.deb",
+          "sha256": "82ade65ad340a22266867f7c4437d153a770df6ca7c085f9b4fd63314c06e620",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex-dev_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "libz80ex1_1.1.21-2_amd64.deb",
+          "sha256": "5ead29307a0dcc4c5706a915381bb8cd94cb61562f68faa7cc62217205e3d5e1",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/z/z80ex/libz80ex1_1.1.21-2_amd64.deb"
+        },
+        {
+          "filename": "sdcc-libraries_4.0.0+dfsg-2_all.deb",
+          "sha256": "f4c8d28bb9bdd1d797ecac423b09c6846fdc93fa30558db9ed22f8aae12d62a9",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc-libraries_4.0.0+dfsg-2_all.deb"
+        },
+        {
+          "filename": "sdcc_4.0.0+dfsg-2_amd64.deb",
+          "sha256": "17c371090bd09f8ed46e487c6e8d41101d162fa788681d1e3d492342d0b88781",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sdcc/sdcc_4.0.0+dfsg-2_amd64.deb"
+        }
+      ]
+    }
+  },
+  "units": 256,
+  "llvm_sha256": "27ac802d7e869b36241652efc83922e23bd3942171e01f93a453dcbc03134014",
+  "raw_run": "/home/muriloq/rust-6809/build/alloc-stress-qualified",
+  "functional_summary_sha256": "c7eb93f9b601a883e27bed4897f04bfc0e20057146ab2c430a974a0ca8e6dd04",
+  "resource_summary_sha256": "e11570ec7125f2975a5c545a952df89e0ca780bbb8c7ce8c6cc11dbc644724bb",
+  "resource_observer_sha256": "4e4d2e0f4ab384562e994cd1214268ba775c0f792ce8a5ffcb10215344975e18",
+  "negative_oom": {
+    "status": "PASS",
+    "mutation": "target allocator ignores armed OOM failure",
+    "results": [
+      {
+        "profile": "hdbdos",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134525442
+      },
+      {
+        "profile": "hdbdos",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134525442
+      },
+      {
+        "profile": "nitros9-l1",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134525442
+      },
+      {
+        "profile": "nitros9-l1",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134525442
+      },
+      {
+        "profile": "nitros9-l2",
+        "opt": "0",
+        "detected": true,
+        "actual": 3134525442
+      },
+      {
+        "profile": "nitros9-l2",
+        "opt": "2",
+        "detected": true,
+        "actual": 3134525442
+      }
+    ]
+  },
+  "scope": "HDB-DOS/CoCo 1-2 64 KiB, NitrOS-9 I/CoCo 1-2, II/CoCo 3; emulator verification only; no ROM application or Level III support claim",
+  "per_profile": {
+    "hdbdos": {
+      "configurations": 28,
+      "functional_executions": 168,
+      "profiled_executions": 56,
+      "max_stack_bytes": 1797,
+      "max_global_heap_bytes": 512
+    },
+    "nitros9-l1": {
+      "configurations": 28,
+      "functional_executions": 168,
+      "profiled_executions": 56,
+      "max_stack_bytes": 1878,
+      "max_global_heap_bytes": 512
+    },
+    "nitros9-l2": {
+      "configurations": 28,
+      "functional_executions": 168,
+      "profiled_executions": 56,
+      "max_stack_bytes": 1878,
+      "max_global_heap_bytes": 512
+    }
+  },
+  "resources": [
+    {
+      "id": "alloc_oom_vec",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "ed57f52f83f55051d20d0bdb356186568f6de72bf684b926d4553269ba3d3b55",
+      "code_bytes": 3939,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 254,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_vec",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "2cdc3ae3709875bcc492596bf8906c9b65975e41d9039873865ed199659577f1",
+      "code_bytes": 3112,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 150,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "d57793146ad763bd9495718d0f14218e1f653ce748b7653b547770483eca617d",
+      "code_bytes": 4325,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 257,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "8c33d381c7ef45e60d240f674adaf02dd6bcfa1ba70bd1356c36d3bf9d198aa5",
+      "code_bytes": 4025,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 177,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "246f20e27fed33979ff67ee4bd8f02847791f7384fc01210c7dc90123fe41595",
+      "code_bytes": 6969,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 370,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "a1f156192eb3807a4eaae3ac339a154eb692663639ba732c1fa807eb2e2dde4b",
+      "code_bytes": 6629,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 189,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "64379a3ff2e3c1b7d61aae6efd91e092a44f65b41c1d6f6b1afbc3ecca5a0c85",
+      "code_bytes": 5818,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 434,
+      "peak_heap_bytes": 512,
+      "allocations": 10,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "2b1344cafc0733e7bad568e12a50ad2dbc5b08a936e4a6b729ffe61fd08a0024",
+      "code_bytes": 6573,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 505,
+      "peak_heap_bytes": 512,
+      "allocations": 9,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "0421dc2903fe06c257ae75c02a8d1913ab407fdbe3d601fb5ae0c125e2ee5ce3",
+      "code_bytes": 5967,
+      "static_ram_bytes": 349,
+      "peak_stack_bytes": 1797,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "ee3d1c6173d20d1368f10d3b96f664c3466a95790833b72649da0782f7675e4e",
+      "code_bytes": 4365,
+      "static_ram_bytes": 349,
+      "peak_stack_bytes": 839,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "ba3ea3d1db8d5a29ebc4382736c05e6c594dcbee04d3c1b289e8139bceca280e",
+      "code_bytes": 6665,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 352,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "6cbf6094f5a46cc74b0c836aef8b8950bbff1d3b842d2cb9888236320a7456b6",
+      "code_bytes": 5949,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 195,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "8bd5909da9af3c4ad7b13f083fd64702412c69bc16e2d2a4d4925df443bf5fd8",
+      "code_bytes": 12022,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 661,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "46226e4b609043286802487f9961bc79f7297c74b0a1bcdeaff18c5a2075f93b",
+      "code_bytes": 8319,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 166,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "5a7639ac2e705aef9eb4d13f00d0486fbd14d98ecfe37d48ee9a26b33004b2b9",
+      "code_bytes": 12323,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 571,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "a80022737de9b1c235d285dcd1ed5508898de7dcf838736e27626427693ca10f",
+      "code_bytes": 8989,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 155,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "090634eecbe8052935c30ad163521991d453699612aadcd8e092bf0b1a5c1c9d",
+      "code_bytes": 11718,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 587,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "a1ded3199b4312be7f613be53929c7ef028f48bb7a9b1315790e8c4c6f77686f",
+      "code_bytes": 10443,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 143,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "1ae919d227b687682f2b3ca2fc4abbac1af9aabf8a25ceafcd250b7150c1cd65",
+      "code_bytes": 11582,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 595,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "45525b2169b6281ac52ee0c8adf1d1f4ade779d91e0d2959706a8390be009154",
+      "code_bytes": 8693,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 155,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "442e17deed56f75c543f957e34bbf214cbd61f8c76993ccf7a9e781032607e5f",
+      "code_bytes": 12036,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 530,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "d832c120b5d7381b479d1ab9ebdc34934c1b9ed1a1bbd71459e8d28b47427c8d",
+      "code_bytes": 9686,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 152,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "b404b88f6837ac13eb37e0c6db71b76a0a82ee8b7a7403675272ad3cdd788a6f",
+      "code_bytes": 12082,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 575,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "4835062149fdd809b54b20da0f2c37292d29d09c0ec76370363213003d5e5757",
+      "code_bytes": 9587,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 154,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "c5a90a853c5392e3c332f1af4ead300b158495d9330cf638c35592a7a3ef3cc7",
+      "code_bytes": 11802,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 635,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "0b46b20841e88072cae3e986dc31b0972e59eb54d448fedd66bc4e84a38fd577",
+      "code_bytes": 8113,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 158,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "hdbdos",
+      "opt": "0",
+      "binary_sha256": "fba4ab43be10c31454f6c097ed5b8d70b640d9ec572bfdee547f50f41e6d073c",
+      "code_bytes": 11923,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 658,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "hdbdos",
+      "opt": "2",
+      "binary_sha256": "27e0db7920012084adab157e05295efd7673c689500255739bda1404a297c407",
+      "code_bytes": 8567,
+      "static_ram_bytes": 941,
+      "peak_stack_bytes": 152,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ]
+    },
+    {
+      "id": "alloc_oom_vec",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "6a0c826876899d0543965bea7529e8cfded4b38da7860f01f8eb2d51663c5817",
+      "code_bytes": 6351,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 238,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 6604,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 6656,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 9728,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_vec",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "b0a3148d670335694954777c8f4c6371c40c801d7f5eece0e06a26ada7efd237",
+      "code_bytes": 5507,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 146,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 5652,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 5888,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 8960,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "513f39b43b79ade0667c981cabdd81299c1ba5fda087b8dd998e015a03f1b5f7",
+      "code_bytes": 6612,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 246,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 7020,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 7168,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 10240,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "ed9096f5b8e113ac0d7feaf2f6491dcd5087131238f487a2ac8de6558805cd2e",
+      "code_bytes": 6602,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 157,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 6750,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 6912,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 9984,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "ad4b68bcdddc0e559b686093e131d7de132ad3b8c039f76ad4a697e4f797a2be",
+      "code_bytes": 8569,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 382,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9670,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9728,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12800,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "45eee595b6161ecf9e8206203e7f2fa0f352e941d820c9bbe527228f81387829",
+      "code_bytes": 8765,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 184,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9018,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12288,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "8aaf5c8735773419b472ec77808698e679044d6919cc4bc5317cc7b325840cc9",
+      "code_bytes": 7426,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 437,
+      "peak_heap_bytes": 512,
+      "allocations": 10,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 8512,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 8704,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "fea912e62d66defde130490b7a0baf0be5dbc9e835dcc03a4971479bf1c0e616",
+      "code_bytes": 9022,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 498,
+      "peak_heap_bytes": 512,
+      "allocations": 9,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9166,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12288,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "49d064ec38c695ef68fdcbe4eed246ec531a46f6e5091284f7eb58b58ea0298c",
+      "code_bytes": 9202,
+      "static_ram_bytes": 153,
+      "peak_stack_bytes": 1878,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9420,
+        "declared_data_bytes": 2354,
+        "module_pages_bytes": 9472,
+        "data_pages_bytes": 2560,
+        "footprint_bytes": 12032,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "82b45d882712561f97886dc97d16873dfa7ce657078ee952786a434e516adaa6",
+      "code_bytes": 8945,
+      "static_ram_bytes": 153,
+      "peak_stack_bytes": 821,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9090,
+        "declared_data_bytes": 2354,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 2560,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "e995f3755312b0032c40691779c468ffdea3b0cc41fc4fc13993de0b15d42f2f",
+      "code_bytes": 8119,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 334,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9418,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9472,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12544,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "eefd88e7107c2c74f1eb4f2f5b9f21f17a36a3a422b137665fb9caf125b13c14",
+      "code_bytes": 8235,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 176,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 8488,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 8704,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "77a93a853c8e2b6a44a5ab70523204759022daf861f0f663b9f09faab15e7525",
+      "code_bytes": 13276,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 713,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15254,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "34fea454b0108fa0224d9449aca4b08980a6c6e60c2793508073bff31a41e422",
+      "code_bytes": 10869,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 163,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11014,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11264,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14336,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "d77c53af25881a1c0eb99604262563c5b99563d69d0fa9c5c189c39738a643f5",
+      "code_bytes": 13461,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 605,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15440,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15616,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18688,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "43249eaa46466833a46b876ca58a408745ca429e4678dd9814ff6061209599fe",
+      "code_bytes": 11300,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 150,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11444,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11520,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14592,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "c228e2ecd85624976fd0c7eb6c392fdf53872d3005eecac330fca52b42ab0384",
+      "code_bytes": 12818,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 625,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 14796,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 14848,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 17920,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "43724d792cec851cbbfd1ac125a560f1e49b87bea71d41e41399e2e874d8f322",
+      "code_bytes": 12654,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 140,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 12798,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 12800,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 15872,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "4e172cb18ed9e021684bd76aa64b3e9f44ac8a39e8236d490f3e7bb4a1684318",
+      "code_bytes": 12704,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 633,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 14682,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 14848,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 17920,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "6a266f8f396f9e3a039e82e022990e4a768e0b0ddaa44d60483ee51f85662257",
+      "code_bytes": 11192,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 151,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11336,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11520,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14592,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "6a21f6b57c89636f356fb93f5d3c8df118ff08338b1475a1b0a761d74993c679",
+      "code_bytes": 13093,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 548,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15072,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15104,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18176,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "12f48d0afa16a1941e0694bc89ee76c3b15dfb983d7a4318a5c5d11e1fe0f500",
+      "code_bytes": 11989,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 147,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 12134,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 12288,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 15360,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "576124d7d28eb4b8c35388cc4c50d320c119a73b25ea913674235891d7b5c533",
+      "code_bytes": 13187,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 609,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15166,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "f98ed16d637fc8a1d78df8bff592ec1362661690836773bb8027a71d56abeccb",
+      "code_bytes": 11847,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 151,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11992,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 12032,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 15104,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "8106c82915ba93e0c2c59be118113d9f3bebc5bcde0110c2c3a793d7a144b3d7",
+      "code_bytes": 12990,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 671,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 14968,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15104,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18176,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "2d355bf36b98d4e2f9da3ff1e2faeba1759cda4e11a56d122f6dcb3a80267eff",
+      "code_bytes": 10553,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 155,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 10698,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 10752,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 13824,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "binary_sha256": "9f295463d665f49a9dcd9e1b1f18f6cfc218cf80206aa284bdf8d95a10c894d7",
+      "code_bytes": 13128,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 700,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15106,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "binary_sha256": "d299526c7521c78a811b3c8c4f7fca02985a97e4e5b0deddbc478ddc15ec3e8a",
+      "code_bytes": 10987,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 147,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11132,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11264,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14336,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_vec",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "94b273599a264a79c0f02f85917b3ba8d43d54d13ae93d17688518ff05850861",
+      "code_bytes": 6387,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 238,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 6640,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 6656,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 9728,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_vec",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "59fd51694e3f590ac6fa3c232b144a69c1fde7f87c59cdcb6cb18229714b2d6b",
+      "code_bytes": 5543,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 146,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 5688,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 5888,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 8960,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "5dd92caab0b3639e40c8cd73e4e861182d542a8963e6ba6f2bef735f96162d6a",
+      "code_bytes": 6648,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 246,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 7056,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 7168,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 10240,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_string",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "f89ead81f979442eeba58ff4c7fc59a0492cd3507d7da01f9688269276367607",
+      "code_bytes": 6638,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 157,
+      "peak_heap_bytes": 48,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 6786,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 6912,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 9984,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "c3511741aad7322b49a0a7ed9574481be8afe35ab2e29623364ef8388a273f7e",
+      "code_bytes": 8605,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 382,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9706,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9728,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12800,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_deque",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "9988c2e11425242d157f4487d37ac135ca14d4e6b058b60b11a579cf17f5113f",
+      "code_bytes": 8801,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 184,
+      "peak_heap_bytes": 64,
+      "allocations": 2,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9054,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12288,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "5d606c3c93e565ed0fa13aad853b2b076ca3a303b22f9bcb593b23c1031a931a",
+      "code_bytes": 7462,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 437,
+      "peak_heap_bytes": 512,
+      "allocations": 10,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 8548,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 8704,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_oom_exhaust",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "f1d6af5a474bd60ff8dc9aafd37e392ff8c556eac4af7125fae689eb0f172e4c",
+      "code_bytes": 9058,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 498,
+      "peak_heap_bytes": 512,
+      "allocations": 9,
+      "failures": 1,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9202,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12288,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "b3baea4df3cf2c818772290856f80f316ad3376900dd45a465988d7f2a1b1456",
+      "code_bytes": 9238,
+      "static_ram_bytes": 153,
+      "peak_stack_bytes": 1878,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9456,
+        "declared_data_bytes": 2354,
+        "module_pages_bytes": 9472,
+        "data_pages_bytes": 2560,
+        "footprint_bytes": 12032,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_fragmentation",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "2ff1483c0366ed18da336daf442e20952d3c6ea88088d7b85432d0c431645c24",
+      "code_bytes": 8981,
+      "static_ram_bytes": 153,
+      "peak_stack_bytes": 821,
+      "peak_heap_bytes": 0,
+      "allocations": 0,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9126,
+        "declared_data_bytes": 2354,
+        "module_pages_bytes": 9216,
+        "data_pages_bytes": 2560,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "f4d5bee2a198e05925d78f8bdf2ba0517d4c89c62e34b848660e88360c6e1bd5",
+      "code_bytes": 8155,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 334,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 9454,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 9472,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 12544,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_churn",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "b3797250467465dfa3c9d5f5c2a304c4b2f4a849d210ec69f2d7a516cfd6fdb1",
+      "code_bytes": 8271,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 176,
+      "peak_heap_bytes": 64,
+      "allocations": 1408,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 8524,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 8704,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "8411228996822d3ae4a8488de73a9ac323da42b41e32c6ceab1e3b1b45d36225",
+      "code_bytes": 13312,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 713,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15290,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000000",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "ffe80279315a78ed6c625f207a377af0ac3622e2b3b3d60d7567fccd8195b8d9",
+      "code_bytes": 10905,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 163,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11050,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11264,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14336,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "b062fac77c14c5e16f6e94fca10dbb1e738a60863e026b8ff093d385a5eb658f",
+      "code_bytes": 13497,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 605,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15476,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15616,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18688,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000001",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "0d608452dc42f5b8c8d40571077082625f4a7d0c0ff510562a7bdfd9049ced64",
+      "code_bytes": 11336,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 150,
+      "peak_heap_bytes": 48,
+      "allocations": 7,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11480,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11520,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14592,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "b593df3509c1bcff3ec60bb902c3ca9ac696cf868f2b3865d4f6b5e95164eae5",
+      "code_bytes": 12854,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 625,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 14832,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 14848,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 17920,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000002",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "bcaa4e8dcfe9007f4999b52530c443b1d984282f337a83f54d74eda96ed94244",
+      "code_bytes": 12690,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 140,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 12834,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 13056,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 16128,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "046667e0908a366740a702d1c6817ed608e1439027f495637b55f3254d94bdcb",
+      "code_bytes": 12740,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 633,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 14718,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 14848,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 17920,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000003",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "18972f38053643e3b513ce31bacb8ac505a0829577e07f85dff3fc9ce3a8f31d",
+      "code_bytes": 11228,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 151,
+      "peak_heap_bytes": 48,
+      "allocations": 6,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11372,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11520,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14592,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "bcecfe616ad9fe2721a36d3b2293231088cb64a4fc517fc6a8fb89868d64df38",
+      "code_bytes": 13129,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 548,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15108,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000004",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "849c9f6d40259f8b2c2dbc2253303c87b2e8e39ddbdad191b414fd35a1fd1993",
+      "code_bytes": 12025,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 147,
+      "peak_heap_bytes": 48,
+      "allocations": 5,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 12170,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 12288,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 15360,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "33d86751786a84f66c5730591f267e2b5f571ddd83918741c8ab13ca5cfb7564",
+      "code_bytes": 13223,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 609,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15202,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000005",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "24de0ece7937eb1b9ff295d6bc27d56ca271013042e4bc488e0ba61df1fb3679",
+      "code_bytes": 11883,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 151,
+      "peak_heap_bytes": 48,
+      "allocations": 14,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 12028,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 12032,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 15104,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "0493a4f9310b1b6fddc4c020f2e48bff5faea7a2fc51ae129e24754983eeed68",
+      "code_bytes": 13026,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 671,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15004,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15104,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18176,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000006",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "4b8da9db9129e71483d4d4c4cc89e08d1a8862d85a85e69c49924babfd189625",
+      "code_bytes": 10589,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 155,
+      "peak_heap_bytes": 48,
+      "allocations": 4,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 10734,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 10752,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 13824,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "binary_sha256": "330e940f1be15fa9562772dc845f40309ad438d47125d4d6358fa19b9f8c6736",
+      "code_bytes": 13164,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 700,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 15142,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      }
+    },
+    {
+      "id": "alloc_generated_00000007",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "binary_sha256": "134ae19fcb47dda5ced20b40ce0825bc2340dd6e97016c2108aedc93918a6366",
+      "code_bytes": 11023,
+      "static_ram_bytes": 745,
+      "peak_stack_bytes": 147,
+      "peak_heap_bytes": 48,
+      "allocations": 8,
+      "failures": 0,
+      "measured_inputs": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          65535,
+          65535,
+          65535
+        ]
+      ],
+      "os9_declared_footprint": {
+        "module_bytes": 11168,
+        "declared_data_bytes": 2952,
+        "module_pages_bytes": 11264,
+        "data_pages_bytes": 3072,
+        "footprint_bytes": 14336,
+        "limit_bytes": null
+      }
+    }
+  ],
+  "limitations": [
+    "Eight grammar-4 seeds are bounded examples, not exhaustive fuzzing",
+    "Resource peaks cover first/last explicit input vectors; they are not universal upper bounds",
+    "Global heap counters exclude the local Arena used by fragmentation (that pool is counted in stack)",
+    "Static RAM includes reserved global arena; do not add peak global heap again",
+    "OS-9 stack samples exclude kernel, IRQ and other-process instructions",
+    "Physical CoCo/mini IDE validation remains pending; no unwinding or concurrent allocator claim",
+    "Compiler may eliminate redundant source-level allocation operations; raw exhaustion has volatile pointer barriers, generated code is retained for inspection"
+  ]
+}

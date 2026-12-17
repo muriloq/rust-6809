@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+LLVM_LIBRARY = Path(os.environ.get("COCO_LLVM_LIBRARY", ROOT / "build/llvm/lib/libLLVM.so.24.0git")).resolve()
 sys.path.insert(0, str(ROOT / "tools"))
 from setup import run
 from build_f128 import build as build_f128
@@ -80,6 +81,10 @@ llvm-has-rust-patches = false
         quad_archive = build_f128("os9" if target.endswith("os9") else "rom", jobs=args.jobs)
         directory = sysroot / "lib/rustlib" / target / "lib"
         directory.mkdir(parents=True, exist_ok=True)
+        import shutil
+        if not target.endswith("none"):
+            from platform_services import build as build_services
+            shutil.copyfile(build_services(ROOT/"build/platform"/target,"os9"if target.endswith("os9")else"decb"),directory/"libcoco_platform.a")
         from core_sysroot import install
         install(target,directory)
         from build_core_builtins import build as build_builtins
@@ -98,10 +103,12 @@ llvm-has-rust-patches = false
              "-Cpanic=abort", "-Copt-level=z", "--cfg", 'feature="optimize_for_size"', "-Zforce-unstable-if-unmarked",
              "--out-dir", directory, rust / "library/alloc/src/lib.rs"], env=env)
     paths = [compiler, ROOT / "patches/rustc-mc6809.patch", ROOT / "patches/llvm-mc6809-rust.patch", ROOT / "toolchain.lock.json",
-             ROOT / "build/llvm/lib/libLLVM.so.24.0git", ROOT / "runtime/native_builtins.rs", ROOT / "runtime/int128.rs", Path(__file__), ROOT/"tools/core_sysroot.py", ROOT/"tools/build_core_builtins.py", ROOT/"tools/compact_float_parse.py", ROOT/"runtime/std_core_os_functions.rs", ROOT/"runtime/std_os9_float.c", ROOT/"runtime/std_os9_float.S",
+             LLVM_LIBRARY, ROOT / "runtime/native_builtins.rs", ROOT / "runtime/int128.rs", Path(__file__), ROOT/"tools/core_sysroot.py", ROOT/"tools/build_core_builtins.py", ROOT/"tools/compact_float_parse.py", ROOT/"runtime/std_core_os_functions.rs", ROOT/"runtime/std_os9_float.c", ROOT/"runtime/std_os9_float.S", ROOT/"runtime/core_atomics_decb.c",
              ROOT / "runtime/core_decimal128.rs", ROOT / "runtime/f128.c", ROOT / "runtime/f128.h",
              ROOT / "runtime/softfloat/SOURCES.json", ROOT / "crates/coco-runtime/src/wide.rs",
-             *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib")), *sorted((sysroot / "lib/rustlib").glob("*/lib/core-build.json")), *sorted((sysroot / "lib/rustlib").glob("*/lib/libcoco_builtins.a"))]
+             *sorted((sysroot / "lib/rustlib").glob("*/lib/*.rlib")), *sorted((sysroot / "lib/rustlib").glob("*/lib/core-build.json")), *sorted((sysroot / "lib/rustlib").glob("*/lib/libcoco_builtins.a")), *sorted((sysroot / "lib/rustlib").glob("*/lib/libcoco_platform.a"))]
+    from platform_services import sources as service_sources
+    paths += [ROOT/name for platform in ("decb","os9") for name in service_sources(platform)]+[ROOT/"tools/platform_services.py",ROOT/"runtime/decb_fs.c",ROOT/"runtime/decb_fs.h",ROOT/"runtime/os9_permissions.h"]
     hashes = {}
     for path in paths:
         digest = hashlib.sha256()

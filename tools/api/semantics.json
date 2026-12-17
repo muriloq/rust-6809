@@ -41,7 +41,7 @@
       ],
       "reason": "Delegates to unsupported sync_all.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
+      "evidence_sha256": "e5022f3715edcf6f54edc2b729cdcc136887249e9d1103ab1762d4a65954faaa"
     },
     {
       "prefix": "std::fs::hard_link",
@@ -52,7 +52,7 @@
       ],
       "reason": "Link creation is not implemented; source existence errors are preserved.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
+      "evidence_sha256": "e5022f3715edcf6f54edc2b729cdcc136887249e9d1103ab1762d4a65954faaa"
     },
     {
       "prefix": "std::fs::create_dir",
@@ -62,7 +62,7 @@
       ],
       "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
+      "evidence_sha256": "e5022f3715edcf6f54edc2b729cdcc136887249e9d1103ab1762d4a65954faaa"
     },
     {
       "prefix": "std::fs::create_dir_all",
@@ -72,7 +72,7 @@
       ],
       "reason": "RS-DOS is flat; existing roots/errors are handled but new directories are unsupported.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
+      "evidence_sha256": "e5022f3715edcf6f54edc2b729cdcc136887249e9d1103ab1762d4a65954faaa"
     },
     {
       "prefix": "std::fs::File::set_permissions",
@@ -82,7 +82,7 @@
       ],
       "reason": "Read-only=true is unsupported; the filesystem has no permission bits.",
       "evidence": "runtime/std_decb/fs.rs",
-      "evidence_sha256": "4a329ca8e742876b61837ed35c07907409597686d7ef70e2d0a429bdc0369611"
+      "evidence_sha256": "e5022f3715edcf6f54edc2b729cdcc136887249e9d1103ab1762d4a65954faaa"
     },
     {
       "prefix": "std::hash::RandomState",
@@ -180,7 +180,17 @@
       ],
       "reason": "Kernel working directory and CRT arguments only; no Unix environment-variable store or process spawning API.",
       "evidence": "runtime/std_decb/env_os9.rs",
-      "evidence_sha256": "083f656c1e8aa736c53ba99f102b37ea2e94d20bf08c7eab75e64999b3233600"
+      "evidence_sha256": "884a7d220190968862e8a4243a3c2550a487f72657ff5a275b7d63032c324b03"
+    },
+    {
+      "prefix": "std::os::os9::process",
+      "status": "PARTIAL",
+      "targets": [
+        "os9"
+      ],
+      "reason": "Explicit exclusive ProcessManager, one outstanding child; Fork/Wait only. No std::process::Command, pipes, kill or automatic reap.",
+      "evidence": "crates/coco-runtime/src/os9_process.rs",
+      "evidence_sha256": "851ab2b63daac630866134ff7200eecf9a0c67d308b2c5abc2710b3ac3b085dc"
     }
   ]
 }

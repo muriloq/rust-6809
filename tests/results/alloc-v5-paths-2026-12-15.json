@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "verified_failure_vector_counts": 1152,
+  "verified_optimized_configurations": 96,
+  "verified_optimized_helper_bodies": 192
+}

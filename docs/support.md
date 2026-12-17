@@ -20,6 +20,7 @@ and native platform services. This is not unrestricted Rust/std compatibility.
 | Combined std stress | Seeded runtime-vector workloads combine calls/joins, Rc/RefCell/Vec, both maps, formatting/parsing and exact 257-byte file/seek/rename oracles; see [commands and scope](std-stress-and-ci.md) |
 | User-main memory peaks | Calibrated instruction-boundary S observer and Rust arena counters; excludes CRT, OS-9 common kernel page/IRQ frames and C/OS allocation; no whole-machine peak claim |
 | ABI pressure and stack | Sixteen live mixed-width values across calls/helpers; decoded positive/negative frame addressing boundaries; 1,024–3,071 calls with independent S/U/return checks; bounded recursive local-array preservation |
+| OS-9 inlined aligned frames | [Loaded pointer comparison fix](os9-aligned-frames.md); minimal LLVM regression plus real inlined arena, O0/O2, NitrOS-9 I/II |
 | Mixed arguments and aggregate ABI | Ten mixed arguments; independent eight-word-plus-witness assembly probe; byte aggregates 1,2,3,4,5,7,8,9 including nested 4+5, C caller checks every returned byte; arbitrary layouts/variadics are not claimed |
 | Wider arithmetic | u32 boundary/shift/division matrices plus existing u64/helper cases; native u128/i128 basic arithmetic, comparisons, shifts/rotations, casts and helper-call chains; all 128 result bits checked |
 | Option, Result, generics, traits, drop | Explicit shared lowering cases; no exhaustive Rust language coverage claim |
@@ -32,7 +33,7 @@ and native platform services. This is not unrestricted Rust/std compatibility.
 | Software binary128 | Native Rust add/sub/mul/div and standalone four-mode/exception API; see [full-bit verification](f128.md); no native floating instructions |
 | IRQ/FIRQ and firmware drivers | [Critical sections, simultaneous IRQ/FIRQ, repeated hook lifetimes, BASIC console/keyboard/joystick/DAC, independent CPU/DP/stack/canary checks, OS-9 press/release/SS.Ready and redirected binary input](interrupts-and-drivers.md); mandatory smoke/full CI gate, `.S` glue, no user-space OS-9 interrupt masking |
 | Runtime library/hardware | [Bounded wide integers, decimal formatting, reclaimable heap, ROM VSYNC IRQ/text/keyboard/DAC and OS-9 services](runtime-library.md); scope and test limits are explicit |
-| Unsupported scope | Unverified integer intrinsics/layouts, some aggressively inlined aligned OS-9 frames (the arena retains call boundaries), unqualified floating operations (including the documented binary128 limits), unwinding, threads and Rust inline assembly; selected std platform services are qualified separately |
+| Unsupported scope | Unverified integer intrinsics/layouts, unqualified floating operations (including the documented binary128 limits), unwinding, threads and Rust inline assembly; selected std platform services are qualified separately |
 | OS-9 scope | Startup, binary file I/O, fork/wait/signal, process storage/MMU preservation and relocation probes; broad OS API compatibility is not claimed |
 | True NitrOS-9 Level III | UNSUPPORTED: archived upgrade kit needs a compatible bootable base; the Tandy windowing archive's Level 3 label is not Level III kernel support |
 
@@ -279,3 +280,12 @@ an older-kernel fallback and explicit Level I budgets. The API inventory now
 includes fields/ADT alias members, target cfg evaluation, typed probes and a CI
 baseline of metadata signatures/generic bounds; audited bounded execution is
 reported separately from API presence.
+
+## Consolidated no_std gate
+
+[One command and exact scope](no-std-qualification.md) cover HDB-DOS and
+NitrOS-9 I/II, including combination tests, bounded differential generation,
+software atomics/Arc and a compiler-resolved core/alloc qualification inventory.
+See its campaign record for the current compiler execution totals.
+
+The [allocator/resource qualification](alloc-stress.md) verifies selected fallible Vec/String/VecDeque operations, real exhaustion, fragmentation/reuse and generated collection/closure/drop combinations. Its stack/heap measurements have per-profile O0/O2 regression ceilings. This remains bounded no_std evidence; concurrent allocation, unwinding and physical mini IDE validation are not claimed.

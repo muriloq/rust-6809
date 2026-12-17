@@ -35,9 +35,10 @@ def qualified_vectors(spec,target):
     return vectors*2 if target=='os9'and spec.get('os9_relocation')else vectors
 
 
-def audit_smoke(folder,manifest,ids,profile):
+def audit_smoke(folder,manifest,ids,profile,llvm_library=None):
     """Require exact case/opt/vector coverage and current source/binary evidence."""
     specs=json.loads(Path(manifest).read_text())
+    llvm_library=Path(llvm_library or os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')).resolve()
     target='decb'if profile=='hdbdos'else'os9'
     specs={s['id']:s for s in specs if (not ids or s['id']in ids) and ('targets'not in s or target in s['targets'])}
     summaries=list(Path(folder).glob('*-summary.json'))
@@ -57,7 +58,7 @@ def audit_smoke(folder,manifest,ids,profile):
     for row in rows:
         spec=specs[row['id']]
         if row['status']!='PASS'or row['host']!='PASS':raise ValueError('unverified '+row['id'])
-        if row['compiler_llvm_sha256']!=digest(ROOT/'build/llvm/lib/libLLVM.so.24.0git'):raise ValueError('LLVM changed')
+        if row['compiler_llvm_sha256']!=digest(llvm_library):raise ValueError('LLVM changed')
         source=Path(spec.get('source','tests/cases/'+row['id']+'.rs'))
         if not source.is_absolute():source=ROOT/source
         if row['source_sha256']!=digest(source):raise ValueError('case source changed')

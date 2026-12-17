@@ -73,6 +73,12 @@ def main():
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")
     compact_std_debug(compiler, target, folder, env)
     for level in ["0", "2"]:
+        # Regression for LLVM GlobalISel's i4 switch-table shift count,
+        # produced by Result discriminant matches at O2.
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-global-isel=1", "-mcpu=mc6809",
+                        "-O" + level, "-verify-machineinstrs", "-filetype=obj",
+                        str(ROOT / "tests/compiler/shift-amount-i4.ll"),
+                        "-o", str(folder / ("shift-amount-i4-O" + level + ".o"))], check=True)
         orphan = folder / ("static-unreachable-O" + level)
         subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
                         "-mattr=+static-stack", "-verify-machineinstrs", "-filetype=asm",
@@ -110,6 +116,29 @@ def main():
         subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level, "-verify-machineinstrs",
                         "-filetype=obj", str(ROOT / "tests/compiler/os9-single-index.ll"),
                         "-o", str(folder / ("os9-single-index-O" + level + ".o"))], check=True)
+    # Loaded pointer comparisons in aligned OS-9 frames must not require
+    # two INDEX16 registers: U is data, Y is the frame, leaving only X.
+    aligned_compare = (ROOT / "tests/compiler/os9-aligned-loaded-compare.ll").read_text()
+    for level in ("0", "2"):
+        for predicate in ("eq", "ne", "ult", "ule", "ugt", "uge"):
+            source = folder / ("os9-aligned-loaded-" + predicate + ".ll")
+            source.write_text(aligned_compare.replace("icmp eq ptr", "icmp " + predicate + " ptr"))
+            subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                            "-mc6809-os9-split-regalloc", "-verify-machineinstrs", "-filetype=obj",
+                            str(source), "-o", str(folder / ("os9-aligned-loaded-" + predicate + "-O" + level + ".o"))], check=True)
+    for level in ("0", "2"):
+        subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809", "-O" + level,
+                        "-mc6809-os9-split-regalloc", "-verify-machineinstrs", "-filetype=obj",
+                        str(ROOT / "tests/compiler/os9-aligned-register-compare.ll"),
+                        "-o", str(folder / ("os9-aligned-register-O" + level + ".o"))], check=True)
+    branch_mir = folder / "os9-same-destination-after.mir"
+    subprocess.run([str(ROOT / "build/llvm/bin/llc"), "-mcpu=mc6809",
+                    "-run-pass=mc6809-final-lowering,branch-relaxation", "-verify-machineinstrs",
+                    str(ROOT / "tests/compiler/os9-same-destination-branches.mir"),
+                    "-o", str(branch_mir)], check=True)
+    # Structural oracle: both outcomes need only one branch, with a valid CFG.
+    branch_text = branch_mir.read_text()
+    assert "Bbc_OnlyZ" not in branch_text and "LBRAlb" in branch_text
     # The supported OS-9 policy uses the conservative basic allocator. This
     # join keeps a pointer live across an address calculation and a call.
     for level in ("0", "2"):
@@ -158,13 +187,55 @@ def main():
     assert "12345678" in dump, "big-endian static initializer"
     assert "02040102" in dump, "C int/long/char/pointer mapping"
     (folder / "checks.json").write_text(json.dumps(signatures, indent=2) + "\n")
-    unsupported = folder / "unsupported.rs"
-    unsupported.write_text('#![no_std]\n#[unsafe(no_mangle)] pub fn unsupported() { unsafe { core::arch::asm!("nop"); } }\n')
+    inline_asm = folder / "inline-asm-nop.rs"
+    inline_asm.write_text('''#![no_std]
+#![feature(asm_experimental_arch)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn inline_asm_nop(value: u16) -> u16 {
+    unsafe { core::arch::asm!("nop"); }
+    value
+}
+''')
+    for level in ("0", "2"):
+        subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--crate-type=lib", "--target", str(target),
+                        "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", "-Copt-level=" + level,
+                        "--emit=obj,asm,llvm-ir", "--out-dir", str(folder), str(inline_asm)],
+                       env=env, check=True)
+        inline_ir = (folder / "inline-asm-nop.ll").read_text()
+        inline_text = (folder / "inline-asm-nop.s").read_text()
+        assert re.search(r'asm sideeffect(?: alignstack)? "nop"', inline_ir) and "~{cc}" in inline_ir, inline_ir
+        assert re.search(r'^\s*nop\s*$', inline_text, re.M), inline_text
+        subprocess.run([str(ROOT / ".sources/mc6809/bin/mc6809-decb-clang"), "-mcpu=mc6809", "-c",
+                        str(folder / "inline-asm-nop.s"), "-o", str(folder / ("inline-asm-nop-O" + level + ".o"))], check=True)
+    register_asm = folder / "inline-asm-reg.rs"
+    register_asm.write_text('''#![no_std]
+#![feature(asm_experimental_arch)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn inline_asm_reg(mut value: u16) -> u16 {
+    unsafe { core::arch::asm!("tfr {0}, {0}", inout(reg) value); }
+    value
+}
+''')
+    for level in ("0", "2"):
+        subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--crate-type=lib", "--target", str(target),
+                        "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", "-Copt-level=" + level,
+                        "--emit=obj,asm,llvm-ir", "--out-dir", str(folder), str(register_asm)],
+                       env=env, check=True)
+        register_text = (folder / "inline-asm-reg.s").read_text()
+        assert re.search(r'^\s*tfr\s+[^,]+,\s*[^,]+\s*$', register_text, re.M), register_text
+        subprocess.run([str(ROOT / ".sources/mc6809/bin/mc6809-decb-clang"), "-mcpu=mc6809", "-c",
+                        str(folder / "inline-asm-reg.s"), "-o", str(folder / ("inline-asm-reg-O" + level + ".o"))], check=True)
+    unsupported = folder / "inline-asm-register.rs"
+    unsupported.write_text('''#![no_std]
+#![feature(asm_experimental_arch)]
+#[unsafe(no_mangle)]
+pub unsafe fn unsupported(value: u8) { unsafe { core::arch::asm!("", in("a") value); } }
+''')
     diagnostic = subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--crate-type=lib", "--target", str(target),
                                  "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", str(unsupported),
                                  "--out-dir", str(folder)], env=env, capture_output=True, text=True)
-    (folder / "unsupported.log").write_text(diagnostic.stdout + diagnostic.stderr)
-    assert diagnostic.returncode != 0 and "inline assembly" in diagnostic.stderr, "unsupported asm diagnostic"
+    (folder / "inline-asm-register.log").write_text(diagnostic.stdout + diagnostic.stderr)
+    assert diagnostic.returncode != 0 and "explicit register operands" in diagnostic.stderr, "unsupported asm register diagnostic"
     print("PASS backend layout, C ABI lowering, runtime addition, pointer width, static byte order, 6809 instruction subset")
 
 

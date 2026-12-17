@@ -2688,5 +2688,56 @@
       }
     ],
     "rust_verifier": "tests/adapters/btreemap_verifier.rs"
+  },
+  {
+    "id": "alloc_api_btreemap_append_large_os9",
+    "source": "tests/no_std_api/btreemap_append_large.rs",
+    "rust_verifier": "tests/adapters/btreemap_large_verifier.rs",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "targets": [
+      "host",
+      "os9"
+    ],
+    "compact_lto": true,
+    "runtime_optimizations": {
+      "os9": "z"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3085626821
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 3480302149
+      },
+      {
+        "input": [
+          4660,
+          43981,
+          21845
+        ],
+        "expected": 2157700869
+      },
+      {
+        "input": [
+          1,
+          32768,
+          65280
+        ],
+        "expected": 547714949
+      }
+    ]
   }
 ]

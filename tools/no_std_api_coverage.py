@@ -54,6 +54,8 @@ def capture(driver, out, evidence, catalog):
     for platform in ('decb','os9'):
         rows=[]
         for binding in catalog:
+            if platform not in binding.get('targets',['decb','os9']):
+                continue
             records=[r for r in evidence['cases'] if r['id']==binding['id'] and r['target']==platform]
             expected={('hdbdos',o) for o in ('0','2')} if platform=='decb' else {(p,o) for p in ('nitros9-l1','nitros9-l2') for o in ('0','2')}
             if {(r['profile'],r['opt']) for r in records} != expected:

@@ -5,13 +5,7 @@ unsafe extern "C"{
  fn coco_std_rmdir(p:*const u8)->i16;
  fn coco_std_getcwd(p:*mut u8,n:u16)->i16;
 }
-pub(crate) fn current_dir()->io::Result<PathBuf>{
- let mut out=[0;128];checked(unsafe{coco_std_getcwd(out.as_mut_ptr(),128)})?;
- let end=out.iter().position(|&b|b==0).ok_or(io::ErrorKind::InvalidData)?;
- let path=core::str::from_utf8(&out[..end]).map_err(|_|io::ErrorKind::InvalidData)?;
- if !path.starts_with('/') {return Err(io::ErrorKind::InvalidData.into());}
- Ok(PathBuf::from(path))
-}
+pub(crate) fn current_dir()->io::Result<PathBuf>{let mut out=[0;128];Ok(PathBuf::from(io::result(coco_runtime::env::current_dir(&mut out))?))}
 pub fn canonicalize<P:AsRef<Path>>(p:P)->io::Result<PathBuf>{
  // Checking the original path first preserves errors such as file/../name.
  metadata(p.as_ref())?;

@@ -1,0 +1,17 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -632,6 +632,14 @@
+     }
+ });
+ cfg_sel!({
++    // CoCo: one in-order 6809. Atomic accesses are serialized by IRQ/FIRQ
++    // exclusion (DECB) or deferred Rust signals (OS-9 private process data).
++    // No SMP, DMA-shared or process-shared memory is supported.
++    // Preserve compiler ordering without emitting a system-scope LLVM fence.
++    #[cfg(all(target_arch = "mc6809", feature = "critical-section"))]
++    {
++        pub use core::sync::atomic::compiler_fence as fence;
++    }
+     // LLVM doesn't support fence/compiler_fence for MSP430.
+     #[cfg(target_arch = "msp430")]
+     {

@@ -36,8 +36,8 @@ def generate(seed, count=12, version=1):
         state ^= (state << 5) & 0xffffffff
         return state
 
-    if version not in [1, 2]:raise ValueError('unknown generator version')
-    operations=6 if version==1 else 10
+    if version not in [1, 2, 3]:raise ValueError('unknown generator version')
+    operations={1:6,2:10,3:12}[version]
     # Every grammar production is guaranteed before seed-dependent combinations.
     steps = []
     for i in range(count):
@@ -77,6 +77,10 @@ def evaluate(program, a, b, c):
                 z^=cells[index]
             elif op == 9:
                 z=mix(x,y) if (round_^imm)&1 else mix(y,x)
+            elif op == 10:
+                x = (x + y if (x & 7) == (y & 7) else x - y) & MASK
+            elif op == 11:
+                x, y, z = z, x, y ^ ((imm + x) & MASK)
             else:
                 raise ValueError(op)
     return ((x ^ cells[a & 7]) << 16) | (y ^ z ^ cells[b & 7])
@@ -92,11 +96,18 @@ def render(program):
              '    let (mut x, mut y, mut z) = (a, b, a ^ b);',
              '    let mut cells = [a, b, c, a ^ b, 0xffff, 0, 0xaaaa, 0x5555];',
              '    for round in 0..(c & 7) {']
-    if program['version']==2:
+    if program['version']>=2:
         lines[1:1]=['extern crate cross_support;',
                     'enum Choice {Add(u16), Sub(u16)}',
                     '#[inline(never)] fn mutate(cell:&mut u16,z:u16,k:u16)->u16 { *cell=cell.wrapping_add(z).wrapping_add(k); *cell }',
                     '#[inline(never)] extern "C" fn reverse_mix(x:u16,y:u16)->u16 {differential_mix(y,x)}']
+    if program['version'] == 3:
+        lines[1:1] = [
+            '#[repr(align(16))] struct Aligned([u16;144]);',
+            '#[repr(C)] struct Packet { a:u16,b:u32,c:u16 }',
+            '#[inline(never)] fn packet_step(p:Packet)->Packet {Packet{a:p.b as u16,b:((p.a as u32)<<16)|(p.b>>16),c:p.c.wrapping_add(p.a)}}',
+            '#[inline(never)] fn aligned_mix(x:u16,y:u16,expected:*const u16,slot:&*const u16)->u16 {let mut frame=Aligned([0;144]);unsafe{core::ptr::write_volatile(frame.0.as_mut_ptr(),x^y);}if expected==*slot{x.wrapping_add(y)}else{x.wrapping_sub(y)}}',
+        ]
     for step in program['steps']:
         k, imm = step['k'], step['imm']
         lines.append('        ' + [
@@ -110,6 +121,8 @@ def render(program):
             'match if (z ^ round)&1!=0 {Choice::Add(y)} else {Choice::Sub(z)} {Choice::Add(v)=>x=x.wrapping_add(v),Choice::Sub(v)=>y=y.wrapping_sub(v)}',
             f'{{let index=((x^y)&7) as usize; z^=mutate(&mut cells[index],z,{imm});}}',
             f'{{let pointer:extern "C" fn(u16,u16)->u16=if (round^{imm})&1!=0 {{differential_mix}} else {{reverse_mix}}; let pointer=unsafe {{core::ptr::read_volatile(&pointer)}}; z=pointer(x,y);}}',
+            '{let expected=unsafe{cells.as_ptr().add((x&7)as usize)};let actual=unsafe{cells.as_ptr().add((y&7)as usize)};x=aligned_mix(x,y,expected,&actual);}',
+            f'{{let p=packet_step(Packet{{a:x,b:((y as u32)<<16)|z as u32,c:{imm}}});x=p.a;y=(p.b>>16)as u16;z=(p.b as u16)^p.c;}}',
         ][step['op']])
     lines += ['    }', '    (((x ^ cells[(a & 7) as usize]) as u32) << 16) | (y ^ z ^ cells[(b & 7) as usize]) as u32', '}']
     return '\n'.join(lines) + '\n'
@@ -127,17 +140,19 @@ def write_case(program, folder):
     case = dict(id=f'differential_{seed:08x}', source=str(source.resolve()),
                 requires=['flow_stress', 'array', 'call', 'wrapping'], seed=seed,
                 groups=['differential'], vectors=[dict(input=list(v), expected=evaluate(program, *v)) for v in inputs])
-    if program['version']==2:case['requires']+=['cross_crate','enum','reference','aggregate_return','function_pointer']
+    if program['version']>=2:case['requires']+=['cross_crate','enum','reference','aggregate_return','function_pointer']
     manifest = folder / 'cases.json'
     manifest.write_text(json.dumps([case], indent=2) + '\n')
     return manifest
 
 
-def run_program(program, folder, target='rom', profile=None, host_only=False, rustc=None, llvm_library=None, reuse_rom=False):
+def run_program(program, folder, target='rom', profile=None, host_only=False, rustc=None, llvm_library=None, reuse_rom=False, storage='decb'):
     manifest = write_case(program, folder)
     args = [sys.executable, str(ROOT / 'tools/smoke.py'), '--manifest', str(manifest),
             '--results-dir', str(folder / 'results'), '--group', 'differential', '--target', target,
             '--overflow-checks', 'on']
+    if target == 'decb':
+        args += ['--storage', storage]
     if reuse_rom and not host_only:
         args += ["--reuse-rom"]
     if rustc:
@@ -195,12 +210,13 @@ def main():
     parser.add_argument('--seed-count', type=int, help='generate a contiguous bounded seed campaign')
     parser.add_argument('--start-seed', type=lambda s: int(s,0), default=0)
     parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument('--grammar',type=int,choices=[1,2],default=1)
+    parser.add_argument('--grammar',type=int,choices=[1,2,3],default=1)
     parser.add_argument('--reuse-rom', action='store_true')
     parser.add_argument('--minimize-on-failure', action='store_true', help='automatically reproduce and reduce value discrepancies; retain other failure classes unchanged')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/differential')
     parser.add_argument('--target', choices=['rom', 'decb', 'os9'], default='rom')
     parser.add_argument('--os9-profile')
+    parser.add_argument('--storage', choices=['decb','hdbdos'], default='decb')
     parser.add_argument('--host-only', action='store_true')
     parser.add_argument("--rustc", type=Path, help="optional target compiler or wrapper")
     parser.add_argument("--llvm-library", type=Path, help="actual LLVM library used by the target compiler")
@@ -221,13 +237,13 @@ def main():
         wanted = discrepancies(json.loads((origin / 'outcome.json').read_text())['results'])
         if not wanted:
             parser.error('reducer requires an observed WRONG_RESULT; inspect other failures directly')
-        fresh, _ = run_program(program, origin / "reduction/baseline", args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom)
+        fresh, _ = run_program(program, origin / "reduction/baseline", args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom, args.storage)
         if not (discrepancies(fresh) & wanted):
             parser.error("the original value discrepancy no longer reproduces with this compiler/configuration")
         preserved = [str(origin / "reduction/baseline")]
         def interesting(candidate, attempt):
             results, _ = run_program(candidate, origin / 'reduction' / f'attempt-{attempt:03}',
-                                     args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom)
+                                     args.target, args.os9_profile, args.host_only, args.rustc, args.llvm_library, args.reuse_rom, args.storage)
             matches = bool(discrepancies(results) & wanted)
             if matches:
                 preserved[0] = str(origin / "reduction" / f"attempt-{attempt:03}")
@@ -253,10 +269,11 @@ def main():
     def worker(seed):
         program=generate(seed,version=args.grammar)
         folder=root/f'seed-{seed:08x}'
-        results,code=run_program(program,folder,args.target,args.os9_profile,args.host_only,args.rustc,args.llvm_library,args.reuse_rom)
+        results,code=run_program(program,folder,args.target,args.os9_profile,args.host_only,args.rustc,args.llvm_library,args.reuse_rom,args.storage)
         reduction=None
         if code and args.minimize_on_failure and discrepancies(results):
             command=[sys.executable,str(ROOT/'tools/differential.py'),'--minimize',str(folder),'--target',args.target,'--budget',str(args.budget)]
+            command += ['--storage', args.storage]
             if args.os9_profile: command += ['--os9-profile',args.os9_profile]
             if args.rustc: command += ['--rustc',str(args.rustc)]
             if args.llvm_library: command += ['--llvm-library',str(args.llvm_library)]
@@ -276,7 +293,7 @@ def main():
     passed=all(s['exit_code']==0 and s['configurations']==2 for s in summaries)
     report=dict(status='PASS' if passed else 'FAIL',seed_count=len(seeds),
                 unique_source_bodies=len({s['source_body_sha256'] for s in summaries}),
-                target=args.target,profile=args.os9_profile,host_only=args.host_only,reuse_rom=args.reuse_rom,
+                target=args.target,profile=args.os9_profile,storage=args.storage,host_only=args.host_only,reuse_rom=args.reuse_rom,
                 overflow_checks='on',optimizations=['0','2'],jobs=args.jobs,
                 verified_target_vectors=sum(s['verified_target_vectors'] for s in summaries),seeds=summaries)
     (root/'campaign-summary.json').write_text(json.dumps(report,indent=2)+'\n')

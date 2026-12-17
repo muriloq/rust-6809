@@ -841,6 +841,40 @@
     "oracle": "explicit assertions in shared source plus completion, exit, output and independent disk decoding"
   },
   {
+    "id": "alloc_collections_stress",
+    "source": "tests/std/alloc_collections_stress.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "alloc",
+      "heap-512",
+      "collections",
+      "production-allocator",
+      "bounded-oom",
+      "reclamation"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "414243444546",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:alloc_collections_stress"
+        ],
+        "host_output_contains": [
+          "PASS:alloc_collections_stress"
+        ]
+      }
+    ],
+    "host_adapter": "identical ordinary fn main body and six runtime bytes; host std allocator, CoCo production std System allocator",
+    "oracle": "collection contents, failed-reserve preservation, Rc/Weak lifecycle, explicit production heap capacity/peak/reclamation/failure counters, completion and output",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "memory_profile_by_profile": {
+      "nitros9-l1": "os9-l1-64k"
+    }
+  },
+  {
     "id": "os9_files",
     "source": "tests/std/os9_files.rs",
     "requires": [
@@ -1205,5 +1239,45 @@
         "fpo9": false
       }
     ]
+  },
+  {
+    "id": "stress_file_edges",
+    "source": "tests/std/stress_file_edges.rs",
+    "requires": [
+      "std",
+      "console",
+      "entry",
+      "heap-512",
+      "files",
+      "collections",
+      "short-read",
+      "eof",
+      "seek",
+      "append",
+      "descriptor-reclamation",
+      "heap-reclamation"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:stress_file_edges"
+        ],
+        "host_output_contains": [
+          "PASS:stress_file_edges"
+        ],
+        "expected_files": {
+          "EDGE.BIN": "4bb455aa1020"
+        }
+      }
+    ],
+    "host_adapter": "identical ordinary fn main body and runtime seed; host filesystem vs HDB-DOS flat volume or OS-9 RBF",
+    "oracle": "explicit bytes including partial read/EOF, seek-plus-append, shared duplicated cursor, 16 open/read/close cycles, zero production heap live bytes, and independent disk/file readback",
+    "os9_stack_bytes": 1536,
+    "os9_memory_request_bytes": 0,
+    "memory_profile_by_profile": {
+      "nitros9-l1": "os9-l1-64k"
+    }
   }
 ]

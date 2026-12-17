@@ -103,6 +103,16 @@ def main():
     after = after.replace('  getActionDefinitionsBuilder({G_LOAD, G_STORE})\n', '  getActionDefinitionsBuilder({G_LOAD, G_STORE})\n      .narrowScalarIf([](const LegalityQuery &Q) {\n        if (!Q.Types[0].isScalar() || Q.MMODescrs.empty()) return false;\n        auto Bits = Q.Types[0].getSizeInBits();\n        return Bits == Q.MMODescrs[0].MemoryTy.getSizeInBits() &&\n            Bits % 8 == 0 && !isPowerOf2_64(Bits);\n      }, LegalizeMutations::changeTo(0, S8))\n')
     after = after.replace('return TypeSize == 32 && MemSize == 16;',
                           'return (TypeSize == 32 && MemSize == 16) || (TypeSize == 16 && MemSize == 8);')
+    old_shift = "      .customForCartesianProduct({S32}, {S8})\n      // A shift amount of an odd width"
+    new_shift = "      .customForCartesianProduct({S32}, {S8})\n      // LLVM lowers small enum switches to an i4 variable shift.\n      .customForCartesianProduct(LegalScalars, {LLT::scalar(4)})\n      // A shift amount of an odd width"
+    if after.count(old_shift) != 1:
+        raise RuntimeError('unexpected pinned shift legalizer rule')
+    after = after.replace(old_shift, new_shift)
+    old_amount = "  // A rotate amount is taken modulo the width, so a wide amount (an i16\n"
+    new_amount = "  // LLVM-generated enum switch tables can use a four-bit shift count.\n  // Widen narrow unsigned counts to a byte without changing their value.\n  if (!IsRotate && MRI.getType(AmtReg) != S8 &&\n      MRI.getType(AmtReg).getSizeInBits() < 8) {\n    Helper.Observer.changingInstr(MI);\n    AmtReg = Builder.buildZExt(S8, AmtReg).getReg(0);\n    MI.getOperand(2).setReg(AmtReg);\n    Helper.Observer.changedInstr(MI);\n  }\n\n  // A rotate amount is taken modulo the width, so a wide amount (an i16\n"
+    if after.count(old_amount) != 1:
+        raise RuntimeError('unexpected shift amount legalization site')
+    after = after.replace(old_amount, new_amount)
     from f128_llvm import legalizer
     after = legalizer(after)
     from int128_llvm import legalizer as integer_legalizer
@@ -142,9 +152,12 @@ def main():
     after_selector = before_selector.replace(marker, capture + marker)
     fence_marker = '  // isPreISelOpcode is stolen from llvm-mos.'
     after_selector = after_selector.replace(fence_marker, '''  if (MI.getOpcode() == TargetOpcode::G_FENCE) {
-    // Only compiler fences are implemented, not a multi-agent atomic ABI.
-    if (MI.getOperand(1).getImm() != SyncScope::SingleThread)
-      report_fatal_error("MC6809 supports only singlethread compiler fences");
+    // The 6809 has no hardware memory reordering. Keep system and
+    // single-thread fences as compiler scheduling barriers; atomic memory
+    // accesses themselves are serialized by the DECB runtime helpers.
+    if (MI.getOperand(1).getImm() != SyncScope::SingleThread &&
+        MI.getOperand(1).getImm() != SyncScope::System)
+      report_fatal_error("MC6809 supports only system and singlethread compiler fences");
     BuildMI(*MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::MEMBARRIER));
     MI.eraseFromParent();
     return true;
@@ -241,6 +254,52 @@ public:
           Changed = true;
           continue;
         }
+        // A folded pointer compare against [X] still needs an index for
+        // the compared value as well as its memory address. In a realigned
+        // OS-9 frame those cannot both occupy the sole free index X. Keep
+        // the address indexed and compare the same 16-bit value through
+        // D/the word bank, preserving the predicate and memory operands.
+        // O0 can retain the loaded pointer as a second register operand.
+        // Two INDEX16 inputs are equally impossible here, even when spilling
+        // cannot fold either input. Word-bank copies permit independent spills.
+        unsigned RegCompareOpc = 0, RegValue = 0;
+        switch (MI.getOpcode()) {
+        case MC6809::CompareBranch_ptr_Reg:
+          RegCompareOpc = MC6809::CompareBranch_i16_Reg; RegValue = 1; break;
+        case MC6809::Compare_ptr_Reg:
+          RegCompareOpc = MC6809::Compare_i16_Reg; RegValue = 2; break;
+        default: break;
+        }
+        if (RegCompareOpc) {
+          for (unsigned I = RegValue; I != RegValue + 2; ++I) {
+            Register Value = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
+            BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Value)
+                .addReg(MI.getOperand(I).getReg());
+            MI.getOperand(I).setReg(Value);
+          }
+          MI.setDesc(TII.get(RegCompareOpc));
+          Changed = true;
+          continue;
+        }
+        unsigned CompareOpc = 0, CompareValue = 0, CompareAddress = 0;
+        switch (MI.getOpcode()) {
+        case MC6809::CompareBranch_ptr_Mem:
+          CompareOpc = MC6809::CompareBranch_i16_Mem;
+          CompareValue = 1; CompareAddress = 2; break;
+        case MC6809::Compare_ptr_Mem:
+          CompareOpc = MC6809::Compare_i16_Mem;
+          CompareValue = 2; CompareAddress = 3; break;
+        default: break;
+        }
+        if (CompareOpc && MI.getOperand(CompareAddress).isReg()) {
+          Register Value = MRI.createVirtualRegister(&MC6809::ACC16RegClass);
+          BuildMI(MBB, MI, MI.getDebugLoc(), TII.get(TargetOpcode::COPY), Value)
+              .addReg(MI.getOperand(CompareValue).getReg());
+          MI.getOperand(CompareValue).setReg(Value);
+          MI.setDesc(TII.get(CompareOpc));
+          Changed = true;
+          continue;
+        }
         unsigned Opc = 0, ValueOp = 0;
         switch (MI.getOpcode()) {
         case MC6809::Store_iPtr_Mem: Opc = MC6809::Store_i16_Mem; break;
@@ -270,7 +329,46 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
     for name, transform in [
         ("MC6809InsertCopies.cpp", lambda text: text.replace('#include "llvm/CodeGen/MachineFunction.h"', '#include "llvm/CodeGen/MachineFunction.h"\n#include "llvm/CodeGen/MachineFrameInfo.h"\n#include "llvm/Target/TargetMachine.h"') + copies_suffix),
         ("MC6809InsertCopies.h", lambda text: text.replace('MachineFunctionPass *createMC6809InsertCopiesPass();', 'MachineFunctionPass *createMC6809InsertCopiesPass();\nMachineFunctionPass *createMC6809SingleIndexStoresPass();')),
-        ("MC6809TargetMachine.cpp", lambda text: text.replace('  void addMachineSSAOptimization() override;', '  void addMachineSSAOptimization() override;\n  void addPreRegAlloc() override;').replace('void MC6809PassConfig::addOptimizedRegAlloc() {', 'void MC6809PassConfig::addPreRegAlloc() {\n  addPass(createMC6809SingleIndexStoresPass());\n}\n\nvoid MC6809PassConfig::addOptimizedRegAlloc() {')),
+        ("MC6809TargetMachine.cpp", lambda text: text.replace(
+            '  void addMachineSSAOptimization() override;',
+            '  void addMachineSSAOptimization() override;\n  void addPreRegAlloc() override;').replace(
+            'void MC6809PassConfig::addOptimizedRegAlloc() {',
+            'void MC6809PassConfig::addPreRegAlloc() {\n  addPass(createMC6809SingleIndexStoresPass());\n}\n\nvoid MC6809PassConfig::addOptimizedRegAlloc() {').replace(
+            '#include "llvm/CodeGen/CodeGenTargetMachineImpl.h"',
+            '#include "llvm/CodeGen/CodeGenTargetMachineImpl.h"\n#include "llvm/CodeGen/AtomicExpand.h"').replace(
+            '  TargetPassConfig::addIRPasses();',
+            '  // MC6809 has no atomic instructions. Expand core atomics to the\n'
+            '  // target runtime ABI before IR translation.\n'
+            '  addPass(createAtomicExpandLegacyPass());\n'
+            '  TargetPassConfig::addIRPasses();')),
+        ("MC6809Subtarget.cpp", lambda text: text.replace(
+            '  Info.setLibcallImpl(RTLIB::SQRT_F64, RTLIB::impl___sqrtdf2);',
+            '  Info.setLibcallImpl(RTLIB::SQRT_F64, RTLIB::impl___sqrtdf2);\n'
+            '  // The DECB/ROM runtime masks IRQ and FIRQ around operations. OS-9\n'
+            '  // deliberately keeps core atomics unavailable; its process-local\n'
+            '  // signal provider has an explicit initialization contract.\n'
+            '  if (!isOS9()) {\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_LOAD_1, RTLIB::impl___atomic_load_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_STORE_1, RTLIB::impl___atomic_store_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_EXCHANGE_1, RTLIB::impl___atomic_exchange_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_COMPARE_EXCHANGE_1, RTLIB::impl___atomic_compare_exchange_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_ADD_1, RTLIB::impl___atomic_fetch_add_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_SUB_1, RTLIB::impl___atomic_fetch_sub_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_AND_1, RTLIB::impl___atomic_fetch_and_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_OR_1, RTLIB::impl___atomic_fetch_or_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_XOR_1, RTLIB::impl___atomic_fetch_xor_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_NAND_1, RTLIB::impl___atomic_fetch_nand_1);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_LOAD_2, RTLIB::impl___atomic_load_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_STORE_2, RTLIB::impl___atomic_store_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_EXCHANGE_2, RTLIB::impl___atomic_exchange_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_COMPARE_EXCHANGE_2, RTLIB::impl___atomic_compare_exchange_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_ADD_2, RTLIB::impl___atomic_fetch_add_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_SUB_2, RTLIB::impl___atomic_fetch_sub_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_AND_2, RTLIB::impl___atomic_fetch_and_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_OR_2, RTLIB::impl___atomic_fetch_or_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_XOR_2, RTLIB::impl___atomic_fetch_xor_2);\n'
+            '    Info.setLibcallImpl(RTLIB::ATOMIC_FETCH_NAND_2, RTLIB::impl___atomic_fetch_nand_2);\n'
+            '  }')),
     ]:
         relative = "llvm/lib/Target/MC6809/" + name
         file = ROOT / ".sources/llvm" / relative
@@ -397,6 +495,32 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
     if before.count(old) != 1:
         raise RuntimeError('unexpected pinned static-stack SCC traversal')
     after = before.replace(old, new)
+    if file.read_text() != after:
+        file.write_text(after)
+    patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                     fromfile="a/" + relative, tofile="b/" + relative))
+    # A conditional and unconditional branch to the same destination can
+    # survive fused-compare lowering. Generic relaxation redirects their one
+    # shared CFG edge twice; remove the redundant conditional before it runs.
+    relative = "llvm/lib/Target/MC6809/MC6809FinalLowering.cpp"
+    file = ROOT / ".sources/llvm" / relative
+    original = ROOT / ".tools/MC6809FinalLowering.cpp.original"
+    if not original.exists():
+        original.write_bytes(file.read_bytes())
+    before = original.read_text()
+    marker = "    MachineBasicBlock *LayoutNext = MBB.getNextNode();"
+    replacement = """    // Both outcomes reach the same block, which need not be adjacent.
+    // Keep one unconditional edge before BranchRelaxation can redirect it.
+    if (L1 == L2) {
+      CondMI->eraseFromParent();
+      ++NumBranchOverBranchFolded;
+      Changed = true;
+      continue;
+    }
+    MachineBasicBlock *LayoutNext = MBB.getNextNode();"""
+    if before.count(marker) != 1:
+        raise RuntimeError("unexpected pinned final branch fold")
+    after = before.replace(marker, replacement)
     if file.read_text() != after:
         file.write_text(after)
     patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),

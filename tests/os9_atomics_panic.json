@@ -1,0 +1,39 @@
+[
+  {
+    "id": "atomic_os9_uninitialized",
+    "requires": [
+      "runtime_library",
+      "panic"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "os9",
+      "host"
+    ],
+    "os9_signal_owner": true,
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          1,
+          0
+        ],
+        "expected": null,
+        "expected_status": "PANIC_OR_TRAP"
+      },
+      {
+        "input": [
+          65535,
+          1,
+          0
+        ],
+        "expected": null,
+        "expected_status": "PANIC_OR_TRAP"
+      }
+    ]
+  }
+]

@@ -6,7 +6,8 @@ struct Storage<const BYTES:usize>([u8;BYTES]);
 pub struct Arena<const BYTES:usize,const SLOTS:usize>{data:Storage<BYTES>,runs:[u16;SLOTS],used:usize,peak:usize,allocations:usize,failures:usize}
 impl<const B:usize,const S:usize>Arena<B,S>{
  pub const fn new()->Self{Self{data:Storage([0;B]),runs:[0;S],used:0,peak:0,allocations:0,failures:0}}
- #[inline(never)]
+ #[cfg_attr(target_os="os9",inline)]
+ #[cfg_attr(not(target_os="os9"),inline(never))]
  pub fn allocate(&mut self,layout:Layout)->Option<NonNull<u8>>{
   if S==0||B%S!=0||B/S==0||S>=65535{return self.failed();}
   let block=B/S;let Some(rounded)=layout.size().max(1).checked_add(block-1) else{return self.failed();};let count=rounded/block;
@@ -32,7 +33,8 @@ impl<const B:usize,const S:usize>Arena<B,S>{
  /// # Safety
  /// `pointer` must be a live allocation returned by this arena; never move the
  /// arena while allocations exist. All accesses to freed storage must cease.
- #[inline(never)]
+ #[cfg_attr(target_os="os9",inline)]
+ #[cfg_attr(not(target_os="os9"),inline(never))]
  pub unsafe fn deallocate(&mut self,pointer:NonNull<u8>){
   let index=(pointer.as_ptr() as usize-self.data.0.as_ptr() as usize)/(B/S);
   let count=self.runs[index] as usize;

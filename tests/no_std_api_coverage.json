@@ -1488,5 +1488,37 @@
     "helper_roots": [
       "btreemap_pop_extremes_case"
     ]
+  },
+  {
+    "id": "alloc_api_btreemap_append_large_os9",
+    "targets": [
+      "os9"
+    ],
+    "roots": [
+      "run"
+    ],
+    "claims": [
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::append",
+        "witness": "Two 64-entry maps interleave keys across 128 destination entries; every value, final length, emptied source and heap reclamation are checked on OS-9 I/II."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::len",
+        "witness": "The destination length is checked after appending 64 odd keys to 64 even keys."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::get",
+        "witness": "All 128 runtime-derived key/value pairs are individually checked after append."
+      },
+      {
+        "callee": "alloc::collections::BTreeMap::<K, V, A>::is_empty",
+        "witness": "The source map is verified empty after append."
+      }
+    ],
+    "scope": "A 128-entry destination built from two runtime-input maps forces repeated B-tree splits and checks every key/value pair, source emptiness and reclamation.",
+    "helper_roots": [
+      "btreemap_append_large_case"
+    ],
+    "manifest": "tests/no_std_api_execution.json"
   }
 ]

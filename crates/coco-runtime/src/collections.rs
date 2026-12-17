@@ -15,3 +15,5 @@ impl core::hash::Hasher for Fnv1a {
  use super::*;use core::hash::Hasher;
  #[test]fn hash_vectors(){let mut h=Fnv1a::default();assert_eq!(h.finish(),2166136261);h.write(b"hello");assert_eq!(h.finish(),0x4f9f2cab);let mut split=Fnv1a::default();split.write(b"he");split.write(b"llo");assert_eq!(h.finish(),split.finish());}
 }
+
+#[cfg(feature="arc")]pub use crate::sync::{Arc,Weak as ArcWeak};

@@ -4,6 +4,11 @@ from pathlib import Path
 from compact_float_parse import apply
 from std_paths import remap_paths
 ROOT=Path(__file__).resolve().parents[1]
+def llvm_library():
+ candidate=Path(os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')).resolve()
+ try:candidate.relative_to(ROOT)
+ except ValueError:candidate=ROOT/'build/llvm/lib/libLLVM.so.24.0git'
+ return candidate
 FLAGS=['-Cpanic=abort','-Copt-level=z','-Ccodegen-units=1','-Zforce-unstable-if-unmarked','--cfg','feature="optimize_for_size"','--cfg','coco_compact_float_parse']
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def prepare(parent):
@@ -26,7 +31,7 @@ def install(triple,destination):
  with (cache/'build.lock').open('w') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX)
   compiler=ROOT/'build/rust/host/stage1/bin/rustc'
-  inputs=[Path(__file__),ROOT/'tools/compact_float_parse.py',ROOT/'tools/std_paths.py',ROOT/'runtime/std_core_os_functions.rs',ROOT/'toolchain.lock.json',target,compiler,ROOT/'build/llvm/lib/libLLVM.so.24.0git',*sorted((compiler.parent.parent/'lib').glob('librustc_driver*.so'))]
+  inputs=[Path(__file__),ROOT/'tools/compact_float_parse.py',ROOT/'tools/std_paths.py',ROOT/'runtime/std_core_os_functions.rs',ROOT/'toolchain.lock.json',target,compiler,llvm_library(),*sorted((compiler.parent.parent/'lib').glob('librustc_driver*.so'))]
   for name in ('core','stdarch','portable-simd'):inputs+=sorted((ROOT/'.sources/rust/library'/name).rglob('*.rs'))
   hashes={str(p.relative_to(ROOT)):sha(p) for p in inputs if p.is_file()}
   fingerprint=hashlib.sha256(json.dumps(dict(sources=hashes,flags=FLAGS),sort_keys=True).encode()).hexdigest()

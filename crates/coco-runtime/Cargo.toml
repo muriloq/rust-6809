@@ -9,7 +9,16 @@ path = "src/lib.rs"
 [features]
 default = []
 alloc = []
+atomics = ["dep:portable-atomic", "dep:critical-section"]
+arc = ["alloc", "atomics", "dep:portable-atomic-util"]
 hashmap = ["alloc", "dep:hashbrown"]
 
 [dependencies]
 hashbrown = {path="vendor/hashbrown",default-features=false,optional=true}
+
+portable-atomic={path="vendor/portable-atomic",default-features=false,features=["critical-section","fallback"],optional=true}
+portable-atomic-util={path="vendor/portable-atomic-util",default-features=false,features=["alloc"],optional=true}
+[target.'cfg(target_arch="mc6809")'.dependencies]
+critical-section={path="vendor/critical-section",features=["restore-state-u8"],optional=true}
+[target.'cfg(not(target_arch="mc6809"))'.dependencies]
+critical-section={path="vendor/critical-section",features=["std"],optional=true}

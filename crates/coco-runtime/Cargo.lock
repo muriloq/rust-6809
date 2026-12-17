@@ -6,9 +6,30 @@ version = 4
 name = "coco-runtime"
 version = "0.1.0"
 dependencies = [
+ "critical-section",
  "hashbrown",
+ "portable-atomic",
+ "portable-atomic-util",
 ]
+
+[[package]]
+name = "critical-section"
+version = "1.2.0"
 
 [[package]]
 name = "hashbrown"
 version = "0.17.1"
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+dependencies = [
+ "critical-section",
+]
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+dependencies = [
+ "portable-atomic",
+]

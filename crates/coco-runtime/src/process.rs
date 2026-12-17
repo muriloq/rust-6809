@@ -33,3 +33,5 @@ macro_rules! application_runtime {
  #[test] #[should_panic(expected="CoCo process termination is unavailable")]
  fn host_exit_reports_unsupported(){super::exit(0);}
 }
+
+#[cfg(target_os="os9")]#[path="os9_process.rs"]pub mod os9;

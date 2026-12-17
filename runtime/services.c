@@ -58,3 +58,12 @@ _Noreturn void coco_service_exit(int status){_exit(status);}
 #if !defined(__os9__) && !defined(COCO_DECB)
 _Noreturn void coco_service_exit(int status){(void)status;for(;;){}}
 #endif
+/* Directory descriptors use the native directory table, separate from RS-DOS
+ * extended file descriptions. Never close one through the other namespace. */
+#ifdef COCO_DECB
+int coco_service_dir_close(int fd){return coco_decb_close(fd);}
+#endif
+#ifdef __os9__
+extern int coco_std_close(int);
+int coco_service_dir_close(int fd){return coco_std_close(fd);}
+#endif

@@ -48,8 +48,9 @@ void coco_stack_observe(unsigned sp) {
   unsigned init = DELEGATE_CALL(part->get_register, target->reg_num[coco_profile_init]);
   if (!(init & 1)) return;
   /* The kernel switches task MMU before restoring the user stack. Its
-     common top-page instructions are outside the user interval. */
-  if (DELEGATE_CALL(target->reg_part[8]->get_register, target->reg_num[8]) >= 0xe000) return;
+     common top-page instructions are outside the default user interval.
+     An explicitly validated module range may contain user code above $e000. */
+  if (!coco_code_active && pc >= 0xe000) return;
   unsigned char pages[16];
   if (debug_get_register_composite(target,coco_profile_page,16,pages)!=16) return;
   if ((pages[8]&63)!=coco_profile_bank) return;

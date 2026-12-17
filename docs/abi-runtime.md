@@ -22,6 +22,9 @@ The initial Rust calling convention passes aggregate arguments and returns indir
 
 The checked subset of `extern "C"` must be described by executed Clang/assembly probes, not by the fact that Rust-to-Rust calls happen to work. Mixed arguments, eight stack/register words with an independent placement witness, and aggregate sizes 1,2,3,4,5,7,8,9 (including a nested aggregate) have shared execution probes in `tests/adapters/combinations.{c,S}`. These probes now use the locally built patched Clang and the same LLVM library as rustc. Before that compiler is built, the release Clang frontend can feed patched llc as a bootstrap fallback. Variadics, interrupt functions, and other untested ABI features are not claimed.
 
+The [ABI Cafe cartridge runner](abi-cafe.md) also exercises the generated C ABI
+corpus with the upstream release Clang, the locally patched Clang and rustc.
+
 ## Disk BASIC
 
 The upstream DECB linker script reserves `$3F00–$3FFF` for direct-page storage and places startup/code from `$4000`. It initializes BSS, calls C `main`, and restores BASIC's entry stack and DP on return. The C adapter calls the separately compiled Rust entry using runtime operands and serializes the result.

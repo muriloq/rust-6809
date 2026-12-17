@@ -549,6 +549,7 @@ def run_case(case, level, args):
         if args.target == "decb":
             command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(case.get("native_adapter_opt",level)), ROOT / "tests/adapters/transport.c", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib",
+                     *case.get("native_link_args", []),
                      "-Wl,--gc-sections", "-Wl,-Map=" + str(folder / "program.map"),
                      "-o", folder / "test.bin"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             pack_disk(folder / "test.bin", folder / "test.dsk")
@@ -564,6 +565,7 @@ def run_case(case, level, args):
                          "-o", folder / "finish.os9"], folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
             command([args.clang, "-mcpu=mc6809", "-ffunction-sections", "-fdata-sections", "-O" + str(case.get("native_adapter_opt",level)), *native_flags, ROOT / "tests/adapters/os9.c", ROOT / "tests/adapters/os9_locations.S", ROOT / "runtime/mulhi.c", *probes,
                      folder / "regression.o", libraries / "libcore.rlib", libraries / "libcompiler_builtins.rlib", *flags,
+                     *case.get("native_link_args", []),
                      *(["-Wl,--defsym=__stack_size="+str(case["os9_stack_bytes"])] if "os9_stack_bytes" in case else []),
                      "-Wl,--os9-name=regression", "-Wl,-Map=" + str(folder / "program.map"), "-o", folder / "test.os9"],
                     folder / "link.log", "ASSEMBLE_OR_LINK_FAIL")
@@ -615,7 +617,7 @@ def main():
     parser.add_argument("--host-rustc", default=str(ROOT / ".tools/bootstrap/bin/rustc"))
     parser.add_argument("--rustc", default=str(ROOT / "build/rust/host/stage1/bin/rustc"))
     parser.add_argument("--clang")
-    parser.add_argument("--llvm-library", type=Path, default=ROOT / "build/llvm/lib/libLLVM.so.24.0git", help="library provenance; custom rustc wrappers must actually load this library")
+    parser.add_argument("--llvm-library", type=Path, default=Path(os.environ.get("COCO_LLVM_LIBRARY", ROOT / "build/llvm/lib/libLLVM.so.24.0git")), help="library provenance; custom rustc wrappers must actually load this library")
     args = parser.parse_args()
     if args.reuse_rom and args.target != "rom":
         parser.error("--reuse-rom requires --target rom")

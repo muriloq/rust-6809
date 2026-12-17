@@ -4,6 +4,12 @@
 coco_test_stack:
  tfr s,x
  rts
+.section .text.coco_test_dp,"ax",@progbits
+.globl coco_test_dp
+coco_test_dp:
+ clra
+ tfr dp,b
+ rts
 .section .text.coco_test_restore_masks,"ax",@progbits
 .globl coco_test_restore_masks
 coco_test_restore_masks:

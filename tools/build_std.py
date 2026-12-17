@@ -5,6 +5,7 @@ from std_paths import remap_paths
 from core_sysroot import install as install_core
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+LLVM_LIBRARY=Path(os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')).resolve()
 TRIPLE='mc6809-unknown-decb'
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--platform',choices=['decb','os9'],default='decb');p.add_argument('--output',type=Path);p.add_argument('--banked',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--heap-bytes',type=int,default=512);args=p.parse_args()
@@ -71,7 +72,7 @@ def main():
   compiler_base=[x.replace('--edition=2024','--edition=2021') if name=='libm' else x for x in base]
   cmd=[*compiler_base,'--crate-name',name,'--crate-type=rlib',str(file),'--out-dir',str(lib),*extra]
   # Cache actual source/dependency/compiler bytes, never just a timestamp.
-  tracked=[compiler,*compiler_libraries,ROOT/'build/llvm/lib/libLLVM.so.24.0git',target,file]
+  tracked=[compiler,*compiler_libraries,LLVM_LIBRARY,target,file]
   if name=='compiler_builtins':
    native_triple='mc6809-unknown-os9' if args.platform=='os9' else 'mc6809-unknown-unknown'
    tracked+=[lib/'libcoco_builtins.a',ROOT/('build/f128/'+('os9' if args.platform=='os9' else 'rom')+'/O2/libcoco_f128.a')]
@@ -81,7 +82,7 @@ def main():
    tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
   order=['core','compiler_builtins','alloc','libm','coco_runtime','hashbrown','panic_abort','std']
   tracked += [lib/('lib'+n+'.rlib') for n in order[:order.index(name)] if (lib/('lib'+n+'.rlib')).exists()]
-  if name=='std':tracked+=sorted(lib.glob('*.a'))
+  if name in ('std','coco_runtime'):tracked+=sorted(lib.glob('*.a'))
   fingerprint=hashlib.sha256(repr(cmd).encode())
   for f in dict.fromkeys(tracked):fingerprint.update(str(f).encode());fingerprint.update(hashlib.sha256(f.read_bytes()).digest())
   stamp=out/(name+'.fingerprint');digest=fingerprint.hexdigest()
@@ -108,11 +109,25 @@ def main():
  # alloc has relative includes into core; keep its original relative neighbour.
  # Copy under the expected sibling name for include_str paths.
  rust('alloc',allocsrc/'src/lib.rs',['-Zforce-unstable-if-unmarked','--cfg','feature="optimize_for_size"','-Copt-level=z'])
- rust('libm',ROOT/'.sources/rust/library/compiler-builtins/libm/src/lib.rs')
+ # Upstream libm's runtime feature detector is only consumed by its x86
+ # implementation, but its module is enabled for every target with pointer
+ # atomics.  DECB has correct 16-bit pointer atomics and intentionally does
+ # not advertise AtomicU32, so compile the detector only where it is used.
+ # Keep this adaptation in the build copy rather than changing upstream source.
+ libm_src=out/'libm-src'
+ shutil.copytree(ROOT/'.sources/rust/library/compiler-builtins/libm/src',libm_src,dirs_exist_ok=True)
+ support=libm_src/'math/support/mod.rs'
+ support_text=support.read_text().replace(
+  '#[cfg(target_has_atomic = "ptr")]\npub(crate) mod feature_detect;',
+  '#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]\npub(crate) mod feature_detect;')
+ support.write_text(support_text)
+ rust('libm',libm_src/'lib.rs')
  if args.platform=='os9':
   from os9_math import build as build_math
   shutil.copyfile(build_math(sysroot,out/'math-native'),lib/'libcoco_math.a')
- rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"'])
+ from platform_services import build as build_services
+ shutil.copyfile(build_services(out/'platform-native',args.platform,args.banked),lib/'libcoco_platform.a')
+ rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"','-Copt-level=z'])
  rust('hashbrown',ROOT/'crates/coco-runtime/vendor/hashbrown/src/lib.rs',['--cfg','feature="nightly"','--cfg','feature="rustc-internal-api"','--cfg','feature="rustc-dep-of-std"','--extern=alloc='+str(lib/'liballoc.rlib'),'--extern=core='+str(lib/'libcore.rlib'),'-Zforce-unstable-if-unmarked'])
  rust('panic_abort',ROOT/'.sources/rust/library/panic_abort/src/lib.rs',['--extern=alloc='+str(lib/'liballoc.rlib')])
  for generated in src.rglob('*.rs'):
@@ -121,8 +136,8 @@ def main():
  prelude=src/'prelude/v1.rs';prelude.write_text(prelude.read_text().replace(', thread_local',''))
  from native_cc import driver,compile_c
  objects=[]
- native_sources=['runtime/services.c','runtime/std_decb_fs.c','runtime/std_banked.S' if args.banked else 'runtime/services_decb.S','runtime/std_native.c','runtime/mulhi.c']+(['runtime/std_banked.c'] if args.banked else [])
- if args.platform=='os9':native_sources=['runtime/services.c','runtime/std_os9_fs.c','runtime/std_native.c','runtime/mulhi.c','runtime/os9_api.S']
+ native_sources=['runtime/std_banked.S' if args.banked else 'runtime/services_decb.S','runtime/std_native.c','runtime/mulhi.c']+(['runtime/std_banked.c'] if args.banked else [])
+ if args.platform=='os9':native_sources=['runtime/std_native.c','runtime/mulhi.c']
  if args.platform!='os9':native_sources+=['runtime/critical.S','runtime/basic_rom.S','runtime/interrupts.S']
  for i,file in enumerate(native_sources):
   obj=out/('native-'+str(i)+'.o');file=ROOT/file
@@ -138,7 +153,8 @@ def main():
  def hashes(files):return {str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in files if f.is_file()}
  tracked+=[ROOT/'runtime/std_os9_fs.c',ROOT/'runtime/os9_permissions.h',ROOT/'runtime/std_os9_float.c',ROOT/'runtime/std_os9_float.S',ROOT/'tools/os9_std_link.py',ROOT/'tools/os9_math.py',original] if args.platform=='os9' else []
  tracked+=compiler_libraries+[ROOT/'tools/std_paths.py',ROOT/'tools/compact_float_parse.py',ROOT/'tools/core_sysroot.py',ROOT/'tools/build_core_builtins.py']
- tracked += [ROOT/file for file in native_sources]
+ from platform_services import sources as platform_sources
+ tracked += [ROOT/file for file in native_sources+platform_sources(args.platform)]+[ROOT/'tools/platform_services.py']
  tracked+=[ROOT/'tools/build_div10.py',ROOT/'runtime/udivdi10.S']
  tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
  tracked+=[ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py']

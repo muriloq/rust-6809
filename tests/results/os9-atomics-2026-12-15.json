@@ -1,0 +1,426 @@
+{
+  "status": "PASS",
+  "scope": "Single Rust context, private process data, deferred/coalescing F$Icpt signals; no hardware masking or kernel modifications",
+  "configurations": 36,
+  "verified_target_executions": 120,
+  "verified_expected_panics": 8,
+  "cargo_product_verified": true,
+  "mutation_detected": true,
+  "stages": [
+    {
+      "name": "unit",
+      "status": "PASS",
+      "seconds": 3.5790380200051004,
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ]
+    },
+    {
+      "name": "host",
+      "status": "PASS",
+      "seconds": 1.2183819669880904,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_atomics_host.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/host"
+      ]
+    },
+    {
+      "name": "execution-nitros9-l1",
+      "status": "PASS",
+      "seconds": 33.8892430900014,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/os9_atomics.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l1",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/execution-nitros9-l1",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "uninitialized-nitros9-l1",
+      "status": "PASS",
+      "seconds": 10.002579570995294,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/os9_atomics_panic.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l1",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/uninitialized-nitros9-l1",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "default-nitros9-l1",
+      "status": "PASS",
+      "seconds": 15.62184055900434,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l1",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/default-nitros9-l1",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "execution-nitros9-l2",
+      "status": "PASS",
+      "seconds": 59.9473416020046,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/os9_atomics.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/execution-nitros9-l2",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "uninitialized-nitros9-l2",
+      "status": "PASS",
+      "seconds": 13.469791593990522,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/os9_atomics_panic.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/uninitialized-nitros9-l2",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "default-nitros9-l2",
+      "status": "PASS",
+      "seconds": 21.143723115994362,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/default-nitros9-l2",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "mutation",
+      "status": "PASS",
+      "seconds": 15.400397985999007,
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_os9_atomics.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/mutation"
+      ]
+    },
+    {
+      "name": "cargo",
+      "status": "PASS",
+      "seconds": 3.072365575004369,
+      "command": [
+        "/usr/bin/python3",
+        "tools/cargo_coco.py",
+        "--manifest-path",
+        "examples/atomics/Cargo.toml",
+        "--target",
+        "os9",
+        "--release",
+        "--output",
+        "/home/muriloq/rust-6809/build/os9-atomics-qualified/cargo"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_counter",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_counter",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_matrix",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_matrix",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_wide",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_wide",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_lifecycle",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_lifecycle",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_deferred",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_deferred",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_signals",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_signals",
+      "opt": "2",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_os9_signals",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "arc_os9_signals",
+      "opt": "2",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_preemption",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_preemption",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_uninitialized",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l1",
+      "id": "atomic_os9_uninitialized",
+      "opt": "2",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_counter",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_counter",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_matrix",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_matrix",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_wide",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_wide",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_lifecycle",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_lifecycle",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_deferred",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_deferred",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_signals",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_signals",
+      "opt": "2",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_os9_signals",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "arc_os9_signals",
+      "opt": "2",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_preemption",
+      "opt": "0",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_preemption",
+      "opt": "2",
+      "executions": 4
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_uninitialized",
+      "opt": "0",
+      "executions": 2
+    },
+    {
+      "profile": "nitros9-l2",
+      "id": "atomic_os9_uninitialized",
+      "opt": "2",
+      "executions": 2
+    }
+  ],
+  "campaign": "build/os9-atomics-qualified",
+  "campaign_sha256": "de1b4362daa5ccb8ac5e1e0135d06de61766cdf62b82c7f2fbf0aade1a499a90",
+  "unit_tests": 221,
+  "forced_fallback_host_tests": 23,
+  "host_contended_increments": 80000,
+  "hdbdos_regression_configurations": 16,
+  "hdbdos_verified_executions": 52,
+  "post_execution_source_audit": "PASS",
+  "source_sha256": {
+    "runtime/os9_signals.S": "e8d2bc4b157035732295c16c4bd72a1d444147d80b3aabd42eaaf750ddadaebd",
+    "crates/coco-runtime/src/os9_signals.rs": "9ecdcab3c5638f8f41011c2218ff5440dcb2038e25146c734a122ffe265a7fa7",
+    "crates/coco-runtime/src/atomic.rs": "7b45fd74b4f1591fa5f9ba1dde98c589738d0eb018d9f8d98f7b1aa3ba190572",
+    "crates/coco-runtime/src/lib.rs": "55d082047562e0d3b81175a775d83233f017ea85c21c2f7828a59a22c59c2c97",
+    "tests/os9_atomics.json": "0d13dd950b28595519a85d39769a4108db8cbc8288050771d449640d61fba8bb",
+    "tests/os9_atomics_panic.json": "cbee4d063891871025f6bac7cdc7bbed38f6347bf3bff04867afe4c1edd4699c",
+    "tests/adapters/os9.c": "ce838730d3432b809fcf64133a5c6fdd56a37499c5c3e1115aa47588d129c3ea",
+    "tests/adapters/os9_signal_probe.S": "1fb8f91a4d0cc4c6c3081800474f0b1bde942b3ed09509f7533e5e612f90bd2a",
+    "tests/adapters/os9_signal_bad_gate.S": "9679ec4a889d36a7282c37aa62d1b8835a49902740998dccb2bfb729c21b196c",
+    "tools/test_os9_atomics.py": "f901a514594a9d67bb80d8f132fcadfa308d4cfedd491cf62e4402d7088c3caf",
+    "tools/mutate_os9_atomics.py": "55cc568f25d2c01715b52a66116aa3fa9031349a034afe707eb534adb55d574f",
+    "tools/clang_coco.py": "f39810120584d9e15e593e8bb9339ce605d74b41881f59c897b3dadadc8a55ce",
+    "tools/os9_std_link.py": "17e223db864463f4b18621b3ace8a2b12d65743abfc3a43b0265995b003a3d0b",
+    "patches/portable-atomic-mc6809.patch": "3e2af19d706081579dec2c9d30aa08984fa8ba446e8f872e894582e715358568",
+    "crates/coco-runtime/vendor/atomics-sources.json": "a601d2f77d283b1e4d7ff610284032d8e9341b95f68346c53a5d86f08e33124d"
+  },
+  "limits": [
+    "Private data in one process; one Rust execution context",
+    "Exclusive process-lifetime F$Icpt ownership; callbacks only through explicit poll/dispatch",
+    "Signals repeat/coalesce; no FIFO or counted event delivery",
+    "No interprocess shared-memory Arc; native core/std atomics stay disabled",
+    "No physical hardware qualification"
+  ]
+}

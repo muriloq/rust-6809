@@ -1,0 +1,12 @@
+[package]
+name="portable-atomic-util"
+version="0.2.8"
+edition="2018"
+license="Apache-2.0 OR MIT"
+build="build.rs"
+[features]
+default=[]
+alloc=[]
+std=["alloc"]
+[dependencies]
+portable-atomic={path="../portable-atomic",default-features=false,features=["require-cas"]}

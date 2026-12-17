@@ -179,11 +179,12 @@ class Remote:
 
 
 class CoCo:
-    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text="", firmware_rom=None, ide_base=0xff50):
+    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text="", firmware_rom=None, ide_base=0xff50, startup_poll=0.05):
         self.artifact = Path(artifact).resolve()
         self.log = Path(log)
         self.kind = kind
         self.attach_delay = attach_delay
+        self.startup_poll = startup_poll
         self.pseudo_regs = pseudo_regs
         self.input_text = input_text
         self.firmware_rom = Path(firmware_rom).resolve() if firmware_rom else None
@@ -250,7 +251,7 @@ class CoCo:
                 except ConnectionRefusedError:
                     if time.monotonic() >= deadline:
                         raise TimeoutError("XRoar GDB startup")
-                    time.sleep(0.05)
+                    time.sleep(self.startup_poll)
             return self
         except BaseException:
             self.__exit__(None, None, None)

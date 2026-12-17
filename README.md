@@ -166,3 +166,19 @@ binary/UTF-8/EOF/allocation-recovery tests. Run
 `python3 tools/test_std_contracts.py --output build/std-contracts-check --jobs 4`.
 CI also checks the reviewed API baseline and associates audited execution cases
 with the inventory without treating declaration counts as full std support.
+
+The no_std/std [shared service layer](docs/shared-services.md) reuses native file descriptors, CRT arguments and OS-9 process services. Run `python3 tools/test_shared_services.py --output build/shared-services-check --jobs 4` to qualify HDB-DOS/DECB and NitrOS-9 I/II, excluding ROM and Level III.
+
+Optional HDB-DOS [software atomics and Arc](docs/atomics-and-arc.md) use the existing IRQ/FIRQ exclusion glue, with a bounded deferred-release queue for interrupt-owned handles. Run `python3 tools/test_atomics.py --output build/atomics-check --jobs 2`. OS-9 supports private-process atomics after exclusive signal-adapter installation; callbacks are explicitly polled. Run `python3 tools/test_os9_atomics.py --output build/os9-atomics-check --jobs 4` for NitrOS-9 I/II qualification.
+
+Current HDB-DOS/NitrOS-9 I/II `no_std` qualification:
+
+```sh
+python3 tools/test_no_std.py --output build/no-std-check --jobs 4
+```
+
+[Scope, combination cases and core/alloc gaps](docs/no-std-qualification.md). The [bounded core/alloc API gate](docs/no-std-api-execution.md) adds String/BTreeMap/deque/heap, iterators, intrinsics and packed/aligned layout checks: `python3 tools/test_no_std_api.py --output build/no-std-api-check --jobs 4`.
+
+The [expanded allocator, deferred-Arc/interrupt, and std file-edge qualification](docs/next-core-std.md) records the additional combinations, typed API witnesses, XRoar memory measurements, unsupported probes, and the current limits. f64/f128, ROM apps, NitrOS-9 III, and physical CoCo validation are excluded from that increment.
+
+Allocator OOM/reuse, collection differential generation and measured resource ceilings: `python3 tools/test_alloc_stress.py --output build/alloc-check --jobs 4`. See [cases, scope and verified results](docs/alloc-stress.md). The [expanded v5 qualification](docs/alloc-expanded-v5.md) uses 32 seeds, measures all vectors and reduces the largest observed stack peak to 997 bytes.

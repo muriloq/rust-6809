@@ -1,0 +1,128 @@
+[
+  {
+    "id": "services_shared_files",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "disk_writes": true,
+    "vectors": [
+      {
+        "input": [
+          0,
+          255,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2"
+  },
+  {
+    "id": "services_directory_ownership",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "disk_writes": true,
+    "vectors": [
+      {
+        "input": [
+          0,
+          255,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2"
+  },
+  {
+    "id": "services_os9_context",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "os9",
+      "host"
+    ],
+    "process_child_probe": true,
+    "vectors": [
+      {
+        "input": [
+          1,
+          65535,
+          0
+        ],
+        "expected": 131071
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 4294934528
+      }
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2"
+  },
+  {
+    "id": "services_directory_collision",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "disk_writes": true,
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          255,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  }
+]

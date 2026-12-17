@@ -78,7 +78,9 @@
     "core_float_format",
     "critical_sections",
     "basic_firmware",
-    "firmware_irq"
+    "firmware_irq",
+    "core_arch_asm_reg_i16",
+    "core_atomics_irq_masked"
   ],
   "rom": [
     "add16",
@@ -241,6 +243,7 @@
     "library_runtime",
     "native_int128",
     "core_float_parse",
-    "core_float_format"
+    "core_float_format",
+    "core_arch_asm_reg_i16"
   ]
 }

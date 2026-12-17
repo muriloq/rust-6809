@@ -109,7 +109,10 @@
     "source": "tests/std/behavior_partial.rs",
     "requires": [
       "std",
-      "behavioral-contract"
+      "behavioral-contract",
+      "short-write-retry",
+      "write-zero",
+      "partial-write-prefix"
     ],
     "memory_profile": "os9-l1-64k",
     "os9_stack_bytes": 2048,
@@ -126,6 +129,7 @@
         ],
         "fpo9": false
       }
-    ]
+    ],
+    "oracle": "interrupted and short reads through io::copy; partial Write counts; write_all retry; zero-progress WriteZero after a written prefix; truncated read_exact UnexpectedEof"
   }
 ]

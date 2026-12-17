@@ -79,3 +79,42 @@ coco_os9_joystick:
  puls dp
  leas 2,s
  puls y,u,pc
+/* Pointer packet avoids mixed register/stack arguments at the Rust boundary.
+ * X = [module,parameters,length,additional pages], all big endian u16. */
+.globl coco_os9_spawn
+coco_os9_spawn:
+ pshs dp,y,u
+ ldy 4,x
+ ldu 2,x
+ ldb 7,x
+ ldx ,x
+ lda #0x11
+ swi2
+ .byte 0x03 /* F$Fork */
+ bcs 1f
+ tfr a,b
+ clra
+ tfr d,x
+ puls dp,y,u,pc
+1:
+ lda #1
+ tfr d,x
+ puls dp,y,u,pc
+/* X = two-byte PID/status output; carry errors returned separately. */
+.globl coco_os9_wait
+coco_os9_wait:
+ pshs dp,x,y,u
+ swi2
+ .byte 0x04 /* F$Wait */
+ bcs 1f
+ ldx 1,s
+ std ,x
+ ldx #0
+ bra 2f
+1:
+ clra
+ tfr d,x
+2:
+ puls dp
+ leas 2,s
+ puls y,u,pc

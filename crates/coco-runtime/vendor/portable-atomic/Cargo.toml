@@ -1,0 +1,19 @@
+[package]
+name="portable-atomic"
+version="1.15.0"
+edition="2018"
+license="Apache-2.0 OR MIT"
+build="build.rs"
+[features]
+default=["fallback"]
+fallback=[]
+float=[]
+std=[]
+require-cas=[]
+disable-fiq=[]
+force-amo=[]
+s-mode=[]
+unsafe-assume-privileged=[]
+unsafe-assume-single-core=[]
+[dependencies]
+critical-section={path="../critical-section",optional=true}

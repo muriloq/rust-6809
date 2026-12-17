@@ -4,6 +4,8 @@ These are correctness workloads with independent Rust and C implementations,
 not scores for an official external benchmark suite. All three compilers target
 the **original 6809 on the same emulated CoCo 1/2**, with SAM fixed to slow mode.
 A separate [Z80 comparison](z80-benchmarks.md) uses the same C kernels; physical-hardware timing remains unverified.
+The [DrPitre kr16 Rust port](kr16-rust.md) runs all 12 external workloads on the suite's USIM harness.
+The [Rust NitrOS-9 applications](os9-rust-apps.md) run the seven programs from DrPitre’s application suite.
 
 [Chart gallery](../benchmarks/charts/README.md) ·
 [Five-page PDF](../benchmarks/charts/2026-12-14/benchmarks.pdf) ·

@@ -23,9 +23,13 @@ def main():
     manifest=args.manifest_path.resolve()
     triple={'rom':'mc6809-unknown-none','decb':'mc6809-unknown-decb','os9':'mc6809-unknown-os9'}[args.target]
     target=ROOT/'targets'/(triple+'.json')
+    if args.target!='rom':
+        from platform_services import build
+        build(folder/'platform',args.target)
     env=dict(os.environ,RUSTC=str(ROOT/'tools/rustc_coco.py'),RUSTC_BOOTSTRAP='1',
              CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(folder/'cargo'),
-             RUSTFLAGS='-Zunstable-options --sysroot '+str(ROOT/'build/sysroot')+' -Cpanic=abort')
+             RUSTFLAGS='-Zunstable-options --sysroot '+str(ROOT/'build/sysroot')+' -Cpanic=abort -Lnative='+str(folder/'platform'))
+    if args.target!='rom':env['COCO_PLATFORM_ARCHIVE']=str(folder/'platform/libcoco_platform.a')
     cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
          '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2']
     if args.release:cmd.append('--release')
@@ -40,6 +44,7 @@ def main():
     if len(archives)!=1:raise RuntimeError('application must produce exactly one staticlib exporting coco_main() -> u16')
     shutil.copyfile(archives[0],folder/'regression.o') # lld recognizes the archive magic.
     adapter=folder/'entry.c';adapter.write_text('extern unsigned int coco_main(void);\nint main(void) {return (int)coco_main();}\n')
+    if args.target=='os9':adapter.write_text('extern unsigned int coco_main(void); extern int coco_runtime_capture_args(int,const char *const*); int main(int argc,char **argv){if(coco_runtime_capture_args(argc,(const char *const*)argv))return 7;return coco_main();}\n')
     clang=driver(args.target)
     libraries=ROOT/'build/sysroot/lib/rustlib'/triple/'lib'
     level='2' if args.release else '0'
@@ -49,16 +54,16 @@ def main():
         artifact=folder/'test.rom'
     else:
         artifact=folder/('test.bin' if args.target=='decb' else 'test.os9')
-        if args.target=='decb':compile_c(clang,ROOT/'runtime/decb_fs.c',folder/'decb_fs.o','2',folder/'link.log',extra_flags=['-Oz'])
         flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
         if args.target=='os9':flags+=['-Wl,--os9-name=application','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
-        command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',ROOT/'runtime/services.c',
-                 *([ROOT/'runtime/os9_api.S'] if args.target=='os9' else [folder/'decb_fs.o',ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']),
-                 folder/'regression.o',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
+        command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',
+                 *([] if args.target=='os9' else [ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']),
+                 folder/'regression.o',folder/'platform/libcoco_platform.a',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
         if args.target=='decb':
             pack_disk(artifact,folder/'test.dsk');artifact=folder/'test.dsk'
     (folder/'application.json').write_text(json.dumps(dict(manifest=str(manifest),target=triple,release=args.release,
                                                          artifact=str(artifact),execution='NOT_RUN'),indent=2)+'\n')
+    if args.target!='rom':shutil.copyfile(folder/'platform/build.json',folder/'platform-services.json')
     print(artifact)
 
 

@@ -32,7 +32,40 @@ _Noreturn void os9_abort(void) {
     _exit(101);
 }
 
-int main(void) {
+#ifdef COCO_RUNTIME_ARGS
+extern int coco_runtime_capture_args(int,const char *const *);
+#endif
+#ifdef COCO_OS9_ATOMICS
+extern int coco_os9_signals_install(void);
+#endif
+#ifdef COCO_OS9_SIGNAL_CHILD
+extern unsigned coco_os9_sleep(unsigned ticks);
+extern unsigned coco_os9_signal_send(const unsigned char *packet);
+extern unsigned char coco_os9_atomic_enter(void);
+#endif
+int main(int argc,char **argv) {
+#ifdef COCO_OS9_SIGNAL_CHILD
+ if(argc==3&&argv[1][0]=='s'){
+  unsigned pid=0,i,retry;const char *p=argv[2];unsigned char packet[2];
+  while(*p){if(*p<'0'||*p>'9')return 38;pid=pid*10+(*p++-'0');}
+  if(!pid||pid>255)return 39;
+  if(coco_os9_atomic_enter()!=0x80)return 41; /* child's data must be private/uninitialized */
+  packet[0]=pid;packet[1]=130;
+  for(i=0;i<4;i++){coco_os9_sleep(2);for(retry=0;retry<32;retry++){if(!coco_os9_signal_send(packet))break;coco_os9_sleep(1);}if(retry==32)return 40;}
+  return 37;
+ }
+#endif
+#ifdef COCO_OS9_ATOMICS
+ if(coco_os9_signals_install())return 8;
+#endif
+#ifdef COCO_PROCESS_PROBE
+ if(argc==2&&argv[1][0]=='c')return 37; /* independent child exit oracle */
+#endif
+#ifdef COCO_RUNTIME_ARGS
+    if(coco_runtime_capture_args(argc,(const char *const*)argv))return 7;
+#else
+    (void)argc;(void)argv;
+#endif
     uint8_t in[6], out[4];
     uint8_t locations[LOCATION_WIDTH * 2];
     unsigned offset = 0;

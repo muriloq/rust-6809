@@ -26,7 +26,8 @@ def build_driver(out):
     cmd=[compiler,'--edition=2024',source,'-L'+str(metadata),'-Lnative='+str(ROOT/'build/llvm/lib'),
          '-Clink-arg=-Wl,-rpath,'+str(ROOT/'build/rust/host/stage1/lib'),'-Clink-arg=-Wl,-rpath,'+str(ROOT/'build/llvm/lib'),'-o',binary]
     with (out/'driver-build.log').open('w')as log:subprocess.run(list(map(str,cmd)),cwd=ROOT,env=dict(os.environ,RUSTC_BOOTSTRAP='1'),stdout=log,stderr=log,check=True,timeout=180)
-    return binary,dict(command=list(map(str,cmd)),source_sha256=sha(source),bootstrap_sha256=sha(compiler),rustc_driver_sha256=sha(next((ROOT/'build/rust/host/stage1/lib').glob('librustc_driver-*.so'))),llvm_sha256=sha(ROOT/'build/llvm/lib/libLLVM.so.24.0git'))
+    llvm_library=Path(os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')).resolve()
+    return binary,dict(command=list(map(str,cmd)),source_sha256=sha(source),bootstrap_sha256=sha(compiler),rustc_driver_sha256=sha(next((ROOT/'build/rust/host/stage1/lib').glob('librustc_driver-*.so'))),llvm_sha256=sha(llvm_library))
 
 def absolute(module,source):
     parts=source.split('::');base=module.split('::')
@@ -295,7 +296,7 @@ def main():
     probes=compile_probes(out,actual)
     report=dict(status='PASS',execution_evidence=runtime_evidence,self_test=self_test,compile_probes=probes,scope='Compiler-resolved API surface, not implementation correctness or complete upstream compatibility',driver=driver_info,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),provenance=provenance,reference_sha256=reference_hashes,policy_sha256=sha(ROOT/'tools/api/semantics.json'),probes_sha256=sha(ROOT/'tools/api/probes.json'),reference_files=len(files)+1,coverage=coverage,counts=counts,modules=modules,entries=table,
                 limitations=['Reference macros/cfg are not fully expanded; transitive explicit aliases are resolved, remaining target-conditional declarations stay explicit.','Public fields and ADT/primitive/slice alias members are included; alias generic parameters retain defining-item metadata signatures. Source signature spelling is a review aid, not type equivalence. Complete trait implementations and primitive methods remain outside this comparison.','Semantic annotations are reviewed policy with source evidence, not inferred from API presence.'])
-    snapshot=dict(schema=2,compiler=driver_info['rustc_driver_sha256'],targets={p:fingerprint(rows,namespace)for p,rows in actual.items()})
+    snapshot=dict(schema=3,compiler=driver_info['rustc_driver_sha256'],targets={p:fingerprint(rows,namespace)for p,rows in actual.items()})
     (out/'api-snapshot.json').write_text(json.dumps(snapshot,indent=2)+'\n')
     if a.write_baseline:a.write_baseline.write_text(json.dumps(snapshot,indent=2)+'\n')
     report['baseline_comparison']={}

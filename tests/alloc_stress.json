@@ -1,0 +1,482 @@
+[
+  {
+    "id": "alloc_oom_vec",
+    "source": "tests/alloc_stress/oom_vec.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 2374042268
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 717485461
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 2070965659
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 384215262
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 3651713970
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 1443298659
+      }
+    ]
+  },
+  {
+    "id": "alloc_oom_string",
+    "source": "tests/alloc_stress/oom_string.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1590536967
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 3782687352
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3782687358
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1590537464
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 1620314940
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 3782687818
+      }
+    ]
+  },
+  {
+    "id": "alloc_oom_deque",
+    "source": "tests/alloc_stress/oom_deque.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 80258716
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 244196740
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 1790043442
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 3779527499
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 3110728961
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 560114360
+      }
+    ]
+  },
+  {
+    "id": "alloc_oom_exhaust",
+    "source": "tests/alloc_stress/oom_exhaust.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3292286720
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 3998990465
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3998990471
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 56792322
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 4104802566
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 3663842431
+      }
+    ]
+  },
+  {
+    "id": "alloc_fragmentation",
+    "source": "tests/alloc_stress/fragmentation.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 600325632,
+        "simulated_seconds": 600
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 2420121087,
+        "simulated_seconds": 600
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3193808127,
+        "simulated_seconds": 600
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1905130496,
+        "simulated_seconds": 600
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 1529337514,
+        "simulated_seconds": 600
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 1101243647,
+        "simulated_seconds": 600
+      }
+    ]
+  },
+  {
+    "id": "alloc_churn",
+    "source": "tests/alloc_stress/churn.rs",
+    "targets": [
+      "host",
+      "decb",
+      "os9"
+    ],
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "compact_lto": true,
+    "optimized_panic_adapter": true,
+    "native_adapter_opt": "z",
+    "runtime_optimizations": {
+      "decb": "z",
+      "os9": "z"
+    },
+    "rust_verifier": "tests/adapters/alloc_verifier.rs",
+    "verifier_runtime": true,
+    "native_probes": [
+      "tests/adapters/alloc_resource.c",
+      "tests/adapters/std_resource.S"
+    ],
+    "native_link_args": [
+      "-Wl,--wrap=rust_entry"
+    ],
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 4217206272
+      },
+      {
+        "input": [
+          255,
+          1,
+          1
+        ],
+        "expected": 1578396224
+      },
+      {
+        "input": [
+          65535,
+          1,
+          7
+        ],
+        "expected": 3184655680
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          2
+        ],
+        "expected": 1145704576
+      },
+      {
+        "input": [
+          43690,
+          21845,
+          6
+        ],
+        "expected": 1884095616
+      },
+      {
+        "input": [
+          65535,
+          65535,
+          65535
+        ],
+        "expected": 2580793280
+      }
+    ]
+  }
+]

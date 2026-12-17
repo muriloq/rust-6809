@@ -2,6 +2,11 @@
 import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+def case_profile(spec,execution_profile):
+ profiles=spec.get('memory_profile_by_profile',{})
+ if execution_profile in profiles:return profiles[execution_profile]
+ return spec.get('memory_profile')
+
 def resolve(name,platform,stack=None,request=None):
  profiles=json.loads((ROOT/'targets/memory-profiles.json').read_text())
  if name and name not in profiles:raise ValueError('unknown memory profile: '+name)

@@ -1,0 +1,359 @@
+[
+  {
+    "id": "atomic_counter",
+    "requires": [
+      "runtime_library"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 33488904
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 2147450880
+      }
+    ]
+  },
+  {
+    "id": "atomic_matrix",
+    "requires": [
+      "runtime_library"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "atomic_wide",
+    "requires": [
+      "runtime_library"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 3989526136
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 3989526399
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 305441158
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 3989547398
+      }
+    ]
+  },
+  {
+    "id": "arc_lifecycle",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "runtime_features": [
+      "alloc",
+      "atomics",
+      "arc"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "arc_deferred",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "runtime_features": [
+      "alloc",
+      "atomics",
+      "arc"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          255,
+          1,
+          7
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          1,
+          65535
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          32768,
+          32767,
+          1
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "atomic_masks",
+    "requires": [
+      "runtime_library"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ],
+    "native_probes": [
+      "tests/adapters/interrupt_stress.S",
+      "tests/adapters/interrupts.S"
+    ]
+  },
+  {
+    "id": "atomic_irq",
+    "requires": [
+      "runtime_library"
+    ],
+    "runtime_features": [
+      "atomics"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "arc_irq_deferred",
+    "requires": [
+      "runtime_library",
+      "alloc"
+    ],
+    "runtime_features": [
+      "alloc",
+      "atomics",
+      "arc"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "compact_lto": true,
+    "native_adapter_opt": "2",
+    "vectors": [
+      {
+        "input": [
+          0,
+          65535,
+          0
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          65535,
+          32768,
+          0
+        ],
+        "expected": 1
+      }
+    ]
+  }
+]

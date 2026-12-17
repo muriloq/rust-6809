@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "old_baseline_sha256": "0bb62774e3ccd11d2fc5ffce530ff1b631ef1302d0148a1ea95fe9b5ee4d9198",
+  "new_baseline_sha256": "0e930ee3ef57858a689213e29c22e64c2c0b1d9bf48add7fd7b4ba536fc6fbad",
+  "old_exports_match_all_old_fingerprints": true,
+  "description": "Schema 3 normalizes compiler-local DefId indices and private impl numbering; regenerated from verified OLD exports, not current implementation",
+  "source_sha256": {
+    "build/std-expansion-qualified/std-api/decb-exports.jsonl": "250243c98d2d8f2570637a1280cf5afb6c935bb6b45a0c4aa2a44a97d84ef7c3",
+    "build/std-expansion-qualified/std-api/os9-exports.jsonl": "51b02c374b76066fef54a1ba5668e2d902e93c1d3de9428542986978f3f98454"
+  }
+}

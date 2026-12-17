@@ -1,5 +1,8 @@
 # Bounded runtime library and hardware
 
+The active HDB-DOS / NitrOS-9 I/II service unification and qualification command
+are documented in [shared services](shared-services.md).
+
 `crates/coco-runtime` is no_std; its optional HashMap feature uses a pinned,
 vendored hashbrown with no transitive dependencies. It supplements
 restricted upstream core; it does not replace Rust's frontend or core.
@@ -45,12 +48,13 @@ adds only an assertion to the existing linker script; it rejects BSS beyond
 that rejection. The original four WRONG_RESULT vectors and corrected library
 reruns remain separate evidence.
 
-Allocation/deallocation remain explicit calls (`inline(never)`). Inlining the
-new loops into the aligned OS-9 arena test exhausted the fork's register
-allocator at O2; the out-of-line implementation compiles and uses the same
-algorithm and input vectors. The failed IR/diagnostic remains in
-`build/arena-regressions/os9/library_arena/O2`. This is a known compiler
-limitation, not a claim to unrestricted OS-9 inlining/register allocation.
+The arena permits allocation/deallocation inlining on OS-9 again. The
+[aligned-frame backend fix](os9-aligned-frames.md) moves a folded pointer
+comparison's value into the word register bank while keeping its address in X.
+This removes the reproduced register-allocation failure without reducing frame
+alignment. The DECB call policy and GlobalAlloc adapter call boundaries remain
+unchanged. The original failing IR is retained under
+`build/arena-regressions/os9/library_arena/O2`.
 
 ## Firmware-compatible drivers and interrupt exclusion
 

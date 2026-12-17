@@ -1,0 +1,17 @@
+[package]
+name="coco-atomics-example"
+version="0.1.0"
+edition="2024"
+[lib]
+crate-type=["staticlib"]
+[dependencies]
+coco-runtime={path="../../crates/coco-runtime",features=["arc"]}
+[profile.dev]
+panic="abort"
+lto="fat"
+[profile.dev.package."*"]
+opt-level="z"
+[profile.release]
+panic="abort"
+lto="fat"
+opt-level="z"

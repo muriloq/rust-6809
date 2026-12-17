@@ -1,0 +1,506 @@
+{
+  "hdbdos/alloc_oom_vec/O0": {
+    "code_bytes": 4208,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 320,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_oom_vec/O2": {
+    "code_bytes": 3344,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_oom_string/O0": {
+    "code_bytes": 4608,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 320,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_oom_string/O2": {
+    "code_bytes": 4304,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_oom_deque/O0": {
+    "code_bytes": 7392,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 448,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_oom_deque/O2": {
+    "code_bytes": 7040,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_oom_exhaust/O0": {
+    "code_bytes": 6176,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 512,
+    "peak_heap_bytes": 512
+  },
+  "hdbdos/alloc_oom_exhaust/O2": {
+    "code_bytes": 6976,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 592,
+    "peak_heap_bytes": 512
+  },
+  "hdbdos/alloc_fragmentation/O0": {
+    "code_bytes": 6336,
+    "static_ram_bytes": 384,
+    "peak_stack_bytes": 1984,
+    "peak_heap_bytes": 0
+  },
+  "hdbdos/alloc_fragmentation/O2": {
+    "code_bytes": 4656,
+    "static_ram_bytes": 384,
+    "peak_stack_bytes": 960,
+    "peak_heap_bytes": 0
+  },
+  "hdbdos/alloc_churn/O0": {
+    "code_bytes": 7072,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 432,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_churn/O2": {
+    "code_bytes": 6320,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 256,
+    "peak_heap_bytes": 80
+  },
+  "hdbdos/alloc_generated_00000000/O0": {
+    "code_bytes": 12688,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 768,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000000/O2": {
+    "code_bytes": 8800,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 224,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000001/O0": {
+    "code_bytes": 13008,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 672,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000001/O2": {
+    "code_bytes": 9504,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000002/O0": {
+    "code_bytes": 12368,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 688,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000002/O2": {
+    "code_bytes": 11040,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 192,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000003/O0": {
+    "code_bytes": 12240,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 688,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000003/O2": {
+    "code_bytes": 9200,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000004/O0": {
+    "code_bytes": 12704,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 624,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000004/O2": {
+    "code_bytes": 10240,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000005/O0": {
+    "code_bytes": 12752,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 672,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000005/O2": {
+    "code_bytes": 10144,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000006/O0": {
+    "code_bytes": 12464,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 736,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000006/O2": {
+    "code_bytes": 8592,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000007/O0": {
+    "code_bytes": 12592,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 768,
+    "peak_heap_bytes": 64
+  },
+  "hdbdos/alloc_generated_00000007/O2": {
+    "code_bytes": 9072,
+    "static_ram_bytes": 976,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_oom_vec/O0": {
+    "code_bytes": 6736,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 304,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_oom_vec/O2": {
+    "code_bytes": 5856,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_oom_string/O0": {
+    "code_bytes": 7008,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 304,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_oom_string/O2": {
+    "code_bytes": 7008,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_oom_deque/O0": {
+    "code_bytes": 9072,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 464,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_oom_deque/O2": {
+    "code_bytes": 9280,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_oom_exhaust/O0": {
+    "code_bytes": 7872,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 528,
+    "peak_heap_bytes": 512
+  },
+  "nitros9-l1/alloc_oom_exhaust/O2": {
+    "code_bytes": 9552,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 592,
+    "peak_heap_bytes": 512
+  },
+  "nitros9-l1/alloc_fragmentation/O0": {
+    "code_bytes": 9728,
+    "static_ram_bytes": 192,
+    "peak_stack_bytes": 1984,
+    "peak_heap_bytes": 0
+  },
+  "nitros9-l1/alloc_fragmentation/O2": {
+    "code_bytes": 9472,
+    "static_ram_bytes": 192,
+    "peak_stack_bytes": 944,
+    "peak_heap_bytes": 0
+  },
+  "nitros9-l1/alloc_churn/O0": {
+    "code_bytes": 8592,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 400,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_churn/O2": {
+    "code_bytes": 8720,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l1/alloc_generated_00000000/O0": {
+    "code_bytes": 14016,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 832,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000000/O2": {
+    "code_bytes": 11488,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 224,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000001/O0": {
+    "code_bytes": 14208,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 704,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000001/O2": {
+    "code_bytes": 11936,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000002/O0": {
+    "code_bytes": 13536,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 720,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000002/O2": {
+    "code_bytes": 13360,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 192,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000003/O0": {
+    "code_bytes": 13408,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 736,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000003/O2": {
+    "code_bytes": 11824,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000004/O0": {
+    "code_bytes": 13824,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 640,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000004/O2": {
+    "code_bytes": 12656,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000005/O0": {
+    "code_bytes": 13920,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 704,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000005/O2": {
+    "code_bytes": 12512,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000006/O0": {
+    "code_bytes": 13712,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 784,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000006/O2": {
+    "code_bytes": 11152,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000007/O0": {
+    "code_bytes": 13856,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 816,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l1/alloc_generated_00000007/O2": {
+    "code_bytes": 11616,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_oom_vec/O0": {
+    "code_bytes": 6784,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 304,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_oom_vec/O2": {
+    "code_bytes": 5888,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_oom_string/O0": {
+    "code_bytes": 7056,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 304,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_oom_string/O2": {
+    "code_bytes": 7040,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_oom_deque/O0": {
+    "code_bytes": 9104,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 464,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_oom_deque/O2": {
+    "code_bytes": 9312,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_oom_exhaust/O0": {
+    "code_bytes": 7904,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 528,
+    "peak_heap_bytes": 512
+  },
+  "nitros9-l2/alloc_oom_exhaust/O2": {
+    "code_bytes": 9584,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 592,
+    "peak_heap_bytes": 512
+  },
+  "nitros9-l2/alloc_fragmentation/O0": {
+    "code_bytes": 9776,
+    "static_ram_bytes": 192,
+    "peak_stack_bytes": 1984,
+    "peak_heap_bytes": 0
+  },
+  "nitros9-l2/alloc_fragmentation/O2": {
+    "code_bytes": 9504,
+    "static_ram_bytes": 192,
+    "peak_stack_bytes": 944,
+    "peak_heap_bytes": 0
+  },
+  "nitros9-l2/alloc_churn/O0": {
+    "code_bytes": 8640,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 400,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_churn/O2": {
+    "code_bytes": 8752,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 240,
+    "peak_heap_bytes": 80
+  },
+  "nitros9-l2/alloc_generated_00000000/O0": {
+    "code_bytes": 14048,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 832,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000000/O2": {
+    "code_bytes": 11520,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 224,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000001/O0": {
+    "code_bytes": 14240,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 704,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000001/O2": {
+    "code_bytes": 11968,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000002/O0": {
+    "code_bytes": 13568,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 720,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000002/O2": {
+    "code_bytes": 13392,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 192,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000003/O0": {
+    "code_bytes": 13456,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 736,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000003/O2": {
+    "code_bytes": 11856,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000004/O0": {
+    "code_bytes": 13856,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 640,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000004/O2": {
+    "code_bytes": 12704,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000005/O0": {
+    "code_bytes": 13952,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 704,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000005/O2": {
+    "code_bytes": 12544,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000006/O0": {
+    "code_bytes": 13744,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 784,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000006/O2": {
+    "code_bytes": 11184,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000007/O0": {
+    "code_bytes": 13888,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 816,
+    "peak_heap_bytes": 64
+  },
+  "nitros9-l2/alloc_generated_00000007/O2": {
+    "code_bytes": 11648,
+    "static_ram_bytes": 784,
+    "peak_stack_bytes": 208,
+    "peak_heap_bytes": 64
+  }
+}

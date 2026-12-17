@@ -8,6 +8,6 @@ mod byte_ffi {pub mod ffi {
 }}
 
 #[cfg(target_os="decb")]pub mod decb {pub use super::byte_ffi::ffi;}
-#[cfg(target_os="os9")]pub mod os9 {pub use super::byte_ffi::ffi;}
+#[cfg(target_os="os9")]pub mod os9 {pub use super::byte_ffi::ffi;pub use coco_runtime::process::os9 as process;}
 pub mod raw{pub use core::ffi::{c_char,c_schar,c_uchar,c_short,c_ushort,c_int,c_uint,c_long,c_ulong,c_longlong,c_ulonglong,c_float,c_double,c_void};}
 #[path="fd.rs"]pub mod fd;

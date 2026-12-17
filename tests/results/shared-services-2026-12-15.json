@@ -1,0 +1,378 @@
+{
+  "status": "PASS",
+  "scope": "Emulated CoCo 1/2 DECB/HDB-DOS, NitrOS-9 I/II; ROM/III excluded; no physical qualification",
+  "campaign": "build/shared-services-final",
+  "campaign_sha256": "82a742d955ac0ba15945e8815a83fce93abd54886eaf29c0f80d646c3344653f",
+  "audit_sha256": "1bf3c7a00283ee94a9ab1fde1445156624f48405a2f8e9619a4eed76607c8ee6",
+  "unit_tests": 216,
+  "host_runtime_tests": 16,
+  "stages": [
+    {
+      "name": "unit",
+      "status": "PASS",
+      "seconds": 3.5302637299901107,
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/unit"
+      ]
+    },
+    {
+      "name": "backend",
+      "status": "PASS",
+      "seconds": 2.621146305988077,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_backend.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/backend"
+      ]
+    },
+    {
+      "name": "runtime-decb",
+      "status": "PASS",
+      "seconds": 16.436700139005552,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "decb",
+        "--storage",
+        "decb",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/runtime-decb",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "std-decb",
+      "status": "PASS",
+      "seconds": 27.112038004008355,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std.py",
+        "--manifest",
+        "tests/std/behavior.json",
+        "--storage",
+        "decb",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-decb",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "audit-decb",
+      "status": "PASS",
+      "seconds": 0.4152333060046658,
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-decb",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/decb-audit.json"
+      ]
+    },
+    {
+      "name": "runtime-hdbdos",
+      "status": "PASS",
+      "seconds": 14.870887106997543,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "decb",
+        "--storage",
+        "hdbdos",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/runtime-hdbdos",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "std-hdbdos",
+      "status": "PASS",
+      "seconds": 24.091449518993613,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std.py",
+        "--manifest",
+        "tests/std/behavior.json",
+        "--storage",
+        "hdbdos",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-hdbdos",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "audit-hdbdos",
+      "status": "PASS",
+      "seconds": 0.3649777379905572,
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std.py",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-hdbdos",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/hdbdos-audit.json"
+      ]
+    },
+    {
+      "name": "runtime-nitros9-l1",
+      "status": "PASS",
+      "seconds": 12.272147704003146,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l1",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/runtime-nitros9-l1",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "runtime-nitros9-l2",
+      "status": "PASS",
+      "seconds": 16.995208587992238,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/shared_services.json",
+        "--target",
+        "os9",
+        "--os9-profile",
+        "nitros9-l2",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/runtime-nitros9-l2",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "std-os9-behavior",
+      "status": "PASS",
+      "seconds": 26.780484667993733,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std_os9.py",
+        "--manifest",
+        "tests/std/behavior.json",
+        "--profile",
+        "nitros9-l1",
+        "nitros9-l2",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-os9-behavior",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "audit-os9-behavior",
+      "status": "PASS",
+      "seconds": 0.666161501998431,
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-os9-behavior",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/os9-behavior-audit.json"
+      ]
+    },
+    {
+      "name": "std-os9-context",
+      "status": "PASS",
+      "seconds": 31.85623720700096,
+      "command": [
+        "/usr/bin/python3",
+        "tools/test_std_os9.py",
+        "--manifest",
+        "tests/std/os9_services.json",
+        "--profile",
+        "nitros9-l1",
+        "nitros9-l2",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-os9-context",
+        "--jobs",
+        "4"
+      ],
+      "reused_execution": true
+    },
+    {
+      "name": "audit-os9-context",
+      "status": "PASS",
+      "seconds": 0.7156121860025451,
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_std_os9.py",
+        "/home/muriloq/rust-6809/build/shared-services-final/std-os9-context",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/os9-context-audit.json"
+      ]
+    },
+    {
+      "name": "legacy-decb",
+      "status": "PASS",
+      "seconds": 17.03299863799475,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/services.json",
+        "--target",
+        "decb",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/legacy-decb",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "legacy-nitros9-l1",
+      "status": "PASS",
+      "seconds": 14.97587354699499,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/services.json",
+        "--target",
+        "os9",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/legacy-nitros9-l1",
+        "--jobs",
+        "4",
+        "--os9-profile",
+        "nitros9-l1"
+      ]
+    },
+    {
+      "name": "legacy-nitros9-l2",
+      "status": "PASS",
+      "seconds": 22.15154403798806,
+      "command": [
+        "/usr/bin/python3",
+        "tools/smoke.py",
+        "--manifest",
+        "tests/services.json",
+        "--target",
+        "os9",
+        "--results-dir",
+        "/home/muriloq/rust-6809/build/shared-services-final/legacy-nitros9-l2",
+        "--jobs",
+        "4",
+        "--os9-profile",
+        "nitros9-l2"
+      ]
+    },
+    {
+      "name": "mutation",
+      "status": "PASS",
+      "seconds": 6.845318426989252,
+      "command": [
+        "/usr/bin/python3",
+        "tools/mutate_shared_services.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/mutation"
+      ]
+    },
+    {
+      "name": "api",
+      "status": "PASS",
+      "seconds": 14.309610308002448,
+      "command": [
+        "/usr/bin/python3",
+        "tools/std_api_inventory.py",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/api",
+        "--baseline",
+        "tools/api/baseline.json",
+        "--jobs",
+        "4"
+      ]
+    },
+    {
+      "name": "audit",
+      "status": "PASS",
+      "seconds": 0.3662854900030652,
+      "command": [
+        "/usr/bin/python3",
+        "tools/report_shared_services.py",
+        "/home/muriloq/rust-6809/build/shared-services-final",
+        "--output",
+        "/home/muriloq/rust-6809/build/shared-services-final/audit.json"
+      ]
+    }
+  ],
+  "native_configurations": 42,
+  "std_configurations": 60,
+  "verified_target_executions": 156,
+  "mutation_detected": true,
+  "api_compatibility": {
+    "decb": {
+      "removed": [],
+      "added": [],
+      "changed": []
+    },
+    "os9": {
+      "removed": [],
+      "added": [
+        "std::os::os9::process::Error::Busy|type",
+        "std::os::os9::process::Error::InvalidInput|type",
+        "std::os::os9::process::Error::Kernel::0|field",
+        "std::os::os9::process::Error::Kernel|type",
+        "std::os::os9::process::Error::UnexpectedChild::actual|field",
+        "std::os::os9::process::Error::UnexpectedChild::expected|field",
+        "std::os::os9::process::Error::UnexpectedChild::status|field",
+        "std::os::os9::process::Error::UnexpectedChild|type",
+        "std::os::os9::process::Error|type",
+        "std::os::os9::process::ExitStatus::code|field",
+        "std::os::os9::process::ExitStatus::pid|field",
+        "std::os::os9::process::ExitStatus|type",
+        "std::os::os9::process::ProcessManager::claim|value",
+        "std::os::os9::process::ProcessManager::pending|value",
+        "std::os::os9::process::ProcessManager::spawn|value",
+        "std::os::os9::process::ProcessManager::wait|value",
+        "std::os::os9::process::ProcessManager|type",
+        "std::os::os9::process|type"
+      ],
+      "changed": []
+    }
+  },
+  "inputs_sha256": {
+    "tests/shared_services.json": "6e31a9fd77c8bd4ec0b56a1cb5607e7f71e272c866d2df754f54d9d324342c6d",
+    "tests/services.json": "be59170a5ed45e0eee11427cc1ba3e735702d83a6d74beb1033078156abee452",
+    "tools/api/baseline.json": "0e930ee3ef57858a689213e29c22e64c2c0b1d9bf48add7fd7b4ba536fc6fbad",
+    "tools/api/semantics.json": "23fd6b2f51e1e930f10e070f93af4b9c9ed8b468eda0d0a9d3b6a3296e0e297c"
+  },
+  "limitations": [
+    "No physical CoCo qualification",
+    "ROM and NitrOS-9 Level III excluded",
+    "Fork/Wait manager supports one child, not std::process::Command",
+    "Compact LTO preserves O0 application; DECB services_files runtime is optimized z",
+    "No portable OS-9 sync_all durability service"
+  ]
+}

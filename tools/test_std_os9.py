@@ -97,7 +97,9 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
    if opt=='2':args+=['--release']
   else:args=[sys.executable,ROOT/'tools/rustc_std.py',source,'--output',package,'--sysroot',sysroot,'--opt',opt]
   args+=target_libraries
-  if spec.get('memory_profile'):args+=['--memory-profile',spec['memory_profile']];row['memory_profile']=spec['memory_profile']
+  from memory_profile import case_profile
+  memory_profile=case_profile(spec,profile)
+  if memory_profile:args+=['--memory-profile',memory_profile];row['memory_profile']=memory_profile
   if spec.get('freestanding'):args+=['--freestanding']
   if 'os9_stack_bytes' in spec:args+=['--os9-stack-bytes',str(spec['os9_stack_bytes'])];row['stack_budget_bytes']=spec['os9_stack_bytes']
   if 'os9_memory_request_bytes' in spec:args+=['--os9-memory-request-bytes',str(spec['os9_memory_request_bytes'])];row['memory_request_bytes']=spec['os9_memory_request_bytes']
@@ -107,7 +109,7 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   shutil.copyfile(package/'test.os9',folder/'test.os9')
   row['artifact_sha256']=sha(folder/'test.os9')
   from memory_profile import resolve
-  supervisor_request=resolve(spec.get('memory_profile'),'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
+  supervisor_request=resolve(memory_profile,'os9')['supervisor_memory_request_bytes'];row['supervisor_memory_request_bytes']=supervisor_request
   common=['-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request='+str(supervisor_request)]
   if arguments:common+=['-DOS9_TEST_PARAMS="'+' '.join(arguments)+'"']
   command([driver('os9'),*common,ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',folder/'runner.os9'],folder/'supervisor.log')

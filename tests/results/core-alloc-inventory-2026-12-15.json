@@ -1,0 +1,639 @@
+{
+  "status": "PASS",
+  "scope": "Metadata declarations plus object codegen probes; only explicitly mapped current bounded cases count as executed. Compiled probes are not link/runtime proof.",
+  "driver": {
+    "command": [
+      "/home/muriloq/rust-6809/.tools/bootstrap/bin/rustc",
+      "--edition=2024",
+      "/home/muriloq/rust-6809/tools/api/std_api_driver.rs",
+      "-L/home/muriloq/rust-6809/build/rust/host/stage0-sysroot/lib/rustlib/x86_64-unknown-linux-gnu/lib",
+      "-Lnative=/home/muriloq/rust-6809/build/llvm/lib",
+      "-Clink-arg=-Wl,-rpath,/home/muriloq/rust-6809/build/rust/host/stage1/lib",
+      "-Clink-arg=-Wl,-rpath,/home/muriloq/rust-6809/build/llvm/lib",
+      "-o",
+      "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/std-api-driver"
+    ],
+    "source_sha256": "60aaba9d8c2543b97dfb3cd36e9656234d2050aafa17555ccdf56560bc157553",
+    "bootstrap_sha256": "79ebacfd2d341b969438fe0f94c0cf1258978e07653499cae8e7d48f5a1e7ceb",
+    "rustc_driver_sha256": "3328472e40dc631dcbc07c3fb9e5da80718b7bd22df637feccaa4ef481bb72c5",
+    "llvm_sha256": "27ac802d7e869b36241652efc83922e23bd3942171e01f93a453dcbc03134014"
+  },
+  "limitations": [
+    "Not an exhaustive upstream API diff",
+    "Implicit trait impls, primitive inherent methods and unexpanded macros are not completely enumerated",
+    "NOT_QUALIFIED does not mean unsupported",
+    "Native atomic probes exclude the optional portable-atomic/Arc provider",
+    "Floating-point comparisons/conversions beyond recorded cases remain unqualified"
+  ],
+  "layout_gaps": [
+    "Unlisted repr(Rust) layouts/niches",
+    "Unlisted packed/aligned aggregate ABIs",
+    "Variadics and SIMD ABIs"
+  ],
+  "source_sha256": {
+    "tools/core_alloc_inventory.py": "627c02a60b48a4abcc2ac7c70ea6ce4f9c3b53af5dfa9474e693da2bd3feca95",
+    "tools/api/std_api_driver.rs": "60aaba9d8c2543b97dfb3cd36e9656234d2050aafa17555ccdf56560bc157553",
+    "tests/no_std_api_probes.json": "a31c76860c5a75fbd45ab6756fe804dcf841d1b26486594d681f8d591d8d5ab3"
+  },
+  "artifact_root": "build/no-std-qualified/api-inventory",
+  "targets": {
+    "decb": {
+      "entries": 25777,
+      "by_crate": {
+        "core": 23971,
+        "alloc": 1806
+      },
+      "not_qualified": 25770,
+      "bounded_cases_executed": 7,
+      "probes": [
+        {
+          "id": "iterator_option",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::iter::Iterator::fold",
+            "core::option::Option::map"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/iterator_option.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "2603c27b5f6aeae913c1feda949d09613ae6f909c94296396cf4dfb6d1ceab9b"
+        },
+        {
+          "id": "unaligned_layout",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::ptr::read_unaligned",
+            "core::ptr::write_unaligned",
+            "core::mem::size_of",
+            "core::slice::copy_from_slice"
+          ],
+          "execution_status": "BOUNDED_CASES_EXECUTED",
+          "cases": [
+            {
+              "id": "combo_layout_memory",
+              "target": "decb",
+              "profile": "hdbdos",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "d8a674bf935514ce4ddfe2f3f07a0e7f0cfaa8bffde2ba94bf406fd3b3c8eacb",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-hdbdos/decb/combo_layout_memory/O0"
+            },
+            {
+              "id": "combo_layout_memory",
+              "target": "decb",
+              "profile": "hdbdos",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "3f21598ffa9b92e86a7bae5b1025ccb61c173f78b22482792d70ba90fddc3037",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-hdbdos/decb/combo_layout_memory/O2"
+            }
+          ],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/unaligned_layout.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "cec57507313404a18e55c327ae181a53b73989f2673ee4e77c693f53bc9ee506"
+        },
+        {
+          "id": "vec_rc_refcell",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::vec::Vec::new",
+            "alloc::vec::Vec::try_reserve_exact",
+            "alloc::rc::Rc::new",
+            "core::cell::RefCell::borrow_mut"
+          ],
+          "execution_status": "BOUNDED_CASES_EXECUTED",
+          "cases": [
+            {
+              "id": "combo_aligned_collections",
+              "target": "decb",
+              "profile": "hdbdos",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "e7566fd00d37592d43f5cead4a21b964c58b27f7300fb40b3bffff08a551509c",
+              "retained_operations": {
+                "combined_o0_body_optnone": true
+              },
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-hdbdos/decb/combo_aligned_collections/O0"
+            },
+            {
+              "id": "combo_aligned_collections",
+              "target": "decb",
+              "profile": "hdbdos",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "c8378f257a0e05b2ac7b5cc9aa4c20c6add47756e27b709806cd17f72a0182d9",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-hdbdos/decb/combo_aligned_collections/O2"
+            }
+          ],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/vec_rc_refcell.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "7da0f8c1ef0fb382cd1449ee170b7e7cff97fbfc8f5080afd0c8ec2112dc8ab6"
+        },
+        {
+          "id": "maps_queues",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::collections::BTreeMap::new",
+            "alloc::collections::VecDeque::new",
+            "alloc::collections::BinaryHeap::new"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/maps_queues.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "8d124fb6d35011a94c9fe1209c03b4b1d864d4c99b73711279f2094dcb78e1f9"
+        },
+        {
+          "id": "string_box",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::string::String::new",
+            "alloc::boxed::Box::new"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/string_box.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "ef3c9b01e2af5a15eca6e0d1795f5b0a0a804eab0f09622aefc5a4cc1b72dc37"
+        },
+        {
+          "id": "intrinsic_overflow",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::intrinsics::add_with_overflow"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/intrinsic_overflow.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "0e8459e20f3fc94c98196c198efe35f2fe6a08162fefa3c2d6984ff3d3c6509f"
+        },
+        {
+          "id": "native_atomic",
+          "status": "UNSUPPORTED",
+          "api_paths": [
+            "core::sync::atomic::AtomicU16"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/native_atomic.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "80c72a542a6b971f847d964ab89a49c609fed745c9f0d85945499a720ff8e596"
+        },
+        {
+          "id": "inline_asm",
+          "status": "UNSUPPORTED",
+          "api_paths": [
+            "core::arch::asm"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-decb.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb/inline_asm.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/decb"
+          ],
+          "source_sha256": "5ad00700bd353d44f1288904a93def6478a5dd9a52e5258be697ad23a6dbbf5a"
+        }
+      ],
+      "library_sha256": {
+        "libcore.rlib": "b16af234e70bf010bda76b6eafea246181cbd55a61f605971a059896c1a51965",
+        "liballoc.rlib": "59cde0d17e29431677d0dd984fd8ec54341a9eb118931d999ab16d9bab2d8f5d"
+      },
+      "intrinsic_candidate_paths": 375
+    },
+    "os9": {
+      "entries": 25777,
+      "by_crate": {
+        "core": 23971,
+        "alloc": 1806
+      },
+      "not_qualified": 25770,
+      "bounded_cases_executed": 7,
+      "probes": [
+        {
+          "id": "iterator_option",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::iter::Iterator::fold",
+            "core::option::Option::map"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/iterator_option.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "2603c27b5f6aeae913c1feda949d09613ae6f909c94296396cf4dfb6d1ceab9b"
+        },
+        {
+          "id": "unaligned_layout",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::ptr::read_unaligned",
+            "core::ptr::write_unaligned",
+            "core::mem::size_of",
+            "core::slice::copy_from_slice"
+          ],
+          "execution_status": "BOUNDED_CASES_EXECUTED",
+          "cases": [
+            {
+              "id": "combo_layout_memory",
+              "target": "os9",
+              "profile": "nitros9-l1",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "6907745d2fd37b8918bbfdc85dfbbabe7ecc447dfda0a22f492af1f1d9bcb47d",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l1/os9/combo_layout_memory/O0"
+            },
+            {
+              "id": "combo_layout_memory",
+              "target": "os9",
+              "profile": "nitros9-l1",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "79fbf05be143cfa39bb17806952ea388b1ee04904fc06ba54b306e339db74cf5",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l1/os9/combo_layout_memory/O2"
+            },
+            {
+              "id": "combo_layout_memory",
+              "target": "os9",
+              "profile": "nitros9-l2",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "341492934dc831d4533409da29a949755adb5480dfd976563870888cfb7fc1c6",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l2/nitros9-l2/combo_layout_memory/O0"
+            },
+            {
+              "id": "combo_layout_memory",
+              "target": "os9",
+              "profile": "nitros9-l2",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "1eeefa9d42a333ee3d9126e9f9a4863c564236d6dd87be8eb92984f3f962e664",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l2/nitros9-l2/combo_layout_memory/O2"
+            }
+          ],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/unaligned_layout.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "cec57507313404a18e55c327ae181a53b73989f2673ee4e77c693f53bc9ee506"
+        },
+        {
+          "id": "vec_rc_refcell",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::vec::Vec::new",
+            "alloc::vec::Vec::try_reserve_exact",
+            "alloc::rc::Rc::new",
+            "core::cell::RefCell::borrow_mut"
+          ],
+          "execution_status": "BOUNDED_CASES_EXECUTED",
+          "cases": [
+            {
+              "id": "combo_aligned_collections",
+              "target": "os9",
+              "profile": "nitros9-l1",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "c62e4257c5898a324e196583c4ab47ad7627ebd0c26ee3fce0b8e42b9544aec7",
+              "retained_operations": {
+                "combined_o0_body_optnone": true
+              },
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l1/os9/combo_aligned_collections/O0"
+            },
+            {
+              "id": "combo_aligned_collections",
+              "target": "os9",
+              "profile": "nitros9-l1",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "8728bcb6f0b7828a9f8ea955630ad49045bbbc1f15968f7abe3d72014f23ce38",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l1/os9/combo_aligned_collections/O2"
+            },
+            {
+              "id": "combo_aligned_collections",
+              "target": "os9",
+              "profile": "nitros9-l2",
+              "opt": "0",
+              "vectors": 6,
+              "binary_sha256": "f8d9f3701ee846beb3d19cd248c5806d79f7af191f605a2e498ea990626b8e8e",
+              "retained_operations": {
+                "combined_o0_body_optnone": true
+              },
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l2/nitros9-l2/combo_aligned_collections/O0"
+            },
+            {
+              "id": "combo_aligned_collections",
+              "target": "os9",
+              "profile": "nitros9-l2",
+              "opt": "2",
+              "vectors": 6,
+              "binary_sha256": "cfb33d7913636633038685f03799943191332f1a3a4773937142e52631c20e43",
+              "retained_operations": {},
+              "evidence": "/home/muriloq/rust-6809/build/no-std-qualified/combinations-nitros9-l2/nitros9-l2/combo_aligned_collections/O2"
+            }
+          ],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/vec_rc_refcell.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "7da0f8c1ef0fb382cd1449ee170b7e7cff97fbfc8f5080afd0c8ec2112dc8ab6"
+        },
+        {
+          "id": "maps_queues",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::collections::BTreeMap::new",
+            "alloc::collections::VecDeque::new",
+            "alloc::collections::BinaryHeap::new"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/maps_queues.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "8d124fb6d35011a94c9fe1209c03b4b1d864d4c99b73711279f2094dcb78e1f9"
+        },
+        {
+          "id": "string_box",
+          "status": "COMPILED",
+          "api_paths": [
+            "alloc::string::String::new",
+            "alloc::boxed::Box::new"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/string_box.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "ef3c9b01e2af5a15eca6e0d1795f5b0a0a804eab0f09622aefc5a4cc1b72dc37"
+        },
+        {
+          "id": "intrinsic_overflow",
+          "status": "COMPILED",
+          "api_paths": [
+            "core::intrinsics::add_with_overflow"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/intrinsic_overflow.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "0e8459e20f3fc94c98196c198efe35f2fe6a08162fefa3c2d6984ff3d3c6509f"
+        },
+        {
+          "id": "native_atomic",
+          "status": "UNSUPPORTED",
+          "api_paths": [
+            "core::sync::atomic::AtomicU16"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/native_atomic.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "80c72a542a6b971f847d964ab89a49c609fed745c9f0d85945499a720ff8e596"
+        },
+        {
+          "id": "inline_asm",
+          "status": "UNSUPPORTED",
+          "api_paths": [
+            "core::arch::asm"
+          ],
+          "execution_status": "NOT_EXECUTED",
+          "cases": [],
+          "command": [
+            "/home/muriloq/rust-6809/build/rust/host/stage1/bin/rustc",
+            "-Zunstable-options",
+            "--edition=2024",
+            "--crate-type=rlib",
+            "--target",
+            "/home/muriloq/rust-6809/targets/mc6809-unknown-os9.json",
+            "--sysroot",
+            "/home/muriloq/rust-6809/build/sysroot",
+            "-Cpanic=abort",
+            "-Copt-level=2",
+            "--emit=obj,llvm-ir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9/inline_asm.rs",
+            "--out-dir",
+            "/home/muriloq/rust-6809/build/no-std-qualified/api-inventory/os9"
+          ],
+          "source_sha256": "5ad00700bd353d44f1288904a93def6478a5dd9a52e5258be697ad23a6dbbf5a"
+        }
+      ],
+      "library_sha256": {
+        "libcore.rlib": "01673d2003ead8452b504a72db888b873c8caebfb23f3bb42f1c7a3bb915670b",
+        "liballoc.rlib": "5a76a6341f7640903c294eec32e0982d7e01d4af6567f4801a428913933fe904"
+      },
+      "intrinsic_candidate_paths": 375
+    }
+  }
+}
