@@ -666,7 +666,7 @@
    // For each SCC, the set of SCCs that call into it. A caller must be placed
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -95,6 +95,197 @@
+@@ -95,6 +95,228 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -860,11 +860,42 @@
 +  return Changed;
 +}
 +
++// EOR #255 and COM have identical data/NZV/H/E/F/I effects. COM sets
++// carry instead of preserving it, so require C dead (including CC aliases
++// and successor live-ins). Both encodings take two cycles; COM saves a byte.
++static bool foldImmediateComplement(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  LivePhysRegs Live(TRI);
++  Live.addLiveOuts(MBB);
++  bool Changed = false;
++  for (auto It = MBB.end(); It != MBB.begin();) {
++    MachineInstr &MI = *--It;
++    unsigned Opcode = MI.getOpcode();
++    if ((Opcode == MC6809::EORAi8 || Opcode == MC6809::EORBi8) &&
++        !MI.isBundled() && MI.getNumExplicitOperands() == 1 &&
++        MI.getOperand(0).isImm() &&
++        (MI.getOperand(0).getImm() == -1 || MI.getOperand(0).getImm() == 255) &&
++        Live.available(MF.getRegInfo(), MC6809::C)) {
++      // Keep original operand liveness/kill metadata; COM's descriptor adds C.
++      MI.removeOperand(0);
++      MI.setDesc(TII.get(Opcode == MC6809::EORAi8 ? MC6809::COMAa : MC6809::COMBa));
++      MI.addOperand(MF, MachineOperand::CreateReg(MC6809::C, true, true, false, true));
++      Changed = true;
++    }
++    Live.stepBackward(MI);
++  }
++  return Changed;
++}
++
 +static bool elideZeroHighLogicalTest(MachineBasicBlock &MBB);
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +308,18 @@
+@@ -117,12 +339,19 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -872,6 +903,7 @@
 +    Changed |= foldCarryMaterialization(MBB);
 +    Changed |= foldIncrementNegation(MBB);
 +    Changed |= foldSignedBiasCarry(MBB);
++    Changed |= foldImmediateComplement(MBB);
    }
    // Once more, for the constants the block passes moved.
    Changed |= elideKnownConstants(MF);
@@ -884,7 +916,7 @@
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1093,100 @@
+@@ -896,6 +1125,100 @@
      }
    }
    return Use;
@@ -2124,4 +2156,111 @@
 +    liveins: $ad, $z, $v, $h, $ss, $su
 +    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
 +
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-immediate-complement.mir
+@@ -0,0 +1,104 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}com_a_negative
++# CHECK: COMAa
++# CHECK-LABEL: name: {{ *}}com_b_unsigned
++# CHECK: COMBa
++# CHECK-LABEL: name: {{ *}}com_b_negative
++# CHECK: COMBa
++# CHECK-LABEL: name: {{ *}}reject_c
++# CHECK: EOR
++# CHECK-LABEL: name: {{ *}}reject_cc
++# CHECK: EOR
++# CHECK-LABEL: name: {{ *}}reject_literal
++# CHECK: EOR
++# CHECK-LABEL: name: {{ *}}reject_range
++# CHECK: EOR
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: EOR
++# CHECK-LABEL: name: {{ *}}reject_successor_c
++# CHECK: EOR
++---
++name: com_a_negative
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: com_b_unsigned
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORBi8 255, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: com_b_negative
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: reject_c
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    RTSr implicit $ad, implicit $c, implicit $ss, implicit $su
++...
++---
++name: reject_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORBi8 255, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++---
++name: reject_literal
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORBi8 254, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: reject_range
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORAi8 511, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    EORBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $ss, implicit $su
++...
++---
++name: reject_successor_c
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $c, $ss, $su
++    EORBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
++    BRAb %bb.1
++  bb.1:
++    liveins: $ad, $c, $ss, $su
++    RTSr implicit $ad, implicit $c, implicit $ss, implicit $su
 +...
