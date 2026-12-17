@@ -218,3 +218,9 @@ under `build/stress-{abi,flow,memory}-*-pinned/`. The seed-only temporary
 directories were removed after the allocation campaign; the allocation
 summaries remain, while its per-seed source and disk evidence was intentionally
 discarded.
+
+The remaining integrated kernels also pass with the same frozen LLVM library:
+`kernel_fixed_point` (72 vectors) and `kernel_bytecode` (36 vectors), each at
+O0/O2 on HDB-DOS and NitrOS-9 I/II. This adds 12 configurations and 648
+verified target-vector executions. Their assembly, disk images, and logs are
+under `build/kernel-{fixed-point,bytecode}-{hdbdos,nitros9-l1,nitros9-l2}-pinned/`.
