@@ -666,7 +666,7 @@
    // For each SCC, the set of SCCs that call into it. A caller must be placed
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -95,6 +95,257 @@
+@@ -95,6 +95,258 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -921,10 +921,11 @@
 +}
 +
 +static bool elideZeroHighLogicalTest(MachineBasicBlock &MBB);
++static bool elideZeroLowLogicalTest(MachineBasicBlock &MBB);
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +368,20 @@
+@@ -117,12 +369,21 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -941,12 +942,13 @@
 +  for (MachineBasicBlock &MBB : MF) {
      Changed |= shortenCompareZero(MBB);
 +    Changed |= elideZeroHighLogicalTest(MBB);
++    Changed |= elideZeroLowLogicalTest(MBB);
 +    Changed |= foldZeroImmediate(MBB);
 +  }
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1155,100 @@
+@@ -896,6 +1157,214 @@
      }
    }
    return Use;
@@ -1034,6 +1036,120 @@
 +    unsigned Budget = 256;
 +    if (!highByteZeroBefore(MBB, MI.getIterator(), TRI, Path, Budget))
 +      continue;
++    for (MachineOperand &MO : Producer.operands())
++      if (MO.isReg() && MO.isDef() &&
++          (MO.getReg() == MC6809::NZ || MO.getReg() == MC6809::N ||
++           MO.getReg() == MC6809::Z || MO.getReg() == MC6809::V))
++        MO.setIsDead(false);
++    MI.eraseFromParent();
++    ++NumCompareZeroElided;
++    Changed = true;
++  }
++  return Changed;
++}
++
++static bool lowByteZeroBefore(MachineBasicBlock &MBB,
++                               MachineBasicBlock::iterator Before,
++                               const TargetRegisterInfo &TRI,
++                               SmallPtrSetImpl<MachineBasicBlock *> &Path,
++                               unsigned &Budget) {
++  if (!Budget)
++    return false;
++  --Budget; // Empty predecessor blocks must consume budget too.
++  for (auto It = Before; It != MBB.begin();) {
++    if (!Budget)
++      return false;
++    --Budget;
++    const MachineInstr &MI = *--It;
++    if (MI.isDebugInstr())
++      continue;
++    if (MI.isBundled() || MI.isCall() || MI.isInlineAsm())
++      return false;
++    unsigned Opcode = MI.getOpcode();
++    bool Immediate = MI.getNumExplicitOperands() == 1 && MI.getOperand(0).isImm();
++    if (Opcode == MC6809::CLRBa ||
++        (Immediate && Opcode == MC6809::LDBi8 && MI.getOperand(0).getImm() == 0) ||
++        (Immediate && Opcode == MC6809::LDDi16 &&
++         MI.getOperand(0).getImm() >= 0 && MI.getOperand(0).getImm() <= 65535 &&
++         (MI.getOperand(0).getImm() & 255) == 0))
++      return true;
++    // A subtract of zero writes D but cannot change its low byte.
++    if (Immediate && Opcode == MC6809::SUBDi16 && MI.getOperand(0).getImm() == 0)
++      continue;
++    if (MI.modifiesRegister(MC6809::AB, &TRI))
++      return false;
++  }
++  if (&MBB == &MBB.getParent()->front() || MBB.pred_empty() ||
++      !Path.insert(&MBB).second)
++    return false;
++  for (MachineBasicBlock *Pred : MBB.predecessors()) {
++    if (!lowByteZeroBefore(*Pred, Pred->end(), TRI, Path, Budget)) {
++      Path.erase(&MBB);
++      return false;
++    }
++  }
++  Path.erase(&MBB);
++  return true;
++}
++
++// With B=0, logical A flags describe the complete D value, including N.
++// If CLRB immediately follows the producer, move it before the producer:
++// it sets C=0 just as CMPD/SUBD #0 would, so this form permits live C/CC.
++static bool elideZeroLowLogicalTest(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    MachineInstr &MI = *It++;
++    if ((MI.getOpcode() != MC6809::CMPDi16 && MI.getOpcode() != MC6809::SUBDi16) ||
++        MI.isBundled() || MI.getNumExplicitOperands() != 1 ||
++        !MI.getOperand(0).isImm() || MI.getOperand(0).getImm() != 0)
++      continue;
++    auto PrevReal = [&](MachineBasicBlock::iterator From) {
++      while (From != MBB.begin()) {
++        --From;
++        if (!From->isDebugInstr())
++          return From;
++      }
++      return MBB.end();
++    };
++    auto Prev = PrevReal(MI.getIterator());
++    if (Prev == MBB.end())
++      continue;
++    MachineInstr *Clear = nullptr;
++    if (Prev->getOpcode() == MC6809::CLRBa && !Prev->isBundled()) {
++      Clear = &*Prev;
++      Prev = PrevReal(Prev);
++      if (Prev == MBB.end())
++        continue;
++    }
++    MachineInstr &Producer = *Prev;
++    unsigned Opcode = Producer.getOpcode();
++    if ((Opcode != MC6809::ANDAi8 && Opcode != MC6809::ORAi8 && Opcode != MC6809::EORAi8) ||
++        Producer.isBundled() || Producer.getNumExplicitOperands() != 1 ||
++        !Producer.getOperand(0).isImm() || Producer.getOperand(0).getImm() < -128 ||
++        Producer.getOperand(0).getImm() > 255)
++      continue;
++    if (!Clear) {
++      FlagUse Use = flagUseAfter(MBB, MI, TRI);
++      if (Use.Named & MC6809CC::FlagC)
++        continue;
++      SmallPtrSet<MachineBasicBlock *, 8> Path;
++      unsigned Budget = 256;
++      if (!lowByteZeroBefore(MBB, MI.getIterator(), TRI, Path, Budget))
++        continue;
++    } else {
++      if (Producer.readsRegister(MC6809::AB, &TRI) ||
++          Producer.readsRegister(MC6809::CC, &TRI))
++        continue;
++      // Fixed immediate A logic does not read B, carry or any other flag.
++      MBB.splice(Producer.getIterator(), &MBB, Clear->getIterator());
++      for (MachineOperand &MO : Clear->operands())
++        if (MO.isReg() && MO.isDef() && MO.getReg() == MC6809::C)
++          MO.setIsDead(false);
++    }
 +    for (MachineOperand &MO : Producer.operands())
 +      if (MO.isReg() && MO.isDef() &&
 +          (MO.getReg() == MC6809::NZ || MO.getReg() == MC6809::N ||
@@ -2438,4 +2554,513 @@
 +    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
 +    SBCBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
 +    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-zero-low-logical.mir
+@@ -0,0 +1,506 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}zero_and_sub
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_or_sub
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_eor_sub
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_dead_flags
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_predecessor_clear
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_predecessor_load
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_predecessor_word_load
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}reject_unknown_low
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_nonzero_low
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_b_clobbered
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_c_live
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}zero_n_live
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}reject_cc_live
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_nonzero_test
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_no_logical
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_intervening_load
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_inline_asm
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_call
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}zero_diamond
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}reject_mixed_diamond
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_successor_c
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}zero_successor_n
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}reject_cycle
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}zero_reorder_and_cc
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_reorder_or_cc
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}zero_reorder_eor_cc
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++# CHECK-LABEL: name: {{ *}}reject_reorder_extra_b
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}reject_reorder_extra_cc
++# CHECK: {{SUBDi16|CMPDi16}}
++# CHECK-LABEL: name: {{ *}}zero_reorder_cmp_cc
++# CHECK-NOT: SUBDi16
++# CHECK-NOT: CMPDi16
++---
++name: zero_and_sub
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    ANDAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_or_sub
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    ORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_eor_sub
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_dead_flags
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_predecessor_clear
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    CMPDi16 0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_predecessor_load
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    CMPDi16 0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_predecessor_word_load
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    LDDi16 65280, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit-def $aq
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    CMPDi16 0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_unknown_low
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_nonzero_low
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    LDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_b_clobbered
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    LDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_c_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $c
++
++...
++---
++name: zero_n_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $n
++
++...
++---
++name: reject_cc_live
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $cc
++
++...
++---
++name: reject_nonzero_test
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 1, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_no_logical
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $c
++
++...
++---
++name: reject_intervening_load
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    LDAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_inline_asm
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    INLINEASM &"", 1
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_call
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    JSRe 1234, implicit $ss, implicit $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++body: |
++  bb.0:
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: zero_diamond
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $h, $ss, $su
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_NoC 6, %bb.2, implicit $n, implicit $z, implicit $v
++    BRAb %bb.1
++
++  bb.1:
++    successors: %bb.3
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2:
++    successors: %bb.3
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.3:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_mixed_diamond
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $h, $ss, $su
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_NoC 6, %bb.2, implicit $n, implicit $z, implicit $v
++    BRAb %bb.1
++
++  bb.1:
++    successors: %bb.3
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2:
++    successors: %bb.3
++    liveins: $ad, $h, $ss, $su
++    LDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    BRAb %bb.3
++
++  bb.3:
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++---
++name: reject_successor_c
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $z, $v, $h, $c, $ss, $su
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $c
++
++...
++---
++name: zero_successor_n
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $z, $v, $h, $n, $ss, $su
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su, implicit $n
++
++...
++---
++name: reject_cycle
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $h, $ss, $su
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.1
++
++  bb.1:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $h, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit-def $aa, implicit-def $ad, implicit $ad
++    Bbc_NoC 6, %bb.1, implicit $n, implicit $z, implicit $v
++    BRAb %bb.2
++
++  bb.2:
++    liveins: $ad, $z, $v, $h, $ss, $su
++    RTSr implicit $ad, implicit $z, implicit $v, implicit $h, implicit $ss, implicit $su
++
++...
++
++---
++name: zero_reorder_and_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    ANDAi8 128, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def $aa, implicit $aa
++    CLRBa implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def dead $c, implicit-def $ab
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++---
++name: zero_reorder_or_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    ORAi8 128, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def $aa, implicit $aa
++    CLRBa implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def dead $c, implicit-def $ab
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++---
++name: zero_reorder_eor_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def $aa, implicit $aa
++    CLRBa implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def dead $c, implicit-def $ab
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++---
++name: reject_reorder_extra_b
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa, implicit $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++---
++name: reject_reorder_extra_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit $aa, implicit $cc
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    SUBDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
++...
++
++---
++name: zero_reorder_cmp_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $cc, $ss, $su
++    EORAi8 128, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def $aa, implicit $aa
++    CLRBa implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v, implicit-def dead $c, implicit-def $ab
++    CMPDi16 0, implicit-def $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit-def $ab, implicit-def $ad, implicit $ad
++    RTSr implicit $ad, implicit $cc, implicit $ss, implicit $su
 +...
