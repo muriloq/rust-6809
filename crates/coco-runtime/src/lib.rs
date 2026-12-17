@@ -1,5 +1,6 @@
 #![no_std]
 pub mod wide;
+pub mod fp09;
 pub mod arena;
 #[cfg(target_os="os9")]
 pub mod os9;

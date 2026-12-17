@@ -127,7 +127,7 @@ def main():
   shutil.copyfile(build_math(sysroot,out/'math-native'),lib/'libcoco_math.a')
  from platform_services import build as build_services
  shutil.copyfile(build_services(out/'platform-native',args.platform,args.banked),lib/'libcoco_platform.a')
- rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"','-Copt-level=z'])
+ rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"','--extern=libm='+str(lib/'liblibm.rlib'),'-Copt-level=z'])
  rust('hashbrown',ROOT/'crates/coco-runtime/vendor/hashbrown/src/lib.rs',['--cfg','feature="nightly"','--cfg','feature="rustc-internal-api"','--cfg','feature="rustc-dep-of-std"','--extern=alloc='+str(lib/'liballoc.rlib'),'--extern=core='+str(lib/'libcore.rlib'),'-Zforce-unstable-if-unmarked'])
  rust('panic_abort',ROOT/'.sources/rust/library/panic_abort/src/lib.rs',['--extern=alloc='+str(lib/'liballoc.rlib')])
  for generated in src.rglob('*.rs'):

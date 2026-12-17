@@ -1279,5 +1279,392 @@
     "memory_profile_by_profile": {
       "nitros9-l1": "os9-l1-64k"
     }
+  },
+  {
+    "id": "fp09_arithmetic",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_max",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_127",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "50",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_one",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "31",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_zero",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_trig",
+    "source": "tests/std/fp09_trig.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_trig"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_trig"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus target Rust fp09 facade",
+    "oracle": "explicit reference-value assertions and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_inverse_trig",
+    "source": "tests/std/fp09_inverse_trig.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_inverse_trig"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_inverse_trig"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus target Rust fp09 facade",
+    "oracle": "explicit reference-value assertions and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_exp_log",
+    "source": "tests/std/fp09_exp_log.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_exp_log"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_exp_log"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus target Rust fp09 facade",
+    "oracle": "explicit reference-value assertions and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_hyperbolic",
+    "source": "tests/std/fp09_hyperbolic.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_hyperbolic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_hyperbolic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus target Rust fp09 facade",
+    "oracle": "explicit reference-value assertions and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_sqrt",
+    "source": "tests/std/fp09_sqrt.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_sqrt"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_sqrt"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus Rust fp09 facade",
+    "oracle": "explicit reference-value assertion and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_cbrt",
+    "source": "tests/std/fp09_cbrt.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_cbrt"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_cbrt"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus Rust fp09 facade",
+    "oracle": "explicit reference-value assertion and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_pow",
+    "source": "tests/std/fp09_pow.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_pow"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_pow"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus Rust fp09 facade",
+    "oracle": "explicit reference-value assertion and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_hypot",
+    "source": "tests/std/fp09_hypot.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_hypot"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_hypot"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit numeric oracle; host libm versus Rust fp09 facade",
+    "oracle": "explicit reference-value assertion and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_trig_f32",
+    "source": "tests/std/fp09_trig_f32.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals",
+      "binary32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_trig_f32"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_trig_f32"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime input and explicit binary32 oracle; host libm versus Rust fp09 facade",
+    "oracle": "bit-tolerance assertions and completion marker in shared Rust source"
+  },
+  {
+    "id": "fp09_bcd_basic",
+    "source": "tests/std/fp09_bcd.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals",
+      "binary32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "31",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_bcd"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_bcd"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 values; host checks the vector and CoCo invokes MC6839 BINDEC/DECBIN",
+    "oracle": "record structure and exact binary round-trip assertions on MC6839; explicit vector assertions on host"
+  },
+  {
+    "id": "fp09_bcd_edge",
+    "source": "tests/std/fp09_bcd.rs",
+    "requires": [
+      "no_std-runtime",
+      "fp09",
+      "pure-rust-transcendentals",
+      "binary32"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "32",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_bcd"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_bcd"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 values; host checks the vector and CoCo invokes MC6839 BINDEC/DECBIN",
+    "oracle": "record structure and exact binary round-trip assertions on MC6839; explicit vector assertions on host"
   }
 ]
