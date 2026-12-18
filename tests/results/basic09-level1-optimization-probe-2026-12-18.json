@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-18",
+  "status": "ISOLATED_PROTOTYPE",
+  "production_runtime_modified": false,
+  "original_runtime_sha256": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+  "prototype_source_sha256": "cb6a7ab124c39ae807ab36fd726195e1694af1e62e0c1bccb59344c5f21a3557",
+  "prototype_source_path": "build/basic09-l1-optimization-probe/basic09.rs",
+  "prototype_patch": "--- crates/coco-runtime/src/os9/basic09.rs\n+++ build/basic09-l1-optimization-probe/basic09.rs\n@@ -21,6 +21,19 @@\n // Lanczos g=7, nine coefficients. This is comfortably more accurate than\n // BASIC09 REAL's 31-bit significand and avoids linking the much larger general\n // `tgamma`/`lgamma_r` implementations into every OS-9 program.\n+// PROTOTYPE: only called by reflection for a noninteger BASIC09 REAL < 0.5.\n+// Such a value has integer magnitude below 2^30 (31-bit REAL significand).\n+fn sin_pi_small(value:f64)->f64{\n+ let absolute=unsafe{fabs(value)};\n+ let whole=unsafe{trunc(absolute)};\n+ let fraction=absolute-whole;\n+ let reduced=if fraction>0.5{1.0-fraction}else{fraction};\n+ let x=3.14159265358979323846*reduced;let square=x*x;\n+ let polynomial=1.0+square*(-1.0/6.0+square*(1.0/120.0+square*(-1.0/5040.0+square*(1.0/362880.0+square*(-1.0/39916800.0+square*(1.0/6227020800.0+square*(-1.0/1307674368000.0+square*(1.0/355687428096000.0))))))));\n+ let magnitude=x*polynomial;\n+ if (value<0.0)^((whole as u32)&1!=0){-magnitude}else{magnitude}\n+}\n+\n fn ln_gamma_lanczos(value:f64)->(f64,bool){\n  const P:[f64;9]=[\n   0.99999999999980993,676.5203681218851,-1259.1392167224028,\n@@ -29,7 +42,7 @@\n  ];\n  const LN_SQRT_2PI:f64=0.91893853320467274178;\n  if value<0.5{\n-  let sine=unsafe{sin(3.14159265358979323846*value)};\n+  let sine=sin_pi_small(value);\n   let abs_sine=unsafe{fabs(sine)};\n   let reflected=ln_gamma_lanczos(1.0-value).0;\n   return (1.14472988584940017414-unsafe{log(abs_sine)}-reflected,sine<0.0);\n@@ -141,7 +154,13 @@\n  pub fn ln_1p(x:Real)->Result<Real,Error>{if x.to_f64()<=-1.0{return Err(Error::Domain);}Self::unary(x,log1p)}\n  pub fn sqrt(x:Real)->Result<Real,Error>{if x.0[4]&1!=0&&!x.is_zero(){return Err(Error::Domain);}Self::unary(x,sqrt)}\n  pub fn cbrt(x:Real)->Result<Real,Error>{Self::unary(x,cbrt)}\n- pub fn hypot(x:Real,y:Real)->Result<Real,Error>{Self::binary(x,y,hypot)}\n+ pub fn hypot(x:Real,y:Real)->Result<Real,Error>{\n+  let a=unsafe{fabs(x.to_f64())};let b=unsafe{fabs(y.to_f64())};\n+  let(large,small)=if a>=b{(a,b)}else{(b,a)};\n+  if large==0.0{return Ok(Real::ZERO);}\n+  let ratio=small/large;\n+  Real::from_f64(large*unsafe{sqrt(1.0+ratio*ratio)})\n+ }\n  pub fn erf(x:Real)->Result<Real,Error>{Self::unary(x,erf)}\n  pub fn erfc(x:Real)->Result<Real,Error>{Self::unary(x,erfc)}\n  /// Gamma function; its poles at zero and negative integers are domain errors.\n",
+  "optimizations": [
+    "Scaled hypot: max * sqrt(1 + (min / max)^2), with explicit zero handling.",
+    "Gamma reflection uses a dedicated sin(pi*x): reduce the fractional part before a polynomial on [0, pi/2], valid for noninteger BASIC09 REAL inputs."
+  ],
+  "links_removed": [
+    "General libm hypot and FMA implementations",
+    "Generic sine argument reduction, including rem_pio2_large"
+  ],
+  "module_comparisons": [
+    {
+      "function": "hypot",
+      "original_module_bytes": 36892,
+      "prototype_module_bytes": 13846,
+      "bytes_saved": 23046
+    },
+    {
+      "function": "gamma",
+      "original_module_bytes": 40348,
+      "prototype_module_bytes": 19872,
+      "bytes_saved": 20476
+    },
+    {
+      "function": "ln_gamma",
+      "original_module_bytes": 35572,
+      "prototype_module_bytes": 15090,
+      "bytes_saved": 20482
+    }
+  ],
+  "executions": [
+    {
+      "id": "basic09_hypot_small",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "b2eb159633bb06cae94bfc40cb277c1342b31dc62c9726dc3e07590648592f09",
+      "footprint": {
+        "module_bytes": 13846,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 14080,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 17408,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l1/basic09_hypot_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 5
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "f38f20574eb526c9722c0071c150d21e1bae68462e55946504df9ac44e759059",
+      "footprint": {
+        "module_bytes": 19872,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 19968,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 23296,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l1/basic09_gamma_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 8
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "nitros9-l1",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "bb94178ff932ef40dcb25be06c527c6544c6cb8dd9b4774c20d5d73d142b92d1",
+      "footprint": {
+        "module_bytes": 15090,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 15104,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 18432,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l1/basic09_ln_gamma_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 8
+    },
+    {
+      "id": "basic09_hypot_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "a4e7d951527f2884be16b1ea016db1c81b149712433a7567f7605b88939f13d6",
+      "footprint": {
+        "module_bytes": 13882,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 14080,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 17408,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l2/basic09_hypot_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 5
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "e48d53052c0e0dae2ead00e0f85f3cb1af3f878272a1c75f597baf743b5d2592",
+      "footprint": {
+        "module_bytes": 19908,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 19968,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 23296,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l2/basic09_gamma_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 8
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "3771848c48b42b4cb60d3135b322e5aa912956958c958208bf5321efce7745be",
+      "footprint": {
+        "module_bytes": 15126,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 15360,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 18688,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-execution/nitros9-l2/basic09_ln_gamma_small/O2/result.json",
+      "status": "PASS",
+      "value_domain_checks": 8
+    },
+    {
+      "id": "basic09_hypot_small",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "aed5ee01f643309fe9bd2d4942fa53505878d28c671b867053737c2a94464f35",
+      "footprint": {
+        "module_bytes": 16157,
+        "declared_data_bytes": 3254,
+        "module_pages_bytes": 16384,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 19712,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-o0/nitros9-l1/basic09_hypot_small/O0/result.json",
+      "status": "PASS",
+      "value_domain_checks": 5
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "host": "PASS",
+      "raw_runner_status": "PANIC_OR_TRAP",
+      "child_exit": 207,
+      "status_packet_hex": "4558495400cf",
+      "artifact_sha256": "089841501b81ab3314d832661370c13a97af87cb7d7476b74b3097d866a301d8",
+      "footprint": {
+        "module_bytes": 22655,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 22784,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 26112,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": false,
+      "result": "build/basic09-l1-optimization-probe-o0/nitros9-l1/basic09_gamma_small/O0/result.json",
+      "status": "STARTUP_MEMORY_LIMIT",
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "value_domain_checks": 0
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "nitros9-l1",
+      "opt": "0",
+      "host": "PASS",
+      "raw_runner_status": "PASS",
+      "child_exit": 0,
+      "status_packet_hex": "455849540000",
+      "artifact_sha256": "78d795310a3447170b1e61c854817b98ec55ed84713d2790b8303d629c2b42f3",
+      "footprint": {
+        "module_bytes": 17901,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 17920,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 21248,
+        "limit_bytes": null
+      },
+      "declared_stack_bytes": 3072,
+      "verified_math": true,
+      "result": "build/basic09-l1-optimization-probe-o0/nitros9-l1/basic09_ln_gamma_small/O0/result.json",
+      "status": "PASS",
+      "value_domain_checks": 8
+    }
+  ],
+  "low_reservation_o0_retry": [
+    {
+      "id": "basic09_gamma_small",
+      "opt": "0",
+      "status": "PANIC_OR_TRAP",
+      "child_exit": 207,
+      "supervisor_memory_request_bytes": 0
+    },
+    {
+      "id": "basic09_hypot_small",
+      "opt": "0",
+      "status": "PASS",
+      "child_exit": 0,
+      "supervisor_memory_request_bytes": 0
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "opt": "0",
+      "status": "PASS",
+      "child_exit": 0,
+      "supervisor_memory_request_bytes": 0
+    }
+  ],
+  "tested_o2": "All 21 grouped checks pass on NitrOS-9 Level 1 and Level 2: six target executions, 42 checks.",
+  "tested_o0": "Level 1 hypot and ln_gamma pass; gamma exits 207 before main, including a retry without extra supervisor memory.",
+  "limits": [
+    "Exploratory code only; production Math is unchanged.",
+    "Accuracy is checked on existing fixtures, not exhaustively across BASIC09 REAL inputs.",
+    "Overflow/underflow boundaries, values near gamma poles and log-gamma zeros require additional validation before adoption.",
+    "Declared stack is not a measured peak; no Rust heap is used."
+  ]
+}

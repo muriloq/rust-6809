@@ -1,0 +1,389 @@
+{
+  "date": "2026-12-18",
+  "status": "MEMORY_LIMIT",
+  "profile": "nitros9-l1",
+  "machine_ram_bytes": 65536,
+  "configurations": 6,
+  "launch_attempts": 12,
+  "verified_requested_math_executions": 0,
+  "conclusion": "All O0/O2 test processes fail to start with E$MemFul (207), including retries with no extra supervisor memory request; smaller log control passes.",
+  "sources_sha256": {
+    "tests/basic09_small.json": "c4671f4399b00192cdc3a3da3176f90b9fcd6038f215684528edaebb7247599d",
+    "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26",
+    "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+    "tools/test_std_os9.py": "ac226e47e543282532cd6f5e876478b4bd2157c23db0fc3891c2411cd26957c1",
+    "tools/rustc_std.py": "8836bc22c8f6e37c49aacdb957ffa6a7ccd537eeaf49a0f08c2b250099524208",
+    "tools/os9.py": "429a4defc384f42fc6862064f25a090560f1d4f931f1b704c13b3792246f3cb8",
+    "runtime/os9_supervisor.S": "35d9cf9d1648da652e6e7a23656b313f8caf518b677281ef9e68df016bed717e",
+    "runtime/os9_supervisor.c": "853ee7d536ccf8a566c5583fa89f2ae7b85900ba0a66757130146fbc53bb860d",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "tests/std/basic09_hypot_small.rs": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+    "tests/std/basic09_gamma_small.rs": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+    "tests/std/basic09_ln_gamma_small.rs": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53"
+  },
+  "results": [
+    {
+      "id": "basic09_gamma_small",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 42965,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 43008,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 46336,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "9c645ef9959a31e3862ce0248bca113d48025956d30e9a1571b8e29c86da26be",
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_gamma_small/O0/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_gamma_small",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 40348,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 40448,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 43776,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "0557d5d53da530924d984b998e129c052ec6e2853c8eaec765c1a457c6450558",
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_gamma_small/O2/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_gamma_small/O2/result.json"
+    },
+    {
+      "id": "basic09_hypot_small",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 39341,
+        "declared_data_bytes": 3254,
+        "module_pages_bytes": 39424,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 42752,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "d49b4d0d70286533ee06c25cce47d94123fb6463deead253e936f49e2bd0394f",
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_hypot_small/O0/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_hypot_small/O0/result.json"
+    },
+    {
+      "id": "basic09_hypot_small",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 36892,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 37120,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 40448,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "a831c948fe4c06c0b11c10bb26e6d453fe09cf17fd78ae36641a77254c00dc37",
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_hypot_small/O2/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_hypot_small/O2/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 38217,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 38400,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 41728,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "fb3591895d4f3e2748c30c9d10766c1d6ec3bf26e970749cd2c73d5d5e249fcc",
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_ln_gamma_small/O0/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_ln_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "status": "MEMORY_LIMIT_BEFORE_MATH",
+      "verified_math": false,
+      "packet_hex": "4558495401cf",
+      "supervisor_status": 463,
+      "os9_error": 207,
+      "os9_error_name": "E$MemFul",
+      "done": true,
+      "output_hex": "",
+      "footprint": {
+        "module_bytes": 35572,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 35584,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 38912,
+        "limit_bytes": null
+      },
+      "artifact_sha256": "d9991b9deade1dff8c7550e40dc57784044a1908dba6c3e04bbbbcd1c67e0fcd",
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "rust_modules_sha256": {
+        "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+        "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26"
+      },
+      "initial_supervisor": {
+        "memory_request_bytes": 4096,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258
+      },
+      "retry": {
+        "memory_request_bytes": 0,
+        "module_bytes": 2486,
+        "declared_data_bytes": 2258,
+        "packet_hex": "4558495401cf",
+        "artifact_unchanged": true
+      },
+      "result": "build/basic09-small-l1/nitros9-l1/basic09_ln_gamma_small/O2/result.json",
+      "retry_result": "build/basic09-small-l1-low-reserve/basic09_ln_gamma_small/O2/result.json"
+    }
+  ],
+  "positive_controls": [
+    {
+      "id": "basic09_log_control",
+      "opt": "0",
+      "profile": "nitros9-l1",
+      "status": "PASS",
+      "child_exit": 0,
+      "verified": true,
+      "value_checks": 2,
+      "artifact_sha256": "3f2fc7f49b571121f59a39903a3a8b05ce4fac1b6ddc4ec860575f3b37a06abe",
+      "footprint": {
+        "module_bytes": 10771,
+        "declared_data_bytes": 3254,
+        "module_pages_bytes": 11008,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 14336,
+        "limit_bytes": null
+      },
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10114,
+        "code_entry": 27661
+      },
+      "result": "build/basic09-small-l1-control-execution/nitros9-l1/basic09_log_control/O0/result.json"
+    },
+    {
+      "id": "basic09_log_control",
+      "opt": "2",
+      "profile": "nitros9-l1",
+      "status": "PASS",
+      "child_exit": 0,
+      "verified": true,
+      "value_checks": 2,
+      "artifact_sha256": "56656849b1370fce7d91c278fa3ec9b924f568fce762994f1784697deab58ecc",
+      "footprint": {
+        "module_bytes": 8200,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 8448,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 11776,
+        "limit_bytes": null
+      },
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "locations": {
+        "data_base": 6912,
+        "direct_page": 27,
+        "stack": 10114,
+        "code_entry": 30221
+      },
+      "result": "build/basic09-small-l1-control-execution/nitros9-l1/basic09_log_control/O2/result.json"
+    }
+  ],
+  "negative_controls": [
+    {
+      "profile": "nitros9-l1",
+      "status": "WRONG_RESULT",
+      "negative_control": true,
+      "child_exit": 0,
+      "missing_output": [
+        "[1, 2, 3]"
+      ]
+    }
+  ],
+  "control_source": "#![cfg_attr(target_os=\"os9\",no_std)]\n#![cfg_attr(target_os=\"os9\",no_main)]\nmod basic09;\nmod basic09_small_support;\nuse basic09::{Math,Real};\nfn check(selector:u8)->bool{\n let (input,expected)=match selector{\n  0=>([1,128,0,0,0],[0;5]),\n  1=>([2,128,0,0,0],[0, 177, 114, 23, 248]),\n  _=>return false,\n };\n basic09_small_support::close(Math::log(Real::from_bytes(input)),expected)\n}\n#[cfg(not(target_os=\"os9\"))]\nfn main(){std::process::exit(basic09_small_support::run()as i32);}\n",
+  "control_manifest": [
+    {
+      "id": "basic09_log_control",
+      "source": "build/basic09-small-l1-control/basic09_log_control.rs",
+      "requires": [
+        "os9-native",
+        "software-math"
+      ],
+      "freestanding": true,
+      "rust_modules": {
+        "basic09.rs": "crates/coco-runtime/src/os9/basic09.rs",
+        "basic09_small_support.rs": "tests/std/basic09_small_support.rs"
+      },
+      "required_symbols": [
+        "log"
+      ],
+      "os9_stack_bytes": 3072,
+      "os9_memory_request_bytes": 0,
+      "vectors": [
+        {
+          "stdin_hex": "020001",
+          "binary_stdin": true,
+          "expected_exit": 0,
+          "target_output_contains": [
+            "PASS:basic09_small"
+          ],
+          "host_output_contains": [
+            "PASS:basic09_small"
+          ],
+          "fpo9": true
+        }
+      ],
+      "oracle": "Fixed independently rounded five-byte REAL references, two ULP tolerance; exact domain errors and zero",
+      "host_adapter": "same BASIC09 Math source with native host libm; freestanding target uses native read/write and no std formatter",
+      "native_link_args": [
+        "-lc",
+        "-los9"
+      ],
+      "native_probes": [
+        "runtime/mulhi.c"
+      ]
+    }
+  ],
+  "low_reservation_retry_driver": "import concurrent.futures,hashlib,json,shutil,subprocess,sys\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parents[2]\nsys.path.insert(0,str(ROOT/'tools'))\nfrom os9 import execute_os9\nfrom test_std_os9 import validate\nfrom native_cc import driver\nOUT=Path(__file__).resolve().parent\nSOURCE=ROOT/'build/basic09-small-l1/nitros9-l1'\nFPO=ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9'\n\ndef run(source):\n    folder=OUT/source.parent.name/source.name;folder.mkdir(parents=True)\n    original=json.loads((source/'result.json').read_text())\n    for name in ['test.os9','finish.os9']:shutil.copyfile(source/name,folder/name)\n    command=[driver('os9'),'-mcpu=mc6809','-O2','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=0',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S','-o',folder/'runner.os9']\n    with (folder/'supervisor.log').open('w')as log:\n        log.write(repr(list(map(str,command)))+'\\n');log.flush()\n        subprocess.run(list(map(str,command)),check=True,stdout=log,stderr=subprocess.STDOUT)\n    row=dict(id=original['id'],opt=original['opt'],profile='nitros9-l1',supervisor_memory_request_bytes=0,test_sha256=hashlib.sha256((folder/'test.os9').read_bytes()).hexdigest(),command=list(map(str,command)))\n    raw=(folder/'runner.os9').read_bytes();row['supervisor_module_bytes']=len(raw);row['supervisor_declared_data_bytes']=int.from_bytes(raw[11:13],'big')\n    try:\n        result=execute_os9(folder,[original['vector']],profile='nitros9-l1',validator=validate,additional_modules=[FPO])\n        row.update(result[0])\n    except Exception as error:\n        status=(folder/'vector-001/status').read_bytes()\n        row.update(status='MEMORY_FULL' if status==bytes.fromhex('4558495401cf')else 'RUNNER_ERROR',packet_hex=status.hex(),detail=str(error),verified=False)\n    (folder/'result.json').write_text(json.dumps(row,indent=2)+'\\n')\n    print(row['id'],row['opt'],row['status'],flush=True)\n    return row\nsources=sorted(p for p in SOURCE.glob('basic09_*/O*')if (p/'test.os9').exists())\nwith concurrent.futures.ThreadPoolExecutor(max_workers=3)as pool:rows=list(pool.map(run,sources))\n(OUT/'summary.json').write_text(json.dumps(dict(results=rows),indent=2)+'\\n')\n",
+  "boot_sha256": "3268ddedd56c872d118e1757f2c907477dc26cf623082958dad9cce51cd97d7f",
+  "fpo9_sha256": "c5332caac4cda960d240b059b6fccc9f450140ce94a0ebf5893c1f8f0fb83813",
+  "limitations": [
+    "Applies to the supplied 64 KiB Level 1 boot profile and supervisor-based execution path.",
+    "No numerical result is claimed for the three requested functions on Level 1.",
+    "Declared stack reservations are not measured stack peaks."
+  ]
+}

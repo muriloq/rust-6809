@@ -8,8 +8,43 @@
 unsafe extern "C" {
  fn sin(x:f64)->f64; fn cos(x:f64)->f64; fn tan(x:f64)->f64;
  fn asin(x:f64)->f64; fn acos(x:f64)->f64; fn atan(x:f64)->f64;
- fn exp(x:f64)->f64; fn log(x:f64)->f64; fn log10(x:f64)->f64; fn sqrt(x:f64)->f64;
+ fn atan2(y:f64,x:f64)->f64;
+ fn sinh(x:f64)->f64; fn cosh(x:f64)->f64; fn tanh(x:f64)->f64;
+ fn asinh(x:f64)->f64; fn acosh(x:f64)->f64; fn atanh(x:f64)->f64;
+ fn exp(x:f64)->f64; fn exp2(x:f64)->f64; fn expm1(x:f64)->f64;
+ fn log(x:f64)->f64; fn log2(x:f64)->f64; fn log10(x:f64)->f64; fn log1p(x:f64)->f64;
+ fn sqrt(x:f64)->f64; fn cbrt(x:f64)->f64; fn hypot(x:f64,y:f64)->f64;
+ fn erf(x:f64)->f64; fn erfc(x:f64)->f64;
  fn fabs(x:f64)->f64; fn floor(x:f64)->f64; fn round(x:f64)->f64; fn trunc(x:f64)->f64; fn pow(x:f64,y:f64)->f64;
+}
+
+// Lanczos g=7, nine coefficients. This is comfortably more accurate than
+// BASIC09 REAL's 31-bit significand and avoids linking the much larger general
+// `tgamma`/`lgamma_r` implementations into every OS-9 program.
+fn ln_gamma_lanczos(value:f64)->(f64,bool){
+ const P:[f64;9]=[
+  0.99999999999980993,676.5203681218851,-1259.1392167224028,
+  771.32342877765313,-176.61502916214059,12.507343278686905,
+  -0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7,
+ ];
+ const LN_SQRT_2PI:f64=0.91893853320467274178;
+ if value<0.5{
+  let sine=unsafe{sin(3.14159265358979323846*value)};
+  let abs_sine=unsafe{fabs(sine)};
+  let reflected=ln_gamma_lanczos(1.0-value).0;
+  return (1.14472988584940017414-unsafe{log(abs_sine)}-reflected,sine<0.0);
+ }
+ let z=value-1.0;let mut sum=P[0];
+ for (index,coefficient) in P.iter().enumerate().skip(1){sum+=coefficient/(z+index as f64);}
+ let t=z+7.5;
+ let abs_sum=unsafe{fabs(sum)};
+ (LN_SQRT_2PI+(z+0.5)*unsafe{log(t)}-t+unsafe{log(abs_sum)},sum<0.0)
+}
+fn positive_integer_factorial(value:f64)->Option<f64>{
+ if value<1.0||value>34.0||unsafe{trunc(value)}!=value{return None;}
+ let mut result=1.0;let mut factor=2.0;
+ while factor<value{result*=factor;factor+=1.0;}
+ Some(result)
 }
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -88,10 +123,33 @@ impl Math {
  pub fn asin(x:Real)->Result<Real,Error>{if unsafe{fabs(x.to_f64())}>1.0{return Err(Error::Domain);}Self::unary(x,asin)}
  pub fn acos(x:Real)->Result<Real,Error>{if unsafe{fabs(x.to_f64())}>1.0{return Err(Error::Domain);}Self::unary(x,acos)}
  pub fn atan(x:Real)->Result<Real,Error>{Self::unary(x,atan)}
+ /// Four-quadrant inverse tangent; arguments follow C `atan2(y, x)` order.
+ pub fn atan2(y:Real,x:Real)->Result<Real,Error>{Self::binary(y,x,atan2)}
+ pub fn sinh(x:Real)->Result<Real,Error>{Self::unary(x,sinh)}
+ pub fn cosh(x:Real)->Result<Real,Error>{Self::unary(x,cosh)}
+ pub fn tanh(x:Real)->Result<Real,Error>{Self::unary(x,tanh)}
+ pub fn asinh(x:Real)->Result<Real,Error>{Self::unary(x,asinh)}
+ pub fn acosh(x:Real)->Result<Real,Error>{if x.to_f64()<1.0{return Err(Error::Domain);}Self::unary(x,acosh)}
+ pub fn atanh(x:Real)->Result<Real,Error>{if unsafe{fabs(x.to_f64())}>=1.0{return Err(Error::Domain);}Self::unary(x,atanh)}
  pub fn exp(x:Real)->Result<Real,Error>{Self::unary(x,exp)}
+ pub fn exp2(x:Real)->Result<Real,Error>{Self::unary(x,exp2)}
+ pub fn exp_m1(x:Real)->Result<Real,Error>{Self::unary(x,expm1)}
  pub fn log(x:Real)->Result<Real,Error>{if x.is_zero()||x.0[4]&1!=0{return Err(Error::Domain);}Self::unary(x,log)}
+ pub fn log2(x:Real)->Result<Real,Error>{if x.is_zero()||x.0[4]&1!=0{return Err(Error::Domain);}Self::unary(x,log2)}
  pub fn log10(x:Real)->Result<Real,Error>{if x.is_zero()||x.0[4]&1!=0{return Err(Error::Domain);}Self::unary(x,log10)}
+ /// Natural logarithm of `1 + x`, accurate when `x` is near zero.
+ pub fn ln_1p(x:Real)->Result<Real,Error>{if x.to_f64()<=-1.0{return Err(Error::Domain);}Self::unary(x,log1p)}
  pub fn sqrt(x:Real)->Result<Real,Error>{if x.0[4]&1!=0&&!x.is_zero(){return Err(Error::Domain);}Self::unary(x,sqrt)}
+ pub fn cbrt(x:Real)->Result<Real,Error>{Self::unary(x,cbrt)}
+ pub fn hypot(x:Real,y:Real)->Result<Real,Error>{Self::binary(x,y,hypot)}
+ pub fn erf(x:Real)->Result<Real,Error>{Self::unary(x,erf)}
+ pub fn erfc(x:Real)->Result<Real,Error>{Self::unary(x,erfc)}
+ /// Gamma function; its poles at zero and negative integers are domain errors.
+ pub fn gamma(x:Real)->Result<Real,Error>{let v=x.to_f64();if v<=0.0&&unsafe{trunc(v)}==v{return Err(Error::Domain);}if let Some(value)=positive_integer_factorial(v){return Real::from_f64(value);}let(log_abs,negative)=ln_gamma_lanczos(v);let magnitude=unsafe{exp(log_abs)};Real::from_f64(if negative{-magnitude}else{magnitude})}
+ /// Natural logarithm of the absolute value of the gamma function.
+ pub fn ln_gamma(x:Real)->Result<Real,Error>{let v=x.to_f64();if v<=0.0&&unsafe{trunc(v)}==v{return Err(Error::Domain);}if let Some(value)=positive_integer_factorial(v){return Real::from_f64(unsafe{log(value)});}Real::from_f64(ln_gamma_lanczos(v).0)}
+ /// Return sine and cosine, rounded independently to BASIC09 REAL.
+ pub fn sin_cos(x:Real)->Result<(Real,Real),Error>{let value=x.to_f64();Ok((Real::from_f64(unsafe{sin(value)})?,Real::from_f64(unsafe{cos(value)})?))}
  pub fn abs(x:Real)->Result<Real,Error>{let mut r=Self::unary(x,fabs)?;r.0[4]&=0xfe;Ok(r)}
  /// BASIC09 INT: greatest integer less than or equal to the input, as REAL.
  pub fn int(x:Real)->Result<Real,Error>{Self::unary(x,floor)}

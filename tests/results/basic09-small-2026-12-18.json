@@ -1,0 +1,585 @@
+{
+  "date": "2026-12-18",
+  "status": "PASS",
+  "configurations": 12,
+  "value_domain_checks": 84,
+  "input_scope": "Runtime selectors; five hypot cases and eight cases for each gamma function in each configuration",
+  "oracle": "Independent fixed five-byte REAL references, two ULP tolerance; exact zero and domain errors",
+  "sources_sha256": {
+    "tests/basic09_small.json": "c4671f4399b00192cdc3a3da3176f90b9fcd6038f215684528edaebb7247599d",
+    "tests/std/basic09_small_support.rs": "48db2053cbc5ed7f9522cceed0401ce6975f32045f65392ca32fb3ee20177c26",
+    "crates/coco-runtime/src/os9/basic09.rs": "e54aaf1f61be9a46d7503396e88b7826e8fd05b9499aa76390cef5a0e360e4f5",
+    "tools/test_std_os9.py": "ac226e47e543282532cd6f5e876478b4bd2157c23db0fc3891c2411cd26957c1",
+    "tools/rustc_std.py": "8836bc22c8f6e37c49aacdb957ffa6a7ccd537eeaf49a0f08c2b250099524208",
+    "tools/os9.py": "429a4defc384f42fc6862064f25a090560f1d4f931f1b704c13b3792246f3cb8",
+    "tools/clang_coco.py": "f39810120584d9e15e593e8bb9339ce605d74b41881f59c897b3dadadc8a55ce",
+    "tools/memory_profile.py": "8e0d86abb72425a992015a40b2ebdbb42e343f42c7dcc450df575be7cbc6bb15",
+    "tools/os9_std_link.py": "17e223db864463f4b18621b3ace8a2b12d65743abfc3a43b0265995b003a3d0b",
+    "tests/adapters/std_os9_main.c": "990a89eece6e160351424ae89a3cf48dff0a6a4fa645a4b7ec37beab0373a8fd",
+    "tests/adapters/os9_locations.S": "b583594622209cfc186541421f4a7007a806facb148bc09b8720e915a4dd4b59",
+    "runtime/mulhi.c": "223fa1234307839fccdba7d7db1af2f257f61c9e0c16d850fb4d60e1221a2e66",
+    "runtime/os9_supervisor.c": "853ee7d536ccf8a566c5583fa89f2ae7b85900ba0a66757130146fbc53bb860d",
+    "runtime/os9_supervisor.S": "35d9cf9d1648da652e6e7a23656b313f8caf518b677281ef9e68df016bed717e",
+    "runtime/os9_completion.c": "3d1d24dc0029a9e6ddab983fea865b6d285710170049e110afc1de6118e5c864",
+    "tests/std/basic09_hypot_small.rs": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+    "tests/std/basic09_gamma_small.rs": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+    "tests/std/basic09_ln_gamma_small.rs": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53"
+  },
+  "target_libraries_sha256": {
+    "libcore.rlib": "bb1bf42df5c73feabe5fef9ea86d5344a2177115b5d8d5f2fce366bdafbc3373",
+    "libcompiler_builtins.rlib": "7228920f2791cccbadaae718c85a2f4248f0441e2637abec1899c5c15fa9ee7b",
+    "libcoco_math.a": "ddf37928137b299885b09aaeccca2cb3869b0696de776c425e76227aac60cc95",
+    "libcoco_builtins.a": "48c2c7aa3667685d15b9390769d8844fcfacae3a5c2046e06a45fc66672bfe86",
+    "os9-std.lds": "f250627433943132afc35b233fd7272f3aab95745392fd3cf38e25ca2e756c0e"
+  },
+  "compiler_sha256": "a8b61957bb8093b4afdc305ffbebc70e3fc8634b0113e34756c66973ea33abc0",
+  "fpo9": {
+    "bytes": 8192,
+    "page_rounded_bytes": 8192,
+    "sha256": "c5332caac4cda960d240b059b6fccc9f450140ce94a0ebf5893c1f8f0fb83813"
+  },
+  "results": [
+    {
+      "id": "basic09_hypot_small",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 5,
+      "stdin_hex": "050001020304",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 39377,
+        "declared_data_bytes": 3254,
+        "module_pages_bytes": 39424,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 42752,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 50944
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "artifact_sha256": "a30735d8dd720859ba05928c44d1c94245ca56c49a131d4d999b0e686759ade2",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          10,
+          62,
+          22,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_hypot_small/O0/result.json"
+    },
+    {
+      "id": "basic09_hypot_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 5,
+      "stdin_hex": "050001020304",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 36928,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 37120,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 40448,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 48640
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "artifact_sha256": "fedf6b2e1e1e3c62cb2e5fe30684e11f9d02b76cf54466efe453f718822579dc",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          10,
+          62,
+          22,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_hypot_small/O2/result.json"
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 43001,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 43008,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 46336,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 54528
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "artifact_sha256": "7c2638bc0b802b3d2e4b34b58591fd92629dd6fa4db989cf26e4d2a182e13d50",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 16397,
+        "mmu": [
+          10,
+          23,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 40384,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 40448,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 43776,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 51968
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "artifact_sha256": "0779f0a63c21b1680c83ae5075f714c58fe2f09526a7ac3daee37078f8cae23b",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          10,
+          62,
+          22,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_gamma_small/O2/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 38253,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 38400,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 41728,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 49920
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "artifact_sha256": "2a1f12a84e45fdbe4446caff5f6030e27c42e2ba0fdf40ee40dcc12961e374cd",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          10,
+          62,
+          22,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_ln_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "nitros9-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 35608,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 35840,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 39168,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 47360
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "artifact_sha256": "3d721d2927084d4d80d6972338bf2a8a7d0136cb5b67849a2b5eedf3692ca554",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          10,
+          62,
+          22,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "physical_data": 81920,
+        "physical_code": 131085
+      },
+      "result": "build/basic09-small-qualified/nitros9-l2/basic09_ln_gamma_small/O2/result.json"
+    },
+    {
+      "id": "basic09_hypot_small",
+      "profile": "tandy-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 5,
+      "stdin_hex": "050001020304",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 39377,
+        "declared_data_bytes": 3254,
+        "module_pages_bytes": 39424,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 42752,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 50944
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "artifact_sha256": "a30735d8dd720859ba05928c44d1c94245ca56c49a131d4d999b0e686759ade2",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          17,
+          62,
+          18,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "physical_data": 139264,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_hypot_small/O0/result.json"
+    },
+    {
+      "id": "basic09_hypot_small",
+      "profile": "tandy-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 5,
+      "stdin_hex": "050001020304",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 36928,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 37120,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 40448,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 48640
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "2e1b50f9e3b25aff9233653f69367c224c82968ae1751db05fa939380919e91e",
+      "artifact_sha256": "fedf6b2e1e1e3c62cb2e5fe30684e11f9d02b76cf54466efe453f718822579dc",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          17,
+          62,
+          18,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "physical_data": 139264,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_hypot_small/O2/result.json"
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "tandy-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 43001,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 43008,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 46336,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 54528
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "artifact_sha256": "7c2638bc0b802b3d2e4b34b58591fd92629dd6fa4db989cf26e4d2a182e13d50",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 16397,
+        "mmu": [
+          18,
+          19,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "physical_data": 147456,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_gamma_small",
+      "profile": "tandy-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 40384,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 40448,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 43776,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 51968
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "b76efec449694c95f9c3dfcd3fe6bfb86937c9c0cd8f56e9a33fa098ead278e9",
+      "artifact_sha256": "0779f0a63c21b1680c83ae5075f714c58fe2f09526a7ac3daee37078f8cae23b",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          17,
+          62,
+          18,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "physical_data": 139264,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_gamma_small/O2/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "tandy-l2",
+      "opt": "0",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 38253,
+        "declared_data_bytes": 3302,
+        "module_pages_bytes": 38400,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 41728,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 49920
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "artifact_sha256": "2a1f12a84e45fdbe4446caff5f6030e27c42e2ba0fdf40ee40dcc12961e374cd",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          17,
+          62,
+          18,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "physical_data": 139264,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_ln_gamma_small/O0/result.json"
+    },
+    {
+      "id": "basic09_ln_gamma_small",
+      "profile": "tandy-l2",
+      "opt": "2",
+      "status": "PASS",
+      "host": "PASS",
+      "value_domain_checks": 8,
+      "stdin_hex": "080001020304050607",
+      "output_hex": "504153533a626173696330395f736d616c6c0d",
+      "child_exit": 0,
+      "footprint": {
+        "module_bytes": 35608,
+        "declared_data_bytes": 3182,
+        "module_pages_bytes": 35840,
+        "data_pages_bytes": 3328,
+        "footprint_bytes": 39168,
+        "limit_bytes": null,
+        "with_fpo9_bytes": 47360
+      },
+      "declared_stack_bytes": 3072,
+      "heap_bytes": 0,
+      "source_sha256": "20d0076b9265e6ecbc751e5a922ac3ef3c2d77f58fb93af972196866f9abfe53",
+      "artifact_sha256": "3d721d2927084d4d80d6972338bf2a8a7d0136cb5b67849a2b5eedf3692ca554",
+      "locations": {
+        "data_base": 0,
+        "direct_page": 0,
+        "stack": 3186,
+        "code_entry": 24589,
+        "mmu": [
+          17,
+          62,
+          18,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "physical_data": 139264,
+        "physical_code": 98317
+      },
+      "result": "build/basic09-small-qualified/tandy-l2/basic09_ln_gamma_small/O2/result.json"
+    }
+  ],
+  "negative_controls": [
+    {
+      "profile": "nitros9-l2",
+      "status": "WRONG_RESULT",
+      "negative_control": true,
+      "child_exit": 0,
+      "missing_output": [
+        "[1, 2, 3]"
+      ]
+    },
+    {
+      "profile": "tandy-l2",
+      "status": "WRONG_RESULT",
+      "negative_control": true,
+      "child_exit": 0,
+      "missing_output": [
+        "[1, 2, 3]"
+      ]
+    }
+  ],
+  "limits": [
+    "Level 2 only; no Level 1 execution or fit claim.",
+    "Declared stack reservation is not a measured peak.",
+    "Tests snapshot the Math source into freestanding programs; standard-library I/O is omitted."
+  ],
+  "level1_follow_up": "tests/results/basic09-small-level1-2026-12-18.json"
+}

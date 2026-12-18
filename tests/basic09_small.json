@@ -1,0 +1,140 @@
+[
+  {
+    "id": "basic09_hypot_small",
+    "source": "tests/std/basic09_hypot_small.rs",
+    "requires": [
+      "os9-native",
+      "software-math"
+    ],
+    "freestanding": true,
+    "rust_modules": {
+      "basic09.rs": "crates/coco-runtime/src/os9/basic09.rs",
+      "basic09_small_support.rs": "tests/std/basic09_small_support.rs"
+    },
+    "required_symbols": [
+      "hypot"
+    ],
+    "os9_stack_bytes": 3072,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "050001020304",
+        "binary_stdin": true,
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "fpo9": true
+      }
+    ],
+    "oracle": "Fixed independently rounded five-byte REAL references, two ULP tolerance; exact domain errors and zero",
+    "host_adapter": "same BASIC09 Math source with native host libm; freestanding target uses native read/write and no std formatter",
+    "native_link_args": [
+      "-lc",
+      "-los9"
+    ],
+    "native_probes": [
+      "runtime/mulhi.c"
+    ],
+    "os9_levels": [
+      2
+    ],
+    "os9_level_reason": "BASIC09 hypot is excluded from Level 1 support because of its memory footprint"
+  },
+  {
+    "id": "basic09_gamma_small",
+    "source": "tests/std/basic09_gamma_small.rs",
+    "requires": [
+      "os9-native",
+      "software-math"
+    ],
+    "freestanding": true,
+    "rust_modules": {
+      "basic09.rs": "crates/coco-runtime/src/os9/basic09.rs",
+      "basic09_small_support.rs": "tests/std/basic09_small_support.rs"
+    },
+    "required_symbols": [
+      "exp",
+      "log",
+      "sin"
+    ],
+    "os9_stack_bytes": 3072,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "080001020304050607",
+        "binary_stdin": true,
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "fpo9": true
+      }
+    ],
+    "oracle": "Fixed independently rounded five-byte REAL references, two ULP tolerance; exact domain errors and zero",
+    "host_adapter": "same BASIC09 Math source with native host libm; freestanding target uses native read/write and no std formatter",
+    "native_link_args": [
+      "-lc",
+      "-los9"
+    ],
+    "native_probes": [
+      "runtime/mulhi.c"
+    ],
+    "os9_levels": [
+      2
+    ],
+    "os9_level_reason": "BASIC09 gamma is excluded from Level 1 support because of its memory footprint"
+  },
+  {
+    "id": "basic09_ln_gamma_small",
+    "source": "tests/std/basic09_ln_gamma_small.rs",
+    "requires": [
+      "os9-native",
+      "software-math"
+    ],
+    "freestanding": true,
+    "rust_modules": {
+      "basic09.rs": "crates/coco-runtime/src/os9/basic09.rs",
+      "basic09_small_support.rs": "tests/std/basic09_small_support.rs"
+    },
+    "required_symbols": [
+      "log",
+      "sin"
+    ],
+    "os9_stack_bytes": 3072,
+    "os9_memory_request_bytes": 0,
+    "vectors": [
+      {
+        "stdin_hex": "080001020304050607",
+        "binary_stdin": true,
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_small"
+        ],
+        "fpo9": true
+      }
+    ],
+    "oracle": "Fixed independently rounded five-byte REAL references, two ULP tolerance; exact domain errors and zero",
+    "host_adapter": "same BASIC09 Math source with native host libm; freestanding target uses native read/write and no std formatter",
+    "native_link_args": [
+      "-lc",
+      "-los9"
+    ],
+    "native_probes": [
+      "runtime/mulhi.c"
+    ],
+    "os9_levels": [
+      2
+    ],
+    "os9_level_reason": "BASIC09 ln_gamma is excluded from Level 1 support because of its memory footprint"
+  }
+]

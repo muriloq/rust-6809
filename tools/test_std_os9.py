@@ -45,6 +45,22 @@ def command(cmd,log,env=None):
   out.write(repr(list(map(str,cmd)))+'\n');out.flush()
   subprocess.run(list(map(str,cmd)),stdout=out,stderr=subprocess.STDOUT,env=env,check=True)
 
+def plan_cases(specs,opts,profiles):
+ jobs=[];skipped=[]
+ for spec in specs:
+  levels=spec.get('os9_levels')
+  if levels is not None and (type(levels)is not list or not levels or any(type(n)is not int or n<1 for n in levels) or len(set(levels))!=len(levels)):
+   raise ValueError(spec['id']+': os9_levels must be a nonempty list of distinct positive integers')
+ for profile in profiles:
+  for spec in specs:
+   for opt in opts:
+    levels=spec.get('os9_levels')
+    if levels is not None and PROFILES[profile]['level'] not in levels:
+     skipped.append(dict(id=spec['id'],opt=opt,profile=profile,status='SKIPPED',
+      reason=spec.get('os9_level_reason','case supports OS-9 levels '+', '.join(map(str,levels)))))
+    else:jobs.append((spec,opt,profile))
+ return jobs,skipped
+
 def case(out,sysroot,spec,opt,profile,mutant=False):
  folder=out/profile/spec['id']/('O'+opt+('-mutant' if mutant else ''));folder.mkdir(parents=True)
  source=out/'sources'/Path(spec['source']).name
@@ -138,10 +154,22 @@ def main():
  if args.cases:
   if set(args.cases)-known.keys():p.error('unknown OS-9 std case')
   specs=[known[n] for n in args.cases]
+ try:jobs,skipped=plan_cases(specs,args.opt,args.profile)
+ except ValueError as error:p.error(str(error))
  out=args.output.resolve()
  if out.exists():p.error('use a fresh output directory')
+ if not jobs:
+  out.mkdir(parents=True)
+  (out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
+  (out/'build.json').write_text(json.dumps(dict(execution='NOT_RUN',requested_profiles=args.profile,requested_opts=args.opt,
+   case_manifest_sources={str(args.manifest.resolve()):sha(args.manifest)},runner_sha256=sha(__file__)),indent=2)+'\n')
+  (out/'summary.json').write_text(json.dumps(dict(status='SKIPPED',results=[],negative_controls=[],skipped=skipped),indent=2)+'\n')
+  print('SKIPPED:',len(skipped),'configurations excluded by OS-9 level',flush=True)
+  return 0
  out.mkdir(parents=True);(out/'sources').mkdir()
+ active_ids={spec['id']for spec,_,_ in jobs}
  for spec in specs:
+  if spec['id']not in active_ids:continue
   shutil.copyfile(ROOT/spec['source'],out/'sources'/Path(spec['source']).name)
   for path in spec.get('rust_libraries',{}).values():shutil.copyfile(ROOT/path,out/'sources'/Path(path).name)
   for filename,path in spec.get('rust_modules',{}).items():
@@ -163,10 +191,10 @@ def main():
   tracked += [ROOT/'tools/os9_input.py',ROOT/'tools/setup_input_devices.py',ROOT/'patches/xroar-input-devices.patch']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}
  (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n');(out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
- jobs=[(s,o,n) for n in args.profile for s in specs for o in args.opt]
  with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:rows=list(pool.map(lambda j:case(out,sysroot,*j),jobs))
- negatives=[case(out,sysroot,controls['main_vec'],'2',profile,mutant=True) for profile in args.profile]
+ active_profiles={profile for _,_,profile in jobs}
+ negatives=[case(out,sysroot,controls['main_vec'],'2',profile,mutant=True) for profile in args.profile if profile in active_profiles]
  status='PASS' if all(r.get('verified') and r.get('host')=='PASS' for r in rows) and all(r.get('negative_control') for r in negatives) else 'FAIL'
- (out/'summary.json').write_text(json.dumps(dict(status=status,results=rows,negative_controls=negatives),indent=2)+'\n')
+ (out/'summary.json').write_text(json.dumps(dict(status=status,results=rows,negative_controls=negatives,skipped=skipped),indent=2)+'\n')
  return 0 if status=='PASS' else 1
 if __name__=='__main__':raise SystemExit(main())

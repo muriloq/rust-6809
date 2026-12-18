@@ -2074,5 +2074,341 @@
     ],
     "host_adapter": "target exercises checked error variants before reaching libm",
     "oracle": "explicit domain and non-finite conversion expectations"
+  },
+  {
+    "id": "basic09_atan2",
+    "source": "tests/std/basic09_atan2.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_atan2"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_atan2"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_sinh",
+    "source": "tests/std/basic09_sinh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_sinh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_sinh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_cosh",
+    "source": "tests/std/basic09_cosh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_cosh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_cosh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_tanh",
+    "source": "tests/std/basic09_tanh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_tanh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_tanh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_asinh",
+    "source": "tests/std/basic09_asinh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_asinh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_asinh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_acosh",
+    "source": "tests/std/basic09_acosh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "02",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_acosh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_acosh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_atanh",
+    "source": "tests/std/basic09_atanh.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "00",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_atanh"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_atanh"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_exp2",
+    "source": "tests/std/basic09_exp2.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "03",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_exp2"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_exp2"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_exp_m1",
+    "source": "tests/std/basic09_exp_m1.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_exp_m1"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_exp_m1"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_log2",
+    "source": "tests/std/basic09_log2.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "08",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_log2"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_log2"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_ln_1p",
+    "source": "tests/std/basic09_ln_1p.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_ln_1p"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_ln_1p"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_cbrt",
+    "source": "tests/std/basic09_cbrt.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "f8",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_cbrt"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_cbrt"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_erf",
+    "source": "tests/std/basic09_erf.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_erf"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_erf"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
+  },
+  {
+    "id": "basic09_erfc",
+    "source": "tests/std/basic09_erfc.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "01",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_erfc"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_erfc"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "runtime byte supplies the integer operand; host libm versus OS-9 BASIC09 REAL wrapper",
+    "oracle": "explicit reference result rounded to BASIC09 REAL"
   }
 ]
