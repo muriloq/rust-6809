@@ -1,0 +1,120 @@
+[
+  {
+    "id": "runtime-io",
+    "manifest": "examples/runtime-io/Cargo.toml",
+    "source": "examples/runtime-io/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "runtime-files",
+    "manifest": "examples/runtime-files/Cargo.toml",
+    "source": "examples/runtime-files/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "runtime-input",
+    "manifest": "examples/runtime-input/Cargo.toml",
+    "source": "examples/runtime-input/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": true,
+    "console_buffer": false
+  },
+  {
+    "id": "graphics-ram",
+    "manifest": "examples/graphics-ram/Cargo.toml",
+    "source": "examples/graphics-ram/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "graphics-sg24",
+    "manifest": "examples/graphics-sg24/Cargo.toml",
+    "source": "examples/graphics-sg24/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "graphics-aspect",
+    "manifest": "examples/graphics-aspect/Cargo.toml",
+    "source": "examples/graphics-aspect/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "video-hdb",
+    "manifest": "examples/video-hdb/Cargo.toml",
+    "source": "examples/video-hdb/src/lib.rs",
+    "targets": [
+      "decb"
+    ],
+    "interactive": false,
+    "console_buffer": true
+  },
+  {
+    "id": "video-os9",
+    "manifest": "examples/video-os9/Cargo.toml",
+    "source": "examples/video-os9/src/lib.rs",
+    "targets": [
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "console-native",
+    "manifest": "examples/console-native/Cargo.toml",
+    "source": "examples/console-native/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  },
+  {
+    "id": "console-fonts",
+    "manifest": "examples/console-fonts/Cargo.toml",
+    "source": "examples/console-fonts/src/lib.rs",
+    "targets": [
+      "decb"
+    ],
+    "interactive": false,
+    "console_buffer": true
+  },
+  {
+    "id": "graphics-embedded",
+    "manifest": "examples/graphics-embedded/Cargo.toml",
+    "source": "examples/graphics-embedded/src/lib.rs",
+    "targets": [
+      "decb",
+      "os9"
+    ],
+    "interactive": false,
+    "console_buffer": false
+  }
+]

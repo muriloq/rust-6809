@@ -38,10 +38,8 @@
     "os9_modules": [
       ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
     ],
-    "runtime_features": [
-      "console-pmode",
-      "console-sg"
-    ]
+    "runtime_features": [],
+    "console_library": true
   },
   {
     "id": "console_framebuffer",
@@ -100,31 +98,14 @@
           0
         ],
         "expected": 1179795789
-      },
-      {
-        "input": [
-          4,
-          1,
-          0
-        ],
-        "expected": 1179795789
-      },
-      {
-        "input": [
-          4,
-          2,
-          0
-        ],
-        "expected": 1179795789
       }
     ],
     "os9_modules": [
       ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
     ],
-    "runtime_features": [
-      "console-pmode",
-      "console-sg"
-    ]
+    "runtime_features": [],
+    "console_library": true,
+    "compact_lto": true
   },
   {
     "id": "console_hdb_display",
@@ -184,24 +165,327 @@
       },
       {
         "input": [
-          4,
-          1,
+          5,
+          0,
           0
         ],
         "expected": 1212432963
       },
       {
         "input": [
-          4,
-          2,
+          6,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          7,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          8,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          9,
+          0,
           0
         ],
         "expected": 1212432963
       }
     ],
-    "runtime_features": [
-      "console-pmode",
-      "console-sg"
+    "runtime_features": [],
+    "console_library": true,
+    "compact_lto": true
+  },
+  {
+    "id": "console_bitmap_pmode0",
+    "source": "tests/cases/console_bitmap_pmode0.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_pmode1",
+    "source": "tests/cases/console_bitmap_pmode1.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_pmode2",
+    "source": "tests/cases/console_bitmap_pmode2.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_pmode3",
+    "source": "tests/cases/console_bitmap_pmode3.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_pmode4",
+    "source": "tests/cases/console_bitmap_pmode4.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_sg8",
+    "source": "tests/cases/console_bitmap_sg8.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_sg12",
+    "source": "tests/cases/console_bitmap_sg12.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
+  },
+  {
+    "id": "console_bitmap_sg24",
+    "source": "tests/cases/console_bitmap_sg24.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
     ]
   }
 ]

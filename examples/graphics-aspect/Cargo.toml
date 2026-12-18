@@ -1,0 +1,23 @@
+[package]
+name = "coco-graphics-aspect-demo"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+os9-level2 = []
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[dependencies]
+coco-graphics = { path = "../../crates/coco-graphics", default-features = false }

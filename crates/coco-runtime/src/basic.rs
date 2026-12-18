@@ -10,27 +10,49 @@ unsafe extern "C"{
  fn coco_basic_fp_binary(request:*mut u8);
  fn coco_basic_fp_unary(request:*mut u8);
 }
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum Error{NotInitialized,OutOfRange,Busy,UnsupportedSource,FloatDivisionByZero,FloatDomain,FloatOutOfRange}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+#[doc = "PT: Interface pública `Error`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Error`; see the module contract and bilingual reference."]
+pub enum Error{NotInitialized,OutOfRange,Busy,UnsupportedSource,FloatDivisionByZero,FloatDomain,FloatOutOfRange}
+
+#[doc = "PT: Interface pública `Firmware`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Firmware`; see the module contract and bilingual reference."]
 pub struct Firmware{_local:PhantomData<*mut ()>}
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub struct Joysticks{pub right_x:u8,pub right_y:u8,pub left_x:u8,pub left_y:u8,pub buttons:u8}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+#[doc = "PT: Interface pública `Joysticks`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Joysticks`; see the module contract and bilingual reference."]
+pub struct Joysticks{pub right_x:u8,pub right_y:u8,pub left_x:u8,pub left_y:u8,pub buttons:u8}
 
 /// A packed five-byte Color BASIC floating-point value, not IEEE-754.
 /// The bytes are the format stored in BASIC numeric variables: biased exponent,
 /// sign in the high bit of the first mantissa byte, and 31 stored fraction bits.
 /// The normalized leading significand bit is implicit.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+
+#[doc = "PT: Interface pública `BasicFloat`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `BasicFloat`; see the module contract and bilingual reference."]
 pub struct BasicFloat([u8;5]);
 impl BasicFloat{
- pub const ZERO:Self=Self([0;5]);
- pub const ONE:Self=Self([0x81,0,0,0,0]);
+
+#[doc = "PT: Interface pública `ZERO`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `ZERO`; see the module contract and bilingual reference."]
+pub const ZERO:Self=Self([0;5]);
+
+#[doc = "PT: Interface pública `ONE`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `ONE`; see the module contract and bilingual reference."]
+pub const ONE:Self=Self([0x81,0,0,0,0]);
  /// Color BASIC packed representation of pi (not an IEEE constant).
- pub const PI:Self=Self([0x82,0x49,0x0f,0xda,0xa2]);
+
+#[doc = "PT: Interface pública `PI`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `PI`; see the module contract and bilingual reference."]
+pub const PI:Self=Self([0x82,0x49,0x0f,0xda,0xa2]);
  /// Color BASIC packed representation of e (not an IEEE constant).
- pub const E:Self=Self([0x82,0x2d,0xf8,0x54,0x59]);
+
+#[doc = "PT: Interface pública `E`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `E`; see the module contract and bilingual reference."]
+pub const E:Self=Self([0x82,0x2d,0xf8,0x54,0x59]);
  /// Construct from five packed Color BASIC bytes. This does not convert IEEE values.
- pub const fn from_packed_bytes(bytes:[u8;5])->Self{Self(bytes)}
- pub const fn packed_bytes(self)->[u8;5]{self.0}
- pub const fn is_zero(self)->bool{self.0[0]==0}
+
+#[doc = "PT: Operação `from_packed_bytes`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `from_packed_bytes`; arguments and return follow the signature under the type contract in the library guide."]
+pub const fn from_packed_bytes(bytes:[u8;5])->Self{Self(bytes)}
+
+#[doc = "PT: Operação `packed_bytes`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `packed_bytes`; arguments and return follow the signature under the type contract in the library guide."]
+pub const fn packed_bytes(self)->[u8;5]{self.0}
+
+#[doc = "PT: Operação `is_zero`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `is_zero`; arguments and return follow the signature under the type contract in the library guide."]
+pub const fn is_zero(self)->bool{self.0[0]==0}
 }
 
 impl Firmware{
@@ -38,7 +60,9 @@ impl Firmware{
  /// BASIC ROM/RAM must be live; own its console, keyboard, analog mux and PIAs
  /// exclusively. Do not use from IRQ/FIRQ/NMI callbacks or on ROM-banked RAM.
  /// Installed callbacks/guards must finish before returning to BASIC.
- pub unsafe fn claim()->Result<Self,Error>{
+
+#[doc = "PT: Adquire o recurso sob o contrato de exclusividade e estado inicial descrito no tipo.\n\nEN: Acquire the resource under the exclusivity and initial-state contract described by its type."]
+pub unsafe fn claim()->Result<Self,Error>{
   let valid=critical::with(|_|unsafe{
    let ptr=|a:usize|u16::from_be_bytes([read(a as*const u8),read((a+1)as*const u8)]);
    [0xa000,0xa002,0xa00a].iter().all(|&a|(0xa000..0xc000).contains(&ptr(a)))&&
@@ -48,7 +72,9 @@ impl Firmware{
  }
  /// Enable Color BASIC's ROM floating-point routines when the mapped ROM has
  /// the expected 1.2/1.3 entry-point signatures. Disk BASIC must remain mapped.
- pub fn float_math(&mut self)->Result<FloatMath<'_>,Error>{
+
+#[doc = "PT: Operação `float_math`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `float_math`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn float_math(&mut self)->Result<FloatMath<'_>,Error>{
   let compatible=unsafe{
    read(0xa001 as*const u8)==0xcb&&
    read(0xb9c5 as*const u8)==0x5d&&read(0xb9c6 as*const u8)==0x10&&read(0xb9c7 as*const u8)==0x27&&
@@ -60,7 +86,9 @@ impl Firmware{
  }
  /// Open Extended Color BASIC's transcendental function package. This checks
  /// the mapped ECB 1.1 ROM as well as Color BASIC before exposing its entrypoints.
- pub fn extended_float_math(&mut self)->Result<ExtendedFloatMath<'_>,Error>{
+
+#[doc = "PT: Operação `extended_float_math`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `extended_float_math`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn extended_float_math(&mut self)->Result<ExtendedFloatMath<'_>,Error>{
   let base=self.float_math()?;
   let extended=unsafe{
    read(0x8000 as*const u8)==b'E'&&read(0x8001 as*const u8)==b'X'&&
@@ -71,17 +99,29 @@ impl Firmware{
   };
   if extended{Ok(ExtendedFloatMath{inner:base})}else{Err(Error::UnsupportedSource)}
  }
- pub fn write(&mut self,bytes:&[u8]){for &b in bytes{unsafe{coco_basic_putc(b);}}}
- pub fn poll_key(&mut self)->Option<u8>{match unsafe{coco_basic_poll()}{0=>None,v=>Some(v)}}
- pub fn clear(&mut self){critical::with(|_|unsafe{for a in 0x400..0x600{write(a as*mut u8,0x60);}write(0x88 as*mut u8,4);write(0x89 as*mut u8,0);});}
- pub fn cursor(&mut self,row:u8,col:u8)->Result<(),Error>{
+
+#[doc = "PT: Escreve bytes/texto sob o contrato do transporte; a contagem pode ser parcial.\n\nEN: Write bytes/text under the transport contract; the count may be partial."]
+pub fn write(&mut self,bytes:&[u8]){for &b in bytes{unsafe{coco_basic_putc(b);}}}
+
+#[doc = "PT: Operação `poll_key`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `poll_key`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn poll_key(&mut self)->Option<u8>{match unsafe{coco_basic_poll()}{0=>None,v=>Some(v)}}
+
+#[doc = "PT: Limpa o destino conforme o contrato do tipo; não seleciona outro modo de vídeo.\n\nEN: Clear the destination under its type contract; does not select a different video mode."]
+pub fn clear(&mut self){critical::with(|_|unsafe{for a in 0x400..0x600{write(a as*mut u8,0x60);}write(0x88 as*mut u8,4);write(0x89 as*mut u8,0);});}
+
+#[doc = "PT: Atualiza/oculta o cursor conforme o backend, sem rolagem implícita.\n\nEN: Update/hide the backend cursor without implicit scrolling."]
+pub fn cursor(&mut self,row:u8,col:u8)->Result<(),Error>{
   if row>=16||col>=32{return Err(Error::OutOfRange);}
   let b=(0x400u16+(row as u16)*32+col as u16).to_be_bytes();critical::with(|_|unsafe{write(0x88 as*mut u8,b[0]);write(0x89 as*mut u8,b[1]);});Ok(())
  }
- pub fn joysticks(&mut self)->Joysticks{let mut b=[0;5];unsafe{coco_basic_joysticks(b.as_mut_ptr());}Joysticks{right_x:b[0],right_y:b[1],left_x:b[2],left_y:b[3],buttons:b[4]}}
+
+#[doc = "PT: Operação `joysticks`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `joysticks`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn joysticks(&mut self)->Joysticks{let mut b=[0;5];unsafe{coco_basic_joysticks(b.as_mut_ptr());}Joysticks{right_x:b[0],right_y:b[1],left_x:b[2],left_y:b[3],buttons:b[4]}}
  /// Own the shared analog mux until the guard is dropped. This temporarily
  /// excludes joystick/keyboard firmware calls through this Firmware token.
- pub fn audio(&mut self)->Audio<'_>{
+
+#[doc = "PT: Operação `audio`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `audio`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn audio(&mut self)->Audio<'_>{
   let saved=critical::with(|_|unsafe{
    let ca=read(0xff01 as*const u8);let cb=read(0xff03 as*const u8);let gate=read(0xff23 as*const u8);let dac_ctrl=read(0xff21 as*const u8);
    write(0xff21 as*mut u8,dac_ctrl|4);let value=read(0xff20 as*const u8);
@@ -94,24 +134,38 @@ impl Firmware{
 
 /// A borrowed handle to the Color BASIC software floating-point package.
 /// Calls mask IRQ/FIRQ, switch DP to BASIC's direct page, and restore both on return.
+
+#[doc = "PT: Interface pública `FloatMath`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FloatMath`; see the module contract and bilingual reference."]
 pub struct FloatMath<'a>{_firmware:&'a mut Firmware}
 impl FloatMath<'_>{
  /// Convert a signed 16-bit integer using BASIC's GIVABF routine.
- pub fn from_i16(&mut self,value:i16)->BasicFloat{
+
+#[doc = "PT: Operação `from_i16`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `from_i16`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn from_i16(&mut self,value:i16)->BasicFloat{
   let mut request=[0u8;7];request[..2].copy_from_slice(&value.to_be_bytes());
   unsafe{coco_basic_fp_from_i16(request.as_mut_ptr());}
   BasicFloat([request[2],request[3],request[4],request[5],request[6]])
  }
  /// Convert a BASIC float to i16 by truncating its fractional part toward zero.
  /// Values outside [-32768,32767] return `FloatOutOfRange` without entering BASIC's error handler.
- pub fn to_i16(&mut self,value:BasicFloat)->Result<i16,Error>{
+
+#[doc = "PT: Operação `to_i16`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `to_i16`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn to_i16(&mut self,value:BasicFloat)->Result<i16,Error>{
   if value.0[0]>=0x90&&value.0!=[0x90,0x80,0,0,0]{return Err(Error::FloatOutOfRange);}
   Ok(unsafe{coco_basic_fp_to_i16(value.0.as_ptr())})
  }
- pub fn add(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(0,left,right)}
- pub fn sub(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(1,left,right)}
- pub fn mul(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(2,left,right)}
- pub fn div(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(3,left,right)}
+
+#[doc = "PT: Operação `add`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `add`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn add(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(0,left,right)}
+
+#[doc = "PT: Operação `sub`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `sub`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn sub(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(1,left,right)}
+
+#[doc = "PT: Operação `mul`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `mul`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn mul(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(2,left,right)}
+
+#[doc = "PT: Operação `div`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `div`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn div(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(3,left,right)}
  fn binary(&mut self,op:u8,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{
   if op==3&&right.0[0]==0{return Err(Error::FloatDivisionByZero);}
   if left.0[0]==0xff||right.0[0]==0xff{return Err(Error::FloatOutOfRange);}
@@ -132,18 +186,36 @@ impl FloatMath<'_>{
 
 /// Extended Color BASIC's transcendental functions. Angles use radians and
 /// `log` is BASIC LOG (natural logarithm). Arithmetic/conversions are inherited.
+
+#[doc = "PT: Interface pública `ExtendedFloatMath`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `ExtendedFloatMath`; see the module contract and bilingual reference."]
 pub struct ExtendedFloatMath<'a>{inner:FloatMath<'a>}
 impl<'a> core::ops::Deref for ExtendedFloatMath<'a>{type Target=FloatMath<'a>;fn deref(&self)->&Self::Target{&self.inner}}
 impl<'a> core::ops::DerefMut for ExtendedFloatMath<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.inner}}
 impl ExtendedFloatMath<'_>{
- pub fn sin(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(0,x)}
- pub fn cos(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(1,x)}
- pub fn tan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(2,x)}
- pub fn atan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(3,x)}
- pub fn exp(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(4,x)}
- pub fn log(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(5,x)}
- pub fn sqrt(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(6,x)}
- pub fn fix(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(7,x)}
+
+#[doc = "PT: Calcula seno; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute sine; observe the numeric type representation, domain and range."]
+pub fn sin(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(0,x)}
+
+#[doc = "PT: Calcula cosseno; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute cosine; observe the numeric type representation, domain and range."]
+pub fn cos(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(1,x)}
+
+#[doc = "PT: Calcula tangente; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute tangent; observe the numeric type representation, domain and range."]
+pub fn tan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(2,x)}
+
+#[doc = "PT: Calcula arco tangente; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute arctangent; observe the numeric type representation, domain and range."]
+pub fn atan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(3,x)}
+
+#[doc = "PT: Calcula exponencial natural; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute natural exponential; observe the numeric type representation, domain and range."]
+pub fn exp(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(4,x)}
+
+#[doc = "PT: Calcula logaritmo natural; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute natural logarithm; observe the numeric type representation, domain and range."]
+pub fn log(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(5,x)}
+
+#[doc = "PT: Calcula raiz quadrada; observe representação, domínio e faixa do tipo numérico.\n\nEN: Compute square root; observe the numeric type representation, domain and range."]
+pub fn sqrt(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(6,x)}
+
+#[doc = "PT: Operação `fix`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `fix`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn fix(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(7,x)}
  fn unary(&mut self,op:u8,x:&BasicFloat)->Result<BasicFloat,Error>{
   if x.is_zero(){match op{0|2|3=>return Ok(BasicFloat::ZERO),1=>return Ok(BasicFloat::ONE),_=>{}}}
   if (x.is_zero()&&op==5)||(x.0[0]!=0&&x.0[1]&0x80!=0&&(op==5||op==6)){return Err(Error::FloatDomain);}
@@ -160,8 +232,12 @@ impl ExtendedFloatMath<'_>{
  }
 }
 
+
+#[doc = "PT: Interface pública `Audio`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Audio`; see the module contract and bilingual reference."]
 pub struct Audio<'a>{_firmware:&'a mut Firmware,saved:[u8;6]}
-impl Audio<'_>{pub fn sample(&mut self,value:u8)->Result<(),Error>{if value>63{return Err(Error::OutOfRange);}critical::with(|_|unsafe{let old=read(0xff20 as*const u8);write(0xff20 as*mut u8,(old&3)|(value<<2));});Ok(())}}
+impl Audio<'_>{
+#[doc = "PT: Operação `sample`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `sample`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn sample(&mut self,value:u8)->Result<(),Error>{if value>63{return Err(Error::OutOfRange);}critical::with(|_|unsafe{let old=read(0xff20 as*const u8);write(0xff20 as*mut u8,(old&3)|(value<<2));});Ok(())}}
 impl Drop for Audio<'_>{fn drop(&mut self){critical::with(|_|unsafe{
  write(0xff21 as*mut u8,self.saved[3]|4);write(0xff20 as*mut u8,self.saved[4]);
  write(0xff21 as*mut u8,self.saved[3]&!4);write(0xff20 as*mut u8,self.saved[5]);write(0xff21 as*mut u8,self.saved[3]);

@@ -396,6 +396,9 @@ def run_case(case, level, args):
                      "-Copt-level=" + level, *runtime_options, ROOT / "crates/coco-runtime/src/lib.rs", "--out-dir", folder],
                     folder / "host-compile.log", "COMPILE_FAIL")
             host_links += ["--extern=coco_runtime=" + str(folder / "libcoco_runtime.rlib"), "-Ldependency="+str(folder)]
+        if case.get("console_library"):
+            from graphics_dependencies import build as build_console
+            host_links += build_console(args.host_rustc,folder,level,folder/"host-compile.log")
         if case.get("rust_verifier"):
             command([args.host_rustc, "--edition=2024", "--crate-type=rlib", "--crate-name=api_verifier",
                      "-Copt-level=z", "--emit=link,llvm-ir,asm", *(["--extern=coco_runtime="+str(folder/"libcoco_runtime.rlib"),"-Ldependency="+str(folder)] if case.get("verifier_runtime") else []), ROOT / case["rust_verifier"], "--out-dir", folder],
@@ -467,6 +470,10 @@ def run_case(case, level, args):
                      "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=" + runtime_level,
                      "--emit=obj,link", "-Lnative="+str(ROOT/"build/sysroot/lib/rustlib"/target.stem/"lib"), *runtime_options, ROOT / "crates/coco-runtime/src/lib.rs", "--out-dir", folder], folder / "rust-compile.log", "COMPILE_FAIL", env=env)
             target_links += ["--extern=coco_runtime=" + str(folder / "libcoco_runtime.rlib"), "-Ldependency="+str(folder)]
+        if case.get("console_library"):
+            from graphics_dependencies import build as build_console
+            target_links += build_console(args.rustc,folder,level,folder/"rust-compile.log",
+                ["-Zunstable-options","--target",target,"--sysroot",ROOT/"build/sysroot","-Cpanic=abort"],env)
         if case.get("rust_verifier"):
             command([args.rustc, "-Zunstable-options", "--edition=2024", "--crate-type=rlib", "--crate-name=api_verifier",
                      "--target", target, "--sysroot", ROOT / "build/sysroot", "-Cpanic=abort", "-Copt-level=z",
@@ -513,6 +520,8 @@ def run_case(case, level, args):
             if args.target=='os9' and set(case.get('runtime_features',[])) & {'atomics','arc'} and not case.get('os9_signal_owner'):probes += ['-DCOCO_OS9_ATOMICS=1']
             if case.get('os9_signal_child_probe'):probes += ['-DCOCO_OS9_SIGNAL_CHILD=1']
             if case.get('process_child_probe'):probes += ['-DCOCO_PROCESS_PROBE=1']
+        if case.get("console_library"):
+            probes += [folder/("lib"+name+".rlib") for name in ["coco_console","coco_video","coco_graphics"]]
         if "runtime_irq" in case["requires"]:
             probes += [ROOT / case.get("irq_adapter", "runtime/irq.S")]
         if "os9_api" in case["requires"] and "runtime_library" not in case["requires"]:
@@ -533,6 +542,10 @@ def run_case(case, level, args):
                 for name in ["critical-section","portable-atomic","portable-atomic-util"]:native_sources += list((ROOT/"crates/coco-runtime/vendor"/name).rglob("*.rs"))
             if "hashmap" in case.get("runtime_features", []):
                 native_sources += list((ROOT / "crates/coco-runtime/vendor/hashbrown/src").rglob("*.rs"))
+        if case.get("console_library"):
+            for crate in ["coco-graphics","coco-video","coco-console"]:
+                native_sources += list((ROOT/"crates"/crate/"src").rglob("*.rs"))
+            native_sources += [ROOT/"crates/coco-graphics/native/kernels.S",ROOT/"tools/graphics_dependencies.py"]
         if getattr(args,"storage_rom",None):native_sources += [ROOT/"tools/hdbdos.py",Path(args.storage_rom)]
         if args.target == "os9":
             native_sources += [ROOT / "tools/os9.py",ROOT/"tools/clang_coco.py",ROOT/"tools/os9_std_link.py",ROOT/".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/mc6809-os9.lds"]

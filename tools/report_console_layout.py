@@ -15,17 +15,17 @@ def report(artifacts,output):
                 cell_display="display::CellDisplay<'static>",terminal_cells="Terminal<'static,display::CellDisplay<'static>>",
                 terminal_framebuffer="Terminal<'static,display::Framebuffer<'static,'static>>",keyboard='Keyboard<NoInput>')
     for target,library,platform in [
-        ('decb',Path(artifacts)/'decb/decb/console_terminal/O2',dict(hdb_display="platform::HdbDisplay<'static,'static>",firmware_input="platform::FirmwareInput<'static>")),
-        ('os9',Path(artifacts)/'os9-core/nitros9-l2/console_terminal/O2',dict(os9_display="platform::Os9Display<'static>",os9_input='platform::Os9Input')),
+        ('decb',Path(artifacts)/'decb/decb/console_terminal/O2',dict(hdb_display="coco_video::hdb::HdbDisplay<'static>",firmware_input="platform::FirmwareInput<'static>")),
+        ('os9',Path(artifacts)/'os9-core/nitros9-l2/console_terminal/O2',dict(os9_display="coco_video::os9::Os9Display",os9_input='platform::Os9Input')),
     ]:
         types=dict(common,**platform)
         source=output/(target+'.rs')
-        source.write_text('#![no_std]\nuse coco_runtime::console::*;\n'+''.join(
+        source.write_text('#![no_std]\nuse coco_console::*;\n'+''.join(
             '#[unsafe(no_mangle)]pub extern "C" fn console_size_'+name+'()->u16{core::mem::size_of::<'+ty+'>()as u16}\n'for name,ty in types.items()))
         ir=output/(target+'.ll')
         command=[ROOT/'build/rust/host/stage1/bin/rustc','-Zunstable-options','--edition=2024','--crate-type=rlib','--emit=llvm-ir','-Copt-level=2','-Cpanic=abort',
                  '--target',ROOT/'targets'/('mc6809-unknown-'+target+'.json'),'--sysroot',ROOT/'build/sysroot',
-                 '--extern=coco_runtime='+str(library/'libcoco_runtime.rlib'),'-Ldependency='+str(library),source,'-o',ir]
+                 '--extern=coco_runtime='+str(library/'libcoco_runtime.rlib'),'--extern=coco_console='+str(library/'libcoco_console.rlib'),'--extern=coco_video='+str(library/'libcoco_video.rlib'),'-Ldependency='+str(library),source,'-o',ir]
         subprocess.run(list(map(str,command)),check=True)
         text=ir.read_text();sizes={}
         for name in types:

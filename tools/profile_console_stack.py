@@ -18,7 +18,7 @@ def profile(artifacts,output):
     control=calibration(output)
     specs={case['id']:case for case in json.loads((ROOT/'tests/console.json').read_text())}
     rows=[]
-    for name,index in [('console_terminal',0),('console_framebuffer',6),('console_hdb_display',6)]:
+    for name,index in [('console_terminal',0),('console_framebuffer',4),('console_hdb_display',4),('console_bitmap_pmode4',0),('console_bitmap_sg24',0)]:
         source=Path(artifacts)/'decb/decb'/name/'O2';folder=output/name;folder.mkdir()
         for file in ['test.dsk','program.map']:shutil.copyfile(source/file,folder/file)
         labels=symbols(folder/'program.map')

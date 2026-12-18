@@ -40,6 +40,9 @@
           ]
         }
       }
-    ]
+    ],
+    "console_library": true,
+    "runtime_features": [],
+    "compact_lto": true
   }
 ]

@@ -1,29 +1,43 @@
 //! Fixed-width, big-endian 128-bit integers without unsupported native operations.
 use core::{cmp::Ordering,fmt};
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+
+#[doc = "PT: Interface pública `Wide`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Wide`; see the module contract and bilingual reference."]
 pub struct Wide(pub [u8;16]);
 impl Wide {
- pub const ZERO:Self=Self([0;16]);
- pub fn compare(self,b:Self)->Ordering {
+
+#[doc = "PT: Interface pública `ZERO`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `ZERO`; see the module contract and bilingual reference."]
+pub const ZERO:Self=Self([0;16]);
+
+#[doc = "PT: Operação `compare`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `compare`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn compare(self,b:Self)->Ordering {
   for i in 0..16 {if self.0[i]!=b.0[i] {return self.0[i].cmp(&b.0[i]);}}
   Ordering::Equal
  }
- pub fn add(self,b:Self)->(Self,bool) {
+
+#[doc = "PT: Operação `add`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `add`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn add(self,b:Self)->(Self,bool) {
   let mut z=[0;16];let mut carry=0u16;
   for i in (0..16).rev(){let v=self.0[i] as u16+b.0[i] as u16+carry;z[i]=v as u8;carry=v>>8;}
   (Self(z),carry!=0)
  }
- pub fn sub(self,b:Self)->(Self,bool) {
+
+#[doc = "PT: Operação `sub`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `sub`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn sub(self,b:Self)->(Self,bool) {
   let mut z=[0;16];let mut borrow=0u16;
   for i in (0..16).rev(){let rhs=b.0[i] as u16+borrow;let lhs=self.0[i] as u16;z[i]=lhs.wrapping_sub(rhs) as u8;borrow=(lhs<rhs) as u16;}
   (Self(z),borrow!=0)
  }
- pub fn shl1(self)->(Self,bool) {
+
+#[doc = "PT: Operação `shl1`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `shl1`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn shl1(self)->(Self,bool) {
   let mut z=[0;16];let mut carry=0;
   for i in (0..16).rev(){z[i]=(self.0[i]<<1)|carry;carry=self.0[i]>>7;}
   (Self(z),carry!=0)
  }
- pub fn mul(self,b:Self)->Self {
+
+#[doc = "PT: Operação `mul`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `mul`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn mul(self,b:Self)->Self {
   let mut z=[0u8;16];
   for i in (0..16).rev(){let mut carry=0u16;
    for j in (16-i-1..16).rev(){let k=i+j-15;
@@ -33,7 +47,9 @@ impl Wide {
   }
   Self(z)
  }
- pub fn div_rem(self,b:Self)->Option<(Self,Self)> {
+
+#[doc = "PT: Operação `div_rem`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `div_rem`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn div_rem(self,b:Self)->Option<(Self,Self)> {
   if b==Self::ZERO{return None;}
   let mut q=Self::ZERO;let mut r=Self::ZERO;
   for bit in 0..128 {
@@ -42,7 +58,9 @@ impl Wide {
   }
   Some((q,r))
  }
- pub fn write_decimal(self,out:&mut impl fmt::Write)->fmt::Result {
+
+#[doc = "PT: Operação `write_decimal`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `write_decimal`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn write_decimal(self,out:&mut impl fmt::Write)->fmt::Result {
   let mut n=self;let mut digits=[0u8;39];let mut start=39;
   loop {
    let mut rem=0u16;

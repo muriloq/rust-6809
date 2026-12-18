@@ -2,7 +2,8 @@
 unsafe extern "C" {fn coco_test_input_phase(phase:u16);fn coco_console_os9_options(packet:*mut u8)->u16;}
 #[cfg(target_os="os9")]
 fn exercise(keys:[u8;3])->Result<(),u32>{
-    use coco_runtime::{fs::File,io::{Read,Stdin},console::{Key,KeyEncoding,Keyboard,platform::Os9Input}};
+    use coco_runtime::{fs::File,io::{Read,Stdin}};
+    use coco_console::{Key,KeyEncoding,Keyboard,platform::Os9Input};
     let file=File::open("/term").map_err(|_|1u32)?;
     let observer=file.try_clone().map_err(|_|2u32)?;
     let mut options=[0u8;34];options[0]=observer.as_raw_fd()as u8;

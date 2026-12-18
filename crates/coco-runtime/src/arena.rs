@@ -3,12 +3,18 @@ use core::{alloc::Layout,ptr::NonNull};
 use core::{alloc::GlobalAlloc,cell::UnsafeCell};
 #[repr(align(16))]
 struct Storage<const BYTES:usize>([u8;BYTES]);
+
+#[doc = "PT: Interface pública `Arena`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Arena`; see the module contract and bilingual reference."]
 pub struct Arena<const BYTES:usize,const SLOTS:usize>{data:Storage<BYTES>,runs:[u16;SLOTS],used:usize,peak:usize,allocations:usize,failures:usize}
 impl<const B:usize,const S:usize>Arena<B,S>{
- pub const fn new()->Self{Self{data:Storage([0;B]),runs:[0;S],used:0,peak:0,allocations:0,failures:0}}
+
+#[doc = "PT: Constrói o valor; consulte as validações e os efeitos de inicialização no contrato do tipo.\n\nEN: Construct the value; see the type contract for validation and initialization effects."]
+pub const fn new()->Self{Self{data:Storage([0;B]),runs:[0;S],used:0,peak:0,allocations:0,failures:0}}
  #[cfg_attr(target_os="os9",inline)]
  #[cfg_attr(not(target_os="os9"),inline(never))]
- pub fn allocate(&mut self,layout:Layout)->Option<NonNull<u8>>{
+
+#[doc = "PT: Operação `allocate`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `allocate`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn allocate(&mut self,layout:Layout)->Option<NonNull<u8>>{
   if S==0||B%S!=0||B/S==0||S>=65535{return self.failed();}
   let block=B/S;let Some(rounded)=layout.size().max(1).checked_add(block-1) else{return self.failed();};let count=rounded/block;
   if count>S{return self.failed();}
@@ -35,7 +41,9 @@ impl<const B:usize,const S:usize>Arena<B,S>{
  /// arena while allocations exist. All accesses to freed storage must cease.
  #[cfg_attr(target_os="os9",inline)]
  #[cfg_attr(not(target_os="os9"),inline(never))]
- pub unsafe fn deallocate(&mut self,pointer:NonNull<u8>){
+
+#[doc = "PT: Operação `deallocate`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `deallocate`; arguments and return follow the signature under the type contract in the library guide."]
+pub unsafe fn deallocate(&mut self,pointer:NonNull<u8>){
   let index=(pointer.as_ptr() as usize-self.data.0.as_ptr() as usize)/(B/S);
   let count=self.runs[index] as usize;
   assert!(count>0&&count<65535&&index+count<=S);
@@ -44,23 +52,35 @@ impl<const B:usize,const S:usize>Arena<B,S>{
  }
 }
 /// Global allocator for a single-threaded application whose IRQ handlers never allocate.
+
+#[doc = "PT: Interface pública `GlobalArena`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `GlobalArena`; see the module contract and bilingual reference."]
 pub struct GlobalArena<const BYTES:usize,const SLOTS:usize>{inner:UnsafeCell<Arena<BYTES,SLOTS>>}
 unsafe impl<const B:usize,const S:usize>Sync for GlobalArena<B,S>{}
 impl<const B:usize,const S:usize>GlobalArena<B,S>{
  /// # Safety
  /// Keep this object at a fixed address. All allocation/deallocation must be
  /// serialized: no threads, signal handlers, or IRQ handlers may allocate.
- pub const unsafe fn new()->Self{Self{inner:UnsafeCell::new(Arena::new())}}
+
+#[doc = "PT: Interface pública `unsafe`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `unsafe`; see the module contract and bilingual reference."]
+pub const unsafe fn new()->Self{Self{inner:UnsafeCell::new(Arena::new())}}
  /// # Safety
  /// Exclude allocation/deallocation while inspecting metadata, including IRQs.
- pub unsafe fn used_bytes(&self)->usize {unsafe{(&*self.inner.get()).used}}
+
+#[doc = "PT: Operação `used_bytes`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `used_bytes`; arguments and return follow the signature under the type contract in the library guide."]
+pub unsafe fn used_bytes(&self)->usize {unsafe{(&*self.inner.get()).used}}
  /// # Safety
  /// Serialize access with every allocator operation, including IRQs.
- pub unsafe fn metrics(&self)->[usize;5]{let a=unsafe{&*self.inner.get()};[B,a.used,a.peak,a.allocations,a.failures]}
+
+#[doc = "PT: Operação `metrics`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `metrics`; arguments and return follow the signature under the type contract in the library guide."]
+pub unsafe fn metrics(&self)->[usize;5]{let a=unsafe{&*self.inner.get()};[B,a.used,a.peak,a.allocations,a.failures]}
  /// # Safety
  /// Serialize access. Existing live allocations remain counted.
- pub unsafe fn reset_metrics(&self){let a=unsafe{&mut *self.inner.get()};a.peak=a.used;a.allocations=0;a.failures=0;}
- pub const fn capacity(&self)->usize {B}
+
+#[doc = "PT: Operação `reset_metrics`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `reset_metrics`; arguments and return follow the signature under the type contract in the library guide."]
+pub unsafe fn reset_metrics(&self){let a=unsafe{&mut *self.inner.get()};a.peak=a.used;a.allocations=0;a.failures=0;}
+
+#[doc = "PT: Operação `capacity`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `capacity`; arguments and return follow the signature under the type contract in the library guide."]
+pub const fn capacity(&self)->usize {B}
 }
 unsafe impl<const B:usize,const S:usize>GlobalAlloc for GlobalArena<B,S>{
  #[inline(never)]

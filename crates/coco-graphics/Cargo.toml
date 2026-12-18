@@ -1,0 +1,13 @@
+[package]
+name = "coco-graphics"
+version = "0.1.0"
+edition = "2024"
+description = "Typed native CoCo surfaces / Superfícies nativas tipadas do CoCo"
+
+[features]
+default = []
+fonts = []
+embedded-graphics = ["dep:embedded-graphics-core"]
+
+[dependencies]
+embedded-graphics-core = { path = "vendor/embedded-graphics-core", optional = true, default-features = false }

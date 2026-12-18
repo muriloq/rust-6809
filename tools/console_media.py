@@ -47,6 +47,21 @@ def assemble_l2(output,name):
     (output/'defsfile').write_text('Level equ 2\n use os9.d\n use scf.d\n use rbf.d\n use coco.d\n')
     source=ROOT/'.sources/nitros9/level2/coco3/modules'/(name+'.asm')
     if name=='term_vdg':source=ROOT/'.sources/nitros9/level1/coco1/modules/term_vdg.asm'
+    if name=='covdg':
+        text=source.read_text()
+        get='GetStat             ldx       PD.RGS,y'
+        set_='SetStat             ldx       PD.RGS,y'
+        if text.count(get)!=1 or text.count(set_)!=1 or text.count('                    emod')!=1:raise ValueError('CoVDG L2 anchors changed')
+        text=text.replace(get,get+'\n                    cmpa      #$CC\n                    lbeq      ConsoleABI')
+        text=text.replace(set_,set_+'\n                    cmpa      #$CC\n                    lbeq      ConsoleSG')
+        extension=(ROOT/'runtime/console_sg12_sg24.inc').read_text()
+        # No SG8/12/24 on CoCo3; reject their private mode requests.
+        start=extension.index('                    cmpd      #2')
+        end=extension.index('                    pshs      a',start)
+        extension=extension[:start]+extension[end:]
+        extension=extension.replace('<V.Rdy,u','<VD.Alpha,u').replace('<V.PIA1,u','<VD.TFlg1,u')
+        text=text.replace('                    emod',extension+'\n                    emod')
+        generated=output/'covdg-console.asm';generated.write_text(text);source=generated
     binary=output/name
     subprocess.run([str(ROOT/'.sources/lwtools/lwasm/lwasm'),'--6809','--format=os9','--no-warn=ifp1',
                     '--pragma=pcaspcr,nosymbolcase,condundefzero,undefextern,dollarnotlocal,noforwardrefmax',

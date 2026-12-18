@@ -7,10 +7,7 @@ edition = "2024"
 path = "src/lib.rs"
 
 [features]
-default = ["console-pmode", "console-sg"]
-console-pmode = []
-console-sg = []
-console-fonts = []
+default = []
 alloc = []
 atomics = ["dep:portable-atomic", "dep:critical-section"]
 arc = ["alloc", "atomics", "dep:portable-atomic-util"]

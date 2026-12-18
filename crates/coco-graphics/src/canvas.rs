@@ -1,0 +1,113 @@
+//! PT: Coordenadas, recorte e proporção. EN: Coordinates, clipping and aspect ratio.
+use crate::{*,font::Font};
+/// PT: Posição lógica com sinal. EN: Signed logical position.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Point { pub x:i16,pub y:i16 }
+impl Point{pub const fn new(x:i16,y:i16)->Self{Self{x,y}}}
+/// PT: Retângulo lógico semiaberto. EN: Half-open logical rectangle.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Rect { pub origin:Point,pub width:u16,pub height:u16 }
+impl Rect{pub const fn new(x:i16,y:i16,width:u16,height:u16)->Self{Self{origin:Point::new(x,y),width,height}}}
+/// PT: Empréstimo de desenho com política explícita. EN: Drawing borrow with explicit policy.
+pub struct Canvas<'s,'m,M:VideoMode>{pub(crate) surface:&'s mut Surface<'m,M>,pub(crate) policy:ColorConflictPolicy,width:u16,height:u16}
+fn floor(n:i32,d:i32)->i32{let q=n/d;if n%d<0{q-1}else{q}}
+fn ceil(n:i32,d:i32)->i32{-floor(-n,d)}
+impl<'s,'m,M:VideoMode> Canvas<'s,'m,M>{
+    /// PT: Espaço lógico quadrado 256×192. EN: Square-unit logical 256×192 space.
+    pub fn new(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self{Self{surface,policy,width:256,height:192}}
+    /// PT: Sem transformação de proporção. EN: Without aspect transformation.
+    pub fn native(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self{Self{surface,policy,width:M::WIDTH,height:M::HEIGHT}}
+    pub fn dimensions(&self)->(u16,u16){(self.width,self.height)}
+    pub fn policy(&self)->ColorConflictPolicy{self.policy}
+    /// PT: Limpa a superfície toda. EN: Clear the whole surface.
+    pub fn clear(&mut self,color:M::Color){self.surface.clear(color)}
+    /// PT: Pixel lógico; coordenadas externas são recortadas. EN: Logical pixel; outside coordinates are clipped.
+    pub fn pixel(&mut self,p:Point,color:M::Color)->Result<()>{
+        if p.x<0||p.y<0||p.x as u16>=self.width||p.y as u16>=self.height{return Ok(());}
+        // A subpixel point remains visible; geometric fills use area boundaries.
+        let x=(p.x as u32*M::WIDTH as u32/self.width as u32)as u16;
+        let y=(p.y as u32*M::HEIGHT as u32/self.height as u32)as u16;
+        self.surface.write_pixel(x,y,color,self.policy)
+    }
+    /// PT: Preenchimento recortado, transformado antes dos kernels. EN: Clipped fill transformed before kernels.
+    pub fn fill_rect(&mut self,r:Rect,color:M::Color)->Result<()>{
+        let x0=(r.origin.x as i32).max(0).min(self.width as i32);let y0=(r.origin.y as i32).max(0).min(self.height as i32);
+        let x1=(r.origin.x as i32+r.width as i32).max(0).min(self.width as i32);let y1=(r.origin.y as i32+r.height as i32).max(0).min(self.height as i32);
+        if x1<=x0||y1<=y0{return Ok(());}
+        let left=x0*M::WIDTH as i32/self.width as i32;let right=ceil(x1*M::WIDTH as i32,self.width as i32).min(M::WIDTH as i32);
+        let top=y0*M::HEIGHT as i32/self.height as i32;let bottom=ceil(y1*M::HEIGHT as i32,self.height as i32).min(M::HEIGHT as i32);
+        for y in top..bottom{self.surface.span(left as u16,y as u16,(right-left)as u16,color,self.policy)?;}Ok(())
+    }
+
+#[doc = "PT: Operação `rect`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `rect`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn rect(&mut self,r:Rect,color:M::Color)->Result<()>{
+        if r.width==0||r.height==0{return Ok(());}
+        let right=r.origin.x as i32+r.width as i32-1;let bottom=r.origin.y as i32+r.height as i32-1;
+        self.fill_rect(Rect::new(r.origin.x,r.origin.y,r.width,1),color)?;
+        if bottom>=i16::MIN as i32&&bottom<=i16::MAX as i32{self.fill_rect(Rect::new(r.origin.x,bottom as i16,r.width,1),color)?;}
+        self.fill_rect(Rect::new(r.origin.x,r.origin.y,1,r.height),color)?;
+        if right>=i16::MIN as i32&&right<=i16::MAX as i32{self.fill_rect(Rect::new(right as i16,r.origin.y,1,r.height),color)?;}Ok(())
+    }
+    /// PT: Linha Bresenham com recorte por pixel e trabalho limitado a 65536 passos.
+    /// EN: Bresenham line with pixel clipping and at most 65536 steps.
+    pub fn line(&mut self,from:Point,to:Point,color:M::Color)->Result<()>{
+        let(mut x,mut y)=(from.x as i32,from.y as i32);let(tx,ty)=(to.x as i32,to.y as i32);
+        let dx=(tx-x).abs();let sx=if x<tx{1}else{-1};let dy=-(ty-y).abs();let sy=if y<ty{1}else{-1};let mut e=dx+dy;
+        loop{self.fill_rect(Rect::new(x as i16,y as i16,1,1),color)?;if x==tx&&y==ty{break;}let twice=2*e;if twice>=dy{e+=dy;x+=sx;}if twice<=dx{e+=dx;y+=sy;}}Ok(())
+    }
+    /// PT: Elipse com dimensões até o tamanho do canvas; posição pode ser recortada.
+    /// EN: Ellipse up to canvas size; its position may be clipped.
+    pub fn ellipse(&mut self,r:Rect,color:M::Color,filled:bool)->Result<()>{
+        if r.width>self.width||r.height>self.height{return Err(Error::InvalidInput);}
+        if r.width==0||r.height==0{return Ok(());}
+        let l=floor(r.origin.x as i32*M::WIDTH as i32,self.width as i32);let t=floor(r.origin.y as i32*M::HEIGHT as i32,self.height as i32);
+        let right=ceil((r.origin.x as i32+r.width as i32)*M::WIDTH as i32,self.width as i32);
+        let bottom=ceil((r.origin.y as i32+r.height as i32)*M::HEIGHT as i32,self.height as i32);
+        let w=(right-l)as u32;let h=(bottom-t)as u32;
+        let stroke_x=ceil(M::WIDTH as i32,self.width as i32).max(1)as u32;
+        let stroke_y=ceil(M::HEIGHT as i32,self.height as i32).max(1)as u32;
+        let inside=|dx:u32,dy:u32,w:u32,h:u32|{
+            if w==0||h==0||dx>w||dy>h{return false;}
+            let total=w*w*h*h;let yy=dy*dy*w*w; yy<=total && dx*dx*h*h<=total-yy
+        };
+        for y in t.max(0)..bottom.min(M::HEIGHT as i32){
+            let dy=(2*y+1-t-bottom).unsigned_abs();
+            for x in l.max(0)..right.min(M::WIDTH as i32){
+                let dx=(2*x+1-l-right).unsigned_abs();
+                if inside(dx,dy,w,h) && (filled || !inside(dx,dy,w.saturating_sub(stroke_x*2),h.saturating_sub(stroke_y*2))){self.surface.write_pixel(x as u16,y as u16,color,self.policy)?;}
+            }
+        }Ok(())
+    }
+    /// PT: Círculo lógico corrigido para a saída 4:3. EN: Logical circle corrected for 4:3 output.
+    pub fn circle(&mut self,center:Point,radius:u16,color:M::Color,filled:bool)->Result<()>{
+        let d=radius.checked_mul(2).and_then(|v|v.checked_add(1)).ok_or(Error::InvalidInput)?;
+        let x=center.x as i32-radius as i32;let y=center.y as i32-radius as i32;
+        if x<i16::MIN as i32||y<i16::MIN as i32{return Err(Error::InvalidInput);}
+        self.ellipse(Rect::new(x as i16,y as i16,d,d),color,filled)
+    }
+    /// PT: Zoom mínimo que representa cada pixel da fonte. EN: Minimum zoom retaining every font pixel.
+    pub fn minimum_text_zoom(&self)->u8{ceil(self.width as i32,M::WIDTH as i32).max(ceil(self.height as i32,M::HEIGHT as i32))as u8}
+    /// PT: Texto com escala uniforme; None escolhe zoom mínimo. EN: Uniformly scaled text; None chooses minimum zoom.
+    pub fn text(&mut self,origin:Point,text:&str,font:&Font<'_>,foreground:M::Color,background:Option<M::Color>,zoom:Option<u8>)->Result<()>{
+        let zoom=zoom.unwrap_or(self.minimum_text_zoom());if zoom==0||zoom<self.minimum_text_zoom(){return Err(Error::InvalidInput);}
+        let mut x=origin.x as i32;let mut y=origin.y as i32;
+        for ch in text.chars(){if ch=='\n'{x=origin.x as i32;y+=font.height()as i32*zoom as i32;continue;}
+            let glyph=if ch as u32>255{b'?'}else{ch as u8};
+            for row in 0..font.height(){let bits=font.row(glyph,row);for column in 0..font.width(){
+                let color=if bits&(0x80>>column)!=0{Some(foreground)}else{background};
+                let px=x+column as i32*zoom as i32;let py=y+row as i32*zoom as i32;
+                if let Some(c)=color{if px>=i16::MIN as i32&&px<=i16::MAX as i32&&py>=i16::MIN as i32&&py<=i16::MAX as i32{self.fill_rect(Rect::new(px as i16,py as i16,zoom as u16,zoom as u16),c)?;}}
+            }}
+            x+=font.width()as i32*zoom as i32;if x>i16::MAX as i32{return Err(Error::InvalidInput);}
+        }Ok(())
+    }
+    /// PT: Bitmap monocromático MSB, linhas com stride explícito. EN: MSB monochrome bitmap with explicit row stride.
+    pub fn bitmap(&mut self,origin:Point,size:(u16,u16),stride:usize,bytes:&[u8],foreground:M::Color,background:Option<M::Color>)->Result<()>{
+        if stride<(size.0 as usize+7)/8||stride.checked_mul(size.1 as usize).is_none_or(|n|n>bytes.len()){return Err(Error::BufferTooSmall);}
+        for y in 0..size.1{for x in 0..size.0{
+            let c=if bytes[y as usize*stride+x as usize/8]&(0x80>>(x%8))!=0{Some(foreground)}else{background};
+            let px=origin.x as i32+x as i32;let py=origin.y as i32+y as i32;
+            if let Some(c)=c{if px<=i16::MAX as i32&&py<=i16::MAX as i32{self.fill_rect(Rect::new(px as i16,py as i16,1,1),c)?;}}
+        }}Ok(())
+    }
+}

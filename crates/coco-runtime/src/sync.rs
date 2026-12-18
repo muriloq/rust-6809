@@ -7,25 +7,35 @@ unsafe fn empty_release(_: *const ()){}
 impl Slot{const EMPTY:Self=Self{state:0,ptr:core::ptr::null(),release:empty_release};}
 /// Each handle reserves a slot before it can enter an interrupt. Dropping it
 /// only publishes that slot, so release never allocates or overflows a queue.
+
+#[doc = "PT: Interface pública `DeferredDrops`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `DeferredDrops`; see the module contract and bilingual reference."]
 pub struct DeferredDrops<const N:usize>{slots:UnsafeCell<[Slot;N]>}
 // All slot accesses are protected by the platform-wide critical section.
 // Stored releases originate only from Arc<T> where T: Send + Sync + 'static.
 unsafe impl<const N:usize> Sync for DeferredDrops<N>{}
 impl<const N:usize> Default for DeferredDrops<N>{fn default()->Self{Self::new()}}
 impl<const N:usize> DeferredDrops<N>{
- pub const fn new()->Self{Self{slots:UnsafeCell::new([Slot::EMPTY;N])}}
+
+#[doc = "PT: Constrói o valor; consulte as validações e os efeitos de inicialização no contrato do tipo.\n\nEN: Construct the value; see the type contract for validation and initialization effects."]
+pub const fn new()->Self{Self{slots:UnsafeCell::new([Slot::EMPTY;N])}}
  fn reserve(&self)->Option<usize>{critical_section::with(|_|{let slots=unsafe{&mut*self.slots.get()};for(i,s)in slots.iter_mut().enumerate(){if s.state==0{s.state=1;return Some(i);}}None})}
- pub fn available(&self)->usize{critical_section::with(|_|unsafe{&*self.slots.get()}.iter().filter(|s|s.state==0).count())}
+
+#[doc = "PT: Operação `available`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `available`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn available(&self)->usize{critical_section::with(|_|unsafe{&*self.slots.get()}.iter().filter(|s|s.state==0).count())}
  /// This transfers an existing strong reference; it does not allocate. If
  /// full, the original Arc is returned without changing its strong count.
- pub fn try_wrap<T:Send+Sync+'static>(&'static self,arc:Arc<T>)->Result<DeferredArc<T,N>,Arc<T>>{
+
+#[doc = "PT: Operação `try_wrap`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `try_wrap`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn try_wrap<T:Send+Sync+'static>(&'static self,arc:Arc<T>)->Result<DeferredArc<T,N>,Arc<T>>{
   match self.reserve(){Some(slot)=>Ok(DeferredArc{arc:ManuallyDrop::new(arc),queue:self,slot}),None=>Err(arc)}
  }
  /// Release at most limit queued references, outside the critical section.
  /// # Safety
  /// Call only from main context, where allocation, deallocation and arbitrary
  /// T destructors are permitted. Never call from IRQ/FIRQ/NMI/signal handlers.
- pub unsafe fn drain(&self,limit:usize)->usize{
+
+#[doc = "PT: Operação `drain`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `drain`; arguments and return follow the signature under the type contract in the library guide."]
+pub unsafe fn drain(&self,limit:usize)->usize{
   let mut count=0;while count<limit{
    let item=critical_section::with(|_|{let slots=unsafe{&mut*self.slots.get()};for s in slots{if s.state==2{let item=*s;*s=Slot::EMPTY;return Some(item);}}None});
    match item{Some(s)=>{unsafe{(s.release)(s.ptr)};count+=1;},None=>break}
@@ -34,10 +44,16 @@ impl<const N:usize> DeferredDrops<N>{
 }
 /// Clone with try_clone before or during IRQ/FIRQ. Every handle holds a queue
 /// reservation. Its Drop defers the reference decrement and any destructor.
+
+#[doc = "PT: Interface pública `DeferredArc`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `DeferredArc`; see the module contract and bilingual reference."]
 pub struct DeferredArc<T:Send+Sync+'static,const N:usize>{arc:ManuallyDrop<Arc<T>>,queue:&'static DeferredDrops<N>,slot:usize}
 impl<T:Send+Sync+'static,const N:usize> DeferredArc<T,N>{
- pub fn try_clone(&self)->Option<Self>{let slot=self.queue.reserve()?;Some(Self{arc:ManuallyDrop::new(Arc::clone(&self.arc)),queue:self.queue,slot})}
- pub fn strong_count(&self)->usize{Arc::strong_count(&self.arc)}
+
+#[doc = "PT: Operação `try_clone`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `try_clone`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn try_clone(&self)->Option<Self>{let slot=self.queue.reserve()?;Some(Self{arc:ManuallyDrop::new(Arc::clone(&self.arc)),queue:self.queue,slot})}
+
+#[doc = "PT: Operação `strong_count`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `strong_count`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn strong_count(&self)->usize{Arc::strong_count(&self.arc)}
 }
 impl<T:Send+Sync+'static,const N:usize> Deref for DeferredArc<T,N>{type Target=T;fn deref(&self)->&T{&self.arc}}
 unsafe fn release<T>(ptr:*const ()){drop(unsafe{Arc::<T>::from_raw(ptr.cast())});}

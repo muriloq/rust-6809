@@ -1,0 +1,9 @@
+[package]
+name = "coco-video"
+version = "0.1.0"
+edition = "2024"
+description = "CoCo display ownership / Posse da exibição CoCo"
+
+[dependencies]
+coco-runtime = { path = "../coco-runtime", default-features = false }
+coco-graphics = { path = "../coco-graphics", default-features = false }

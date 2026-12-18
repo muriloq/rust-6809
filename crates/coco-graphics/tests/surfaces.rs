@@ -1,0 +1,106 @@
+use coco_graphics::*;
+use coco_graphics::font::Font;
+use ColorConflictPolicy::*;
+
+fn storage<M:VideoMode>(){
+    let mut bytes=vec![0x5a;M::BUFFER_BYTES+2];
+    {let mut s=Surface::<M>::new(&mut bytes[1..M::BUFFER_BYTES+1]).unwrap();
+     assert_eq!(s.bytes().len(),M::BUFFER_BYTES);
+     assert_eq!(s.set_probe(),());
+     assert!(matches!(s.pixel(M::WIDTH,0),Err(Error::InvalidInput)));}
+    assert_eq!(bytes[0],0x5a);assert_eq!(bytes[M::BUFFER_BYTES+1],0x5a);
+    assert!(matches!(Surface::<M>::new(&mut bytes[..M::BUFFER_BYTES-1]),Err(Error::BufferTooSmall)));
+}
+trait Probe{fn set_probe(&mut self);}
+impl<M:VideoMode>Probe for Surface<'_,M>{fn set_probe(&mut self){
+    for y in 0..M::HEIGHT{for x in 0..M::WIDTH{
+        let n=if M::KIND==0{((x+y)&1)as u8}else if M::KIND==1{((x+y)&3)as u8}else{8|((y/2)&7)as u8};
+        self.write_pixel(x,y,M::Color::from_code(n),RecolorGroup).unwrap();
+    }}
+    for y in 0..M::HEIGHT{for x in 0..M::WIDTH{
+        let n=if M::KIND==0{((x+y)&1)as u8}else if M::KIND==1{((x+y)&3)as u8}else{8|((y/2)&7)as u8};
+        assert_eq!(self.pixel(x,y).unwrap().code(),n);
+    }}
+}}
+#[test]fn nine_native_modes_are_bounded(){
+ storage::<Pmode0>();storage::<Pmode1>();storage::<Pmode2>();storage::<Pmode3>();storage::<Pmode4>();storage::<Sg4>();storage::<Sg8>();storage::<Sg12>();storage::<Sg24>();
+}
+#[test]fn independent_bitmap_byte_oracles(){
+ fn check<M:BitmapMode>(){let mut b=vec![0;M::BUFFER_BYTES];let mut s=Surface::<M>::new(&mut b).unwrap();let mut expected=vec![0;M::BUFFER_BYTES];
+  for y in 0..M::HEIGHT{for x in 0..M::WIDTH{let v=((x*3+y*5)&if M::KIND==0{1}else{3})as u8;s.set_pixel(x,y,M::Color::from_code(v)).unwrap();
+   let ppb=if M::KIND==0{8}else{4};let bits=if M::KIND==0{1}else{2};let shift=(ppb-1-x%ppb)*bits;let o=y as usize*(M::WIDTH/ppb)as usize+(x/ppb)as usize;expected[o]|=v<<shift;
+  }}assert_eq!(s.bytes(),expected);}
+ check::<Pmode0>();check::<Pmode1>();check::<Pmode2>();check::<Pmode3>();check::<Pmode4>();
+}
+#[test]fn every_sg24_pair_and_scanline_phase_is_canonical(){
+ let mut b=[0;6144];let mut s=Surface::<Sg24>::new(&mut b).unwrap();
+ for y in 0..192{for mask in 0..4{for ink in 0..8{
+  s.write_pair(31,y,Ink::new(ink).unwrap(),mask&2!=0,mask&1!=0).unwrap();
+  let byte=0x80|(ink<<4)|(if mask&2!=0{10}else{0})|(if mask&1!=0{5}else{0});
+  assert_eq!(s.bytes()[y as usize*32+31],byte);
+  // Independent VDG decoder selects upper or lower SG4 pair by scanline phase.
+  let visible=if y%12<6{(byte>>2)&3}else{byte&3};assert_eq!(visible,mask);
+ }}}
+}
+#[test]fn sg4_and_extended_groups_have_different_vertical_attributes(){
+ let mut b=[0;512];let mut s=Surface::<Sg4>::new(&mut b).unwrap();s.write_group(0,0,15,Ink::Red).unwrap();
+ let before=s.bytes().to_vec();assert_eq!(s.try_set_pixel(0,0,SgColor::Ink(Ink::Blue)),Err(Error::ColorConflict));assert_eq!(s.bytes(),before);
+ s.write_pixel(0,0,SgColor::Ink(Ink::Blue),PreserveGroupColor).unwrap();assert_eq!(s.pixel(0,0),Ok(SgColor::Ink(Ink::Red)));
+ s.write_pixel(0,0,SgColor::Ink(Ink::Blue),RecolorGroup).unwrap();assert_eq!(s.pixel(1,1),Ok(SgColor::Ink(Ink::Blue)));
+ s.try_set_pixel(0,0,SgColor::Black).unwrap();assert_eq!(s.pixel(1,1),Ok(SgColor::Ink(Ink::Blue)));
+ let mut b=[0;6144];let mut s=Surface::<Sg24>::new(&mut b).unwrap();
+ s.write_pair(0,0,Ink::Red,true,true).unwrap();s.write_pair(0,1,Ink::Blue,true,true).unwrap();assert_eq!(s.pixel(0,0),Ok(SgColor::Ink(Ink::Red)));assert_eq!(s.pixel(0,1),Ok(SgColor::Ink(Ink::Blue)));
+}
+#[test]fn native_group_masks_and_raw_import_are_validated(){
+ let mut b=[0;6144];let mut s=Surface::<Sg24>::new(&mut b).unwrap();assert_eq!(s.write_group(32,0,3,Ink::Red),Err(Error::InvalidInput));assert_eq!(s.write_group(0,0,4,Ink::Red),Err(Error::InvalidInput));
+ let mut raw=s.into_raw();raw.bytes_mut()[0]=0x88;assert!(matches!(raw.surface::<Sg24>(),Err(Error::NonCanonical)));
+ raw.bytes_mut()[0]=0x8a;assert!(raw.surface::<Sg24>().is_ok());
+ let mut sg4=[0;512];let mut s=Surface::<Sg4>::new(&mut sg4).unwrap();for mask in 0..16{s.write_group(31,15,mask,Ink::Orange).unwrap();assert_eq!(s.bytes()[511],0xf0|mask);}
+}
+#[test]fn overlap_matches_snapshot_for_independent_pixels(){
+ fn check<M:VideoMode>(){let mut b=vec![0;M::BUFFER_BYTES];let mut s=Surface::<M>::new(&mut b).unwrap();
+  let ink=M::Color::from_code(if M::KIND>=2{11}else{1});
+  for y in 0..20{for x in 0..40{if (x+y)%3==0{s.write_pixel(x,y,ink,RecolorGroup).unwrap();}}}
+  for (from,to)in [((0,0),(8,2)),((8,2),(0,0)),((0,0),(1,1)),((1,1),(0,0))]{
+   let expected:Vec<_>=(0..8).flat_map(|y|(0..16).map(move|x|(x,y))).map(|(x,y)|s.pixel(from.0+x,from.1+y).unwrap().code()).collect();
+   s.copy_within(from,(16,8),to,RecolorGroup).unwrap();
+   for y in 0..8{for x in 0..16{assert_eq!(s.pixel(to.0+x,to.1+y).unwrap().code(),expected[y as usize*16+x as usize]);}}
+  }}
+ check::<Pmode0>();check::<Pmode1>();check::<Pmode2>();check::<Pmode3>();check::<Pmode4>();check::<Sg4>();check::<Sg8>();check::<Sg12>();check::<Sg24>();
+}
+fn aspect<M:VideoMode>(){
+ let mut b=vec![0;M::BUFFER_BYTES];let mut s=Surface::<M>::new(&mut b).unwrap();let color=M::Color::from_code(if M::KIND>=2{11}else{1});
+ s.canvas(RecolorGroup).circle(Point::new(128,96),48,color,true).unwrap();
+ let mut bounds=(M::WIDTH,M::HEIGHT,0,0);
+ for y in 0..M::HEIGHT{for x in 0..M::WIDTH{if s.pixel(x,y).unwrap().code()!=0{bounds.0=bounds.0.min(x);bounds.1=bounds.1.min(y);bounds.2=bounds.2.max(x);bounds.3=bounds.3.max(y);}}}
+ let physical_width=(bounds.2-bounds.0+1)as i32*256/M::WIDTH as i32;
+ let physical_height=(bounds.3-bounds.1+1)as i32*192/M::HEIGHT as i32;
+ assert!((physical_width-physical_height).abs()<=6,"{} vs {}",physical_width,physical_height);
+ s.clear(M::Color::from_code(0));s.canvas(RecolorGroup).fill_rect(Rect::new(64,64,64,64),color).unwrap();
+ let w=64*M::WIDTH/256;let h=64*M::HEIGHT/192;
+ assert!(s.pixel(64*M::WIDTH/256+w-1,64*M::HEIGHT/192+h-1).unwrap().code()!=0);
+}
+#[test]fn circles_and_squares_keep_physical_aspect_in_all_modes(){aspect::<Pmode0>();aspect::<Pmode1>();aspect::<Pmode2>();aspect::<Pmode3>();aspect::<Pmode4>();aspect::<Sg4>();aspect::<Sg8>();aspect::<Sg12>();aspect::<Sg24>();}
+#[test]fn font_scaling_is_uniform_in_logical_space(){
+ let mut b=[0;6144];let mut s=Surface::<Sg24>::new(&mut b).unwrap();let font=Font::new(&[0xc0,0xc0],b'A',2,2).unwrap();
+ assert_eq!(s.canvas(RecolorGroup).minimum_text_zoom(),4);
+ s.canvas(RecolorGroup).text(Point::new(0,0),"A",&font,SgColor::Ink(Ink::Red),None,None).unwrap();
+ for y in 0..8{assert_eq!(s.pixel(0,y),Ok(SgColor::Ink(Ink::Red)));assert_eq!(s.pixel(1,y),Ok(SgColor::Ink(Ink::Red)));assert_eq!(s.pixel(2,y),Ok(SgColor::Black));}
+ assert_eq!(s.canvas(RecolorGroup).text(Point::new(0,0),"A",&font,SgColor::Ink(Ink::Red),None,Some(1)),Err(Error::InvalidInput));
+}
+#[test]fn clipped_shapes_and_bitmap_do_not_touch_guards(){
+ let mut b=[0x55;6146];{let mut s=Surface::<Pmode4>::new(&mut b[1..6145]).unwrap();let mut c=s.canvas(RejectConflict);
+ c.fill_rect(Rect::new(-10,-10,20,20),BinaryColor::On).unwrap();c.line(Point::new(-200,-200),Point::new(400,300),BinaryColor::On).unwrap();c.circle(Point::new(0,0),10,BinaryColor::On,false).unwrap();
+ c.bitmap(Point::new(-1,-1),(8,2),1,&[0xff,0x81],BinaryColor::On,None).unwrap();}
+ assert_eq!(b[0],0x55);assert_eq!(b[6145],0x55);
+}
+#[cfg(feature="embedded-graphics")]
+#[test]fn embedded_clipping_consumes_offscreen_colors_and_respects_policy(){
+ use embedded_graphics_core::{draw_target::DrawTarget,geometry::{Point as EgPoint,Size},primitives::Rectangle};
+ let mut b=[0;6144];let mut s=Surface::<Pmode4>::new(&mut b).unwrap();
+ s.fill_contiguous(&Rectangle::new(EgPoint::new(-1,0),Size::new(3,1)),[BinaryColor::Off,BinaryColor::On,BinaryColor::Off]).unwrap();
+ assert_eq!(s.pixel(0,0),Ok(BinaryColor::On));assert_eq!(s.pixel(1,0),Ok(BinaryColor::Off));
+ let mut b=[0;6144];let mut s=Surface::<Sg24>::new(&mut b).unwrap();s.write_pair(0,0,Ink::Red,true,true).unwrap();
+ let mut canvas=s.native_canvas(RejectConflict);
+ assert_eq!(canvas.fill_solid(&Rectangle::new(EgPoint::new(0,0),Size::new(1,1)),SgColor::Ink(Ink::Blue)),Err(Error::ColorConflict));
+}

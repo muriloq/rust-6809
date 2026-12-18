@@ -1,0 +1,16 @@
+[package]
+name = "coco-console"
+version = "0.1.0"
+edition = "2024"
+description = "CoCo terminal and input / Terminal e entrada CoCo"
+
+[features]
+default = []
+video = ["dep:coco-video", "dep:coco-graphics"]
+bitmap = ["video"]
+fonts = ["bitmap", "coco-graphics/fonts"]
+
+[dependencies]
+coco-runtime = { path = "../coco-runtime", default-features = false }
+coco-video = { path = "../coco-video", optional = true, default-features = false }
+coco-graphics = { path = "../coco-graphics", optional = true, default-features = false }

@@ -37,11 +37,18 @@ def screen_product(folder,source,target,expected=42,screen=SCREEN,scan_screen=Fa
                 result_transport='X at rom_complete' if target=='rom' else 'display plus existing BASIC return strobe')
 
 
-def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redirect_stdin=None,stderr_file=None,initial_files=None,file_contains=None):
+def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redirect_stdin=None,stderr_file=None,initial_files=None,file_contains=None,boot_disk=None,keyboard_key=None):
     # Reuse the independent fork/wait supervisor; change only the child name.
     assembly=(ROOT/'runtime/os9_supervisor.S').read_text()
     if assembly.count('.ascii "regression\\r"')!=1:raise RuntimeError('supervisor name moved')
-    (folder/'supervisor.S').write_text(assembly.replace('.ascii "regression\\r"','.ascii "application\\r"'))
+    assembly=assembly.replace('.ascii "regression\\r"','.ascii "application\\r"')
+    if keyboard_key is not None:
+        # Test supervisor only: signal after a real F$Fork. The child package
+        # stays byte-for-byte unchanged; the emulator supplies a physical key.
+        needle='    bcs fork_failed\n    pshs a'
+        if assembly.count(needle)!=1:raise RunnerError('fork marker site moved')
+        assembly=assembly.replace(needle,'    bcs fork_failed\n    pshs a,x\n    lda #0x51\n    sta 0xff7d\n    puls a,x\n    pshs a')
+    (folder/'supervisor.S').write_text(assembly)
     flags=['-mcpu=mc6809','-O2','-DOS9_COCO3=1','-Wl,--gc-sections','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
     supervisor=ROOT/'runtime/os9_supervisor.c'
     if stderr_file:
@@ -50,7 +57,7 @@ def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redire
         supervisor.write_text(code)
     command([driver('os9'),*flags,supervisor,folder/'supervisor.S',ROOT/'runtime/os9_mmu_padding.S','-o',folder/'runner.os9'],folder/'build.log','ASSEMBLE_OR_LINK_FAIL')
     command([driver('os9'),*flags,'-DOS9_EMULATOR_COMPLETE=1',ROOT/'runtime/os9_completion.c','-o',folder/'finish.os9'],folder/'build.log','ASSEMBLE_OR_LINK_FAIL')
-    disk=folder/'test.dsk';shutil.copyfile(ROOT/'build/os9/nitros9-l2/boot.dsk',disk)
+    disk=folder/'test.dsk';shutil.copyfile(boot_disk or ROOT/'build/os9/nitros9-l2/boot.dsk',disk)
     (folder/'startup').write_bytes(b'runner'+(b' <'+redirect_stdin.encode() if redirect_stdin else b'')+(b' >'+redirect_stdout.encode() if redirect_stdout else b'')+b'\rfinish\r')
     utility=ROOT/'.sources/toolshed/build/unix/os9/os9'
     def tool(*args):command([utility,*args],folder/'disk.log','RUNNER_ERROR')
@@ -63,7 +70,40 @@ def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redire
     cmd=[str(Path(os.environ.get('XROAR','~/xroar/bin/xroar')).expanduser()),'-c','/dev/null','-machine','coco3','-machine-cpu','6809','-ram','512',
          '-extbas',str(Path(os.environ.get('COCO3_ROM',ROOT/'.tools/coco3/coco3-complete.rom'))),'-cart','rsdos','-cart-rom',str(roms/'disk11.rom'),
          '-ui','null','-ao','null','-no-ratelimit','-load-fd0',str(disk),'-type','DOS\r','-timeout','240','-trap','read=0xff7e','-trap-range','1','-trap-timeout','0.01']
-    with (folder/'xroar.log').open('w') as log:subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=60,check=True)
+    with (folder/'xroar.log').open('w') as log:
+        if keyboard_key is None:subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=60,check=True)
+        else:
+            from coco import Remote,startup_lease
+            from bench_measure import monitor
+            import socket,time
+            with startup_lease():
+                with socket.socket()as listener:
+                    listener.bind(('127.0.0.1',0));port=listener.getsockname()[1]
+                cmd+=['-gdb','-gdb-ip','127.0.0.1','-gdb-port',str(port),'-gdb-pseudo-regs']
+                run=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT);remote=None
+                try:
+                    deadline=time.monotonic()+30
+                    while remote is None:
+                        if run.poll()is not None:raise RunnerError('emulator exited before keyboard attach')
+                        try:remote=Remote(port)
+                        except ConnectionRefusedError:
+                            if time.monotonic()>deadline:raise TimeoutError('keyboard GDB attach')
+                            time.sleep(.05)
+                except BaseException:run.kill();run.wait();raise
+            try:
+                remote.sock.settimeout(60)
+                if monitor(remote,'input version')!='coco-input-v1':raise RunnerError('input-enabled emulator required')
+                if monitor(remote,'input reset'):raise RunnerError('keyboard reset failed')
+                if remote.command('Z2,ff7d,1')!='OK':raise RunnerError('fork marker watchpoint unavailable')
+                if remote.command('c')!='S05'or remote.registers()['a']!=0x51:raise RunnerError('fork marker missing')
+                if monitor(remote,f'input key {keyboard_key} 1'):raise RunnerError('keyboard stimulus failed')
+                remote.command('z2,ff7d,1')
+                if remote.command('D')!='OK':raise RunnerError('keyboard detach failed')
+                run.wait(timeout=60)
+                if run.returncode:raise RunnerError('keyboard product emulator failed')
+            finally:
+                remote.close()
+                if run.poll()is None:run.kill();run.wait()
     for name in ['status','done']:tool('copy',str(disk)+','+name,folder/name)
     status=(folder/'status').read_bytes();done=(folder/'done').read_bytes()
     if done!=b'DONE \r':raise TimeoutError('product startup did not complete')

@@ -1,8 +1,14 @@
 //! Small, allocation-free I/O interfaces. Errors are explicit; text and binary
 //! I/O are separate. These APIs do not require, or claim to implement, Rust std.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Error { Unsupported, InvalidInput, UnexpectedEof, WriteZero, OutOfMemory, TooLarge, Os(i16) }
+
+#[doc = "PT: Interface pública `Error`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Error`; see the module contract and bilingual reference."]
+pub enum Error { Closed, Unsupported, InvalidInput, UnexpectedEof, WriteZero, OutOfMemory, TooLarge, Os(i16) }
+
+#[doc = "PT: Interface pública `Result`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Result`; see the module contract and bilingual reference."]
 pub type Result<T> = core::result::Result<T, Error>;
+
+#[doc = "PT: Interface pública `Read`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Read`; see the module contract and bilingual reference."]
 pub trait Read {
  fn read(&mut self, bytes: &mut [u8]) -> Result<usize>;
  fn read_exact(&mut self, mut bytes: &mut [u8]) -> Result<()> {
@@ -15,6 +21,8 @@ pub trait Read {
   Ok(())
  }
 }
+
+#[doc = "PT: Interface pública `Write`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Write`; see the module contract and bilingual reference."]
 pub trait Write {
  fn write(&mut self, bytes: &[u8]) -> Result<usize>;
  fn write_all(&mut self, mut bytes: &[u8]) -> Result<()> {
@@ -30,26 +38,36 @@ pub trait Write {
 /// Exclusive text console. ROM uses the 32x16 text screen; DECB uses its ROM
 /// console via libdecb; OS-9 uses inherited paths 0 and 1 (including redirection).
 /// LF is translated to CR on DECB/OS-9. File writes remain byte-exact.
+
+#[doc = "PT: Interface pública `Console`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Console`; see the module contract and bilingual reference."]
 pub struct Console { row: usize, column: usize, file: Option<crate::fs::File>, error: bool }
 impl Console {
  /// # Safety
  /// Own the text console exclusively. ROM requires the standard text mapping
  /// at $0400; DECB requires live BASIC firmware and no competing PIA owner.
  /// OS-9 requires valid inherited paths; concurrent readers must be excluded.
- pub unsafe fn new() -> Self { Self { row: 0, column: 0, file: None, error: false } }
+
+#[doc = "PT: Constrói o valor; consulte as validações e os efeitos de inicialização no contrato do tipo.\n\nEN: Construct the value; see the type contract for validation and initialization effects."]
+pub unsafe fn new() -> Self { Self { row: 0, column: 0, file: None, error: false } }
  /// Send text to an owned OS-9 file instead of inherited terminal paths.
  #[cfg(target_os="os9")]
- pub fn from_file(file: crate::fs::File) -> Self {Self {row:0,column:0,file:Some(file),error:false}}
+
+#[doc = "PT: Assume posse do arquivo/caminho para I/O e mantém seu redirecionamento.\n\nEN: Take ownership of a file/path for I/O, retaining its redirection."]
+pub fn from_file(file: crate::fs::File) -> Self {Self {row:0,column:0,file:Some(file),error:false}}
  fn output_path(&self) -> i16 {self.file.as_ref().map_or(if self.error {2} else {1}, |f|f.fd)}
  fn input_path(&self) -> i16 {self.file.as_ref().map_or(0, |f|f.fd)}
  /// Ask the OS-9 path driver without consuming input. An unsupported
  /// GetStat remains an OS error. Regular files may merely acknowledge the
  /// call; this service is not an EOF test.
  #[cfg(target_os="os9")]
- pub fn input_ready(&self)->Result<bool>{crate::os9::input_ready(self.input_path()as u8).map_err(|e|Error::Os(e as i16))}
+
+#[doc = "PT: Consulta prontidão; não é teste de EOF e pode ser indisponível no transporte.\n\nEN: Query readiness; this is not an EOF test and may be unsupported by the transport."]
+pub fn input_ready(&self)->Result<bool>{crate::os9::input_ready(self.input_path()as u8).map_err(|e|Error::Os(e as i16))}
  /// Read the console driver's joystick service; no direct hardware access.
  #[cfg(target_os="os9")]
- pub fn joystick(&self,side:crate::os9::JoystickSide)->Result<crate::os9::Joystick>{crate::os9::joystick(self.input_path()as u8,side).map_err(|e|Error::Os(e as i16))}
+
+#[doc = "PT: Operação `joystick`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `joystick`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn joystick(&self,side:crate::os9::JoystickSide)->Result<crate::os9::Joystick>{crate::os9::joystick(self.input_path()as u8,side).map_err(|e|Error::Os(e as i16))}
  #[cfg(all(target_arch="mc6809", target_os="none"))]
  fn byte(&mut self, byte: u8) {
   use core::ptr::{read_volatile, write_volatile};
@@ -93,6 +111,8 @@ impl core::fmt::Write for Console {
  }
 }
 #[cfg(all(target_arch="mc6809", any(target_os="decb", target_os="os9")))]
+
+#[doc = "PT: Interface pública `native`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `native`; see the module contract and bilingual reference."]
 pub(crate) mod native {
  use super::{Error, Result};
  unsafe extern "C" {
@@ -102,11 +122,21 @@ pub(crate) mod native {
   fn coco_service_write(fd: i16, bytes: *const u8, count: u16) -> i16;
   fn coco_service_errno() -> i16;
  }
- pub fn count(n: i16) -> Result<usize> { if n < 0 { Err(Error::Os(unsafe { coco_service_errno() })) } else { Ok(n as usize) } }
- pub fn console_read(fd:i16,bytes:&mut[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_read(fd,bytes.as_mut_ptr(),bytes.len().min(32767) as u16)})}
- pub fn console_write(fd:i16,bytes:&[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_write(fd,bytes.as_ptr(),bytes.len().min(32767) as u16)})}
- pub fn read(fd: i16, bytes: &mut [u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_read(fd, bytes.as_mut_ptr(), bytes.len().min(32767) as u16) }) }
- pub fn write(fd: i16, bytes: &[u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_write(fd, bytes.as_ptr(), bytes.len().min(32767) as u16) }) }
+
+#[doc = "PT: Operação `count`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `count`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn count(n: i16) -> Result<usize> { if n < 0 { Err(Error::Os(unsafe { coco_service_errno() })) } else { Ok(n as usize) } }
+
+#[doc = "PT: Operação `console_read`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `console_read`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn console_read(fd:i16,bytes:&mut[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_read(fd,bytes.as_mut_ptr(),bytes.len().min(32767) as u16)})}
+
+#[doc = "PT: Operação `console_write`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `console_write`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn console_write(fd:i16,bytes:&[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_write(fd,bytes.as_ptr(),bytes.len().min(32767) as u16)})}
+
+#[doc = "PT: Lê até a capacidade do buffer e retorna a contagem; zero indica fim de arquivo.\n\nEN: Read up to buffer capacity and return the count; zero indicates EOF."]
+pub fn read(fd: i16, bytes: &mut [u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_read(fd, bytes.as_mut_ptr(), bytes.len().min(32767) as u16) }) }
+
+#[doc = "PT: Escreve bytes/texto sob o contrato do transporte; a contagem pode ser parcial.\n\nEN: Write bytes/text under the transport contract; the count may be partial."]
+pub fn write(fd: i16, bytes: &[u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_write(fd, bytes.as_ptr(), bytes.len().min(32767) as u16) }) }
 }
 #[cfg(test)]
 mod tests {
@@ -124,11 +154,23 @@ mod tests {
 }
 
 /// Single-process inherited standard streams. No shared Rust cursor or buffer.
+
+#[doc = "PT: Interface pública `Stdin`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Stdin`; see the module contract and bilingual reference."]
 pub struct Stdin;
+
+#[doc = "PT: Interface pública `Stdout`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Stdout`; see the module contract and bilingual reference."]
 pub struct Stdout;
+
+#[doc = "PT: Interface pública `Stderr`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Stderr`; see the module contract and bilingual reference."]
 pub struct Stderr;
+
+#[doc = "PT: Operação `stdin`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `stdin`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn stdin()->Stdin{Stdin}
+
+#[doc = "PT: Operação `stdout`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `stdout`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn stdout()->Stdout{Stdout}
+
+#[doc = "PT: Operação `stderr`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `stderr`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn stderr()->Stderr{Stderr}
 impl Read for Stdin {
  fn read(&mut self,b:&mut[u8])->Result<usize>{
@@ -145,10 +187,18 @@ impl Write for Stdout {fn write(&mut self,b:&[u8])->Result<usize>{stream_write(f
 impl Write for Stderr {fn write(&mut self,b:&[u8])->Result<usize>{stream_write(true,b)}}
 impl core::fmt::Write for Stdout {fn write_str(&mut self,s:&str)->core::fmt::Result{self.write_all(s.as_bytes()).map_err(|_|core::fmt::Error)}}
 impl core::fmt::Write for Stderr {fn write_str(&mut self,s:&str)->core::fmt::Result{self.write_all(s.as_bytes()).map_err(|_|core::fmt::Error)}}
+
+#[doc = "PT: Operação `print`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `print`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn print(args:core::fmt::Arguments<'_>)->core::fmt::Result{core::fmt::write(&mut stdout(),args)}
+
+#[doc = "PT: Operação `print_error`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `print_error`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn print_error(args:core::fmt::Arguments<'_>)->core::fmt::Result{core::fmt::write(&mut stderr(),args)}
-#[doc(hidden)] pub fn _print(args:core::fmt::Arguments<'_>){if print(args).is_err(){panic!("stdout write failed");}}
-#[doc(hidden)] pub fn _eprint(args:core::fmt::Arguments<'_>){if print_error(args).is_err(){panic!("stderr write failed");}}
+#[doc(hidden)]
+#[doc = "PT: Operação `_print`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `_print`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn _print(args:core::fmt::Arguments<'_>){if print(args).is_err(){panic!("stdout write failed");}}
+#[doc(hidden)]
+#[doc = "PT: Operação `_eprint`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `_eprint`; arguments and return follow the signature under the type contract in the library guide."]
+pub fn _eprint(args:core::fmt::Arguments<'_>){if print_error(args).is_err(){panic!("stderr write failed");}}
 #[macro_export] macro_rules! print {($($arg:tt)*)=>{{$crate::io::_print(core::format_args!($($arg)*));}};}
 #[macro_export] macro_rules! println {()=>{$crate::print!("\n")};($($arg:tt)*)=>{$crate::print!("{}\n",core::format_args!($($arg)*))};}
 #[macro_export] macro_rules! eprint {($($arg:tt)*)=>{{$crate::io::_eprint(core::format_args!($($arg)*));}};}

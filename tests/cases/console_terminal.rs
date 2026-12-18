@@ -1,4 +1,4 @@
-use coco_runtime::console::{Cell, Position, Size, Terminal, display::CellDisplay};
+use coco_console::{Cell, Position, Size, Terminal, display::CellDisplay};
 pub fn run(a:u16,_:u16,_:u16)->u32 {
     let mut screen=[Cell::BLANK;32]; let mut canvas=[Cell::BLANK;64];
     let Ok(display)=CellDisplay::new(&mut screen,Size::new(8,4)) else{return 1;};

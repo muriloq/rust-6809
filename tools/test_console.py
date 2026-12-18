@@ -64,7 +64,7 @@ def main():
         persist();print(name,'PASS'if result.returncode==0 and (not execution or not errors)else'FAIL',flush=True)
         return result.returncode==0
     cargo=ROOT/'.tools/bootstrap/bin/cargo'
-    run('host',[cargo,'test','--offline','--manifest-path','crates/coco-runtime/Cargo.toml','--features','console-fonts','--lib','--test','console'])
+    run('host',[cargo,'test','--offline','--manifest-path','crates/coco-console/Cargo.toml','--features','fonts','--lib','--test','console'])
     run('host-minimal',[cargo,'test','--offline','--manifest-path','crates/coco-runtime/Cargo.toml','--no-default-features','--lib'])
     run('media-unit',[sys.executable,'-m','unittest','discover','-s','tests/unit','-p','test_console_media.py','-v'])
     if args.host_only:return 1 if failures else 0

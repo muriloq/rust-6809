@@ -15,7 +15,7 @@ def check(package,output,columns):
     os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
     labels=symbols(package/'program.map')
     with CoCo(package/'test.dsk',output/'xroar.log','decb',pseudo_regs=True)as machine:
-        r=machine.remote;r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
+        r=machine.remote;r.sock.settimeout(60);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
         start=int.from_bytes(r.read(0x19,2),'big');end=int.from_bytes(r.read(0x1b,2),'big')
         if not 0x3800<=start<end<0x3d00:raise RunnerError('BASIC launcher did not reserve the seven display/canvas pages')
         program=r.read(start,end-start)
@@ -30,7 +30,7 @@ def check(package,output,columns):
         mode=r.registers()['sam']&7
         if mode!=(0 if columns==32 else 6):raise RunnerError('wrong SAM mode for the actual viewer')
         def prefix():
-            return r.read(0x400,1)[0]&63 if columns==32 else r.read(0xe00,1)[0]&0xf8
+            return r.read(0x400,1)[0]&63 if columns==32 else r.read(0xe00,1)[0]&(0xfc if columns==40 else 0xf8)
         original=12 if columns==32 else 0x80
         panned=47 if columns==32 else 8
         if prefix()!=original:raise RunnerError('viewer heading did not render L')
@@ -60,5 +60,5 @@ def check(package,output,columns):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(__doc__);p.add_argument('--package',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--columns',type=int,choices=[32,51],required=True)
+    p=argparse.ArgumentParser(__doc__);p.add_argument('--package',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--columns',type=int,choices=[32,40,51],required=True)
     a=p.parse_args();print(json.dumps(check(a.package,a.output,a.columns),indent=2))

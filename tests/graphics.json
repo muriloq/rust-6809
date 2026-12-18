@@ -1,0 +1,44 @@
+[
+  {
+    "id": "graphics_kernels",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "graphics"
+    ],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1196967512
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 1196967512
+      }
+    ],
+    "compact_lto": true,
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "runtime_features": [],
+    "console_library": true
+  }
+]

@@ -27,6 +27,17 @@ This gate is mandatory in CI `smoke`/`full` and includes simultaneous IRQ/FIRQ,
 repeated hook lifetimes, audio/joystick interaction, Cargo applications and real
 OS-9 keyboard press/release with independent redirected binary input.
 
+## CoCo libraries / Bibliotecas CoCo
+
+The four `no_std` libraries separate platform services, drawing, video ownership
+and terminal behavior. `coco-runtime` and the default `coco-console` have no graphics
+dependency. Fonts and `embedded-graphics` integration are optional.
+
+[Documentação completa em português](docs/pt-BR/index.md) ·
+[Complete English documentation](docs/en/index.md) ·
+[Complete Rust programs](docs/en/examples.md) ·
+[Migration from the original console](docs/en/migration.md)
+
 ## Reproduce
 
 The current bootstrap supports Linux x86-64, including WSL2. It needs Python 3.10+, `venv`, a C/C++ compiler, GNU make, tar, and the system dependencies for XRoar (SDL2 development headers enable its graphical UI). CMake, Ninja, Rust bootstrap tools, and compiler sources are installed locally. Downloads require network access.

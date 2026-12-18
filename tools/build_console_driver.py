@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an opt-in SG12/SG24 CoVDG companion from the pinned NitrOS-9 source.
+"""Build an opt-in SG8/SG12/SG24 and PMODE0/1/2 CoVDG companion from the pinned NitrOS-9 source.
 
 All generated source/modules stay in --output. No installed driver or boot disk
 is replaced. Upstream copyright/license notices remain in the generated source.
@@ -47,7 +47,7 @@ def build(output):
                '--list=' + str(output / 'covdg-console.lst'), '--symbols',
                '-o' + str(output / 'covdg'), str(generated)]
     subprocess.run(command, check=True, cwd=output)
-    evidence = dict(module='CoVDG', level=1, cpu='6809', abi={'getstat':204,'magic':17236,'version':1},
+    evidence = dict(module='CoVDG', level=1, cpu='6809', abi={'getstat':204,'magic':17236,'version':2},
                     sources_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [source, extension, Path(__file__)]},
                     module_bytes=(output / 'covdg').stat().st_size,
                     module_sha256=hashlib.sha256((output / 'covdg').read_bytes()).hexdigest(),
