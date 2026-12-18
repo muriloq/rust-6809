@@ -1,0 +1,86 @@
+#![no_std]
+use coco_runtime::console::{Cell, Display, Input, Keyboard, Key, KeyEncoding, Result, Terminal};
+#[cfg(all(feature="columns40", feature="columns51"))]
+compile_error!("select columns40 or columns51, not both");
+
+fn viewer<B: Display, I: Input>(display:B,input:I,encoding:KeyEncoding,cells:&mut [Cell])->Result<()> {
+    // A 64-column logical canvas; 16 rows in native mode, 24 in PMODE 4.
+    let mut terminal=Terminal::with_canvas(display,64,cells)?;
+    terminal.set_auto_scroll(false)?;
+    terminal.set_line_wrap(false)?;
+    terminal.batch().at(0,0).text("LEFT/RIGHT: pan    Q: quit").at(0,2)
+        .text("This line continues beyond the visible screen. Pan to read it.")
+        .at(2,4).text("+---+").down(1).left(5).text("|   |")
+        .down(1).left(5).text("+---+").finish()?;
+    terminal.set_cursor_visible(false)?;
+    let mut keyboard=Keyboard::with_encoding(input,encoding);
+    loop {
+        match keyboard.read_key()? {
+            Key::Left|Key::Char(b'h'|b'H')=>terminal.pan_left(4)?,
+            Key::Right|Key::Char(b'l'|b'L')=>terminal.pan_right(4)?,
+            Key::Char(b'q')|Key::Char(b'Q')|Key::Escape=>break,
+            _=>(),
+        }
+    }
+    keyboard.close()?;
+    terminal.close()
+}
+#[cfg(feature="pmode4")]
+fn font()->coco_runtime::console::font::Font<'static> {
+    use coco_runtime::console::font::*;
+    #[cfg(feature="columns51")] let(data,width)=(&FONT_5X8,5);
+    #[cfg(all(feature="columns40",not(feature="columns51")))] let(data,width)=(&FONT_6X8,6);
+    #[cfg(not(any(feature="columns40",feature="columns51")))] let(data,width)=(&FONT_8X8,8);
+    match Font::new(data,32,width,8){Ok(f)=>f,Err(_)=>loop{}}
+}
+#[cfg(feature="pmode4")]
+fn columns()->u16 {
+    #[cfg(feature="columns51")] {51}
+    #[cfg(all(feature="columns40",not(feature="columns51")))] {40}
+    #[cfg(not(any(feature="columns40",feature="columns51")))] {32}
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn coco_main()->u16 {
+    #[cfg(target_os="decb")]
+    let result=(||->Result<()> {
+        use coco_runtime::console::{display::{Framebuffer,Mode},platform::{HdbDisplay,FirmwareInput,Machine,VideoState}};
+        #[cfg(feature="pmode4")]
+        let fb=unsafe{
+            // The packaged launcher reserves framebuffer and canvas: PCLEAR 7.
+            unsafe extern "C" { static mut __coco_console_framebuffer:u8; }
+            let memory=core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(__coco_console_framebuffer),6144);
+            Framebuffer::bitmap(Mode::Pmode4,memory,font(),columns())?
+        };
+        #[cfg(not(feature="pmode4"))]
+        let fb=unsafe{Framebuffer::native(Mode::Vdg,core::slice::from_raw_parts_mut(0x400 as *mut u8,512))?};
+        let mut firmware=unsafe{coco_runtime::basic::Firmware::claim()}.map_err(|_|coco_runtime::console::Error::Unsupported)?;
+        let display=unsafe{HdbDisplay::claim(fb,VideoState::BASIC,Machine::Coco12,false)}?;
+        unsafe extern "C" { static mut __coco_console_canvas:u8; }
+        let cells=unsafe{core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(__coco_console_canvas).cast::<Cell>(),64*24)};
+        viewer(display,FirmwareInput::new(&mut firmware),KeyEncoding::ColorBasic,cells)
+    })();
+    #[cfg(target_os="os9")]
+    let result=(||->Result<()> {
+        use coco_runtime::{fs::OpenOptions,console::{display::Mode,platform::{Os9Display,Os9Input,Os9Level}}};
+        // Select the kernel explicitly: device names do not identify OS level.
+        let level=if cfg!(feature="os9-level2"){Os9Level::Two}else{Os9Level::One};
+        let default_device=if cfg!(feature="os9-level2"){"/v1"}else{"/term"};
+        let device=option_env!("COCO_CONSOLE_DEVICE").unwrap_or(default_device);
+        let output=OpenOptions::new().read(true).write(true).open(device)?;
+        let input=OpenOptions::new().read(true).write(true).open(device)?;
+        #[cfg(feature="pmode4")]
+        let display=unsafe{Os9Display::bitmap(output,Mode::Pmode4,font(),columns(),false,level)}?;
+        #[cfg(not(feature="pmode4"))]
+        let display=unsafe{Os9Display::native(output,Mode::Vdg,level)}?;
+        // Terminal initializes the grid; keep its storage in BSS rather than
+        // carrying a second initialized 4608-byte copy in the OS-9 module.
+        static mut CELLS:[Cell;64*24]=[Cell::new(0,coco_runtime::console::Style::new(0,0));64*24];
+        let cells=unsafe{&mut *core::ptr::addr_of_mut!(CELLS)};
+        viewer(display,unsafe{Os9Input::claim(input)}?,KeyEncoding::Os9,cells)
+    })();
+    #[cfg(not(any(target_os="decb",target_os="os9")))]
+    let result:Result<()>=Err(coco_runtime::console::Error::Unsupported);
+    if result.is_ok(){0}else{1}
+}
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo)->!{loop{}}

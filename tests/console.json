@@ -1,0 +1,207 @@
+[
+  {
+    "id": "console_terminal",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1129270867
+      },
+      {
+        "input": [
+          25,
+          1,
+          0
+        ],
+        "expected": 1129270867
+      }
+    ],
+    "compact_lto": true,
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "runtime_features": [
+      "console-pmode",
+      "console-sg"
+    ]
+  },
+  {
+    "id": "console_framebuffer",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          4,
+          1,
+          0
+        ],
+        "expected": 1179795789
+      },
+      {
+        "input": [
+          4,
+          2,
+          0
+        ],
+        "expected": 1179795789
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "runtime_features": [
+      "console-pmode",
+      "console-sg"
+    ]
+  },
+  {
+    "id": "console_hdb_display",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "runtime_optimizations": {
+      "decb": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          4,
+          1,
+          0
+        ],
+        "expected": 1212432963
+      },
+      {
+        "input": [
+          4,
+          2,
+          0
+        ],
+        "expected": 1212432963
+      }
+    ],
+    "runtime_features": [
+      "console-pmode",
+      "console-sg"
+    ]
+  }
+]

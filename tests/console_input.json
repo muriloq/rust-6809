@@ -1,0 +1,45 @@
+[
+  {
+    "id": "console_input",
+    "requires": [
+      "runtime_library",
+      "os9_api"
+    ],
+    "targets": [
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console_input"
+    ],
+    "native_probes": [
+      "runtime/console_os9.S",
+      "tests/adapters/os9_input.S"
+    ],
+    "runtime_optimizations": {
+      "os9": "2"
+    },
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "vectors": [
+      {
+        "input": [
+          65,
+          90,
+          48
+        ],
+        "expected": 1229869140,
+        "stdin_hex": "0041005a00305200ff0d",
+        "keyboard_protocol": {
+          "version": 1,
+          "keys": [
+            65,
+            90,
+            48
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -111,6 +111,10 @@ See [implementation notes](docs/implementation.md), [ABI/runtime](docs/abi-runti
 
 See [software binary128](docs/f128.md), [Cargo application builds](docs/applications.md), [bounded runtime/core/alloc additions](docs/runtime-library.md), and the [Z80 benchmark baseline and charts](docs/z80-benchmarks.md). These documents separate executed coverage from unsupported scope. The support document retains the 2026-12-12 baseline separately.
 
+The [CoCo terminal library](docs/console.md) adds ANSI cursor/erase/scroll commands,
+manual horizontal panning, editable bitmap fonts, VDG/SG/PMODE renderers and raw
+keyboard input for HDB-DOS and OS-9 Level 1/2.
+
 Console I/O, formatting, OS-9 files and scheduler services are documented in
 [CoCo platform services](docs/services.md). Build the example in `examples/services`
 and run its shared platform regressions with

@@ -1,0 +1,1167 @@
+{
+  "date": "2026-12-18",
+  "status": "PASS",
+  "source_state": "working tree; pre-existing BASIC09 edits preserved",
+  "host": {
+    "console_tests": 25,
+    "existing_runtime_tests": 21,
+    "minimal_feature_runtime_tests": 21,
+    "python_unit_tests": 278,
+    "rejected_unsafe_api_examples": 2
+  },
+  "release": {
+    "status": "PASS",
+    "host_only": false,
+    "stages": [
+      {
+        "name": "host",
+        "returncode": 0,
+        "wall_seconds": 2.3919413560070097,
+        "log": "build/console-release-check/host.log"
+      },
+      {
+        "name": "host-minimal",
+        "returncode": 0,
+        "wall_seconds": 0.7972210360021563,
+        "log": "build/console-release-check/host-minimal.log"
+      },
+      {
+        "name": "media-unit",
+        "returncode": 0,
+        "wall_seconds": 0.04080756500479765,
+        "log": "build/console-release-check/media-unit.log"
+      },
+      {
+        "name": "decb",
+        "returncode": 0,
+        "wall_seconds": 31.447292507000384,
+        "log": "build/console-release-check/decb.log"
+      },
+      {
+        "name": "hdbdos",
+        "returncode": 0,
+        "wall_seconds": 33.49346483401314,
+        "log": "build/console-release-check/hdbdos.log"
+      },
+      {
+        "name": "os9-core",
+        "returncode": 0,
+        "wall_seconds": 94.57168685299985,
+        "log": "build/console-release-check/os9-core.log"
+      },
+      {
+        "name": "ownership-api",
+        "returncode": 0,
+        "wall_seconds": 0.09181600199372042,
+        "log": "build/console-release-check/ownership-api.log"
+      },
+      {
+        "name": "keyboard",
+        "returncode": 0,
+        "wall_seconds": 40.68532020998828,
+        "log": "build/console-release-check/keyboard.log"
+      },
+      {
+        "name": "media-l1",
+        "returncode": 0,
+        "wall_seconds": 0.0697690950037213,
+        "log": "build/console-release-check/media-l1.log"
+      },
+      {
+        "name": "display-l1",
+        "returncode": 0,
+        "wall_seconds": 9.131458196003223,
+        "log": "build/console-release-check/display-l1.log"
+      },
+      {
+        "name": "media-l2",
+        "returncode": 0,
+        "wall_seconds": 0.12012522098666523,
+        "log": "build/console-release-check/media-l2.log"
+      },
+      {
+        "name": "display-l2",
+        "returncode": 0,
+        "wall_seconds": 11.147037000002456,
+        "log": "build/console-release-check/display-l2.log"
+      }
+    ],
+    "failures": [],
+    "configurations": 24,
+    "verified_target_executions": 94,
+    "results": [
+      {
+        "id": "console_framebuffer",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 9652
+          },
+          ".data": {
+            "address": 26036,
+            "bytes": 111
+          },
+          ".bss": {
+            "address": 26148,
+            "bytes": 6146
+          }
+        },
+        "result": "build/console-release-check/decb/decb/console_framebuffer/O2/result.json",
+        "stage": "decb"
+      },
+      {
+        "id": "console_hdb_display",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 8522
+          },
+          ".data": {
+            "address": 24906,
+            "bytes": 39
+          },
+          ".bss": {
+            "address": 24946,
+            "bytes": 2
+          }
+        },
+        "result": "build/console-release-check/decb/decb/console_hdb_display/O2/result.json",
+        "stage": "decb"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 14460
+          },
+          ".data": {
+            "address": 30844,
+            "bytes": 3
+          },
+          ".bss": {
+            "address": 30848,
+            "bytes": 0
+          }
+        },
+        "result": "build/console-release-check/decb/decb/console_terminal/O2/result.json",
+        "stage": "decb"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 9654
+          },
+          ".data": {
+            "address": 26038,
+            "bytes": 111
+          },
+          ".bss": {
+            "address": 26150,
+            "bytes": 6146
+          }
+        },
+        "result": "build/console-release-check/hdbdos/decb/console_framebuffer/O2/result.json",
+        "stage": "hdbdos"
+      },
+      {
+        "id": "console_hdb_display",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 8522
+          },
+          ".data": {
+            "address": 24906,
+            "bytes": 39
+          },
+          ".bss": {
+            "address": 24946,
+            "bytes": 2
+          }
+        },
+        "result": "build/console-release-check/hdbdos/decb/console_hdb_display/O2/result.json",
+        "stage": "hdbdos"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "decb",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 16384,
+            "bytes": 14460
+          },
+          ".data": {
+            "address": 30844,
+            "bytes": 3
+          },
+          ".bss": {
+            "address": 30848,
+            "bytes": 0
+          }
+        },
+        "result": "build/console-release-check/hdbdos/decb/console_terminal/O2/result.json",
+        "stage": "hdbdos"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "nitros9-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12105
+          },
+          ".rodata": {
+            "address": 12106,
+            "bytes": 640
+          },
+          ".data": {
+            "address": 12746,
+            "bytes": 114
+          },
+          ".bss": {
+            "address": 12888,
+            "bytes": 6207
+          }
+        },
+        "result": "build/console-release-check/os9-core/nitros9-l2/console_framebuffer/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "nitros9-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 17322
+          },
+          ".rodata": {
+            "address": 17322,
+            "bytes": 172
+          },
+          ".data": {
+            "address": 17494,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 17500,
+            "bytes": 61
+          }
+        },
+        "result": "build/console-release-check/os9-core/nitros9-l2/console_terminal/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "os9",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12069
+          },
+          ".rodata": {
+            "address": 12070,
+            "bytes": 633
+          },
+          ".data": {
+            "address": 12704,
+            "bytes": 114
+          },
+          ".bss": {
+            "address": 12846,
+            "bytes": 6207
+          }
+        },
+        "result": "build/console-release-check/os9-core/os9/console_framebuffer/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "os9",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 17286
+          },
+          ".rodata": {
+            "address": 17286,
+            "bytes": 172
+          },
+          ".data": {
+            "address": 17458,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 17464,
+            "bytes": 61
+          }
+        },
+        "result": "build/console-release-check/os9-core/os9/console_terminal/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "tandy-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12105
+          },
+          ".rodata": {
+            "address": 12106,
+            "bytes": 638
+          },
+          ".data": {
+            "address": 12744,
+            "bytes": 114
+          },
+          ".bss": {
+            "address": 12886,
+            "bytes": 6207
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-l2/console_framebuffer/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "tandy-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 17322
+          },
+          ".rodata": {
+            "address": 17322,
+            "bytes": 172
+          },
+          ".data": {
+            "address": 17494,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 17500,
+            "bytes": 61
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-l2/console_terminal/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "tandy-l2-beta",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12105
+          },
+          ".rodata": {
+            "address": 12106,
+            "bytes": 643
+          },
+          ".data": {
+            "address": 12750,
+            "bytes": 114
+          },
+          ".bss": {
+            "address": 12892,
+            "bytes": 6207
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-l2-beta/console_framebuffer/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "tandy-l2-beta",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 17322
+          },
+          ".rodata": {
+            "address": 17322,
+            "bytes": 172
+          },
+          ".data": {
+            "address": 17494,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 17500,
+            "bytes": 61
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-l2-beta/console_terminal/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_framebuffer",
+        "profile": "tandy-windowing",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 7,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12105
+          },
+          ".rodata": {
+            "address": 12106,
+            "bytes": 645
+          },
+          ".data": {
+            "address": 12752,
+            "bytes": 114
+          },
+          ".bss": {
+            "address": 12894,
+            "bytes": 6207
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-windowing/console_framebuffer/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_terminal",
+        "profile": "tandy-windowing",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 17322
+          },
+          ".rodata": {
+            "address": 17322,
+            "bytes": 172
+          },
+          ".data": {
+            "address": 17494,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 17500,
+            "bytes": 61
+          }
+        },
+        "result": "build/console-release-check/os9-core/tandy-windowing/console_terminal/O2/result.json",
+        "stage": "os9-core"
+      },
+      {
+        "id": "console_input",
+        "profile": "nitros9-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 1,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 11489
+          },
+          ".rodata": {
+            "address": 11490,
+            "bytes": 460
+          },
+          ".data": {
+            "address": 11950,
+            "bytes": 42
+          },
+          ".bss": {
+            "address": 12002,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/keyboard/nitros9-l2/console_input/O2/result.json",
+        "stage": "keyboard"
+      },
+      {
+        "id": "console_input",
+        "profile": "os9",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 1,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 11453
+          },
+          ".rodata": {
+            "address": 11454,
+            "bytes": 460
+          },
+          ".data": {
+            "address": 11914,
+            "bytes": 42
+          },
+          ".bss": {
+            "address": 11966,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/keyboard/os9/console_input/O2/result.json",
+        "stage": "keyboard"
+      },
+      {
+        "id": "console_input",
+        "profile": "tandy-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 1,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 11489
+          },
+          ".rodata": {
+            "address": 11490,
+            "bytes": 460
+          },
+          ".data": {
+            "address": 11950,
+            "bytes": 42
+          },
+          ".bss": {
+            "address": 12002,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/keyboard/tandy-l2/console_input/O2/result.json",
+        "stage": "keyboard"
+      },
+      {
+        "id": "console_input",
+        "profile": "tandy-l2-beta",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 1,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 11489
+          },
+          ".rodata": {
+            "address": 11490,
+            "bytes": 460
+          },
+          ".data": {
+            "address": 11950,
+            "bytes": 42
+          },
+          ".bss": {
+            "address": 12002,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/keyboard/tandy-l2-beta/console_input/O2/result.json",
+        "stage": "keyboard"
+      },
+      {
+        "id": "console_input",
+        "profile": "tandy-windowing",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 1,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 11489
+          },
+          ".rodata": {
+            "address": 11490,
+            "bytes": 460
+          },
+          ".data": {
+            "address": 11950,
+            "bytes": 42
+          },
+          ".bss": {
+            "address": 12002,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/keyboard/tandy-windowing/console_input/O2/result.json",
+        "stage": "keyboard"
+      },
+      {
+        "id": "console_os9_display",
+        "profile": "os9",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 5,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12573
+          },
+          ".rodata": {
+            "address": 12574,
+            "bytes": 138
+          },
+          ".data": {
+            "address": 12712,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 12718,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/display-l1/os9/console_os9_display/O2/result.json",
+        "stage": "display-l1"
+      },
+      {
+        "id": "console_os9_sg",
+        "profile": "os9",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 2,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12573
+          },
+          ".rodata": {
+            "address": 12574,
+            "bytes": 138
+          },
+          ".data": {
+            "address": 12712,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 12718,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/display-l1/os9/console_os9_sg/O2/result.json",
+        "stage": "display-l1"
+      },
+      {
+        "id": "console_os9_display",
+        "profile": "nitros9-l2",
+        "optimization": "2",
+        "status": "PASS",
+        "verified_executions": 5,
+        "footprint": {
+          ".text": {
+            "address": 0,
+            "bytes": 12609
+          },
+          ".rodata": {
+            "address": 12610,
+            "bytes": 138
+          },
+          ".data": {
+            "address": 12748,
+            "bytes": 6
+          },
+          ".bss": {
+            "address": 12754,
+            "bytes": 317
+          }
+        },
+        "result": "build/console-release-check/display-l2/nitros9-l2/console_os9_display/O2/result.json",
+        "stage": "display-l2"
+      }
+    ]
+  },
+  "stack_profile": {
+    "status": "PASS",
+    "scope": "rust_entry call/return for the listed release vectors, including nested calls and interrupts; excludes CRT/BASIC outside that interval; not a bound for arbitrary application code",
+    "calibration": {
+      "status": "PASS",
+      "ram_monitor_cycle_control": 77,
+      "ram_transient_free_pages": [
+        248,
+        256,
+        6,
+        256
+      ],
+      "code_filter_peak_bytes": 2,
+      "clock_controls": {
+        "status": "PASS",
+        "master_hz": 14318180,
+        "ticks_per_cpu_cycle": 16,
+        "cpu_hz": 894886.25,
+        "mode": "CoCo 1/2 MC6809 SAM R=0, interrupts masked",
+        "interval": "function entry through return, excludes caller argument setup and call instruction",
+        "records": [
+          {
+            "start_ticks": 34778240,
+            "end_ticks": 34778352,
+            "cycles": 7,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49285,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49272,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49272,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_nop1",
+            "expected_cycles": 7,
+            "trace_instructions": 2,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 34778496,
+            "end_ticks": 34778896,
+            "cycles": 25,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49287,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49275,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49275,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_nop10",
+            "expected_cycles": 25,
+            "trace_instructions": 11,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 34779040,
+            "end_ticks": 34780272,
+            "cycles": 77,
+            "entry_registers": {
+              "cc": 80,
+              "a": 0,
+              "b": 1,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49298,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49278,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49278,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "clock_loop",
+            "expected_cycles": 77,
+            "trace_instructions": 32,
+            "minimum_sp": 15612,
+            "peak_stack_bytes_including_return": 2
+          },
+          {
+            "start_ticks": 34780416,
+            "end_ticks": 34780992,
+            "cycles": 36,
+            "entry_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15612,
+              "pc": 49305,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_registers": {
+              "cc": 84,
+              "a": 0,
+              "b": 0,
+              "dp": 32,
+              "x": 13584,
+              "y": 8448,
+              "u": 65504,
+              "s": 15614,
+              "pc": 49281,
+              "sam": 16400,
+              "pia0": 889126964,
+              "pia1": 279285432057908
+            },
+            "return_pc": 49281,
+            "entry_sp": 15612,
+            "caller_sp": 15614,
+            "name": "stack_depth",
+            "expected_cycles": null,
+            "trace_instructions": 4,
+            "minimum_sp": 15479,
+            "peak_stack_bytes_including_return": 135
+          }
+        ]
+      },
+      "observer_minimum_sp": 15479,
+      "observer_peak_bytes": 135,
+      "observer_instructions": 4,
+      "binary_sha256": "4e4d2e0f4ab384562e994cd1214268ba775c0f792ce8a5ffcb10215344975e18"
+    },
+    "results": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1129270867,
+        "runtime_reset": "fresh_machine",
+        "attached_after_ready": false,
+        "ready_revisits": 0,
+        "resources": {
+          "caller_sp": 15629,
+          "minimum_sp": 15102,
+          "maximum_sp": 15629,
+          "peak_stack_bytes": 527,
+          "observed_instructions": 32449
+        },
+        "result_canaries": true,
+        "registers": {
+          "cc": 128,
+          "a": 67,
+          "b": 13,
+          "dp": 63,
+          "x": 15873,
+          "y": 15875,
+          "u": 15637,
+          "s": 15627,
+          "pc": 16488
+        },
+        "actual": 1129270867,
+        "status": "PASS",
+        "returned_to_basic": true,
+        "verified": true,
+        "id": "console_terminal",
+        "artifact_sha256": "dc3cbcaedf29c12c3c74e023dcd53dc40099ff03e01f5039b976e34f3edc5966"
+      },
+      {
+        "input": [
+          4,
+          2,
+          0
+        ],
+        "expected": 1179795789,
+        "runtime_reset": "fresh_machine",
+        "attached_after_ready": false,
+        "ready_revisits": 0,
+        "resources": {
+          "caller_sp": 15629,
+          "minimum_sp": 15444,
+          "maximum_sp": 15629,
+          "peak_stack_bytes": 185,
+          "observed_instructions": 53588
+        },
+        "result_canaries": true,
+        "registers": {
+          "cc": 128,
+          "a": 70,
+          "b": 13,
+          "dp": 63,
+          "x": 15873,
+          "y": 15875,
+          "u": 15637,
+          "s": 15627,
+          "pc": 16488
+        },
+        "actual": 1179795789,
+        "status": "PASS",
+        "returned_to_basic": true,
+        "verified": true,
+        "id": "console_framebuffer",
+        "artifact_sha256": "8ab661b794e77765f686b70029c789d10f585c70f0ecff8b4062052cfd0c793a"
+      },
+      {
+        "input": [
+          4,
+          2,
+          0
+        ],
+        "expected": 1212432963,
+        "runtime_reset": "fresh_machine",
+        "attached_after_ready": false,
+        "ready_revisits": 0,
+        "resources": {
+          "caller_sp": 15629,
+          "minimum_sp": 15380,
+          "maximum_sp": 15629,
+          "peak_stack_bytes": 249,
+          "observed_instructions": 33800
+        },
+        "result_canaries": true,
+        "registers": {
+          "cc": 128,
+          "a": 72,
+          "b": 13,
+          "dp": 63,
+          "x": 15873,
+          "y": 15875,
+          "u": 15637,
+          "s": 15627,
+          "pc": 16488
+        },
+        "actual": 1212432963,
+        "status": "PASS",
+        "returned_to_basic": true,
+        "verified": true,
+        "id": "console_hdb_display",
+        "artifact_sha256": "ed12ab8fa79f7650315efd14be6bcdea7fa9debb8c76e0da0054604998756f0d"
+      }
+    ]
+  },
+  "layout": {
+    "pointer_bits": 16,
+    "measured_from": "target LLVM IR constants",
+    "stack_peak": "NOT_MEASURED",
+    "results": [
+      {
+        "target": "decb",
+        "sizes_bytes": {
+          "cell": 3,
+          "style": 2,
+          "font": 8,
+          "framebuffer": 24,
+          "cell_display": 13,
+          "terminal_cells": 67,
+          "terminal_framebuffer": 78,
+          "keyboard": 14,
+          "hdb_display": 29,
+          "firmware_input": 4
+        },
+        "library_sha256": "55c299ddafaeac10d186217d4bcdc342966839604ca54de3ae2e5030ef916dcb"
+      },
+      {
+        "target": "os9",
+        "sizes_bytes": {
+          "cell": 3,
+          "style": 2,
+          "font": 8,
+          "framebuffer": 24,
+          "cell_display": 13,
+          "terminal_cells": 67,
+          "terminal_framebuffer": 78,
+          "keyboard": 14,
+          "os9_display": 84,
+          "os9_input": 37
+        },
+        "library_sha256": "529806052ed80b2452aa32532edbc553166d460ac6b57db06ce52b724b49c528"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "name": "decb-32",
+      "execution": "PASS",
+      "artifacts": {
+        "build/console-release-check/examples/decb-32/test.bin": {
+          "bytes": 12641,
+          "sha256": "558c3b36e086eb9df9f2dc51797b564e11d59c4b89342b0410e94d6680d11433"
+        },
+        "build/console-release-check/examples/decb-32/test.dsk": {
+          "bytes": 161280,
+          "sha256": "09cff06c90afc0009603c79fdcb4546c010700593f7de1bdd42b73bb499cd5cd"
+        }
+      }
+    },
+    {
+      "name": "decb-51",
+      "execution": "PASS",
+      "artifacts": {
+        "build/console-release-check/examples/decb-51/test.bin": {
+          "bytes": 13447,
+          "sha256": "7de835f84dd5e1c7e3af8129f18f173dbb8e030a669a71ef2ee8743150526688"
+        },
+        "build/console-release-check/examples/decb-51/test.dsk": {
+          "bytes": 161280,
+          "sha256": "59fe9f1f08a9e2cb4efaad859a66aca92e04252aa93eac21f4196e33da25d00b"
+        }
+      }
+    },
+    {
+      "name": "os9-51",
+      "execution": "NOT_RUN",
+      "artifacts": {
+        "build/console-release-check/examples/os9-51/test.os9": {
+          "bytes": 19857,
+          "sha256": "670a38bdc8576ab9ec51589e0693934046df9c213575daadcc5cb6ff3d263d12"
+        }
+      }
+    }
+  ],
+  "sources_sha256": {
+    "crates/coco-runtime/Cargo.toml": "7800876f6889555b9250b56d25a85a2db83cc06b473523661fa072ec3ad1e368",
+    "crates/coco-runtime/src/console/display.rs": "0be20fa8fa6a0c0efd34411510e56c6b4075eeff017ad059fe5ec111df37d529",
+    "crates/coco-runtime/src/console/font.rs": "509d6e046525362c99f245ac2babd05c106daf0fe5161a9e3af91aac24619437",
+    "crates/coco-runtime/src/console/hdb.rs": "3f1ce8e076d61359c74eac34fef3c41e1ae46c0de7afc7ba26c7704c87fa4435",
+    "crates/coco-runtime/src/console/input.rs": "a75a479a426ce9ceb0b582df28bff812203981808cf4224c7db45e64b5ffcbc0",
+    "crates/coco-runtime/src/console/mod.rs": "b0228cf52fecc1b1db9ddde2ede942deb271084f5dd01230d872d97a2feed003",
+    "crates/coco-runtime/src/console/os9.rs": "7255204d3844f327e3590b68de3345bf3e338ef6680e0b084367c6750f0e335a",
+    "crates/coco-runtime/src/console/platform.rs": "aa579b1f168d4b2b42ff29282e69e2219e9e82250a4707c2eeea1c488082994b",
+    "crates/coco-runtime/src/console/terminal.rs": "09ac132f2fe41509ad1f0a6e1677fa98e8d20606054536494291361a05031134",
+    "crates/coco-runtime/src/lib.rs": "a1049ba9d03c7e6cc5cb5356c20359768eac870032c656a1e36b04745b55c8a0",
+    "crates/coco-runtime/tests/console.rs": "96b6da9070f8e9b3b5c3496074d7111cd523a8c170f638bc3ad41ca7cf691ba1",
+    "examples/console/Cargo.toml": "7ce0f7cd8f07d37aad6928d9e0d5c0866ecfa517f0318573fba84dd67a05bf51",
+    "examples/console/src/lib.rs": "846af1bd108f53af18f8e5275d2b2e8990f135b8b49a05e89faab76821e05a79",
+    "runtime/console-buffer.ld": "059e6b20fd6cd21eff2e99ea359416787b566f84b2853f1a3d681d357eee28f7",
+    "runtime/console_os9.S": "8c9758141e4b99470dce4386fa263f74e3904506e8c6993a7cc8c57cf9572d8a",
+    "runtime/console_sg12_sg24.inc": "34db211627cba431c67e77e85420520f14eb920200d2080e0cfe5a953d8e6fcc",
+    "tests/console.json": "d1b81b59f07800cdb25dc91c30f134588416a4ab5815356310cb1f851bebd607",
+    "tests/console_input.json": "fb080433fb4780dd936cb6fa07e979be60f2262301096bea403c9fa9814532d1",
+    "tests/console_os9.json": "ea565a548129b0d03f3500f3968b4940686d182ccb4fe5c987c688f3462176b8",
+    "tools/build_console_driver.py": "1e496182f64006754d19d2c3f4c8d56f01f72025f57c4ca222a9690cfd61aa25",
+    "tools/cargo_coco.py": "00cfef11169b35b2a879e822c7b673ce30a9397f902fc28ff68dcd83b8d38ee6",
+    "tools/check_console_api.py": "ba3b7a45f3ca47792c7b142689b58ed96633f0e7e4ca17533c9b5278949ee958",
+    "tools/console_media.py": "03a297fb5d33c1243e941941f05daf10b5a01889ba394758cd9fc0ef19afdcd9",
+    "tools/libm_compat.py": "35b5c90b087a46167b708e8bbe2e2fa005b7b9ea803ff856dc5a59111fd7d504",
+    "tools/platform_services.py": "28c0dd4cfd86b95b1de28e029cf345a751d18c25f47c413d48ad424cf8ba2eb2",
+    "tools/profile_console_stack.py": "851b9c658077528274676cec4b6d7c0cfa63a6b78a8143796e828c8cfca696f7",
+    "tools/report_console_layout.py": "965a2e25b7eb459d00cc047278eee9612d97e2715faff9804c12f7b0246253c7",
+    "tools/rustc_coco.py": "05c71ae213e86421ab3903bd8390fd0a166805e1663290d3d21845caa43a801c",
+    "tools/smoke.py": "e51f14ca97cfed62d402ea23e7ac068f65e6ea053b91442ef90c52989adedb60",
+    "tools/test_console.py": "62fa3fb975676012dfd1076c9b61339bc4f07df68bb665e8b7577b83b94c4e61",
+    "tools/test_console_example.py": "5c56cb8bcf0af3259f5c4fa10b2e40377a540f0837960c96be1b297402caa877"
+  },
+  "limitations": [
+    "Release O2/size+LTO qualification; debug O0 is not qualified by this campaign.",
+    "OS-9 L2 PMODE needs free 8 KiB system logical mapping space; private display profile uses VDG-only configuration.",
+    "OS-9 mapped display backends executed on NitrOS-9 L1/L2; original Tandy profiles execute terminal/framebuffer logic and real keyboard input.",
+    "OS-9 interactive Cargo example is build-only; stack peaks describe the three profiled vectors, not arbitrary applications."
+  ],
+  "interactive_examples": {
+    "verified_executions": 2,
+    "results": [
+      {
+        "name": "decb-32",
+        "status": "PASS",
+        "columns": 32,
+        "verified": true,
+        "pan_right": true,
+        "pan_left": true,
+        "returned_to_basic": true,
+        "basic_program_preserved": true,
+        "artifact_sha256": "09cff06c90afc0009603c79fdcb4546c010700593f7de1bdd42b73bb499cd5cd"
+      },
+      {
+        "name": "decb-51",
+        "status": "PASS",
+        "columns": 51,
+        "verified": true,
+        "pan_right": true,
+        "pan_left": true,
+        "returned_to_basic": true,
+        "basic_program_preserved": true,
+        "artifact_sha256": "59fe9f1f08a9e2cb4efaad859a66aca92e04252aa93eac21f4196e33da25d00b"
+      }
+    ]
+  }
+}

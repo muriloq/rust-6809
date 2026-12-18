@@ -1,0 +1,26 @@
+[package]
+name = "coco-console"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+pmode4 = ["coco-runtime/console-fonts"]
+columns40 = ["pmode4"]
+columns51 = ["pmode4"]
+os9-level2 = []
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[dependencies]
+coco-runtime = { path = "../../crates/coco-runtime" }

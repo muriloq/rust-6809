@@ -1,0 +1,120 @@
+[
+  {
+    "id": "console_os9_display",
+    "source": "tests/cases/console_os9_display.rs",
+    "requires": [
+      "runtime_library",
+      "os9_api"
+    ],
+    "targets": [
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console_display"
+    ],
+    "native_probes": [
+      "runtime/console_os9.S"
+    ],
+    "runtime_optimizations": {
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1330854211
+      },
+      {
+        "input": [
+          3,
+          0,
+          0
+        ],
+        "expected": 1330854211
+      },
+      {
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "expected": 1330854211
+      },
+      {
+        "input": [
+          4,
+          1,
+          0
+        ],
+        "expected": 1330854211
+      },
+      {
+        "input": [
+          4,
+          2,
+          0
+        ],
+        "expected": 1330854211
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "compact_lto": true,
+    "runtime_features": [
+      "console-pmode",
+      "console-sg"
+    ]
+  },
+  {
+    "id": "console_os9_sg",
+    "source": "tests/cases/console_os9_display.rs",
+    "requires": [
+      "runtime_library",
+      "os9_api"
+    ],
+    "targets": [
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console_display"
+    ],
+    "native_probes": [
+      "runtime/console_os9.S"
+    ],
+    "runtime_optimizations": {
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 1330854211
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 1330854211
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ],
+    "compact_lto": true,
+    "runtime_features": [
+      "console-pmode",
+      "console-sg"
+    ]
+  }
+]

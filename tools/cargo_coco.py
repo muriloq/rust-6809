@@ -15,10 +15,13 @@ def main():
     parser.add_argument('--manifest-path',type=Path,required=True)
     parser.add_argument('--target',choices=['decb','rom','os9'],default='rom')
     parser.add_argument('--release',action='store_true')
+    parser.add_argument('--features',action='append',default=[],help='Cargo feature list; may be repeated')
     parser.add_argument('--irq',action='store_true',help='ROM only: link the VSYNC handler; application exports coco_irq_callback')
+    parser.add_argument('--console-buffer',action='store_true',help='DECB: reserve low-RAM display/canvas symbols and package a PCLEAR 7 console launcher')
     parser.add_argument('--output',type=Path,default=ROOT/'build/application')
     args=parser.parse_args()
     if args.irq and args.target!='rom':parser.error('--irq requires cartridge ROM')
+    if args.console_buffer and args.target!='decb':parser.error('--console-buffer requires --target decb')
     folder=args.output.resolve();folder.mkdir(parents=True,exist_ok=True)
     manifest=args.manifest_path.resolve()
     triple={'rom':'mc6809-unknown-none','decb':'mc6809-unknown-decb','os9':'mc6809-unknown-os9'}[args.target]
@@ -33,6 +36,7 @@ def main():
     cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
          '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2']
     if args.release:cmd.append('--release')
+    for features in args.features:cmd+=['--features',features]
     run=subprocess.run(cmd,cwd=manifest.parent,env=env,text=True,capture_output=True)
     (folder/'cargo.log').write_text(run.stdout+run.stderr)
     if run.returncode:raise RuntimeError('Cargo failed; see '+str(folder/'cargo.log'))
@@ -55,12 +59,14 @@ def main():
     else:
         artifact=folder/('test.bin' if args.target=='decb' else 'test.os9')
         flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
+        if args.console_buffer:flags+=['-Wl,-T,'+str(ROOT/'runtime/console-buffer.ld')]
         if args.target=='os9':flags+=['-Wl,--os9-name=application','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
         command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',
                  *([] if args.target=='os9' else [ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']),
                  folder/'regression.o',folder/'platform/libcoco_platform.a',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
         if args.target=='decb':
-            pack_disk(artifact,folder/'test.dsk');artifact=folder/'test.dsk'
+            loader=b'10 PCLEAR 7\r20 CLEAR 200,&H3EFF\r30 LOADM "TEST.BIN"\r40 EXEC\r50 POKE &H3E10,66\r' if args.console_buffer else None
+            pack_disk(artifact,folder/'test.dsk',loader=loader);artifact=folder/'test.dsk'
     (folder/'application.json').write_text(json.dumps(dict(manifest=str(manifest),target=triple,release=args.release,
                                                          artifact=str(artifact),execution='NOT_RUN'),indent=2)+'\n')
     if args.target!='rom':shutil.copyfile(folder/'platform/build.json',folder/'platform-services.json')

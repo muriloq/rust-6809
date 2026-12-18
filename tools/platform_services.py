@@ -4,7 +4,7 @@ from pathlib import Path
 from native_cc import driver,compile_c
 ROOT=Path(__file__).resolve().parents[1]
 def sources(platform):
- return ['runtime/services.c','runtime/std_os9_fs.c','runtime/context_os9.c','runtime/os9_api.S','runtime/os9_signals.S']if platform=='os9'else['runtime/services.c','runtime/std_decb_fs.c']
+ return ['runtime/services.c','runtime/std_os9_fs.c','runtime/context_os9.c','runtime/os9_api.S','runtime/os9_signals.S','runtime/console_os9.S']if platform=='os9'else['runtime/services.c','runtime/std_decb_fs.c']
 def build(out,platform,banked=False):
  out=Path(out);out.mkdir(parents=True,exist_ok=True);objects=[]
  for index,name in enumerate(sources(platform)):

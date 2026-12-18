@@ -31,6 +31,24 @@ class StageFailure(Exception):
 def runtime_flags(case, compiler, folder, level, log, target_flags=(), env=None):
     features = case.get("runtime_features", [])
     flags = [flag for feature in features for flag in ["--cfg", 'feature="'+feature+'"']]
+    # coco-runtime's fp09 module depends on libm even when a case uses only I/O.
+    if target_flags:
+        target_index = list(target_flags).index('--target') + 1
+        triple = Path(target_flags[target_index]).stem
+        libm = ROOT/'build/sysroot/lib/rustlib'/triple/'lib/liblibm.rlib'
+        if not libm.exists():
+            from libm_compat import prepare
+            source = prepare(folder/'libm-src')
+            libm = folder/'liblibm-target.rlib'
+            command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
+                     '-Copt-level=2', '-Cembed-bitcode=yes', *target_flags,
+                     source, '-o', libm], log, 'COMPILE_FAIL', env=env)
+        flags += ['--extern=libm='+str(libm)]
+    else:
+        command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
+                 '-Copt-level=2', ROOT/'.sources/rust/library/compiler-builtins/libm/src/lib.rs',
+                 '-o', folder/'liblibm.rlib'], log, 'COMPILE_FAIL')
+        flags += ['--extern=libm='+str(folder/'liblibm.rlib')]
     if "atomics" in features or "arc" in features:
         from atomic_dependencies import build
         flags += build(compiler,folder,level,log,target_flags,env,arc="arc" in features,
@@ -89,11 +107,11 @@ def symbols(path):
     return result
 
 
-def pack_disk(binary, output):
+def pack_disk(binary, output, loader=None):
     validate_decb(Path(binary).read_bytes())
     files = [("TEST.BIN", 2, 0, Path(binary).read_bytes()),
              ("TEST.BAS", 0, 255,
-              b'10 CLEAR 200,&H3DEF\r20 LOADM "TEST.BIN"\r30 EXEC\r40 POKE &H3E10,66\r')]
+              loader if loader is not None else b'10 CLEAR 200,&H3DEF\r20 LOADM "TEST.BIN"\r30 EXEC\r40 POKE &H3E10,66\r')]
     image = disk_image(files)
     decoded = read_files(image)
     for name, kind, flag, data in files:
@@ -506,7 +524,7 @@ def run_case(case, level, args):
         if args.target == "rom":
             native_sources += [ROOT / "runtime/cartridge.S", ROOT / "runtime/cartridge.ld"]
         if "runtime_library" in case["requires"]:
-            native_sources += list((ROOT / "crates/coco-runtime/src").glob("*.rs"))
+            native_sources += list((ROOT / "crates/coco-runtime/src").rglob("*.rs"))
             from platform_services import sources as service_sources
             native_sources += [ROOT / "runtime/decb_fs.h", ROOT / "runtime/decb_fs.c", ROOT/"runtime/os9_permissions.h", ROOT/"tools/platform_services.py"]
             if args.target!="rom":native_sources += [ROOT/name for name in service_sources(args.target)]+[ROOT/"build/sysroot/lib/rustlib"/("mc6809-unknown-"+args.target)/"lib/libcoco_platform.a"]
@@ -583,7 +601,8 @@ def run_case(case, level, args):
                     folder / "module-check.log", "ASSEMBLE_OR_LINK_FAIL")
         if args.target == "os9":
             from os9 import execute_os9
-            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile, executor=args.vector_executor)
+            result["vectors"] = execute_os9(folder, case.get("target_vectors", case["vectors"]), relocate=case.get("os9_relocation", False), profile=args.os9_profile, executor=args.vector_executor,
+                                             additional_modules=[ROOT/path for path in case.get('os9_modules', [])])
         else:
             result["vectors"] = execute(folder, case.get("target_vectors", case["vectors"]), args.target, artifact,
                                         attach_delay=case.get("attach_delay", 0), ready_revisits=case.get("ready_revisits", 0), reuse_rom=args.reuse_rom, private_disk=case.get("disk_writes",False), storage=getattr(args,"storage_rom",None))
