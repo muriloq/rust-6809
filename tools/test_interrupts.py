@@ -21,7 +21,7 @@ def main():
  stage('input-emulator',[py,'tools/setup_input_devices.py','--jobs',a.jobs])
  env['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  stage('rom',[py,'tools/smoke.py','--manifest','tests/firmware_cases.json','--target','rom','--reuse-rom','--results-dir',out/'rom'])
- stage('decb',[py,'tools/smoke.py','--manifest','tests/firmware_cases.json','--target','decb','--case','runtime_critical','--case','runtime_basic_firmware','--case','runtime_firmware_irq','--case','runtime_basic_inputs','--results-dir',out/'decb'])
+ stage('decb',[py,'tools/smoke.py','--manifest','tests/firmware_cases.json','--target','decb','--case','runtime_critical','--case','runtime_basic_firmware','--case','runtime_basic_float','--case','runtime_basic_float_bounds','--case','runtime_basic_float_precision','--case','runtime_basic_float_input_encoding','--case','runtime_basic_float_math','--case','runtime_firmware_irq','--case','runtime_basic_inputs','--results-dir',out/'decb'])
  stage('os9',[py,'tools/smoke.py','--manifest','tests/os9_devices.json','--target','os9','--os9-profile','nitros9-l1','--os9-profile','nitros9-l2','--os9-profile','tandy-l2','--os9-profile','tandy-l2-beta','--os9-profile','tandy-windowing','--results-dir',out/'os9'])
  stage('combined-rom',[py,'tools/smoke.py','--manifest','tests/interrupt_stress.json','--target','rom','--reuse-rom','--results-dir',out/'combined-rom'])
  stage('combined-decb',[py,'tools/smoke.py','--manifest','tests/interrupt_stress.json','--case','runtime_irq_driver_interleave','--target','decb','--results-dir',out/'combined-decb'])

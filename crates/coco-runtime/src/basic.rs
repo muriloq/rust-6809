@@ -1,11 +1,38 @@
-//! Firmware-backed CoCo 1/2 drivers. Public BASIC vectors; no ROM revision code
-//! copied here. IRQ callbacks must not call firmware or allocate.
+//! Firmware-backed CoCo 1/2 drivers. IRQ callbacks must not call firmware or allocate.
 use core::{marker::PhantomData,ptr::{read_volatile as read,write_volatile as write}};
 use crate::critical;
-unsafe extern "C"{fn coco_basic_putc(byte:u8);fn coco_basic_poll()->u8;fn coco_basic_joysticks(out:*mut u8);}
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum Error{NotInitialized,OutOfRange,Busy,UnsupportedSource}
+unsafe extern "C"{
+ fn coco_basic_putc(byte:u8);
+ fn coco_basic_poll()->u8;
+ fn coco_basic_joysticks(out:*mut u8);
+ fn coco_basic_fp_from_i16(request:*mut u8);
+ fn coco_basic_fp_to_i16(value:*const u8)->i16;
+ fn coco_basic_fp_binary(request:*mut u8);
+ fn coco_basic_fp_unary(request:*mut u8);
+}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum Error{NotInitialized,OutOfRange,Busy,UnsupportedSource,FloatDivisionByZero,FloatDomain,FloatOutOfRange}
 pub struct Firmware{_local:PhantomData<*mut ()>}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]pub struct Joysticks{pub right_x:u8,pub right_y:u8,pub left_x:u8,pub left_y:u8,pub buttons:u8}
+
+/// A packed five-byte Color BASIC floating-point value, not IEEE-754.
+/// The bytes are the format stored in BASIC numeric variables: biased exponent,
+/// sign in the high bit of the first mantissa byte, and 31 stored fraction bits.
+/// The normalized leading significand bit is implicit.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct BasicFloat([u8;5]);
+impl BasicFloat{
+ pub const ZERO:Self=Self([0;5]);
+ pub const ONE:Self=Self([0x81,0,0,0,0]);
+ /// Color BASIC packed representation of pi (not an IEEE constant).
+ pub const PI:Self=Self([0x82,0x49,0x0f,0xda,0xa2]);
+ /// Color BASIC packed representation of e (not an IEEE constant).
+ pub const E:Self=Self([0x82,0x2d,0xf8,0x54,0x59]);
+ /// Construct from five packed Color BASIC bytes. This does not convert IEEE values.
+ pub const fn from_packed_bytes(bytes:[u8;5])->Self{Self(bytes)}
+ pub const fn packed_bytes(self)->[u8;5]{self.0}
+ pub const fn is_zero(self)->bool{self.0[0]==0}
+}
+
 impl Firmware{
  /// # Safety
  /// BASIC ROM/RAM must be live; own its console, keyboard, analog mux and PIAs
@@ -18,6 +45,31 @@ impl Firmware{
     read(0x010c as*const u8)==0x7e&&read(0x010f as*const u8)==0x7e&&(0x0400..0x0600).contains(&ptr(0x88))
   });
   if valid{Ok(Self{_local:PhantomData})}else{Err(Error::NotInitialized)}
+ }
+ /// Enable Color BASIC's ROM floating-point routines when the mapped ROM has
+ /// the expected 1.2/1.3 entry-point signatures. Disk BASIC must remain mapped.
+ pub fn float_math(&mut self)->Result<FloatMath<'_>,Error>{
+  let compatible=unsafe{
+   read(0xa001 as*const u8)==0xcb&&
+   read(0xb9c5 as*const u8)==0x5d&&read(0xb9c6 as*const u8)==0x10&&read(0xb9c7 as*const u8)==0x27&&
+   read(0xb4f4 as*const u8)==0x0f&&read(0xb4f5 as*const u8)==0x06&&
+   read(0xb3ed as*const u8)==0xbd&&read(0xb3ee as*const u8)==0xb1&&read(0xb3ef as*const u8)==0x43&&
+   read(0xbc14 as*const u8)==0x34&&read(0xbc15 as*const u8)==0x02&&read(0xbc16 as*const u8)==0xec&&read(0xbc17 as*const u8)==0x01
+  };
+  if compatible{Ok(FloatMath{_firmware:self})}else{Err(Error::UnsupportedSource)}
+ }
+ /// Open Extended Color BASIC's transcendental function package. This checks
+ /// the mapped ECB 1.1 ROM as well as Color BASIC before exposing its entrypoints.
+ pub fn extended_float_math(&mut self)->Result<ExtendedFloatMath<'_>,Error>{
+  let base=self.float_math()?;
+  let extended=unsafe{
+   read(0x8000 as*const u8)==b'E'&&read(0x8001 as*const u8)==b'X'&&
+   read(0x8257 as*const u8)==0x83&&read(0x8258 as*const u8)==0xb0&&
+   read(0x8259 as*const u8)==0x83&&read(0x825a as*const u8)==0x78&&
+   read(0x8265 as*const u8)==0x84&&read(0x8266 as*const u8)==0x80&&
+   read(0x83ab as*const u8)==0x81&&read(0x83ac as*const u8)==0x49
+  };
+  if extended{Ok(ExtendedFloatMath{inner:base})}else{Err(Error::UnsupportedSource)}
  }
  pub fn write(&mut self,bytes:&[u8]){for &b in bytes{unsafe{coco_basic_putc(b);}}}
  pub fn poll_key(&mut self)->Option<u8>{match unsafe{coco_basic_poll()}{0=>None,v=>Some(v)}}
@@ -39,6 +91,75 @@ impl Firmware{
   });Audio{_firmware:self,saved}
  }
 }
+
+/// A borrowed handle to the Color BASIC software floating-point package.
+/// Calls mask IRQ/FIRQ, switch DP to BASIC's direct page, and restore both on return.
+pub struct FloatMath<'a>{_firmware:&'a mut Firmware}
+impl FloatMath<'_>{
+ /// Convert a signed 16-bit integer using BASIC's GIVABF routine.
+ pub fn from_i16(&mut self,value:i16)->BasicFloat{
+  let mut request=[0u8;7];request[..2].copy_from_slice(&value.to_be_bytes());
+  unsafe{coco_basic_fp_from_i16(request.as_mut_ptr());}
+  BasicFloat([request[2],request[3],request[4],request[5],request[6]])
+ }
+ /// Convert a BASIC float to i16 by truncating its fractional part toward zero.
+ /// Values outside [-32768,32767] return `FloatOutOfRange` without entering BASIC's error handler.
+ pub fn to_i16(&mut self,value:BasicFloat)->Result<i16,Error>{
+  if value.0[0]>=0x90&&value.0!=[0x90,0x80,0,0,0]{return Err(Error::FloatOutOfRange);}
+  Ok(unsafe{coco_basic_fp_to_i16(value.0.as_ptr())})
+ }
+ pub fn add(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(0,left,right)}
+ pub fn sub(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(1,left,right)}
+ pub fn mul(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(2,left,right)}
+ pub fn div(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{self.binary(3,left,right)}
+ fn binary(&mut self,op:u8,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error>{
+  if op==3&&right.0[0]==0{return Err(Error::FloatDivisionByZero);}
+  if left.0[0]==0xff||right.0[0]==0xff{return Err(Error::FloatOutOfRange);}
+  let le=left.0[0] as u16;let re=right.0[0] as u16;
+  let range_ok=match op{
+   0|1=>left.is_zero()||right.is_zero()||(le<0xfe&&re<0xfe),
+   2=>left.is_zero()||right.is_zero()||le+re<=0x17e,
+   3=>left.is_zero()||le.saturating_sub(re)<0x7e,
+   _=>false,
+  };
+  if !range_ok{return Err(Error::FloatOutOfRange);}
+  let mut request=[0u8;16];request[0]=op;
+  request[1..6].copy_from_slice(&left.0);request[6..11].copy_from_slice(&right.0);
+  unsafe{coco_basic_fp_binary(request.as_mut_ptr());}
+  Ok(BasicFloat([request[11],request[12],request[13],request[14],request[15]]))
+ }
+}
+
+/// Extended Color BASIC's transcendental functions. Angles use radians and
+/// `log` is BASIC LOG (natural logarithm). Arithmetic/conversions are inherited.
+pub struct ExtendedFloatMath<'a>{inner:FloatMath<'a>}
+impl<'a> core::ops::Deref for ExtendedFloatMath<'a>{type Target=FloatMath<'a>;fn deref(&self)->&Self::Target{&self.inner}}
+impl<'a> core::ops::DerefMut for ExtendedFloatMath<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.inner}}
+impl ExtendedFloatMath<'_>{
+ pub fn sin(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(0,x)}
+ pub fn cos(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(1,x)}
+ pub fn tan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(2,x)}
+ pub fn atan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(3,x)}
+ pub fn exp(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(4,x)}
+ pub fn log(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(5,x)}
+ pub fn sqrt(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(6,x)}
+ pub fn fix(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(7,x)}
+ fn unary(&mut self,op:u8,x:&BasicFloat)->Result<BasicFloat,Error>{
+  if x.is_zero(){match op{0|2|3=>return Ok(BasicFloat::ZERO),1=>return Ok(BasicFloat::ONE),_=>{}}}
+  if (x.is_zero()&&op==5)||(x.0[0]!=0&&x.0[1]&0x80!=0&&(op==5||op==6)){return Err(Error::FloatDomain);}
+  if x.0[0]==0xff{return Err(Error::FloatOutOfRange);}
+  if op==4{
+   let mut magnitude=x.0;magnitude[1]&=0x7f;
+   if magnitude>[0x87,0x2e,0,0,0]{return Err(Error::FloatOutOfRange);}
+  }
+  let mut request=[0u8;11];request[0]=op;request[1..6].copy_from_slice(&x.0);
+  unsafe{coco_basic_fp_unary(request.as_mut_ptr());}
+  let out=BasicFloat([request[6],request[7],request[8],request[9],request[10]]);
+  if out.is_zero(){return Ok(BasicFloat::ZERO);}
+  if out.0[0]==0xff{Err(Error::FloatOutOfRange)}else{Ok(out)}
+ }
+}
+
 pub struct Audio<'a>{_firmware:&'a mut Firmware,saved:[u8;6]}
 impl Audio<'_>{pub fn sample(&mut self,value:u8)->Result<(),Error>{if value>63{return Err(Error::OutOfRange);}critical::with(|_|unsafe{let old=read(0xff20 as*const u8);write(0xff20 as*mut u8,(old&3)|(value<<2));});Ok(())}}
 impl Drop for Audio<'_>{fn drop(&mut self){critical::with(|_|unsafe{
@@ -46,3 +167,11 @@ impl Drop for Audio<'_>{fn drop(&mut self){critical::with(|_|unsafe{
  write(0xff21 as*mut u8,self.saved[3]&!4);write(0xff20 as*mut u8,self.saved[5]);write(0xff21 as*mut u8,self.saved[3]);
  for (address,old) in [(0xff01,self.saved[0]),(0xff03,self.saved[1]),(0xff23,self.saved[2])]{let current=read(address as*const u8);write(address as*mut u8,(current&!8)|(old&8));}
 });}}
+
+#[cfg(test)]
+mod tests{
+ use super::BasicFloat;
+ #[test]fn packed_bytes_round_trip(){let b=[0x81,0x00,0x12,0x34,0x56];assert_eq!(BasicFloat::from_packed_bytes(b).packed_bytes(),b);}
+ #[test]fn zero_is_encoded_by_zero_exponent(){assert!(BasicFloat::ZERO.is_zero());assert!(BasicFloat::from_packed_bytes([0,0x80,1,2,3]).is_zero());assert!(!BasicFloat::from_packed_bytes([0x81,0x80,0,0,0]).is_zero());}
+ #[test]fn common_constants_use_color_basic_packing(){assert_eq!(BasicFloat::ONE.packed_bytes(),[0x81,0,0,0,0]);assert_eq!(BasicFloat::PI.packed_bytes(),[0x82,0x49,0x0f,0xda,0xa2]);assert_eq!(BasicFloat::E.packed_bytes(),[0x82,0x2d,0xf8,0x54,0x59]);}
+}

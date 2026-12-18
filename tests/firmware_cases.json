@@ -40,6 +40,16 @@
     ]
   },
   {
+    "id": "runtime_basic_float_bounds",
+    "source": "tests/cases/runtime_basic_float_bounds.rs",
+    "requires": ["runtime_library", "basic_firmware"],
+    "groups": ["firmware"],
+    "optimizations": { "rom": ["0", "2"], "decb": ["0", "2"] },
+    "vectors": [
+      { "input": [32768, 32767, 0], "expected": 2147516415 }
+    ]
+  },
+  {
     "id": "runtime_basic_firmware",
     "source": "tests/cases/runtime_basic_firmware.rs",
     "requires": [
@@ -74,6 +84,84 @@
         ],
         "expected": 4294901760
       }
+    ]
+  },
+  {
+    "id": "runtime_basic_float",
+    "source": "tests/cases/runtime_basic_float.rs",
+    "requires": [
+      "runtime_library",
+      "basic_firmware"
+    ],
+    "groups": [
+      "firmware"
+    ],
+    "optimizations": { "rom": ["0", "2"], "decb": ["0", "2"] },
+    "vectors": [
+      { "input": [3, 12, 0], "expected": 267854852 },
+      { "input": [65533, 12, 0], "expected": 166845692 },
+      { "input": [4, 65524, 0], "expected": 4161851645 },
+      { "input": [65529, 14, 0], "expected": 132882174 }
+    ]
+  },
+  {
+    "id": "runtime_basic_float_precision",
+    "source": "tests/cases/runtime_basic_float_precision.rs",
+    "requires": ["runtime_library", "basic_firmware"],
+    "groups": ["firmware"],
+    "optimizations": { "rom": ["0", "2"], "decb": ["0", "2"] },
+    "vectors": [
+      { "input": [1, 10, 0], "expected": 2102185164 },
+      { "input": [1, 10, 1], "expected": 205 },
+      { "input": [1, 3, 0], "expected": 2133502634 },
+      { "input": [1, 3, 1], "expected": 171 },
+      { "input": [65535, 10, 0], "expected": 2110573772 },
+      { "input": [65535, 10, 1], "expected": 205 }
+    ]
+  },
+  {
+    "id": "runtime_basic_float_input_encoding",
+    "source": "tests/cases/runtime_basic_float_precision.rs",
+    "requires": ["runtime_library", "basic_firmware"],
+    "groups": ["firmware"],
+    "optimizations": { "rom": ["0", "2"], "decb": ["0", "2"] },
+    "vectors": [
+      { "input": [1, 10, 2], "expected": 129 },
+      { "input": [1, 10, 3], "expected": 0 },
+      { "input": [1, 10, 4], "expected": 0 },
+      { "input": [1, 10, 5], "expected": 0 },
+      { "input": [1, 10, 6], "expected": 0 },
+      { "input": [1, 10, 7], "expected": 132 },
+      { "input": [1, 10, 8], "expected": 32 },
+      { "input": [1, 10, 9], "expected": 0 },
+      { "input": [1, 10, 10], "expected": 0 },
+      { "input": [1, 10, 11], "expected": 0 }
+    ]
+  },
+  {
+    "id": "runtime_basic_float_math",
+    "source": "tests/cases/runtime_basic_float_math.rs",
+    "requires": ["runtime_library", "basic_firmware"],
+    "groups": ["firmware"],
+    "optimizations": { "rom": ["0", "2"], "decb": ["0", "2"] },
+    "vectors": [
+      { "input": [0, 0, 0], "expected": 0 }, { "input": [0, 0, 1], "expected": 0 },
+      { "input": [0, 1, 0], "expected": 2153212580 },
+      { "input": [1, 0, 0], "expected": 2164260864 }, { "input": [1, 0, 1], "expected": 0 },
+      { "input": [1, 1, 0], "expected": 2148159808 },
+      { "input": [2, 0, 0], "expected": 0 }, { "input": [2, 0, 1], "expected": 0 },
+      { "input": [2, 1, 0], "expected": 2168936738 },
+      { "input": [3, 1, 0], "expected": 2152271834 }, { "input": [3, 1, 1], "expected": 162 },
+      { "input": [4, 1, 0], "expected": 2184050772 }, { "input": [4, 1, 1], "expected": 89 },
+      { "input": [5, 2, 0], "expected": 2150724119 },
+      { "input": [6, 4, 0], "expected": 2181038080 }, { "input": [6, 4, 1], "expected": 0 },
+      { "input": [7, 65533, 0], "expected": 2193620992 }, { "input": [7, 65533, 1], "expected": 0 },
+      { "input": [8, 0, 0], "expected": 2185826266 }, { "input": [8, 0, 1], "expected": 162 },
+      { "input": [9, 0, 0], "expected": 2184050772 }, { "input": [9, 0, 1], "expected": 89 },
+      { "input": [10, 0, 0], "expected": 3134586884 },
+      { "input": [11, 65535, 0], "expected": 3134586884 },
+      { "input": [12, 88, 0], "expected": 3134586885 },
+      { "input": [12, 65448, 0], "expected": 3134586885 }
     ]
   },
   {
