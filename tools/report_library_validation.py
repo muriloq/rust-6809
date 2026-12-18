@@ -32,7 +32,7 @@ def main():
         require(row.get('verified')and row['execution']=='PASS','unverified example '+row['id'])
         require(hashlib.sha256(Path(row['artifact']).read_bytes()).hexdigest()==row['artifact_sha256'],'example artifact changed')
     viewers=[read(folder/'result.json')for folder in a.viewer]
-    require({row['columns']for row in viewers}=={32,40,51},'missing viewer column configuration')
+    require({row['columns']for row in viewers}=={32,40,42,51},'missing viewer column configuration')
     require(all(row['status']=='PASS'and row['verified']for row in viewers),'unverified viewer')
     kernels=[]
     for folder in a.kernels:

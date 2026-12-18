@@ -222,7 +222,7 @@ fn keyboard_special_keys_and_line_editor() {
 #[cfg(feature="bitmap")]
 fn font_presets_fit_the_advertised_modes() {
     use coco_console::font::*;
-    for (data,width,columns) in [(&FONT_8X8,8,32),(&FONT_6X8,6,40),(&FONT_5X8,5,51)] {
+    for (data,width,columns) in [(&FONT_8X8,8,32),(&FONT_6X8,6,40),(&FONT_6X8,6,42),(&FONT_5X8,5,51)] {
         let f=Font::new(data,32,width,8).unwrap();
         assert_ne!(f.row(b'A',0),0); assert_eq!(f.row(b' ',0),0);
         assert!(Framebuffer::bitmap(Mode::Pmode4,&mut [0;6144],f,columns,ColorConflictPolicy::RecolorGroup).is_ok());
@@ -301,4 +301,58 @@ fn a_custom_memory_provider_cannot_shrink_into_unchecked_writes() {
     }
     let mut renderer=NativeVdgRenderer::new(Shrinking{data:[0;512],calls:0}).unwrap();
     assert_eq!(renderer.draw_cell(Position::new(31,15),Cell::BLANK),Err(Error::BufferTooSmall));
+}
+
+#[test]
+fn portuguese_utf8_and_ansi_use_one_cell_per_accented_character(){
+ let mut screen=[Cell::BLANK;64];let mut cells=screen;
+ let mut t=Terminal::with_canvas(CellDisplay::new(&mut screen,Size::new(32,2)).unwrap(),32,&mut cells).unwrap();
+ t.write_str("ação ÁÉÍÓÚ àâêôõ üÇ").unwrap();
+ let expected="ação ÁÉÍÓÚ àâêôõ üÇ".chars().map(|c|c as u8).collect::<Vec<_>>();
+ assert_eq!(t.cursor_position(),Position::new(expected.len()as u16,0));
+ for(i,b)in expected.iter().enumerate(){assert_eq!(t.cell(i as u16,0).unwrap().glyph,*b);}
+ t.write_str("\x1b[1;4mé\x1b[22;24mç").unwrap();
+ let styled=t.cell(expected.len()as u16,0).unwrap();assert_eq!(styled.glyph,0xe9);assert!(styled.style.bold()&&styled.style.underline());
+ let plain=t.cell(expected.len()as u16+1,0).unwrap();assert_eq!(plain.glyph,0xe7);assert!(!plain.style.bold()&&!plain.style.underline());
+}
+
+#[cfg(feature="bitmap")]
+#[test]
+fn bitmap_styles_work_in_every_renderable_mode_and_all_pmode4_columns(){
+ use coco_console::display::BitmapRenderer;
+ use coco_graphics::*;
+ use coco_video::MemoryBuffer;
+ fn check<M:VideoMode>(width:u8,height:u8,columns:u16){
+  let mut glyph=vec![0x80;height as usize];glyph[height as usize-1]=0;
+  for flags in 0..4{
+   let mut bytes=vec![0;M::BUFFER_BYTES+2];bytes[0]=0x6d;bytes[M::BUFFER_BYTES+1]=0xa7;
+   {
+    let font=Font::new(&glyph,0xe3,width,height).unwrap();
+    let buffer=MemoryBuffer::new(M::MODE,&mut bytes[1..M::BUFFER_BYTES+1]).unwrap();
+    let mut d=BitmapRenderer::<M,_>::from_video(buffer,font,columns,ColorConflictPolicy::RecolorGroup).unwrap();
+    let mut style=Style::DEFAULT;style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);
+    d.draw_cell(Position::new(columns-1,0),Cell::new(0xe3,style)).unwrap();
+    let raw=d.memory().unwrap();let(w,h)=M::MODE.pixels();let zoom=((256+w-1)/w).max((192+h-1)/h);
+    let cw=width as usize*zoom as usize*w as usize/256;let ch=height as usize*zoom as usize*h as usize/192;
+    for y in 0..ch{for x in 0..w as usize{
+     let source_y=y*height as usize/ch;let inside=x>=(columns as usize-1)*cw&&x<columns as usize*cw;
+     let column=if inside{(x-(columns as usize-1)*cw)*width as usize/cw}else{255};
+     let expected=inside&&((source_y+1<height as usize&&(column==0||flags&1!=0&&column==1))||flags&2!=0&&source_y+1==height as usize);
+     let code=if M::KIND==0{(raw[y*(w as usize/8)+x/8]>>(7-x%8))&1}
+       else if M::KIND==1{(raw[y*(w as usize/4)+x/4]>>((3-x%4)*2))&3}
+       else{(raw[y*32+x/2]>>if x%2==0{3}else{2})&1};
+     assert_eq!(code!=0,expected,"{:?} cols={columns} flags={flags} x={x} y={y}",M::MODE);
+    }}
+    let oracle=raw.to_vec();
+    let mut dynamic_bytes=vec![0;M::BUFFER_BYTES];
+    let mut dynamic=Framebuffer::bitmap(M::MODE,&mut dynamic_bytes,Font::new(&glyph,0xe3,width,height).unwrap(),columns,ColorConflictPolicy::RecolorGroup).unwrap();
+    dynamic.draw_cell(Position::new(columns-1,0),Cell::new(0xe3,style)).unwrap();
+    assert_eq!(dynamic.memory().unwrap(),oracle);
+   }
+   assert_eq!((bytes[0],bytes[M::BUFFER_BYTES+1]),(0x6d,0xa7));
+  }
+ }
+ check::<Pmode0>(4,8,32);check::<Pmode1>(4,8,32);check::<Pmode2>(4,8,32);check::<Pmode3>(4,8,32);
+ for(width,columns)in [(8,32),(6,40),(6,42),(5,51)]{check::<Pmode4>(width,8,columns);}
+ check::<Sg8>(2,6,32);check::<Sg12>(2,6,32);check::<Sg24>(2,6,32);
 }

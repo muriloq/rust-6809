@@ -20,8 +20,8 @@ impl<'f,B:VideoMemory> TextRenderer<'f,B>{
     /// PT: Política SG obrigatória; tamanhos de fonte são corrigidos para 4:3.
     /// EN: Explicit SG policy; font sizes are corrected for 4:3.
     pub fn from_video(mut buffer:B,font:Option<Font<'f>>,columns:u16,policy:ColorConflictPolicy)->Result<Self>{
-        if !matches!(columns,32|40|51){return Err(Error::InvalidInput);}
-        let mode=buffer.mode();let(w,h)=mode.pixels();
+        if !matches!(columns,32|40|42|51){return Err(Error::InvalidInput);}
+        let mode=buffer.mode();if columns==42&&mode!=Mode::Pmode4{return Err(Error::InvalidInput);}let(w,h)=mode.pixels();
         let(width,height,fw,fh,rows)=if let Some(f)=&font{
             if !cfg!(feature="bitmap")||mode==Mode::Vdg{return Err(Error::Unsupported);}
             let zoom=((256+w-1)/w).max((192+h-1)/h);

@@ -1,7 +1,7 @@
 #![no_std]
 use coco_console::{Cell, CellRenderer as Display, Input, Keyboard, Key, KeyEncoding, Result, Terminal};
-#[cfg(all(feature="columns40", feature="columns51"))]
-compile_error!("select columns40 or columns51, not both");
+#[cfg(any(all(feature="columns40",feature="columns42"),all(feature="columns40",feature="columns51"),all(feature="columns42",feature="columns51")))]
+compile_error!("select only one of columns40, columns42 or columns51");
 
 fn viewer<B: Display, I: Input>(display:B,input:I,encoding:KeyEncoding,cells:&mut [Cell])->Result<()> {
     // A 64-column logical canvas; 16 rows in native mode, 24 in PMODE 4.
@@ -12,6 +12,11 @@ fn viewer<B: Display, I: Input>(display:B,input:I,encoding:KeyEncoding,cells:&mu
         .text("This line continues beyond the visible screen. Pan to read it.")
         .at(2,4).text("+---+").down(1).left(5).text("|   |")
         .down(1).left(5).text("+---+").finish()?;
+    #[cfg(feature="pmode4")]
+    terminal.batch().at(0,9).text("Minúsculas: ação, café, português.")
+        .at(0,11).text("\x1b[1mNegrito: ÁÉÍÓÚ ãõç\x1b[22m")
+        .at(0,13).text("\x1b[4mSublinhado: àâêô ü\x1b[24m")
+        .at(0,15).text("\x1b[1;4mAmbos: ABC abc Çç\x1b[0m").finish()?;
     terminal.set_cursor_visible(false)?;
     let mut keyboard=Keyboard::with_encoding(input,encoding);
     loop {
@@ -29,15 +34,16 @@ fn viewer<B: Display, I: Input>(display:B,input:I,encoding:KeyEncoding,cells:&mu
 fn font()->coco_console::font::Font<'static> {
     use coco_console::font::*;
     #[cfg(feature="columns51")] let(data,width)=(&FONT_5X8,5);
-    #[cfg(all(feature="columns40",not(feature="columns51")))] let(data,width)=(&FONT_6X8,6);
-    #[cfg(not(any(feature="columns40",feature="columns51")))] let(data,width)=(&FONT_8X8,8);
+    #[cfg(all(any(feature="columns40",feature="columns42"),not(feature="columns51")))] let(data,width)=(&FONT_6X8,6);
+    #[cfg(not(any(feature="columns40",feature="columns42",feature="columns51")))] let(data,width)=(&FONT_8X8,8);
     match Font::new(data,32,width,8){Ok(f)=>f,Err(_)=>loop{}}
 }
 #[cfg(feature="pmode4")]
 fn columns()->u16 {
     #[cfg(feature="columns51")] {51}
-    #[cfg(all(feature="columns40",not(feature="columns51")))] {40}
-    #[cfg(not(any(feature="columns40",feature="columns51")))] {32}
+    #[cfg(all(feature="columns42",not(feature="columns51")))] {42}
+    #[cfg(all(feature="columns40",not(any(feature="columns42",feature="columns51"))))] {40}
+    #[cfg(not(any(feature="columns40",feature="columns42",feature="columns51")))] {32}
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn coco_main()->u16 {

@@ -104,3 +104,33 @@ fn aspect<M:VideoMode>(){
  let mut canvas=s.native_canvas(RejectConflict);
  assert_eq!(canvas.fill_solid(&Rectangle::new(EgPoint::new(0,0),Size::new(1,1)),SgColor::Ink(Ink::Blue)),Err(Error::ColorConflict));
 }
+
+#[cfg(feature="fonts")]
+#[test]
+fn every_bitmap_preset_contains_lowercase_and_portuguese_glyphs(){
+ use coco_graphics::font::*;
+ let presets:[(&[u8],u8,u8);9]=[(&FONT_2X6,2,6),(&FONT_4X8,4,8),(&FONT_5X8,5,8),(&FONT_6X8,6,8),(&FONT_8X8,8,8),(&FONT_4X12,4,12),(&FONT_5X12,5,12),(&FONT_6X12,6,12),(&FONT_8X12,8,12)];
+ for(data,w,h)in presets{
+  let f=Font::new(data,FONT_FIRST,w,h).unwrap();assert_eq!(f.glyph_count(),224);
+  for ch in "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ".chars(){
+   let rows:Vec<_>=(0..h).map(|y|f.row(ch as u8,y)).collect();
+   assert!(rows.iter().any(|&r|r!=0),"{w}x{h} {ch}");
+   assert_ne!(rows,(0..h).map(|y|f.row(b'?',y)).collect::<Vec<_>>(),"fallback {w}x{h} {ch}");
+   assert!(rows.iter().all(|r|r&((1u16<<(8-w))-1)as u8==0));
+  }
+  assert_ne!((0..h).map(|y|f.row(b'A',y)).collect::<Vec<_>>(),(0..h).map(|y|f.row(b'a',y)).collect::<Vec<_>>());
+ }
+}
+#[cfg(feature="fonts")]
+#[test]
+fn editable_accents_and_mark_shapes_are_distinct(){
+ use coco_graphics::font::*;
+ let f=Font::new(&FONT_5X8,32,5,8).unwrap();
+ assert_eq!((f.row(0xe1,0),f.row(0xe1,1)),(0x10,0x20));
+ assert_eq!((f.row(0xe0,0),f.row(0xe0,1)),(0x40,0x20));
+ assert_eq!((f.row(0xe2,0),f.row(0xe2,1)),(0x20,0x50));
+ assert_eq!((f.row(0xe3,0),f.row(0xe3,1)),(0x50,0xa0));
+ assert_eq!((f.row(0xe7,6),f.row(0xe7,7)),(0x20,0x40));
+ let mut data=FONT_6X8;let mut f=Font::from_mut(&mut data,32,6,8).unwrap();
+ f.set_glyph(0xe3,&[0x84;8]).unwrap();for y in 0..8{assert_eq!(f.row(0xe3,y),0x84);}
+}

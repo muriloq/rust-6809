@@ -14,7 +14,7 @@ A API oferece limpeza e apagamento, posicionamento absoluto/relativo, salvar/res
 
 `batch().at(...).text(...).down(...).left(...).finish()` executa imediatamente, mantém o primeiro erro e ignora os comandos seguintes. Não monta uma string intermediária. Escrita pode ser parcial quando ocorre erro. `reset` e `redraw` oferecem recuperação quando a grade retida está disponível.
 
-O terminal trabalha com bytes, não como um terminal Unicode. A saída de strings Rust envia seus bytes UTF-8 ao parser; use ASCII ou glifos codificados explicitamente em um byte. `read_char` converte um byte em `char` Rust e não monta sequências UTF-8. O renderizador VDG usa o conjunto de caracteres do hardware; uma fonte bitmap pode fornecer outro intervalo de glifos de um byte.
+`write_str`, `write_char` e a formatação Rust decodificam escalares UTF-8 e mapeiam U+0000–U+00FF para códigos de glifo de um byte. Assim, `"ação, café, português"` usa uma célula por letra. `write_bytes` continua orientado a bytes (códigos Latin-1 e ANSI), sem decodificação UTF-8 incremental. Escalares fora da faixa viram `?`; acentos combinantes decompostos não são normalizados. Na entrada, `read_char` converte um byte em `char` Rust. Os renderizadores VDG nativos preservam o conjunto do hardware.
 
 ## Rolagem, quebra e panning
 
@@ -45,7 +45,7 @@ Em strings Rust, ESC é `\x1b`; por exemplo, `"abc\x1b[2B\x1b[30Ddef"`. Sequênc
 
 ## Fontes, cores e colunas
 
-`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` exige política explícita. O número de colunas é 32, 40 ou 51 e deve caber com a [correção de proporção](aspect.md). Use fontes 8/6/5×8 ou ×12 para PMODE 4; PMODE 3 normalmente usa 4×8/12. Fontes SG de 2×6 mantêm 32 colunas com menos linhas.
+`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` exige política explícita. O número de colunas é 32, 40, 42 ou 51 e deve caber com a [correção de proporção](aspect.md). Use fontes 8/6/5×8 ou ×12 para PMODE 4; PMODE 3 normalmente usa 4×8/12. Fontes SG de 2×6 mantêm 32 colunas com menos linhas.
 
 `AnsiPalette` torna explícita a aproximação das oito cores ANSI: índices 0/1 no monocromático, 0..3 nos PMODEs coloridos e preto/tintas no SG. Seus arrays são validados por `set_palette`. Inversão troca primeiro plano e fundo; negrito e sublinhado são aproximações bitmap. Glifos nativos têm suporte limitado a atributos.
 
@@ -62,3 +62,16 @@ Escolha `KeyEncoding::ColorBasic`, `Os9` ou `Ansi`. Códigos nativos de setas s�
 `FirmwareInput` retém lookahead de um byte para prontidão. `Os9Input` exige caminho SCF exclusivo, usa `SS.Ready`, leitura raw e restaura opções ao fechar. `ReaderInput` permite leitura bloqueante de arquivos/pipes; não inventa prontidão não bloqueante para eles.
 
 Veja [o viewer completo](../../examples/console/src/lib.rs), [texto nativo](../../examples/console-native/src/lib.rs) e [fonte editável](../../examples/console-fonts/src/lib.rs).
+
+## Texto bitmap, pt-BR e 42 colunas
+
+Todas as fontes bitmap fornecidas incluem minúsculas próprias e acentos pt-BR, incluindo `áàâãéêíóôõúüç` e formas maiúsculas. O preset SG 2×6 é deliberadamente grosseiro: a baixa resolução pode fundir detalhes, mas existem glifos acentuados em vez de fallback `?`. Todos os renderizadores bitmap aplicam negrito (dilatação horizontal de um pixel) e sublinhado (última linha da fonte), isolados ou juntos. Isso cobre PMODE 4 em 32 colunas, PMODE 0–3 e texto bitmap SG8/12/24 quando a fonte cabe, além de PMODE 4 em 40/42/51 colunas. SG4 permite desenhar fontes pelo canvas gráfico; seu preset com proporção corrigida não comporta um terminal bitmap de 32 colunas. Renderizadores com glifos VDG nativos, inclusive os repetidos em SG, mantêm suas limitações.
+
+No PMODE 4, 40 e 42 colunas usam células de seis pixels e deixam 16 ou quatro pixels livres à direita, respectivamente; 32 usa oito pixels e 51 usa cinco. A opção de 42 colunas é exclusiva do PMODE 4. Com altura oito são 24 linhas; com altura doze são 16 linhas. Os atributos ficam recortados na própria célula, inclusive na última coluna.
+
+```rust
+terminal.write_str("ação \x1b[1mNEGRITO áéíóú\x1b[22m \x1b[4msublinhado çãõ\x1b[24m")?;
+terminal.write_str("\x1b[1;4mNegrito e sublinhado\x1b[0m")?;
+```
+
+Os mesmos atributos podem ser usados com `Style::set_bold` e `Style::set_underline` em chamadas diretas a `draw_cell`. SGR 22/24 desligam apenas o atributo correspondente; SGR 0 reinicia o estilo. Veja o [viewer completo](../../examples/console/src/lib.rs) e a [prévia da fonte](../assets/ptbr-font-5x8.png).

@@ -13,8 +13,8 @@ impl<'f,M:VideoMode,B:VideoMemory> BitmapRenderer<'f,M,B>{
     pub fn from_video(mut buffer:B,font:Font<'f>,columns:u16,policy:ColorConflictPolicy)->Result<Self>{
         if buffer.mode()!=M::MODE{return Err(Error::InvalidInput);}
         let font=Some(font);
-        if !matches!(columns,32|40|51){return Err(Error::InvalidInput);}
-        let mode=buffer.mode();let(w,h)=mode.pixels();
+        if !matches!(columns,32|40|42|51){return Err(Error::InvalidInput);}
+        let mode=buffer.mode();if columns==42&&mode!=Mode::Pmode4{return Err(Error::InvalidInput);}let(w,h)=mode.pixels();
         let(width,height,fw,fh,rows)=if let Some(f)=&font{
             if !cfg!(feature="bitmap")||mode==Mode::Vdg{return Err(Error::Unsupported);}
             let zoom=((256+w-1)/w).max((192+h-1)/h);

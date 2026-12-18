@@ -59,3 +59,7 @@ Errors: `BufferTooSmall`, `InvalidInput`, `NonCanonical`, `ColorConflict`, `Colo
 ## Optional embedded-graphics
 
 Feature `embedded-graphics` adds `embedded-graphics-core`, without enabling it in runtime. Bitmaps implement `DrawTarget` directly; semigraphics implement it through an explicit-policy `Canvas`. `clear`, `fill_solid` and `fill_contiguous` have specific implementations. Clipped pixels' colors are still consumed from contiguous fills. See the [complete program](../../examples/graphics-embedded/src/lib.rs).
+
+## Expanded bitmap font data
+
+Presets now cover slots 32–255 (`FONT_FIRST=32`, `FONT_GLYPHS=224`): ASCII/lowercase, pt-BR accents and selected additional accented Latin letters. Other extended slots use `?`, and U+00A0 is blank. Data is MSB-first and remains editable with `Font::from_mut`/`set_glyph`, including accented slots such as 0xE3 (`ã`). Tables require 1792 bytes at height eight, 2688 at height twelve and 1344 for 2×6. Only referenced presets are linked. Custom fonts keep their explicitly supplied glyph range; no accents are synthesized for them. Programs with fixed array sizes must update those sizes or infer them from the preset.

@@ -14,7 +14,7 @@ The API provides clear/erase, absolute/relative positioning, cursor save/restore
 
 `batch().at(...).text(...).down(...).left(...).finish()` executes immediately, retains the first error and skips subsequent commands. It does not build an intermediate string. Writes can be partial on errors. `reset` and `redraw` offer recovery where a retained grid is available.
 
-The terminal is byte-oriented, not a Unicode terminal. Rust string output passes its UTF-8 bytes to the parser; use ASCII or explicitly encoded single-byte glyphs. `read_char` maps one byte to a Rust `char` and does not assemble UTF-8 sequences. Native VDG rendering maps to the hardware character set; a bitmap font can supply another single-byte glyph range.
+`write_str`, `write_char` and Rust formatting decode UTF-8 scalars and map U+0000–U+00FF to single-byte glyph codes. Thus `"ação, café, português"` uses one cell per letter. `write_bytes` remains byte-oriented (Latin-1 glyph codes plus ANSI); it is not a streaming UTF-8 decoder. Unsupported Unicode scalars become `?`; decomposed combining accents are not normalized. Input `read_char` maps one byte to a Rust `char`. Native VDG renderers retain their hardware character set.
 
 ## Scrolling, wrapping and panning
 
@@ -45,7 +45,7 @@ In Rust strings ESC is `\x1b`; for example, `"abc\x1b[2B\x1b[30Ddef"`. Sequences
 
 ## Fonts, colors and columns
 
-`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` requires an explicit policy. Columns are 32, 40 or 51 and must fit with [aspect correction](aspect.md). Use 8/6/5×8 or ×12 fonts for PMODE 4; PMODE 3 normally uses 4×8/12. SG 2×6 fonts retain 32 columns with fewer rows.
+`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` requires an explicit policy. Columns are 32, 40, 42 or 51 and must fit with [aspect correction](aspect.md). Use 8/6/5×8 or ×12 fonts for PMODE 4; PMODE 3 normally uses 4×8/12. SG 2×6 fonts retain 32 columns with fewer rows.
 
 `AnsiPalette` makes eight-color ANSI approximation explicit: indices 0/1 for monochrome, 0..3 for color PMODEs and black/inks for SG. `set_palette` validates its arrays. Inverse swaps foreground/background; bold and underline are bitmap approximations. Native glyphs have limited attribute support.
 
@@ -62,3 +62,16 @@ Select `KeyEncoding::ColorBasic`, `Os9` or `Ansi`. Native arrows are normalized;
 `FirmwareInput` retains one lookahead byte for readiness. `Os9Input` requires an exclusive SCF path, uses `SS.Ready` and raw reads, and restores options on close. `ReaderInput` supports blocking file/pipe input; it does not invent nonblocking readiness for them.
 
 See the [complete viewer](../../examples/console/src/lib.rs), [native text](../../examples/console-native/src/lib.rs) and [editable font](../../examples/console-fonts/src/lib.rs) programs.
+
+## Bitmap text, pt-BR and 42 columns
+
+Every supplied bitmap font includes distinct lowercase and pt-BR accents, including `áàâãéêíóôõúüç` and uppercase forms. The SG 2×6 preset is deliberately coarse: low resolution can merge details, although it has actual accented glyphs rather than fallback `?`. All bitmap renderers apply bold (one-pixel horizontal dilation) and underline (last font row), individually or together. This covers 32-column PMODE 4, PMODE 0–3 and SG8/12/24 bitmap text where the font fits, plus PMODE 4 40/42/51 columns. SG4 supports drawing with fonts through the graphics canvas; its aspect-corrected preset cannot fit a 32-column bitmap terminal. Native VDG glyph renderers, including native glyphs repeated in SG modes, keep their existing limitations.
+
+For PMODE 4, 40 and 42 columns both use six-pixel cells, leaving 16 or four unused pixels respectively; 32 uses eight-pixel cells and 51 uses five. The 42-column option is restricted to PMODE 4. At height eight these layouts have 24 rows; height twelve gives 16 rows. Every attribute is clipped to its own cell, including the final cell near the screen edge.
+
+```rust
+terminal.write_str("ação \x1b[1mNEGRITO áéíóú\x1b[22m \x1b[4msublinhado çãõ\x1b[24m")?;
+terminal.write_str("\x1b[1;4mNegrito e sublinhado\x1b[0m")?;
+```
+
+The same attributes are available through `Style::set_bold` and `Style::set_underline` for direct `draw_cell` calls. Set SGR 22/24 to disable only the corresponding attribute; SGR 0 resets the style. See the [complete viewer](../../examples/console/src/lib.rs) and [font preview](../assets/ptbr-font-5x8.png).

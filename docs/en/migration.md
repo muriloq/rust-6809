@@ -17,7 +17,7 @@
 
 For bitmap text, construct a RAM `MemoryBuffer` or a presentation guard and pass it to `BitmapRenderer::<Mode,_>::from_video`. Use `NativeGlyphRenderer` for VDG glyphs in semigraphics; use `NativeVdgRenderer` for basic VDG without graphics dependencies.
 
-The viewer package becomes `coco-console-demo`, avoiding a name collision with crate `coco-console`. Its `columns40`, `columns51` and `os9-level2` flags remain explicit. The API does not offer 80 columns.
+The viewer package becomes `coco-console-demo`, avoiding a name collision with crate `coco-console`. Its `columns40`, `columns42`, `columns51` and `os9-level2` flags remain explicit. The API does not offer 80 columns.
 
 Aspect correction can change bitmap cell dimensions and row counts. Query renderer dimensions instead of assuming 24 rows in every mode. Supply `logical_columns * visible_rows` cells for a retained canvas.
 

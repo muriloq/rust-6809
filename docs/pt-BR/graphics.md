@@ -59,3 +59,7 @@ Erros: `BufferTooSmall`, `InvalidInput`, `NonCanonical`, `ColorConflict`, `Color
 ## embedded-graphics opcional
 
 A feature `embedded-graphics` adiciona `embedded-graphics-core`, sem habilitá-la no runtime. Bitmaps implementam `DrawTarget` diretamente; semigráficos o implementam através de `Canvas` com política. `clear`, `fill_solid` e `fill_contiguous` têm implementações específicas. Cores de pixels recortados ainda são consumidas de um preenchimento contíguo. Veja [o programa completo](../../examples/graphics-embedded/src/lib.rs).
+
+## Dados ampliados das fontes bitmap
+
+Os presets agora cobrem os códigos 32–255 (`FONT_FIRST=32`, `FONT_GLYPHS=224`): ASCII/minúsculas, acentos pt-BR e algumas letras latinas acentuadas adicionais. Os demais códigos estendidos usam `?`; U+00A0 é branco. Os dados MSB-first continuam editáveis com `Font::from_mut`/`set_glyph`, inclusive posições como 0xE3 (`ã`). As tabelas ocupam 1792 bytes com altura oito, 2688 com altura doze e 1344 em 2×6. Apenas presets referenciados são vinculados. Fontes próprias mantêm o intervalo fornecido explicitamente, sem síntese automática de acentos. Programas com arrays de tamanho fixo precisam atualizar os tamanhos ou inferi-los do preset.

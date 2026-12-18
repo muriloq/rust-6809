@@ -10,6 +10,7 @@ crate-type = ["staticlib"]
 default = []
 pmode4 = ["coco-console/fonts", "dep:coco-video", "dep:coco-graphics"]
 columns40 = ["pmode4"]
+columns42 = ["pmode4"]
 columns51 = ["pmode4"]
 os9-level2 = []
 

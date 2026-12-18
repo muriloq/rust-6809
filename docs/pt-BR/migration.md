@@ -17,7 +17,7 @@
 
 Nos bitmaps, construa `MemoryBuffer` para RAM ou um guard de vídeo para exibição; passe-o a `BitmapRenderer::<Modo,_>::from_video`. Para glifos VDG em semigráficos use `NativeGlyphRenderer`; para VDG básico sem dependências gráficas use `NativeVdgRenderer`.
 
-O pacote do viewer passa a `coco-console-demo`, evitando colisão com o crate `coco-console`. Seus argumentos `columns40`, `columns51` e `os9-level2` continuam explícitos. A API não oferece 80 colunas.
+O pacote do viewer passa a `coco-console-demo`, evitando colisão com o crate `coco-console`. Seus argumentos `columns40`, `columns42`, `columns51` e `os9-level2` continuam explícitos. A API não oferece 80 colunas.
 
 As dimensões de célula e o número de linhas bitmap podem mudar pela correção de proporção. Consulte as dimensões do renderizador em vez de assumir 24 linhas em todos os modos. Forneça canvas com `logical_columns * visible_rows` células.
 

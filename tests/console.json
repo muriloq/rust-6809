@@ -487,5 +487,48 @@
     "os9_modules": [
       ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
     ]
+  },
+  {
+    "id": "console_ptbr_pmode4",
+    "source": "tests/cases/console_ptbr_pmode4.rs",
+    "requires": [
+      "runtime_library"
+    ],
+    "targets": [
+      "decb",
+      "os9",
+      "host"
+    ],
+    "groups": [
+      "console"
+    ],
+    "console_library": true,
+    "compact_lto": true,
+    "runtime_features": [],
+    "runtime_optimizations": {
+      "decb": "2",
+      "os9": "2"
+    },
+    "vectors": [
+      {
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected": 1347699282
+      },
+      {
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "expected": 1347699282
+      }
+    ],
+    "os9_modules": [
+      ".sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9"
+    ]
   }
 ]

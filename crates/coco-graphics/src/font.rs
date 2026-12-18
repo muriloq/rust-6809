@@ -1,4 +1,4 @@
-//! PT: Fontes ASCII editáveis, sem heap. EN: Editable ASCII fonts without a heap.
+//! PT: Fontes editáveis ASCII e pt-BR, sem heap. EN: Editable ASCII and pt-BR fonts without a heap.
 //! Original fixed-cell ASCII bitmap fonts. Rows are MSB-first, one byte per
 //! scanline, glyphs consecutive from `first`. Width/height include spacing.
 use super::{Error, Result};
@@ -65,12 +65,9 @@ pub fn row(&self, glyph: u8, row: u8) -> u8 {
     }
 }
 
-/// 5x8 font for 51 columns in PMODE 4 (255 of 256 pixels).
-/// Clone this data into caller RAM and use Font::from_mut to edit glyphs.
 #[cfg(feature = "fonts")]
 
-#[doc = "PT: Interface pública `FONT_5X8`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_5X8`; see the module contract and bilingual reference."]
-pub static FONT_5X8: [u8; 768] = [
+const ASCII_5X8: [u8; 768] = [
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 32
     0x20, 0x20, 0x20, 0x20, 0x20, 0x00, 0x20, 0x00, // 33
     0x50, 0x50, 0x50, 0x00, 0x00, 0x00, 0x00, 0x00, // 34
@@ -169,22 +166,89 @@ pub static FONT_5X8: [u8; 768] = [
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 127
 ];
 
+/// PT: Primeiro código e quantidade de glifos dos presets. EN: Preset first code and glyph count.
+#[cfg(feature="fonts")]
+pub const FONT_FIRST:u8=32;
+#[cfg(feature="fonts")]
+pub const FONT_GLYPHS:usize=224;
+
+#[cfg(feature="fonts")]
+const fn accented(code:u8)->(u8,u8){
+    // Marks: 1 grave, 2 acute, 3 circumflex, 4 tilde, 5 diaeresis, 6 cedilla.
+    match code {
+        192=>(b'A',1),193=>(b'A',2),194=>(b'A',3),195=>(b'A',4),196=>(b'A',5),199=>(b'C',6),
+        200=>(b'E',1),201=>(b'E',2),202=>(b'E',3),203=>(b'E',5),
+        204=>(b'I',1),205=>(b'I',2),206=>(b'I',3),207=>(b'I',5),209=>(b'N',4),
+        210=>(b'O',1),211=>(b'O',2),212=>(b'O',3),213=>(b'O',4),214=>(b'O',5),
+        217=>(b'U',1),218=>(b'U',2),219=>(b'U',3),220=>(b'U',5),221=>(b'Y',2),
+        224=>(b'a',1),225=>(b'a',2),226=>(b'a',3),227=>(b'a',4),228=>(b'a',5),231=>(b'c',6),
+        232=>(b'e',1),233=>(b'e',2),234=>(b'e',3),235=>(b'e',5),
+        236=>(b'i',1),237=>(b'i',2),238=>(b'i',3),239=>(b'i',5),241=>(b'n',4),
+        242=>(b'o',1),243=>(b'o',2),244=>(b'o',3),245=>(b'o',4),246=>(b'o',5),
+        249=>(b'u',1),250=>(b'u',2),251=>(b'u',3),252=>(b'u',5),253=>(b'y',2),255=>(b'y',5),
+        _=>(b'?',0),
+    }
+}
+#[cfg(feature="fonts")]
+const fn latin1_5x8()->[u8;1792]{
+    let mut out=[0;1792];let mut code=32usize;
+    while code<256 {
+        let dest=(code-32)*8;
+        if code<128 {let mut y=0;while y<8{out[dest+y]=ASCII_5X8[dest+y];y+=1;}}
+        else if code!=160 {
+            let(base,mark)=accented(code as u8);let source=(base as usize-32)*8;
+            if mark==0 {let mut y=0;while y<8{out[dest+y]=ASCII_5X8[source+y];y+=1;}}
+            else if mark==6 {
+                // Separate capital/x-height bodies, leaving room for the tail.
+                let body=if base==b'C'{[0x70,0x88,0x80,0x80,0x88,0x70]}else{[0,0,0x70,0x80,0x88,0x70]};
+                let mut y=0;while y<6{out[dest+y]=body[y];y+=1;}
+                out[dest+6]=0x20;out[dest+7]=0x40;
+            }else{
+                if base>=b'a' {
+                    // Lowercase x-height already leaves two rows for accents.
+                    let mut y=2;while y<7{out[dest+y]=ASCII_5X8[source+y];y+=1;}
+                }else{
+                    let body=match base{
+                        b'A'=>[0x70,0x88,0xf8,0x88,0x88],b'E'=>[0xf8,0x80,0xf0,0x80,0xf8],
+                        b'I'=>[0x70,0x20,0x20,0x20,0x70],b'O'=>[0x70,0x88,0x88,0x88,0x70],
+                        b'U'=>[0x88,0x88,0x88,0x88,0x70],b'N'=>[0x88,0xc8,0xa8,0x98,0x88],
+                        _=>[0x88,0x50,0x20,0x20,0x20],
+                    };
+                    let mut y=0;while y<5{out[dest+2+y]=body[y];y+=1;}
+                }
+                let(top,next)=match mark{1=>(0x40,0x20),2=>(0x10,0x20),3=>(0x20,0x50),4=>(0x50,0xa0),_=>(0x50,0)};
+                out[dest]=top;out[dest+1]=next;
+            }
+        }
+        code+=1;
+    }out
+}
+/// PT: 5×8, ASCII/minúsculas e acentuação pt-BR nos códigos Latin-1 de 32 a 255.
+/// EN: 5×8, ASCII/lowercase and pt-BR accents in Latin-1 slots 32 through 255.
+/// Unsupported extended characters use `?`; U+00A0 is a blank. Data is editable
+/// by copying it into caller RAM and constructing Font::from_mut.
+#[cfg(feature="fonts")]
+pub static FONT_5X8:[u8;1792]=latin1_5x8();
+
 #[cfg(feature = "fonts")]
 const fn resize<const N: usize>(width: usize, height: usize) -> [u8; N] {
     let mut out = [0; N];
     let ink = if width >= 5 { 5 } else { width };
     let shift = if width == 8 { 1 } else { 0 };
     let mut glyph = 0;
-    while glyph < 96 {
+    while glyph < 224 {
         let mut y = 0;
         while y < height {
             let sy = y * 8 / height;
+            let end_y=if height<8{((y+1)*8+height-1)/height}else{sy+1};
             let mut x = 0;
             while x < ink {
                 let sx = x * 5 / ink;
-                if FONT_5X8[glyph * 8 + sy] & (0x80 >> sx) != 0 {
-                    out[glyph * height + y] |= 0x80 >> (x + shift);
-                }
+                let end_x=if ink<5{((x+1)*5+ink-1)/ink}else{sx+1};
+                // Area coverage retains accent/tail pixels when reducing a glyph.
+                let mut yy=sy;let mut on=false;
+                while yy<end_y{let mut xx=sx;while xx<end_x{on|=FONT_5X8[glyph*8+yy]&(0x80>>xx)!=0;xx+=1;}yy+=1;}
+                if on {out[glyph * height + y] |= 0x80 >> (x + shift);}
                 x += 1;
             }
             y += 1;
@@ -196,34 +260,34 @@ const fn resize<const N: usize>(width: usize, height: usize) -> [u8; N] {
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_6X8`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_6X8`; see the module contract and bilingual reference."]
-pub static FONT_6X8: [u8; 768] = resize::<768>(6, 8);
+pub static FONT_6X8: [u8; 1792] = resize::<1792>(6, 8);
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_8X8`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_8X8`; see the module contract and bilingual reference."]
-pub static FONT_8X8: [u8; 768] = resize::<768>(8, 8);
+pub static FONT_8X8: [u8; 1792] = resize::<1792>(8, 8);
 /// Compact PMODE 3 preset; custom 4-pixel fonts may improve legibility.
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_4X8`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_4X8`; see the module contract and bilingual reference."]
-pub static FONT_4X8: [u8; 768] = resize::<768>(4, 8);
+pub static FONT_4X8: [u8; 1792] = resize::<1792>(4, 8);
 /// Deliberately coarse SG bitmap preset; native VDG glyphs are more legible.
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_2X6`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_2X6`; see the module contract and bilingual reference."]
-pub static FONT_2X6: [u8; 576] = resize::<576>(2, 6);
+pub static FONT_2X6: [u8; 1344] = resize::<1344>(2, 6);
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_5X12`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_5X12`; see the module contract and bilingual reference."]
-pub static FONT_5X12: [u8; 1152] = resize::<1152>(5, 12);
+pub static FONT_5X12: [u8; 2688] = resize::<2688>(5, 12);
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_6X12`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_6X12`; see the module contract and bilingual reference."]
-pub static FONT_6X12: [u8; 1152] = resize::<1152>(6, 12);
+pub static FONT_6X12: [u8; 2688] = resize::<2688>(6, 12);
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_8X12`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_8X12`; see the module contract and bilingual reference."]
-pub static FONT_8X12: [u8; 1152] = resize::<1152>(8, 12);
+pub static FONT_8X12: [u8; 2688] = resize::<2688>(8, 12);
 #[cfg(feature = "fonts")]
 
 #[doc = "PT: Interface pública `FONT_4X12`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_4X12`; see the module contract and bilingual reference."]
-pub static FONT_4X12: [u8; 1152] = resize::<1152>(4, 12);
+pub static FONT_4X12: [u8; 2688] = resize::<2688>(4, 12);
