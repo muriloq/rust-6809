@@ -1666,5 +1666,413 @@
     ],
     "host_adapter": "same runtime-supplied binary32/binary64 values; host checks the vector and CoCo invokes MC6839 BINDEC/DECBIN",
     "oracle": "record structure and exact binary round-trip assertions on MC6839; explicit vector assertions on host"
+  },
+  {
+    "id": "basic09_sin",
+    "source": "tests/std/basic09_sin.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_sin"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_sin"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_cos",
+    "source": "tests/std/basic09_cos.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_cos"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_cos"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_tan",
+    "source": "tests/std/basic09_tan.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_tan"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_tan"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_asin",
+    "source": "tests/std/basic09_asin.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_asin"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_asin"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_acos",
+    "source": "tests/std/basic09_acos.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_acos"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_acos"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_atan",
+    "source": "tests/std/basic09_atan.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_atan"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_atan"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_exp",
+    "source": "tests/std/basic09_exp.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_exp"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_exp"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_log",
+    "source": "tests/std/basic09_log.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_log"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_log"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_log10",
+    "source": "tests/std/basic09_log10.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_log10"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_log10"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_sqrt",
+    "source": "tests/std/basic09_sqrt.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_sqrt"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_sqrt"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_abs",
+    "source": "tests/std/basic09_abs.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_abs"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_abs"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_int",
+    "source": "tests/std/basic09_int.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_int"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_int"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_fix",
+    "source": "tests/std/basic09_fix.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_fix"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_fix"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_pow",
+    "source": "tests/std/basic09_pow.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_pow"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_pow"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same expected function value; host standard math versus OS-9 Basic09 REAL wrapper",
+    "oracle": "explicit expected value after BASIC09 REAL rounding"
+  },
+  {
+    "id": "basic09_constants",
+    "source": "tests/std/basic09_constants.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_constants"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_constants"
+        ],
+        "fpo9": false
+      }
+    ],
+    "host_adapter": "host marker; target asserts exact packed constants",
+    "oracle": "exact BASIC09 REAL byte sequences"
+  },
+  {
+    "id": "basic09_arithmetic",
+    "source": "tests/std/basic09_arithmetic.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "target verifies REAL arithmetic and integer conversion",
+    "oracle": "exact values for add/subtract/multiply/divide and truncating conversion"
+  },
+  {
+    "id": "basic09_domains",
+    "source": "tests/std/basic09_domains.rs",
+    "requires": [
+      "std",
+      "os9-native",
+      "software-math"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:basic09_domains"
+        ],
+        "host_output_contains": [
+          "PASS:basic09_domains"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "target exercises checked error variants before reaching libm",
+    "oracle": "explicit domain and non-finite conversion expectations"
   }
 ]

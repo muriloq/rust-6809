@@ -1,4 +1,5 @@
 //! Direct Level I/II OS-9 services. Link `runtime/os9_api.S`; no hardware access.
+pub mod basic09;
 unsafe extern "C" {fn coco_os9_pid()->u16;fn coco_os9_sleep(ticks:u16)->u16;fn coco_os9_time(out:*mut u8)->u16;}
 pub fn process_id()->u16 {unsafe{coco_os9_pid()}}
 /// Sleep at least one OS tick. Zero would wait indefinitely, so it is rejected.
