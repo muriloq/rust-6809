@@ -42,3 +42,9 @@ Tools generate private copies and preserve original sources/disks. They do not i
 Private ABI probing uses GetStat `$CC`: X=`$4354`, Y=2. SetStat receives X=2/4/6 for SG8/12/24 or `$B003/$C004/$D005` for PMODE 0/1/2, with CSS in bit 3 of the high byte. Graphics memory must first be allocated by the driver. The companion requires an exclusive console and does not support terminal switching during use.
 
 See the [HDB-DOS](../../examples/video-hdb/src/lib.rs), [OS-9](../../examples/video-os9/src/lib.rs) programs and [reference](api.md). The OS-9 example ends the surface borrow before closing the guard.
+
+## OS-9 L2 viewer initialization
+
+Initialize video with `Os9Display::open` before opening the second SCF path used by the keyboard. The driver must map an entire 8 KiB block in the system process logical address space; allocating the second path buffer first can prevent that mapping despite free physical RAM. The viewer keeps separate paths and restores each path option packet on closure.
+
+Some CoVDG versions lose the `F$MapBlk` error byte: carry remains set, but B becomes zero. The bridge now converts this case to `E$Write` (245), preserving valid error codes. Activation failures therefore cannot appear as success followed by `E$NotRdy` in the next query.

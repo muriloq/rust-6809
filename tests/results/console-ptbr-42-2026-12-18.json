@@ -1,0 +1,191 @@
+{
+  "status": "PASS_WITH_LIMITATION",
+  "scope": "Emulator and host verification; physical hardware NOT_RUN. OS-9 pixel tests use a memory-backed surface; full Level 2 viewer initialization remains failing.",
+  "host_tests": {
+    "console_fonts": 28,
+    "console_minimal": 20,
+    "graphics_fonts_embedded_graphics": 12,
+    "python": 286,
+    "doctests": "PASS",
+    "bilingual_docs": "PASS"
+  },
+  "native_pixel_configurations": [
+    {
+      "evidence": "build/ptbr-bytes-final-decb/decb-summary.json",
+      "target": "decb",
+      "profile": null,
+      "status": "PASS",
+      "verified_vectors": 2
+    },
+    {
+      "evidence": "build/ptbr-bytes-final-hdb/decb-summary.json",
+      "target": "decb",
+      "profile": null,
+      "status": "PASS",
+      "verified_vectors": 2
+    },
+    {
+      "evidence": "build/ptbr-bytes-final-os9/os9-summary.json",
+      "target": "os9",
+      "profile": "nitros9-l1",
+      "status": "PASS",
+      "verified_vectors": 2
+    },
+    {
+      "evidence": "build/ptbr-bytes-final-os9/nitros9-l2-summary.json",
+      "target": "nitros9-l2",
+      "profile": "nitros9-l2",
+      "status": "PASS",
+      "verified_vectors": 2
+    }
+  ],
+  "native_pixel_vectors": 8,
+  "full_viewers": [
+    {
+      "status": "PASS",
+      "columns": 32,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "f0b2067761fff3d2122ff05176a06f2e72bfa393c4041d3586126c4fd5a6afaa",
+      "storage": "decb"
+    },
+    {
+      "status": "PASS",
+      "columns": 32,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "f0b2067761fff3d2122ff05176a06f2e72bfa393c4041d3586126c4fd5a6afaa",
+      "storage": "hdbdos"
+    },
+    {
+      "status": "PASS",
+      "columns": 40,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "3830ff1ba9eb9f0303e22683f6069af73db825ed635e918f440201fed3dc7895",
+      "storage": "decb"
+    },
+    {
+      "status": "PASS",
+      "columns": 40,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "3830ff1ba9eb9f0303e22683f6069af73db825ed635e918f440201fed3dc7895",
+      "storage": "hdbdos"
+    },
+    {
+      "status": "PASS",
+      "columns": 42,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "1c191dc1e60a110a1a0121e87927833cf94f5035838d12239e245b0f4820cffc",
+      "storage": "decb"
+    },
+    {
+      "status": "PASS",
+      "columns": 42,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "1c191dc1e60a110a1a0121e87927833cf94f5035838d12239e245b0f4820cffc",
+      "storage": "hdbdos"
+    },
+    {
+      "status": "PASS",
+      "columns": 51,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "8d1a9a17759db4ae54aade92efb5492dd37d80db91970a8ff452284b50fb641d",
+      "storage": "decb"
+    },
+    {
+      "status": "PASS",
+      "columns": 51,
+      "verified": true,
+      "pan_right": true,
+      "pan_left": true,
+      "returned_to_basic": true,
+      "basic_program_preserved": true,
+      "bitmap": true,
+      "ptbr_styles_verified": true,
+      "artifact_sha256": "8d1a9a17759db4ae54aade92efb5492dd37d80db91970a8ff452284b50fb641d",
+      "storage": "hdbdos"
+    }
+  ],
+  "all_ram_42": {
+    "status": "PASS",
+    "columns": 42,
+    "verified": true,
+    "pan_right": true,
+    "pan_left": true,
+    "returned_to_basic": true,
+    "basic_program_preserved": true,
+    "bitmap": true,
+    "ptbr_styles_verified": true,
+    "artifact_sha256": "e6637bbe58aa5bb9c4ba4ff7462a0a148fb92c867557f877072e2f79a9b5c699"
+  },
+  "os9_full_viewer": {
+    "status": "FAIL",
+    "profile": "nitros9-l2",
+    "columns": 42,
+    "stage": "Os9Display::open: SS.DStat after graphics request",
+    "os_error": 246,
+    "error_name": "E$NotRdy",
+    "diagnostic_stage_exit": 117,
+    "evidence": "build/ptbr-extra-executions/os9-42",
+    "diagnostic_evidence": "build/ptbr-os9-probe-execution",
+    "package": "build/ptbr-os9-42",
+    "artifact_sha256": "0dae02c475683e2c737a88bdc4b1b8bad95e168acc4854d00f30b453a1a4a78f"
+  },
+  "source_sha256": {
+    "crates/coco-graphics/src/font.rs": "933e932dd63a8d5d77cba198af0ce18d828b3bb95afba12288a64fc4377b650c",
+    "crates/coco-console/src/display/typed.rs": "3461b783e4d41ae790803bb8c7f6cda1eaa33060be3036c69030d06240a8f5b9",
+    "crates/coco-console/src/display/bitmap.rs": "c2d997df15f2c3b9747eb4194f2272d1ccac10278d7e51551f6c6e4d6fa6758a",
+    "crates/coco-console/tests/console.rs": "7cf13b66f00add05c93b70c9eaeb0d02c884aa5afd709e5554d0dfda38a30d26",
+    "crates/coco-graphics/tests/surfaces.rs": "3ddfd0e14622811b0aa02329e8acc541f4440d09a6fbfb24e009aa9ee6d80b97",
+    "examples/console/src/lib.rs": "9a51464cf2d3b7f1104836509e50e377e1fd3edcd8e9a03dd05abc149cecdf3f",
+    "examples/console/Cargo.toml": "6b776379407ffc9342c08ffd195442ae610e6fc659da46c0822e70bf6379c859",
+    "tests/cases/console_ptbr_pmode4.rs": "a569bb360d6815f155bb69720378a5bc54d68b5e4b13345941fc510f9fcbe7ec",
+    "tests/console.json": "1c388af1f297c739315f14426e33ca740c7472469122a6247b3e410151dc317a",
+    "tools/test_console_example.py": "18e09820a1d664ef8b52394f4c94f044593c60f869772693c545f6497342d850"
+  },
+  "resolution": {
+    "status": "PASS",
+    "report": "tests/results/os9-viewer-fix-2026-12-18.json",
+    "note": "Initial failures above are preserved as historical evidence; complete viewer now passes."
+  }
+}

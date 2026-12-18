@@ -42,3 +42,9 @@ As ferramentas geram cópias privadas e preservam fontes e discos originais. Nã
 A ABI privada é sondada por GetStat `$CC`: X=`$4354`, Y=2. SetStat recebe X=2/4/6 para SG8/12/24 ou `$B003/$C004/$D005` para PMODE 0/1/2, com CSS no bit 3 do byte alto. A memória gráfica deve ser alocada primeiro pelo driver. O acompanhante exige console exclusivo e não oferece troca entre terminais durante o uso.
 
 Veja [HDB-DOS](../../examples/video-hdb/src/lib.rs), [OS-9](../../examples/video-os9/src/lib.rs) e a [referência](api.md). O exemplo OS-9 termina o empréstimo da superfície antes de fechar o guard.
+
+## Inicialização do viewer no OS-9 L2
+
+Inicialize o vídeo com `Os9Display::open` antes de abrir o segundo caminho SCF usado pelo teclado. O driver precisa mapear um bloco inteiro de 8 KiB no espaço lógico do processo do sistema; a alocação antecipada do buffer do segundo caminho pode impedir esse mapeamento, mesmo com RAM física livre. O viewer mantém caminhos separados e restaura as opções de cada um ao fechar.
+
+Algumas versões de CoVDG perdem o código de erro de `F$MapBlk`: mantêm carry de erro, mas retornam B=0. A ponte agora converte esse caso em `E$Write` (245), preservando códigos válidos. Assim, uma falha de ativação não aparece como sucesso seguido de `E$NotRdy` na consulta seguinte.

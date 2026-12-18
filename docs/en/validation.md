@@ -49,3 +49,26 @@ python3 tools/profile_console_stack.py --artifacts build/console-check --output 
 ```
 
 Layout sizes come from target LLVM IR constants, not host pointer sizes. The calibrated stack observer measures each listed `rust_entry` call through return, including nested calls and interrupts. It excludes CRT/BASIC outside that interval and does not bound arbitrary applications.
+
+## pt-BR fonts and 42 columns
+
+The native case checks pixels, glyph editing, cursor, attributes and the last column at 40/42 columns. For the viewer, repeat the build with `pmode4`, `columns40`, `columns42` and `columns51`, adjusting `--columns`. `--bitmap` distinguishes 32-column PMODE 4 from native VDG; `--check-text` checks lowercase, accent and attribute pixels before and after panning.
+
+```sh
+python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target decb --opt 2 --results-dir build/ptbr-pixels-decb
+python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target os9 --os9-profile nitros9-l1 --os9-profile nitros9-l2 --opt 2 --results-dir build/ptbr-pixels-os9
+python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
+python3 tools/test_console_example.py --package build/viewer42 --output build/viewer42-check --columns 42 --bitmap --check-text
+```
+
+## Complete OS-9 L2 viewer
+
+The test uses a private VDG-driver boot disk and runs the packaged module unchanged. It observes the address returned by `SS.DStat`, checks pt-BR/attribute pixels before and after panning with real key events, and requires exit zero through `F$Fork`/`F$Wait`. Standard input is `/term`: inheriting the `startup` file prevents proper active-window selection. The debugger distinguishes identical logical addresses in kernel and user tasks. Only the available simulated drawing time is increased.
+
+The separate bridge test injects results at the `I$Write` return and checks an error with B=0, a short write and preservation of a valid error. Injection is confined to this negative test; the positive run only observes execution and supplies emulated physical key events.
+
+```sh
+python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target os9 --release --features columns42,os9-level2 --output build/viewer42-os9
+python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-run --os9-boot build/console-check/media/l2/boot.dsk --columns 42
+python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-errors --os9-boot build/console-check/media/l2/boot.dsk --bridge-errors-only
+```

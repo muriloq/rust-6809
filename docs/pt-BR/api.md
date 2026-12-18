@@ -155,7 +155,7 @@ EN: Public interface `Error`; see the module contract and bilingual reference.
 pub enum Error{NotInitialized,OutOfRange,Busy,UnsupportedSource,FloatDivisionByZero,FloatDomain,FloatOutOfRange}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L15)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L17)
 
 #### `Firmware`
 
@@ -167,7 +167,7 @@ EN: Public interface `Firmware`; see the module contract and bilingual reference
 pub struct Firmware{_local:PhantomData<*mut ()>}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L18)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L20)
 
 #### `Joysticks`
 
@@ -179,7 +179,7 @@ EN: Public interface `Joysticks`; see the module contract and bilingual referenc
 pub struct Joysticks{pub right_x:u8,pub right_y:u8,pub left_x:u8,pub left_y:u8,pub buttons:u8}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L21)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L23)
 
 #### `BasicFloat`
 
@@ -195,7 +195,7 @@ EN: Public interface `BasicFloat`; see the module contract and bilingual referen
 pub struct BasicFloat([u8;5]) { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L30)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L32)
 
 #### `ZERO`
 
@@ -207,7 +207,7 @@ EN: Public interface `ZERO`; see the module contract and bilingual reference.
 pub const ZERO:Self;
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L34)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L36)
 
 #### `ONE`
 
@@ -219,7 +219,7 @@ EN: Public interface `ONE`; see the module contract and bilingual reference.
 pub const ONE:Self;
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L37)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L39)
 
 #### `PI`
 
@@ -232,7 +232,7 @@ EN: Public interface `PI`; see the module contract and bilingual reference.
 pub const PI:Self;
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L41)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L43)
 
 #### `E`
 
@@ -245,7 +245,7 @@ EN: Public interface `E`; see the module contract and bilingual reference.
 pub const E:Self;
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L45)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L47)
 
 #### `from_packed_bytes`
 
@@ -258,7 +258,7 @@ EN: Operation `from_packed_bytes`; arguments and return follow the signature und
 pub const fn from_packed_bytes(bytes:[u8;5])->Self { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L49)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L51)
 
 #### `packed_bytes`
 
@@ -270,7 +270,7 @@ EN: Operation `packed_bytes`; arguments and return follow the signature under th
 pub const fn packed_bytes(self)->[u8;5] { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L52)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L54)
 
 #### `is_zero`
 
@@ -282,13 +282,14 @@ EN: Operation `is_zero`; arguments and return follow the signature under the typ
 pub const fn is_zero(self)->bool { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L55)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L57)
 
 #### `claim`
 
 # Safety
 BASIC ROM/RAM must be live; own its console, keyboard, analog mux and PIAs
-exclusively. Do not use from IRQ/FIRQ/NMI callbacks or on ROM-banked RAM.
+exclusively. Do not use from IRQ/FIRQ/NMI callbacks. Banked applications
+require the supported coco_all_ram launch profile and its ROM gates.
 Installed callbacks/guards must finish before returning to BASIC.
 PT: Adquire o recurso sob o contrato de exclusividade e estado inicial descrito no tipo.
 
@@ -298,7 +299,7 @@ EN: Acquire the resource under the exclusivity and initial-state contract descri
 pub unsafe fn claim()->Result<Self,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L65)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L68)
 
 #### `float_math`
 
@@ -312,7 +313,7 @@ EN: Operation `float_math`; arguments and return follow the signature under the 
 pub fn float_math(&mut self)->Result<FloatMath<'_>,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L77)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L83)
 
 #### `extended_float_math`
 
@@ -326,7 +327,7 @@ EN: Operation `extended_float_math`; arguments and return follow the signature u
 pub fn extended_float_math(&mut self)->Result<ExtendedFloatMath<'_>,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L91)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L100)
 
 #### `write`
 
@@ -338,7 +339,7 @@ EN: Write bytes/text under the transport contract; the count may be partial.
 pub fn write(&mut self,bytes:&[u8]) { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L104)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L116)
 
 #### `poll_key`
 
@@ -350,7 +351,7 @@ EN: Operation `poll_key`; arguments and return follow the signature under the ty
 pub fn poll_key(&mut self)->Option<u8> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L107)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L119)
 
 #### `clear`
 
@@ -362,7 +363,7 @@ EN: Clear the destination under its type contract; does not select a different v
 pub fn clear(&mut self) { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L110)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L122)
 
 #### `cursor`
 
@@ -374,7 +375,7 @@ EN: Update/hide the backend cursor without implicit scrolling.
 pub fn cursor(&mut self,row:u8,col:u8)->Result<(),Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L113)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L125)
 
 #### `joysticks`
 
@@ -386,7 +387,7 @@ EN: Operation `joysticks`; arguments and return follow the signature under the t
 pub fn joysticks(&mut self)->Joysticks { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L119)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L131)
 
 #### `audio`
 
@@ -400,7 +401,7 @@ EN: Operation `audio`; arguments and return follow the signature under the type 
 pub fn audio(&mut self)->Audio<'_> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L124)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L136)
 
 #### `FloatMath`
 
@@ -414,7 +415,7 @@ EN: Public interface `FloatMath`; see the module contract and bilingual referenc
 pub struct FloatMath<'a>{_firmware:&'a mut Firmware}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L139)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L151)
 
 #### `from_i16`
 
@@ -427,7 +428,7 @@ EN: Operation `from_i16`; arguments and return follow the signature under the ty
 pub fn from_i16(&mut self,value:i16)->BasicFloat { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L144)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L156)
 
 #### `to_i16`
 
@@ -441,7 +442,7 @@ EN: Operation `to_i16`; arguments and return follow the signature under the type
 pub fn to_i16(&mut self,value:BasicFloat)->Result<i16,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L153)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L165)
 
 #### `add`
 
@@ -453,7 +454,7 @@ EN: Operation `add`; arguments and return follow the signature under the type co
 pub fn add(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L159)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L171)
 
 #### `sub`
 
@@ -465,7 +466,7 @@ EN: Operation `sub`; arguments and return follow the signature under the type co
 pub fn sub(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L162)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L174)
 
 #### `mul`
 
@@ -477,7 +478,7 @@ EN: Operation `mul`; arguments and return follow the signature under the type co
 pub fn mul(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L165)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L177)
 
 #### `div`
 
@@ -489,7 +490,7 @@ EN: Operation `div`; arguments and return follow the signature under the type co
 pub fn div(&mut self,left:&BasicFloat,right:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L168)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L180)
 
 #### `ExtendedFloatMath`
 
@@ -503,7 +504,7 @@ EN: Public interface `ExtendedFloatMath`; see the module contract and bilingual 
 pub struct ExtendedFloatMath<'a>{inner:FloatMath<'a>}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L191)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L203)
 
 #### `sin`
 
@@ -515,7 +516,7 @@ EN: Compute sine; observe the numeric type representation, domain and range.
 pub fn sin(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L197)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L209)
 
 #### `cos`
 
@@ -527,7 +528,7 @@ EN: Compute cosine; observe the numeric type representation, domain and range.
 pub fn cos(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L200)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L212)
 
 #### `tan`
 
@@ -539,7 +540,7 @@ EN: Compute tangent; observe the numeric type representation, domain and range.
 pub fn tan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L203)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L215)
 
 #### `atan`
 
@@ -551,7 +552,7 @@ EN: Compute arctangent; observe the numeric type representation, domain and rang
 pub fn atan(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L206)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L218)
 
 #### `exp`
 
@@ -563,7 +564,7 @@ EN: Compute natural exponential; observe the numeric type representation, domain
 pub fn exp(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L209)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L221)
 
 #### `log`
 
@@ -575,7 +576,7 @@ EN: Compute natural logarithm; observe the numeric type representation, domain a
 pub fn log(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L212)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L224)
 
 #### `sqrt`
 
@@ -587,7 +588,7 @@ EN: Compute square root; observe the numeric type representation, domain and ran
 pub fn sqrt(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L215)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L227)
 
 #### `fix`
 
@@ -599,7 +600,7 @@ EN: Operation `fix`; arguments and return follow the signature under the type co
 pub fn fix(&mut self,x:&BasicFloat)->Result<BasicFloat,Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L218)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L230)
 
 #### `Audio`
 
@@ -611,7 +612,7 @@ EN: Public interface `Audio`; see the module contract and bilingual reference.
 pub struct Audio<'a>{_firmware:&'a mut Firmware,saved:[u8;6]}
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L237)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L249)
 
 #### `sample`
 
@@ -623,7 +624,7 @@ EN: Operation `sample`; arguments and return follow the signature under the type
 pub fn sample(&mut self,value:u8)->Result<(),Error> { … }
 ```
 
-[Fonte](../../crates/coco-runtime/src/basic.rs#L240)
+[Fonte](../../crates/coco-runtime/src/basic.rs#L252)
 
 ### src/collections.rs
 
@@ -3121,6 +3122,16 @@ pub mod os9_signals;
 
 [Fonte](../../crates/coco-runtime/src/lib.rs#L76)
 
+#### `swap`
+
+PT: Arquivos de troca e cache explícito. EN: Swap files and explicit page caching.
+
+```rust
+pub mod swap;
+```
+
+[Fonte](../../crates/coco-runtime/src/lib.rs#L80)
+
 ### src/os9/basic09.rs
 
 [API BASIC09 REAL e contratos na fonte](../../crates/coco-runtime/src/os9/basic09.rs). Este módulo de matemática é mantido separadamente das bibliotecas de vídeo, gráficos e console.
@@ -3786,6 +3797,229 @@ pub mod os9;
 ```
 
 [Fonte](../../crates/coco-runtime/src/process.rs#L45)
+
+### src/swap.rs
+
+#### `BackingStore`
+
+PT: Armazenamento binário de tamanho fixo. EN: Fixed-size binary backing store.
+
+```rust
+pub trait BackingStore {
+    fn len(&self)->u32;
+    fn is_empty(&self)->bool{self.len()==0}
+    fn read_at(&mut self,offset:u32,out:&mut[u8])->Result<()>;
+    fn write_at(&mut self,offset:u32,data:&[u8])->Result<()>;
+    fn flush(&mut self)->Result<()>;
+}
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L10)
+
+#### `SwapFile`
+
+PT: Arquivo exclusivo; tamanho fixo e offsets em bytes.
+EN: Exclusively owned file; fixed size and byte offsets. No automatic deletion.
+
+```rust
+pub struct SwapFile { file:File,bytes:u32 }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L19)
+
+#### `create_new`
+
+PT: Cria somente se não existir e preenche com zeros; disco cheio retorna erro.
+EN: Create only if absent and initialize to zero; disk-full errors propagate.
+A failed creation may leave a partial file, which the caller can remove.
+
+```rust
+pub fn create_new(path:&str,bytes:u32)->Result<Self> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L24)
+
+#### `open`
+
+PT: Reabre um arquivo existente sem truncar. EN: Reopen an existing file without truncation.
+
+```rust
+pub fn open(path:&str)->Result<Self> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L32)
+
+#### `len`
+
+```rust
+pub fn len(&self)->u32 { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L37)
+
+#### `is_empty`
+
+```rust
+pub fn is_empty(&self)->bool { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L38)
+
+#### `save`
+
+PT: Salva o buffer inteiro no offset sem alterar seu tamanho.
+EN: Save the whole buffer at the byte offset without resizing the store.
+
+```rust
+pub fn save(&mut self,offset:u32,data:&[u8])->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L45)
+
+#### `restore`
+
+PT: Restaura exatamente o tamanho do buffer. EN: Restore exactly the buffer's length.
+
+```rust
+pub fn restore(&mut self,offset:u32,out:&mut[u8])->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L49)
+
+#### `flush`
+
+PT: Confirma escritas pelo contrato do filesystem. EN: Commit writes under the filesystem's flush contract.
+
+```rust
+pub fn flush(&mut self)->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L53)
+
+#### `close`
+
+PT: Tenta flush e fechamento, retornando o primeiro erro.
+EN: Attempt both flush and close, returning the first error.
+
+```rust
+pub fn close(mut self)->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L56)
+
+#### `CacheSlot`
+
+PT: Metadados de uma posição do cache; fornecidos pelo chamador.
+EN: Metadata for one cache slot, supplied by the caller.
+
+```rust
+pub struct CacheSlot { page:u32,valid:bool,dirty:bool }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L67)
+
+#### `EMPTY`
+
+```rust
+pub const EMPTY:Self;
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L68)
+
+#### `PageCache`
+
+PT: Cache FIFO de páginas; offsets virtuais u32 não são ponteiros Rust.
+EN: FIFO page cache; u32 virtual offsets are not Rust pointers.
+The store size must be a multiple of PAGE_BYTES. Cache storage and metadata
+are caller-owned. A borrowed page prevents another cache access until released.
+Flush explicitly before dropping: dropping does not write dirty pages.
+
+PT: Uma página emprestada impede trocá-la. EN: A borrowed page cannot be evicted.
+```compile_fail
+use coco_runtime::swap::{BackingStore,PageCache};
+fn invalid<S:BackingStore>(cache:&mut PageCache<'_, '_, S,256>){
+let page=cache.page(0).unwrap();
+let _other=cache.page_mut(1).unwrap();
+assert_eq!(page[0],0);
+}
+```
+
+```rust
+pub struct PageCache<'a,'s,S:BackingStore,const PAGE_BYTES:usize>{
+    store:&'s mut S,bytes:&'a mut[u8],slots:&'a mut[CacheSlot],next:usize,pages:u32,
+}
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L85)
+
+#### `new`
+
+PT: Inicializa metadados; não aloca nem lê o arquivo.
+EN: Initialize metadata without allocation or backing-store reads.
+
+```rust
+pub fn new(store:&'s mut S,bytes:&'a mut[u8],slots:&'a mut[CacheSlot])->Result<Self> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L91)
+
+#### `page_count`
+
+```rust
+pub fn page_count(&self)->u32 { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L96)
+
+#### `capacity_pages`
+
+```rust
+pub fn capacity_pages(&self)->usize { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L97)
+
+#### `page`
+
+PT: Lê uma página, carregando-a se necessário. EN: Read a page, loading it on a miss.
+
+```rust
+pub fn page(&mut self,page:u32)->Result<&[u8]> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L117)
+
+#### `page_mut`
+
+PT: Empresta página mutável e marca como suja. EN: Borrow a mutable page and mark it dirty.
+
+```rust
+pub fn page_mut(&mut self,page:u32)->Result<&mut[u8]> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L119)
+
+#### `flush`
+
+PT: Escreve páginas sujas e confirma o armazenamento; permite repetir após erro.
+EN: Write dirty pages and flush the store; retry is possible after an error.
+
+```rust
+pub fn flush(&mut self)->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L122)
+
+#### `invalidate`
+
+PT: Confirma e invalida o cache antes de acessar dados pelo arquivo diretamente.
+EN: Flush and invalidate before accessing the backing file directly.
+
+```rust
+pub fn invalidate(&mut self)->Result<()> { … }
+```
+
+[Fonte](../../crates/coco-runtime/src/swap.rs#L125)
 
 ### src/sync.rs
 
@@ -4463,19 +4697,36 @@ pub fn row(&self, glyph: u8, row: u8) -> u8 { … }
 
 [Fonte](../../crates/coco-graphics/src/font.rs#L60)
 
-#### `FONT_5X8`
+#### `FONT_FIRST`
 
-5x8 font for 51 columns in PMODE 4 (255 of 256 pixels).
-Clone this data into caller RAM and use Font::from_mut to edit glyphs.
-PT: Interface pública `FONT_5X8`; consulte o contrato do módulo e a referência bilíngue.
-
-EN: Public interface `FONT_5X8`; see the module contract and bilingual reference.
+PT: Primeiro código e quantidade de glifos dos presets. EN: Preset first code and glyph count.
 
 ```rust
-pub static FONT_5X8: [u8; 768];
+pub const FONT_FIRST:u8;
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L73)
+[Fonte](../../crates/coco-graphics/src/font.rs#L171)
+
+#### `FONT_GLYPHS`
+
+```rust
+pub const FONT_GLYPHS:usize;
+```
+
+[Fonte](../../crates/coco-graphics/src/font.rs#L173)
+
+#### `FONT_5X8`
+
+PT: 5×8, ASCII/minúsculas e acentuação pt-BR nos códigos Latin-1 de 32 a 255.
+EN: 5×8, ASCII/lowercase and pt-BR accents in Latin-1 slots 32 through 255.
+Unsupported extended characters use `?`; U+00A0 is a blank. Data is editable
+by copying it into caller RAM and constructing Font::from_mut.
+
+```rust
+pub static FONT_5X8:[u8;1792];
+```
+
+[Fonte](../../crates/coco-graphics/src/font.rs#L231)
 
 #### `FONT_6X8`
 
@@ -4484,10 +4735,10 @@ PT: Interface pública `FONT_6X8`; consulte o contrato do módulo e a referênci
 EN: Public interface `FONT_6X8`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_6X8: [u8; 768];
+pub static FONT_6X8: [u8; 1792];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L199)
+[Fonte](../../crates/coco-graphics/src/font.rs#L263)
 
 #### `FONT_8X8`
 
@@ -4496,10 +4747,10 @@ PT: Interface pública `FONT_8X8`; consulte o contrato do módulo e a referênci
 EN: Public interface `FONT_8X8`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_8X8: [u8; 768];
+pub static FONT_8X8: [u8; 1792];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L203)
+[Fonte](../../crates/coco-graphics/src/font.rs#L267)
 
 #### `FONT_4X8`
 
@@ -4509,10 +4760,10 @@ PT: Interface pública `FONT_4X8`; consulte o contrato do módulo e a referênci
 EN: Public interface `FONT_4X8`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_4X8: [u8; 768];
+pub static FONT_4X8: [u8; 1792];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L208)
+[Fonte](../../crates/coco-graphics/src/font.rs#L272)
 
 #### `FONT_2X6`
 
@@ -4522,10 +4773,10 @@ PT: Interface pública `FONT_2X6`; consulte o contrato do módulo e a referênci
 EN: Public interface `FONT_2X6`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_2X6: [u8; 576];
+pub static FONT_2X6: [u8; 1344];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L213)
+[Fonte](../../crates/coco-graphics/src/font.rs#L277)
 
 #### `FONT_5X12`
 
@@ -4534,10 +4785,10 @@ PT: Interface pública `FONT_5X12`; consulte o contrato do módulo e a referênc
 EN: Public interface `FONT_5X12`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_5X12: [u8; 1152];
+pub static FONT_5X12: [u8; 2688];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L217)
+[Fonte](../../crates/coco-graphics/src/font.rs#L281)
 
 #### `FONT_6X12`
 
@@ -4546,10 +4797,10 @@ PT: Interface pública `FONT_6X12`; consulte o contrato do módulo e a referênc
 EN: Public interface `FONT_6X12`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_6X12: [u8; 1152];
+pub static FONT_6X12: [u8; 2688];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L221)
+[Fonte](../../crates/coco-graphics/src/font.rs#L285)
 
 #### `FONT_8X12`
 
@@ -4558,10 +4809,10 @@ PT: Interface pública `FONT_8X12`; consulte o contrato do módulo e a referênc
 EN: Public interface `FONT_8X12`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_8X12: [u8; 1152];
+pub static FONT_8X12: [u8; 2688];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L225)
+[Fonte](../../crates/coco-graphics/src/font.rs#L289)
 
 #### `FONT_4X12`
 
@@ -4570,10 +4821,10 @@ PT: Interface pública `FONT_4X12`; consulte o contrato do módulo e a referênc
 EN: Public interface `FONT_4X12`; see the module contract and bilingual reference.
 
 ```rust
-pub static FONT_4X12: [u8; 1152];
+pub static FONT_4X12: [u8; 2688];
 ```
 
-[Fonte](../../crates/coco-graphics/src/font.rs#L229)
+[Fonte](../../crates/coco-graphics/src/font.rs#L293)
 
 ### src/kernels.rs
 

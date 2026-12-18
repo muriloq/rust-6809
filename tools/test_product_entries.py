@@ -37,12 +37,15 @@ def screen_product(folder,source,target,expected=42,screen=SCREEN,scan_screen=Fa
                 result_transport='X at rom_complete' if target=='rom' else 'display plus existing BASIC return strobe')
 
 
-def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redirect_stdin=None,stderr_file=None,initial_files=None,file_contains=None,boot_disk=None,keyboard_key=None):
+def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redirect_stdin=None,stderr_file=None,initial_files=None,file_contains=None,boot_disk=None,keyboard_key=None,keyboard_driver=None,simulated_seconds=240,wall_seconds=60):
+    if keyboard_key is not None and keyboard_driver is not None:raise ValueError("choose keyboard_key or keyboard_driver")
+    interactive=keyboard_key is not None or keyboard_driver is not None
+    if simulated_seconds<=0 or wall_seconds<=0:raise ValueError("timeouts must be positive")
     # Reuse the independent fork/wait supervisor; change only the child name.
     assembly=(ROOT/'runtime/os9_supervisor.S').read_text()
     if assembly.count('.ascii "regression\\r"')!=1:raise RuntimeError('supervisor name moved')
     assembly=assembly.replace('.ascii "regression\\r"','.ascii "application\\r"')
-    if keyboard_key is not None:
+    if interactive:
         # Test supervisor only: signal after a real F$Fork. The child package
         # stays byte-for-byte unchanged; the emulator supplies a physical key.
         needle='    bcs fork_failed\n    pshs a'
@@ -69,9 +72,9 @@ def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redire
     roms=Path(os.environ.get('COCO_ROMS','/home/muriloq/ebdt/web-emulators/coco'))
     cmd=[str(Path(os.environ.get('XROAR','~/xroar/bin/xroar')).expanduser()),'-c','/dev/null','-machine','coco3','-machine-cpu','6809','-ram','512',
          '-extbas',str(Path(os.environ.get('COCO3_ROM',ROOT/'.tools/coco3/coco3-complete.rom'))),'-cart','rsdos','-cart-rom',str(roms/'disk11.rom'),
-         '-ui','null','-ao','null','-no-ratelimit','-load-fd0',str(disk),'-type','DOS\r','-timeout','240','-trap','read=0xff7e','-trap-range','1','-trap-timeout','0.01']
+         '-ui','null','-ao','null','-no-ratelimit','-load-fd0',str(disk),'-type','DOS\r','-timeout',str(simulated_seconds),'-trap','read=0xff7e','-trap-range','1','-trap-timeout','0.01']
     with (folder/'xroar.log').open('w') as log:
-        if keyboard_key is None:subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=60,check=True)
+        if not interactive:subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=wall_seconds,check=True)
         else:
             from coco import Remote,startup_lease
             from bench_measure import monitor
@@ -96,10 +99,11 @@ def os9_product(folder,source,expected=42,files=None,redirect_stdout=None,redire
                 if monitor(remote,'input reset'):raise RunnerError('keyboard reset failed')
                 if remote.command('Z2,ff7d,1')!='OK':raise RunnerError('fork marker watchpoint unavailable')
                 if remote.command('c')!='S05'or remote.registers()['a']!=0x51:raise RunnerError('fork marker missing')
-                if monitor(remote,f'input key {keyboard_key} 1'):raise RunnerError('keyboard stimulus failed')
+                if keyboard_driver is not None:keyboard_driver(remote)
+                elif monitor(remote,f'input key {keyboard_key} 1'):raise RunnerError('keyboard stimulus failed')
                 remote.command('z2,ff7d,1')
                 if remote.command('D')!='OK':raise RunnerError('keyboard detach failed')
-                run.wait(timeout=60)
+                run.wait(timeout=wall_seconds)
                 if run.returncode:raise RunnerError('keyboard product emulator failed')
             finally:
                 remote.close()

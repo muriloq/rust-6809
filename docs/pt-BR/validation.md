@@ -49,3 +49,26 @@ python3 tools/profile_console_stack.py --artifacts build/console-check --output 
 ```
 
 Os tamanhos vêm de constantes no LLVM IR do alvo, não de ponteiros do host. O observador calibrado mede cada chamada `rust_entry` listada até seu retorno, incluindo chamadas internas e interrupções. Exclui CRT/BASIC fora desse intervalo e não estabelece um limite para qualquer aplicação.
+
+## Fontes pt-BR e 42 colunas
+
+O caso nativo verifica pixels, edição de glifo, cursor, atributos e a última coluna em 40/42 colunas. Para o viewer, repita o build com `pmode4`, `columns40`, `columns42` e `columns51`, ajustando `--columns`. `--bitmap` distingue PMODE 4 de 32 colunas do console VDG nativo; `--check-text` verifica pixels de minúsculas, acentos e atributos antes e depois do panning.
+
+```sh
+python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target decb --opt 2 --results-dir build/ptbr-pixels-decb
+python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target os9 --os9-profile nitros9-l1 --os9-profile nitros9-l2 --opt 2 --results-dir build/ptbr-pixels-os9
+python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
+python3 tools/test_console_example.py --package build/viewer42 --output build/viewer42-check --columns 42 --bitmap --check-text
+```
+
+## Viewer completo no OS-9 L2
+
+O teste usa um disco privado com driver VDG e executa o módulo empacotado sem modificações. Consulta o endereço retornado por `SS.DStat`, verifica pixels pt-BR/atributos antes e depois do panning com teclas reais e exige saída zero por `F$Fork`/`F$Wait`. A entrada padrão é `/term`: herdar o arquivo `startup` impede que o driver selecione corretamente a janela ativa. O depurador distingue os mesmos endereços lógicos nas tarefas de kernel e usuário. Aumentamos apenas o tempo simulado disponível para desenho.
+
+O teste separado da ponte injeta resultados no retorno de `I$Write` e verifica erro com B=0, escrita incompleta e preservação de um erro válido. Essa injeção é exclusiva desse teste negativo; a execução positiva usa apenas observação e teclas físicas emuladas.
+
+```sh
+python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target os9 --release --features columns42,os9-level2 --output build/viewer42-os9
+python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-run --os9-boot build/console-check/media/l2/boot.dsk --columns 42
+python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-errors --os9-boot build/console-check/media/l2/boot.dsk --bridge-errors-only
+```

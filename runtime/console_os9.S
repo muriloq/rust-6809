@@ -14,7 +14,7 @@ coco_console_os9_graphics:
  swi2
  .byte 0x8a
  leas 3,s
- bcs 1f
+ bcs 3f
  cmpy #3
  bne 2f
  ldx #0
@@ -25,6 +25,12 @@ coco_console_os9_graphics:
  clra
  tfr d,x
  puls dp,y,u,pc
+3:
+ /* Some CoVDG versions restore D after a failed F$MapBlk, losing its
+  * error byte. Carry still signals failure: never turn B=0 into success. */
+ tstb
+ beq 2b
+ bra 1b
 
 /* [path,set,code,A,X_hi,X_lo,Y_hi,Y_lo]. Return X=0 or OS error. */
 .globl coco_console_os9_stat

@@ -1,0 +1,170 @@
+{
+  "status": "PASS",
+  "scope": "Emulated NitrOS-9 L1/L2 with dedicated VDG media; physical hardware NOT_RUN",
+  "cause": {
+    "failing_service": "F$MapBlk",
+    "error": 237,
+    "name": "E$NoRAM",
+    "space": "System process logical address space: contiguous 8 KiB mapping",
+    "masking": "CoVDG restores D after F$MapBlk and loses error byte; I$Write carry remains set with B=0 and only 2/3 bytes written",
+    "original_followup_error": 246,
+    "trace_registers": {
+      "MapBlk return": {
+        "cc": 129,
+        "a": 6,
+        "b": 237,
+        "dp": 0,
+        "x": 62,
+        "y": 30720,
+        "u": 30208,
+        "s": 31443,
+        "pc": 58358,
+        "sam": 38160,
+        "init": 60416,
+        "irqenr": 9,
+        "firqenr": 0,
+        "tmr": 2304,
+        "vmode": 0,
+        "brdr": 0,
+        "vpos": 251658240,
+        "page": 78148600194461821035817105637639694,
+        "palette": 24206673367920059606106547852208635942,
+        "pia0": 889126972,
+        "pia1": 279285432063540
+      },
+      "write return": {
+        "cc": 129,
+        "a": 3,
+        "b": 0,
+        "dp": 0,
+        "x": 2250,
+        "y": 2,
+        "u": 0,
+        "s": 2250,
+        "pc": 59413,
+        "sam": 38160,
+        "init": 60417,
+        "irqenr": 9,
+        "firqenr": 0,
+        "tmr": 2304,
+        "vmode": 0,
+        "brdr": 0,
+        "vpos": 251658240,
+        "page": 78148600194461821035817105637639694,
+        "palette": 24206673367920059606106547852208635942,
+        "pia0": 889126972,
+        "pia1": 279285432063540
+      }
+    },
+    "trace_evidence": "build/ptbr-notready-investigation/mapblk-trace/kernel.bin",
+    "driver_sha256": "e5c136f824d54553af7611a5ad8555f245c160dd743d5dafeaa56585562243b6"
+  },
+  "fix": [
+    "Initialize video before opening the keyboard SCF path",
+    "Map error carry with zero OS error to E$Write (245)",
+    "Keep valid OS errors unchanged"
+  ],
+  "viewer": {
+    "completed": true,
+    "result": 0,
+    "result_transport": "independent F$Fork/F$Wait exit packet",
+    "status_packet": "455849540000",
+    "status": "PASS",
+    "verified": true,
+    "columns": 42,
+    "bitmap": true,
+    "graphics_address": 24576,
+    "ptbr_styles_verified": true,
+    "pan_right": true,
+    "pan_left": true,
+    "artifact_sha256": "427b02ad16e35d173f96e2ed7f4e51b15638afe810b1b5a7f6597679f1d19a88",
+    "scope": "OS-9 L2 dedicated VDG profile; no physical hardware validation"
+  },
+  "display_profiles": [
+    {
+      "profile": "nitros9-l1",
+      "verified_vectors": 7,
+      "status": "PASS",
+      "evidence": "build/os9-viewer-fix-display-l1/os9-summary.json"
+    },
+    {
+      "profile": "nitros9-l2",
+      "verified_vectors": 7,
+      "status": "PASS",
+      "evidence": "build/os9-viewer-fix-display-l2/nitros9-l2-summary.json"
+    }
+  ],
+  "bridge_fault_injection": {
+    "status": "PASS",
+    "fault_injection": true,
+    "results": [
+      {
+        "case": "lost-error",
+        "carry": 1,
+        "os_error": 0,
+        "written": 2,
+        "bridge_error": 245,
+        "completed": true,
+        "result": 1,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540001"
+      },
+      {
+        "case": "short-write",
+        "carry": 0,
+        "os_error": 0,
+        "written": 2,
+        "bridge_error": 245,
+        "completed": true,
+        "result": 1,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540001"
+      },
+      {
+        "case": "preserved-error",
+        "carry": 1,
+        "os_error": 237,
+        "written": 2,
+        "bridge_error": 237,
+        "completed": true,
+        "result": 1,
+        "result_transport": "independent F$Fork/F$Wait exit packet",
+        "status_packet": "455849540001"
+      }
+    ]
+  },
+  "old_bridge_negative_control": {
+    "status": "PASS",
+    "meaning": "old bridge rejected for lost injected failure",
+    "evidence": "build/ptbr-os9-bridge-negative-control"
+  },
+  "python_tests": 286,
+  "basic_pixel_oracle": {
+    "status": "PASS",
+    "columns": 42,
+    "verified": true,
+    "pan_right": true,
+    "pan_left": true,
+    "returned_to_basic": true,
+    "basic_program_preserved": true,
+    "bitmap": true,
+    "ptbr_styles_verified": true,
+    "artifact_sha256": "1c191dc1e60a110a1a0121e87927833cf94f5035838d12239e245b0f4820cffc"
+  },
+  "footprint": {
+    "old_module_bytes": 22991,
+    "module_bytes": 23033,
+    "delta_bytes": 42,
+    "bridge_delta_bytes": 5,
+    "declared_data_stack_bytes": 7128,
+    "data_stack_delta_bytes": 0,
+    "stack_peak_measured": false
+  },
+  "source_sha256": {
+    "examples/console/src/lib.rs": "65ca139c4edeabe391aa0951df30a8cc37bfa0fa553fd5c1626e0344fbf9c50c",
+    "runtime/console_os9.S": "7eed4e80b9fcb2bfd3fbe22374b95917d159fd5e6505c5b2c8dca675130d415a",
+    "tools/test_console_os9_example.py": "f33da04b8fb08f9d0d57c69988fd8a8a3075d8ae5b62f6b5e21339be3fc3be12",
+    "tools/test_console_example.py": "002d15e19fd6ecc202eac3400c722be49d2f80e2fada962422c870e5b6cdd8cb",
+    "tools/test_product_entries.py": "0f2b94aceb2d1cd7e70baf0e79c03d9dfb0ab46fa220a7f323412f4c2fc61aa6"
+  }
+}

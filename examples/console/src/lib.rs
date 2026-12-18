@@ -73,7 +73,6 @@ pub extern "C" fn coco_main()->u16 {
         let default_device=if cfg!(feature="os9-level2"){"/v1"}else{"/term"};
         let device=option_env!("COCO_CONSOLE_DEVICE").unwrap_or(default_device);
         let output=OpenOptions::new().read(true).write(true).open(device)?;
-        let input=OpenOptions::new().read(true).write(true).open(device)?;
         #[cfg(feature="pmode4")]
         let display={
             let video=unsafe{coco_video::os9::Os9Display::open(output,coco_video::Mode::Pmode4,level,coco_video::DisplayConfig::default())}?;
@@ -85,6 +84,9 @@ pub extern "C" fn coco_main()->u16 {
         // carrying a second initialized 4608-byte copy in the OS-9 module.
         static mut CELLS:[Cell;64*24]=[Cell::new(0,coco_console::Style::new(0,0));64*24];
         let cells=unsafe{&mut *core::ptr::addr_of_mut!(CELLS)};
+        // Allocate/map graphics before a second SCF path allocates its buffer.
+        // Level 2 needs a whole free system DAT slot for the 8 KiB gfx block.
+        let input=OpenOptions::new().read(true).write(true).open(device)?;
         viewer(display,unsafe{Os9Input::claim(input)}?,KeyEncoding::Os9,cells)
     })();
     #[cfg(not(any(target_os="decb",target_os="os9")))]

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 CRATES=['coco-runtime','coco-graphics','coco-video','coco-console']
 DESCRIPTIONS={
+'all-ram':('Executa código e dados na RAM alta, verifica um arquivo de troca de 40 KiB com cache de 8 KiB, restaura um buffer inteiro e retorna ao BASIC. Use cache6 para cache de 6 KiB.','Executes code and data in upper RAM, verifies a 40 KiB swap file with an 8 KiB cache, restores a whole buffer and returns to BASIC. Use cache6 for a 6 KiB cache.'),
 'runtime-io':('Saída textual sem dependência gráfica; imprime RUNTIME IO OK.','Text output without graphics dependencies; prints RUNTIME IO OK.'),
 'runtime-files':('Cria DEMO.TXT, escreve COCO RUST e verifica a releitura binária.','Creates DEMO.TXT, writes COCO RUST and verifies binary readback.'),
 'runtime-input':('Consulta uma tecla sem bloquear; se não houver tecla, espera. Consome o primeiro evento e restaura as opções.','Checks for a key without blocking, then waits if none is ready. Consumes the first event and restores options.'),
@@ -96,13 +97,14 @@ def rendered():
    text+='```toml\n'+manifest.read_text().strip()+'\n```\n\n```rust\n'+source.read_text().strip()+'\n```\n\n```sh\n'
    for target in spec['targets']:
     text+='python3 tools/cargo_coco.py --manifest-path '+spec['manifest']+' --target '+target+' --release'
+    if spec.get('all_ram'):text+=' --all-ram'
     if spec['console_buffer']:text+=' --console-buffer'
     if target=='os9':text+=' --features os9-level2'
     text+=' --output build/example-'+name+'-'+target+'\n'
    text+='```\n\n'
   text+=('## Viewer com panning\n\n'if idx==0 else'## Panning viewer\n\n')
-  text+=('[Programa](../../examples/console/src/lib.rs) e [manifesto](../../examples/console/Cargo.toml). Use setas ou H/L para mover a janela e Q para sair.\n\n'if idx==0 else'[Program](../../examples/console/src/lib.rs) and [manifest](../../examples/console/Cargo.toml). Use arrows or H/L to pan and Q to quit.\n\n')
-  text+='```sh\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --output build/viewer32\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns40 --output build/viewer40\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns51 --output build/viewer51\n```\n'
+  text+=('[Programa](../../examples/console/src/lib.rs) e [manifesto](../../examples/console/Cargo.toml). Use setas ou H/L para mover a janela e Q para sair. A feature `pmode4` seleciona 32 colunas bitmap; `columns40`, `columns42` e `columns51` selecionam os outros layouts PMODE 4. As variantes bitmap demonstram pt-BR, negrito e sublinhado.\n\n'if idx==0 else'[Program](../../examples/console/src/lib.rs) and [manifest](../../examples/console/Cargo.toml). Use arrows or H/L to pan and Q to quit. Feature `pmode4` selects 32 bitmap columns; `columns40`, `columns42` and `columns51` select the other PMODE 4 layouts. Bitmap variants demonstrate pt-BR, bold and underline.\n\n')
+  text+='```sh\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --output build/viewer-native32\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features pmode4 --output build/viewer32\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns40 --output build/viewer40\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42\npython3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns51 --output build/viewer51\n```\n'
   result[ROOT/'docs'/lang/'examples.md']=text
  return result
 
@@ -118,6 +120,7 @@ def main():
    CARGO_TARGET_DIR=str(out/'target'),RUSTFLAGS='-Aunexpected_cfgs -Adeprecated',RUSTDOCFLAGS='-Aunexpected_cfgs -Adeprecated -D rustdoc::broken_intra_doc_links')
   for crate in CRATES:
    args=[str(ROOT/'.tools/bootstrap/bin/cargo'),'doc','--offline','--no-deps','--manifest-path',str(ROOT/'crates'/crate/'Cargo.toml')]
+   if crate=='coco-runtime':args+=['--features','swap']
    if crate=='coco-graphics':args+=['--features','fonts,embedded-graphics']
    if crate=='coco-console':args+=['--features','fonts']
    with (out/(crate+'.log')).open('w')as log:subprocess.run(args,cwd=ROOT,env=env,check=True,stdout=log,stderr=subprocess.STDOUT)
