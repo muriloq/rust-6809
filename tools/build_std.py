@@ -115,7 +115,7 @@ def main():
  # not advertise AtomicU32, so compile the detector only where it is used.
  # Keep this adaptation in the build copy rather than changing upstream source.
  libm_src=out/'libm-src'
- shutil.copytree(ROOT/'.sources/rust/library/compiler-builtins/libm/src',libm_src,dirs_exist_ok=True)
+ shutil.copytree(ROOT/'crates/coco-runtime/vendor/libm/src',libm_src,dirs_exist_ok=True)
  support=libm_src/'math/support/mod.rs'
  support_text=support.read_text().replace(
   '#[cfg(target_has_atomic = "ptr")]\npub(crate) mod feature_detect;',
@@ -168,6 +168,6 @@ def main():
  # Retain the licenses of the pinned sources copied into this platform fork.
  licenses=out/'licenses';licenses.mkdir(exist_ok=True)
  for name in ['LICENSE-APACHE','LICENSE-MIT']:shutil.copyfile(ROOT/'.sources/rust'/name,licenses/('Rust-'+name))
- shutil.copyfile(ROOT/'.sources/rust/library/compiler-builtins/libm/LICENSE.txt',licenses/'libm-LICENSE.txt')
+ shutil.copyfile(ROOT/'crates/coco-runtime/vendor/libm/LICENSE.txt',licenses/'libm-LICENSE.txt')
  print(sysroot)
 if __name__=='__main__':main()

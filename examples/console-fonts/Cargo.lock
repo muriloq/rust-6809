@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "coco-console"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "coco-graphics",
  "coco-runtime",
@@ -23,18 +23,18 @@ dependencies = [
 
 [[package]]
 name = "coco-graphics"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "coco-runtime"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "coco-video"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "coco-graphics",
  "coco-runtime",

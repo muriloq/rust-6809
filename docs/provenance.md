@@ -36,3 +36,5 @@ No CoCo firmware ROMs are included.
   `tools/setup_input_devices.py` and `patches/xroar-input-devices.patch` reproduce
   the keyboard/joystick stimulus adapter; it leaves guest instructions, RAM and
   event timing unchanged. The requested normal XRoar installation is untouched.
+
+- `crates/coco-runtime/vendor/libm`: unmodified libm 0.2.16 from the pinned Rust/compiler-builtins source, MIT; per-file fingerprints and revision are in `VENDORED.json`. Host/library Cargo builds do not require the ignored `.sources` tree.

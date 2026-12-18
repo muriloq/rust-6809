@@ -11,9 +11,10 @@ dependencies = [
 
 [[package]]
 name = "coco-runtime"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "critical-section",
+ "libm",
  "portable-atomic",
  "portable-atomic-util",
 ]
@@ -21,6 +22,10 @@ dependencies = [
 [[package]]
 name = "critical-section"
 version = "1.2.0"
+
+[[package]]
+name = "libm"
+version = "0.2.16"
 
 [[package]]
 name = "portable-atomic"

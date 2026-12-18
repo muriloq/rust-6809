@@ -4,7 +4,10 @@ version = 4
 
 [[package]]
 name = "coco-runtime"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libm",
+]
 
 [[package]]
 name = "coco-services"
@@ -12,3 +15,7 @@ version = "0.1.0"
 dependencies = [
  "coco-runtime",
 ]
+
+[[package]]
+name = "libm"
+version = "0.2.16"

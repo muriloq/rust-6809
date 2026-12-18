@@ -1,0 +1,30 @@
+name: rust-coco release candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rust-coco-release-candidate
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: [self-hosted, linux, x64, rust-6809]
+    environment: coco-regression
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          clean: false
+          persist-credentials: false
+      - name: Qualify, export and test the extracted SDK
+        run: python3 tools/qualify_release.py --output build/release-${{ github.run_id }}-${{ github.run_attempt }} --jobs 4
+      - name: Retain qualified public artifacts
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rust-coco-alpha
+          path: |
+            build/release-${{ github.run_id }}-${{ github.run_attempt }}/artifacts/*.tar.gz
+            build/release-${{ github.run_id }}-${{ github.run_attempt }}/artifacts/*.json
+            build/release-${{ github.run_id }}-${{ github.run_attempt }}/artifacts/SHA256SUMS
+            build/release-${{ github.run_id }}-${{ github.run_attempt }}/summary.json

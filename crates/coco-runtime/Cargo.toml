@@ -1,7 +1,8 @@
 [package]
 name = "coco-runtime"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 
 [lib]
 path = "src/lib.rs"
@@ -16,7 +17,7 @@ hashmap = ["alloc", "dep:hashbrown"]
 
 [dependencies]
 hashbrown = {path="vendor/hashbrown",default-features=false,optional=true}
-libm = {path="../../.sources/rust/library/compiler-builtins/libm",default-features=false}
+libm = {path="vendor/libm",default-features=false}
 
 portable-atomic={path="vendor/portable-atomic",default-features=false,features=["critical-section","fallback"],optional=true}
 portable-atomic-util={path="vendor/portable-atomic-util",default-features=false,features=["alloc"],optional=true}

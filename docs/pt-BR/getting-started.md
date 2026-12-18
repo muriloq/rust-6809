@@ -26,7 +26,7 @@ O launcher gerado usa `PCLEAR 7` e `CLEAR 200,&H3EFF`. O framebuffer ocupa `$0E0
 | Crate | Feature | Efeito |
 |---|---|---|
 | runtime | `alloc`, `hashmap`, `atomics`, `arc` | Serviços opcionais já existentes; ver suporte da plataforma |
-| graphics | `fonts` | Fontes ASCII fornecidas, além do tipo de fonte básico |
+| graphics | `fonts` | Fontes ASCII e pt-BR fornecidas, além do tipo de fonte básico |
 | graphics | `embedded-graphics` | Implementa `DrawTarget`; padrão desligado |
 | console | `video` | Integração com vídeo e glifos VDG nos SG |
 | console | `bitmap` | Implica `video`; texto bitmap tipado |

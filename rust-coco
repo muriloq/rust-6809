@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Relocatable SDK entry point; also works from a prepared source checkout."""
+import os,subprocess,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+paths=[ROOT/'build/llvm/lib',ROOT/'build/rust/host/stage1/lib',ROOT/'.tools/bootstrap/lib']
+env=dict(os.environ,LD_LIBRARY_PATH=os.pathsep.join(map(str,paths))+os.pathsep+os.environ.get('LD_LIBRARY_PATH',''),CARGO_HOME=str(ROOT/'.tools/cargo'))
+args=sys.argv[1:]
+if not args or args[0]in ('--help','-h'):
+ print('rust-coco '+(ROOT/'VERSION').read_text().strip()+'\nUsage: ./rust-coco {doctor|install-runtime|prepare-std|build|std} [arguments]');raise SystemExit(0)
+if args[0]=='--version':print((ROOT/'VERSION').read_text().strip());raise SystemExit(0)
+tools={'doctor':'sdk.py','install-runtime':'sdk.py','prepare-std':'build_std.py','build':'cargo_coco.py','std':'cargo_std.py'}
+if args[0]not in tools:raise SystemExit('unknown command: '+args[0])
+command=[sys.executable,str(ROOT/'tools'/tools[args[0]])]
+if args[0]in ('doctor','install-runtime'):command.append(args[0])
+raise SystemExit(subprocess.call([*command,*args[1:]],env=env,cwd=ROOT))

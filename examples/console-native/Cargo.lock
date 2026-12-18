@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "coco-console"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "coco-runtime",
 ]
@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "coco-runtime"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "libm",
 ]

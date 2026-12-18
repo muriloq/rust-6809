@@ -32,3 +32,5 @@ Physical modes are independent of BASIC's 1536-byte pages. Drawing in RAM does n
 
 - [All-RAM launch profile](all-ram.md).
 - [Disk-backed storage and caching](swap.md).
+
+- [Release alpha: installation, support and qualification](release.md).

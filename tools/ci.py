@@ -27,7 +27,9 @@ def main():
   return row['status']=='PASS'
  ok=stage('unit',[py,'-m','unittest','discover','-s','tests/unit'],300)
  ok=stage('arena',[ROOT/'.tools/bootstrap/bin/cargo','test','--manifest-path','crates/coco-runtime/Cargo.toml','--features','alloc,swap','--offline'],300) and ok
- if a.mode=='quick':return finish(ok)
+ if a.mode=='quick':
+  ok=stage('libraries-host',[py,'tools/test_libraries.py','--host-only','--output',out/'libraries-host'],600) and ok
+  return finish(ok)
  if not ok:return finish(False)
  if a.mode=='audit':
   if not a.campaign:p.error('--campaign is required for audit')
@@ -82,6 +84,8 @@ def main():
   ok=stage('firmware-drivers',[py,'tools/test_interrupts.py','--output',out/'firmware-drivers','--jobs',a.jobs],3600)
  if ok:
   ok=stage('all-ram',[py,'tools/test_all_ram.py','--output',out/'all-ram'],3600)
+ if ok:
+  ok=stage('libraries',[py,'tools/test_libraries.py','--output',out/'libraries','--jobs',a.jobs],14400)
  if ok:
   ok=stage('library-docs',[py,'tools/check_library_docs.py'],300)
  return finish(ok)

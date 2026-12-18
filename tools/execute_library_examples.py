@@ -55,7 +55,7 @@ def main():
         else:
             try:
                 if hashlib.sha256(artifact.read_bytes()).hexdigest()!=row['artifact_sha256']:raise RunnerError('artifact changed since build')
-                result=decb_product(package,folder,row['interactive'])if row['target']=='decb'else os9_product(folder,package,expected=0,boot_disk=a.os9_boot.resolve(),keyboard_key=81 if row['interactive']else None)
+                result=decb_product(package,folder,row['interactive'])if row['target']=='decb'else os9_product(folder,package,expected=0,boot_disk=a.os9_boot.resolve(),keyboard_key=81 if row['interactive']else None,redirect_stdin='/term'if row['interactive']else None,simulated_seconds=2400 if row['interactive']else 240)
                 row.update(result);row.update(execution='PASS',verified=True)
             except Exception as error:row.update(execution='FAIL',verified=False,detail=str(error))
         (folder/'result.json').write_text(json.dumps(row,indent=2)+'\n');rows.append(row)

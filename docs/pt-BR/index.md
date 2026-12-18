@@ -32,3 +32,5 @@ A descrição dos modos físicos não depende das páginas BASIC de 1536 bytes. 
 
 - [Perfil de execução all-RAM](all-ram.md).
 - [Troca em disco e cache](swap.md).
+
+- [Release alpha: instalação, suporte e qualificação](release.md).

@@ -1,4 +1,10 @@
-# Rust on the Motorola 6809
+# rust-coco
+
+Release candidate **0.1.0-alpha.1**. [Instalação e qualificação em português](docs/pt-BR/release.md) · [English installation and release guide](docs/en/release.md).
+
+Original project code is licensed under **MIT OR Apache-2.0**; see [third-party notices](THIRD-PARTY-NOTICES.md). Firmware and OS disks are excluded from distributions.
+
+## Rust on the Motorola 6809
 
 Rust compiler integration using [Mark Murray's LLVM-MC6809](https://github.com/markrvmurray/llvm-mc6809), with shared host/CoCo execution regressions. Rust's frontend and LLVM backend compile the Rust functions; C is used only for runtime transport and independent ABI checks.
 

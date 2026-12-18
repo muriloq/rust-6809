@@ -46,7 +46,7 @@ def runtime_flags(case, compiler, folder, level, log, target_flags=(), env=None)
         flags += ['--extern=libm='+str(libm)]
     else:
         command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
-                 '-Copt-level=2', ROOT/'.sources/rust/library/compiler-builtins/libm/src/lib.rs',
+                 '-Copt-level=2', ROOT/'crates/coco-runtime/vendor/libm/src/lib.rs',
                  '-o', folder/'liblibm.rlib'], log, 'COMPILE_FAIL')
         flags += ['--extern=libm='+str(folder/'liblibm.rlib')]
     if "atomics" in features or "arc" in features:
