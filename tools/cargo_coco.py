@@ -39,7 +39,12 @@ def main():
     if banked:env['RUSTFLAGS']+=' --cfg coco_all_ram --check-cfg=cfg(coco_all_ram)'
     if args.target!='rom':env['COCO_PLATFORM_ARCHIVE']=str(folder/'platform/libcoco_platform.a')
     cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
-         '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2']
+         '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2',
+         '--config','profile.dev.package.libm.opt-level=2',
+         '--config','profile.dev.package.libm.overflow-checks=false',
+         '--config','profile.dev.package.libm.debug-assertions=false',
+         '--config','profile.dev.package.libm.debug=0',
+         '--config','profile.dev.incremental=false']
     if args.release:cmd.append('--release')
     for features in args.features:cmd+=['--features',features]
     run=subprocess.run(cmd,cwd=manifest.parent,env=env,text=True,capture_output=True)

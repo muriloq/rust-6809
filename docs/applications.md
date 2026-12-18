@@ -57,3 +57,10 @@ its larger debug product exceeds the unchanged BASIC-preserving memory bound.
 including separate OS-9 stdout/stderr and return-to-BASIC checks. HashMap-enabled
 applications built through cargo_coco.py pin the hashbrown dependency to O2 in
 dev builds as a workaround for the documented O0 dependency failure.
+
+The launcher also builds `libm` with the release dependency policy (O2, no
+overflow checks or debug assertions, no dependency debug information). Dev
+builds disable incremental code generation: the current backend cannot lower
+some unused wide-integer helpers retained by libm's incremental build. The
+application keeps O0 and its debug information. `test_firmware_example.py`
+checks both profiles and executes the Cargo products in ROM and Disk BASIC.

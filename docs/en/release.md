@@ -80,3 +80,7 @@ candidate still runs every integration gate, including API, input, firmware,
 all-RAM, libraries and the extracted SDK. The reports record the evidence origin.
 
 The extracted-SDK gate requires `bubblewrap` (`bwrap`). Compilation runs with the original repository hidden and networking disabled; the verified native-runtime archive is supplied explicitly. Emulator execution uses the maintainer runner outside that namespace.
+
+Cargo debug builds keep application O0/debug information, use an optimized
+`libm` dependency and disable incremental code generation to avoid unsupported
+wide-integer helper lowering. See [application builds](../applications.md).

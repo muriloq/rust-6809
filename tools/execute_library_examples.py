@@ -11,12 +11,12 @@ from coco import CoCo, RunnerError
 from smoke import ROOT, symbols
 from test_product_entries import os9_product
 
-def decb_product(package,folder,interactive):
+def _decb_product_once(package,folder,interactive,startup_poll=0.05):
     labels=symbols(package/'program.map')
     def stage(name): (folder/'stage.txt').write_text(name+'\n')
     stage('starting emulator')
     disk=folder/'test.dsk';shutil.copyfile(package/'test.dsk',disk)
-    with CoCo(disk,folder/'xroar.log','decb',pseudo_regs=True)as machine:
+    with CoCo(disk,folder/'xroar.log','decb',pseudo_regs=True,startup_poll=startup_poll)as machine:
         remote=machine.remote
         metadata=package/'application.json'
         banked=metadata.exists()and json.loads(metadata.read_text()).get('memory_profile')=='hdbdos-64k'
@@ -42,6 +42,23 @@ def decb_product(package,folder,interactive):
         if remote.command('c')!='S05'or remote.read(0x3e10,1)!=b'B':raise RunnerError('BASIC did not resume')
         remote.command('z2,3e10,1')
     return dict(result=0,result_transport='coco_main X plus original BASIC completion strobe',returned_to_basic=True,execution_disk=str(disk),execution_disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest())
+
+
+def decb_product(package,folder,interactive):
+    # A short program can finish before XRoar accepts the first debugger
+    # connection. Retry only an entry-breakpoint timeout; program failures
+    # after entry remain failures. Preserve the entire first attempt.
+    artifact_sha256=hashlib.sha256((package/'test.dsk').read_bytes()).hexdigest()
+    try:return _decb_product_once(package,folder,interactive)
+    except TimeoutError:
+        stage=folder/'stage.txt'
+        if not stage.exists()or stage.read_text().strip()!='waiting for coco_main':raise
+        retry=folder/'startup-retry';retry.mkdir()
+        if hashlib.sha256((package/'test.dsk').read_bytes()).hexdigest()!=artifact_sha256:raise RunnerError('artifact changed before startup retry')
+        result=_decb_product_once(package,retry,interactive,startup_poll=0.001)
+        result['startup_retry']=dict(reason='entry breakpoint was not reached before debugger timeout',
+                                    initial_attempt=str(folder),artifact_sha256=artifact_sha256)
+        return result
 
 def main():
     p=argparse.ArgumentParser(__doc__)
