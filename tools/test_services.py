@@ -49,8 +49,10 @@ def main():
         p.error('use a new output directory to retain previous evidence')
     folder.mkdir(parents=True)
     rustc = ROOT/'.tools/bootstrap/bin/rustc'
-    with (folder/'host-unit.log').open('w') as log:
-        for cmd in [[str(rustc), '--edition=2024', '--test', str(ROOT/'crates/coco-runtime/src/lib.rs'), '-o', str(folder/'runtime-unit')], [str(folder/'runtime-unit')]]:
+    from smoke import runtime_flags
+    links=runtime_flags({},rustc,folder,'2',folder/'host-unit.log')
+    with (folder/'host-unit.log').open('a') as log:
+        for cmd in [[str(rustc), '--edition=2024', '--test', *links, str(ROOT/'crates/coco-runtime/src/lib.rs'), '-o', str(folder/'runtime-unit')], [str(folder/'runtime-unit')]]:
             subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
     code = subprocess.call([sys.executable, str(ROOT/'tools/smoke.py'), '--manifest', str(ROOT/'tests/services.json'),
                             '--target', 'all', '--parallel-machines', '--jobs', str(args.jobs),

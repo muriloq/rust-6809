@@ -8,7 +8,10 @@ def check(folder):
  rustc=ROOT/'build/rust/host/stage1/bin/rustc'
  flags=[str(rustc),'-Zunstable-options','--edition=2024','--crate-type=rlib','--target',str(ROOT/'targets/mc6809-unknown-none.json'),'--sysroot',str(ROOT/'build/sysroot'),'-Cpanic=abort','-Copt-level=2','--out-dir',str(folder)]
  env=dict(os.environ,RUSTC_BOOTSTRAP='1')
- with (folder/'runtime-compile.log').open('w')as log:subprocess.run([*flags,'--crate-name=coco_runtime',str(ROOT/'crates/coco-runtime/src/lib.rs')],check=True,stdout=log,stderr=log,env=env)
+ from smoke import runtime_flags
+ target_flags=['-Zunstable-options','--target',str(ROOT/'targets/mc6809-unknown-none.json'),'--sysroot',str(ROOT/'build/sysroot'),'-Cpanic=abort']
+ flags+=runtime_flags({},rustc,folder,'2',folder/'runtime-compile.log',target_flags,env)+['-Ldependency='+str(folder)]
+ with (folder/'runtime-compile.log').open('a')as log:subprocess.run([*flags,'--crate-name=coco_runtime',str(ROOT/'crates/coco-runtime/src/lib.rs')],check=True,stdout=log,stderr=log,env=env)
  cases={
   'token_escape':("use coco_runtime::critical::*;pub fn bad()->CriticalSection<'static>{with(|cs|cs)}",'lifetime may not live long enough'),
   'borrow_escape':("use coco_runtime::critical::*;use core::cell::Cell;static M:Mutex<Cell<u16>>=Mutex::new(Cell::new(0));pub fn bad()->&'static Cell<u16>{with(|cs|M.borrow(cs))}",'lifetime may not live long enough'),

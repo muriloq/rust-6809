@@ -7,8 +7,9 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);rustc=ROOT/'.tools/bootstrap/bin/rustc'
  links=build(rustc,out,'2',out/'compile.log',arc=True,force_fallback=True)
- from smoke import command
- command([rustc,'--edition=2024','--test','--crate-name=coco_runtime','--cfg','feature="alloc"','--cfg','feature="atomics"','--cfg','feature="arc"',*links,ROOT/'crates/coco-runtime/src/lib.rs','-o',out/'tests'],out/'compile.log','COMPILE_FAIL')
+ from smoke import command,runtime_flags
+ runtime_links=runtime_flags({},rustc,out,'2',out/'compile.log')
+ command([rustc,'--edition=2024','--test','--crate-name=coco_runtime','--cfg','feature="alloc"','--cfg','feature="atomics"','--cfg','feature="arc"',*links,*runtime_links,ROOT/'crates/coco-runtime/src/lib.rs','-o',out/'tests'],out/'compile.log','COMPILE_FAIL')
  with(out/'tests.log').open('w')as log:r=subprocess.run([str(out/'tests')],stdout=log,stderr=log,timeout=120)
  # Independent fixture insists on the fallback and tests contended RMW.
  source=out/'contention.rs';source.write_text('''extern crate portable_atomic;

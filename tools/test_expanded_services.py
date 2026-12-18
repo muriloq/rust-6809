@@ -36,7 +36,9 @@ def main():
    f.write(repr(list(map(str,cmd)))+'\n');f.flush();r=subprocess.run(list(map(str,cmd)),cwd=ROOT,stdout=f,stderr=subprocess.STDOUT)
   return r.returncode
  rustc=ROOT/'.tools/bootstrap/bin/rustc'
- if run([rustc,'--edition=2024','--test','--cfg','feature="alloc"',ROOT/'crates/coco-runtime/src/lib.rs','-o',out/'runtime-unit'],'runtime-unit.log') or run([out/'runtime-unit'],'runtime-unit.log'):return 1
+ from smoke import runtime_flags
+ links=runtime_flags({},rustc,out,'2',out/'runtime-unit.log')
+ if run([rustc,'--edition=2024','--test','--cfg','feature="alloc"',*links,ROOT/'crates/coco-runtime/src/lib.rs','-o',out/'runtime-unit'],'runtime-unit.log') or run([out/'runtime-unit'],'runtime-unit.log'):return 1
  smoke=[sys.executable,ROOT/'tools/smoke.py','--target','all','--parallel-machines','--jobs',args.jobs]
  codes=[run([*smoke,'--manifest',ROOT/'tests/expanded-services.json','--results-dir',out/'expanded'],'expanded.log')]
  expanded=audit(out)
