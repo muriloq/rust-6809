@@ -34,6 +34,7 @@
         ],
         "expected": 4294901760
       }
-    ]
+    ],
+    "compact_lto": true
   }
 ]

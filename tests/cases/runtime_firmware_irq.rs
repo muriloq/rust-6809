@@ -10,7 +10,7 @@ pub fn run(a:u16,b:u16,c:u16)->u32 {
  #[cfg(target_arch="mc6809")] {
   if !critical::with(|_|matches!(unsafe{fw.vsync(tick)},Err(Error::Busy))){return 0xbad30001;}
  }
- #[cfg(target_arch="mc6809")]let guard=match unsafe{fw.vsync(tick)}{Ok(g)=>g,Err(e)=>return 0xba330000|match e{Error::Busy=>1,Error::NotInitialized=>2,Error::OutOfRange=>3,Error::UnsupportedSource=>4}};
+ #[cfg(target_arch="mc6809")]let guard=match unsafe{fw.vsync(tick)}{Ok(g)=>g,Err(e)=>return 0xba330000|match e{Error::Busy=>1,Error::NotInitialized=>2,Error::OutOfRange=>3,Error::UnsupportedSource=>4,Error::FloatDivisionByZero=>5,Error::FloatDomain=>6,Error::FloatOutOfRange=>7}};
  #[cfg(target_arch="mc6809")]if !matches!(unsafe{fw.vsync(tick)},Err(Error::Busy)){return 0xbad30002;}
  let mut x=((a as u32)<<16)|b as u32;
  for i in 0..(2048+(c&31)){x=mix(x,i^b);}

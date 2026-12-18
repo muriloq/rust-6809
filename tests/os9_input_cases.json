@@ -65,6 +65,7 @@
           ]
         }
       }
-    ]
+    ],
+    "compact_lto": true
   }
 ]
