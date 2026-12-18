@@ -48,3 +48,5 @@ Use a writable copy of a compatible boot disk. With the disk unmounted from the 
 After booting that copy, run `application` from the OS-9 shell. File examples require a writable current directory. Video examples require the dedicated VDG configuration described in the [video guide](video.md); serial/window output alone does not provide mapped VDG memory. For HDB-DOS disk handling see the [existing HDB-DOS guide](../hdbdos.md).
 
 `COCO_GRAPHICS_ARCHIVE` must point to a file named `libcoco_graphics.a` containing `coco_gfx_fill` and `coco_gfx_copy` with the documented pointer-packet ABI. The build script adds its directory to the link search path.
+
+For upper RAM, use `--all-ram` with target `decb`; [memory budgets and firmware contracts](all-ram.md).

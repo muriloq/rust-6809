@@ -31,7 +31,12 @@ pub unsafe fn vsync(&mut self,callback:unsafe extern "C" fn())->Result<Guard,Err
 pub unsafe fn cartridge_firq(&mut self,callback:unsafe extern "C" fn())->Result<Guard,Error>{install(Source::Cartridge,callback)}
 }
 fn install(source:Source,callback:unsafe extern "C" fn())->Result<Guard,Error>{
+ #[cfg(coco_all_ram)]
+ {let _=(source,callback);return Err(Error::UnsupportedSource);}
+ #[cfg(not(coco_all_ram))]
+ {
  let status=unsafe{match source{Source::Vsync=>coco_vsync_install(callback),Source::Cartridge=>coco_firq_install(callback)}};
  match status{0=>Ok(Guard{source,_local:PhantomData}),1=>Err(Error::Busy),3=>Err(Error::UnsupportedSource),_=>Err(Error::NotInitialized)}
+ }
 }
 impl Drop for Guard{fn drop(&mut self){unsafe{match self.source{Source::Vsync=>coco_vsync_stop(),Source::Cartridge=>coco_firq_stop()}}}}

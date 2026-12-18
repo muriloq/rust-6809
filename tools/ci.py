@@ -26,7 +26,7 @@ def main():
   print(name,row['status'],flush=True)
   return row['status']=='PASS'
  ok=stage('unit',[py,'-m','unittest','discover','-s','tests/unit'],300)
- ok=stage('arena',[ROOT/'.tools/bootstrap/bin/cargo','test','--manifest-path','crates/coco-runtime/Cargo.toml','--features','alloc','--offline'],300) and ok
+ ok=stage('arena',[ROOT/'.tools/bootstrap/bin/cargo','test','--manifest-path','crates/coco-runtime/Cargo.toml','--features','alloc,swap','--offline'],300) and ok
  if a.mode=='quick':return finish(ok)
  if not ok:return finish(False)
  if a.mode=='audit':
@@ -80,6 +80,10 @@ def main():
   ok=stage('stdin',[py,'tools/test_stdin.py','--output',out/'stdin','--jobs',a.jobs],3600)
  if ok:
   ok=stage('firmware-drivers',[py,'tools/test_interrupts.py','--output',out/'firmware-drivers','--jobs',a.jobs],3600)
+ if ok:
+  ok=stage('all-ram',[py,'tools/test_all_ram.py','--output',out/'all-ram'],3600)
+ if ok:
+  ok=stage('library-docs',[py,'tools/check_library_docs.py'],300)
  return finish(ok)
 
 if __name__=='__main__':raise SystemExit(main())

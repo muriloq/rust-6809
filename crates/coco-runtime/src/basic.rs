@@ -1,6 +1,8 @@
 //! Firmware-backed CoCo 1/2 drivers. IRQ callbacks must not call firmware or allocate.
 use core::{marker::PhantomData,ptr::{read_volatile as read,write_volatile as write}};
 use crate::critical;
+#[cfg(coco_all_ram)]
+unsafe extern "C" { fn coco_banked_basic_validate(kind:u8)->u16; }
 unsafe extern "C"{
  fn coco_basic_putc(byte:u8);
  fn coco_basic_poll()->u8;
@@ -58,11 +60,15 @@ pub const fn is_zero(self)->bool{self.0[0]==0}
 impl Firmware{
  /// # Safety
  /// BASIC ROM/RAM must be live; own its console, keyboard, analog mux and PIAs
- /// exclusively. Do not use from IRQ/FIRQ/NMI callbacks or on ROM-banked RAM.
+ /// exclusively. Do not use from IRQ/FIRQ/NMI callbacks. Banked applications
+ /// require the supported coco_all_ram launch profile and its ROM gates.
  /// Installed callbacks/guards must finish before returning to BASIC.
 
 #[doc = "PT: Adquire o recurso sob o contrato de exclusividade e estado inicial descrito no tipo.\n\nEN: Acquire the resource under the exclusivity and initial-state contract described by its type."]
 pub unsafe fn claim()->Result<Self,Error>{
+  #[cfg(coco_all_ram)]
+  let valid=critical::with(|_|unsafe{coco_banked_basic_validate(0)!=0});
+  #[cfg(not(coco_all_ram))]
   let valid=critical::with(|_|unsafe{
    let ptr=|a:usize|u16::from_be_bytes([read(a as*const u8),read((a+1)as*const u8)]);
    [0xa000,0xa002,0xa00a].iter().all(|&a|(0xa000..0xc000).contains(&ptr(a)))&&
@@ -75,6 +81,9 @@ pub unsafe fn claim()->Result<Self,Error>{
 
 #[doc = "PT: Operação `float_math`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `float_math`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn float_math(&mut self)->Result<FloatMath<'_>,Error>{
+  #[cfg(coco_all_ram)]
+  let compatible=unsafe{coco_banked_basic_validate(1)!=0};
+  #[cfg(not(coco_all_ram))]
   let compatible=unsafe{
    read(0xa001 as*const u8)==0xcb&&
    read(0xb9c5 as*const u8)==0x5d&&read(0xb9c6 as*const u8)==0x10&&read(0xb9c7 as*const u8)==0x27&&
@@ -90,6 +99,9 @@ pub fn float_math(&mut self)->Result<FloatMath<'_>,Error>{
 #[doc = "PT: Operação `extended_float_math`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `extended_float_math`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn extended_float_math(&mut self)->Result<ExtendedFloatMath<'_>,Error>{
   let base=self.float_math()?;
+  #[cfg(coco_all_ram)]
+  let extended=unsafe{coco_banked_basic_validate(2)!=0};
+  #[cfg(not(coco_all_ram))]
   let extended=unsafe{
    read(0x8000 as*const u8)==b'E'&&read(0x8001 as*const u8)==b'X'&&
    read(0x8257 as*const u8)==0x83&&read(0x8258 as*const u8)==0xb0&&

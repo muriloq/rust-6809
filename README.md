@@ -38,6 +38,12 @@ dependency. Fonts and `embedded-graphics` integration are optional.
 [Complete Rust programs](docs/en/examples.md) ·
 [Migration from the original console](docs/en/migration.md)
 
+[All-RAM HDB-DOS applications](docs/en/all-ram.md) preserve firmware workspace
+while running with ROM unmapped. Use `--all-ram` with the Cargo wrapper. The
+optional runtime `swap` feature provides whole-buffer checkpoints and a
+caller-sized page cache; [disk-backed storage](docs/en/swap.md) documents both.
+
+
 ## Reproduce
 
 The current bootstrap supports Linux x86-64, including WSL2. It needs Python 3.10+, `venv`, a C/C++ compiler, GNU make, tar, and the system dependencies for XRoar (SDL2 development headers enable its graphical UI). CMake, Ninja, Rust bootstrap tools, and compiler sources are installed locally. Downloads require network access.

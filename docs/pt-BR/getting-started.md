@@ -48,3 +48,5 @@ Use uma cópia gravável de um disco de boot compatível. Com o disco desmontado
 Após iniciar essa cópia, execute `application` no shell OS-9. Exemplos de arquivos precisam de um diretório atual gravável. Exemplos de vídeo exigem a configuração VDG dedicada descrita no [guia de vídeo](video.md); saída serial ou por janela não fornece, sozinha, memória VDG mapeada. Para discos HDB-DOS consulte o [guia existente](../hdbdos.md).
 
 `COCO_GRAPHICS_ARCHIVE` deve apontar para um arquivo chamado `libcoco_graphics.a` com `coco_gfx_fill` e `coco_gfx_copy` na ABI documentada de ponteiro para pacote. O build script adiciona seu diretório à busca do linker.
+
+Para usar a RAM alta, passe `--all-ram` com alvo `decb`; veja [orçamentos de memória e contratos do firmware](all-ram.md).

@@ -29,3 +29,6 @@ Runtime and the default console do not depend on graphics or video. Linker garba
 Physical modes are independent of BASIC's 1536-byte pages. Drawing in RAM does not select a hardware mode. A mode available in RAM may not be presentable on the current machine or driver.
 
 [Recorded verification](results.md).
+
+- [All-RAM launch profile](all-ram.md).
+- [Disk-backed storage and caching](swap.md).

@@ -4,7 +4,7 @@ mod error;
 mod stdin_policy;
 pub mod prelude {pub use super::{Read,Write,Seek,BufRead};}
 use coco_runtime::io as native;
-fn convert(e:native::Error)->Error{match e{native::Error::Os(n)=>Error::from_raw_os_error(n as _),native::Error::Unsupported=>ErrorKind::Unsupported.into(),native::Error::InvalidInput=>ErrorKind::InvalidInput.into(),native::Error::OutOfMemory=>ErrorKind::OutOfMemory.into(),native::Error::UnexpectedEof=>ErrorKind::UnexpectedEof.into(),native::Error::WriteZero=>ErrorKind::WriteZero.into(),native::Error::TooLarge=>ErrorKind::FileTooLarge.into()}}
+fn convert(e:native::Error)->Error{match e{native::Error::Closed=>ErrorKind::NotConnected.into(),native::Error::Os(n)=>Error::from_raw_os_error(n as _),native::Error::Unsupported=>ErrorKind::Unsupported.into(),native::Error::InvalidInput=>ErrorKind::InvalidInput.into(),native::Error::OutOfMemory=>ErrorKind::OutOfMemory.into(),native::Error::UnexpectedEof=>ErrorKind::UnexpectedEof.into(),native::Error::WriteZero=>ErrorKind::WriteZero.into(),native::Error::TooLarge=>ErrorKind::FileTooLarge.into()}}
 pub(crate) fn result<T>(r:native::Result<T>)->Result<T>{r.map_err(convert)}
 #[derive(Debug)]pub struct Stdin;
 #[derive(Debug)]pub struct Stdout;

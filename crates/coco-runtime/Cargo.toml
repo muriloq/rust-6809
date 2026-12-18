@@ -9,6 +9,7 @@ path = "src/lib.rs"
 [features]
 default = []
 alloc = []
+swap = []
 atomics = ["dep:portable-atomic", "dep:critical-section"]
 arc = ["alloc", "atomics", "dep:portable-atomic-util"]
 hashmap = ["alloc", "dep:hashbrown"]

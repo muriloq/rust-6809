@@ -8,21 +8,9 @@ from memory_profile import resolve,footprint
 
 def package_disk(binary,disk,layout="expanded"):
  if layout=="banked":
-  from ebdt_disk import disk_image,read_files
-  raw=Path(binary).read_bytes();validate_decb(raw,minimum=0x2700,maximum=0xfe00)
-  size=int.from_bytes(raw[1:3],'big');start=int.from_bytes(raw[3:5],'big')
-  if len(raw)!=size+10 or start!=0x2700:raise RuntimeError('banked staging requires one contiguous DECB load record')
-  payload=raw[5:5+size];entry=int.from_bytes(raw[-2:],'big');padded=payload+bytes((-len(payload))%256)
-  if start+len(padded)>0xfe00:raise RuntimeError('padded payload exceeds banked RAM')
-  folder=Path(disk).parent
-  subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib','-T'+str(ROOT/'runtime/decb-bank-stage.ld'),str(ROOT/'runtime/std_bank_stage.S'),'-o',str(folder/'bank.bin')],check=True,capture_output=True)
-  gate=(folder/'bank.bin').read_bytes();validate_decb(gate,minimum=0x2500,maximum=0x2600)
-  launcher=('10 PCLEAR 1\r20 CLEAR 200,&H23EF\r30 LOADM "BANK.BIN"\r40 OPEN "R",#1,"PROGRAM.DAT",256\r50 FIELD #1,255 AS A$,1 AS B$\r60 FOR I=1 TO '+str(len(padded)//256)+'\r70 GET #1,I\r80 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r90 POKE &H26F2,&H27+I-1:POKE &H26F3,0\r100 EXEC &H2500\r110 NEXT I:CLOSE #1\r120 EXEC &H'+format(entry,'X')+'\r130 POKE &H3E10,66\r').encode()
-  files=[('PROGRAM.DAT',1,0,padded),('BANK.BIN',2,0,gate),('TEST.BAS',0,255,launcher)]
-  image=disk_image(files);decoded=read_files(image)
-  for name,kind,flag,data in files:
-   if (decoded[name]['type'],decoded[name]['ascii'],decoded[name]['data'])!=(kind,flag,data):raise RuntimeError('banked disk read-back mismatch')
-  Path(disk).write_bytes(image);return
+  from all_ram import package
+  package(binary,disk)
+  return
  if layout=="standard":pack_disk(binary,disk);return
  from ebdt_disk import disk_image,read_files
  raw=Path(binary).read_bytes();validate_decb(raw,minimum=0x2700,maximum=0x8000)
@@ -88,6 +76,7 @@ def main():
  cmd+=remap_paths(ROOT,application_sources=source.parent)
  cmd+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-decb/lib')]
  if args.opt=='0' and args.compact_std:cmd+=['-Zmc6809-compact-std']
+ if args.layout=='banked':cmd+=['--cfg','coco_all_ram','--check-cfg=cfg(coco_all_ram)']
  if args.layout in ('expanded','banked'):cmd+=['-Clink-arg=-T'+str(ROOT/('runtime/decb-std-banked.ld' if args.layout=='banked' else 'runtime/decb-std.ld'))]
  cmd+=['-Clink-arg='+arg for arg in args.link_arg]
  if args.lto:cmd+=['-Clto=fat','-Cembed-bitcode=yes']

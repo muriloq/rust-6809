@@ -127,7 +127,7 @@ def main():
   shutil.copyfile(build_math(sysroot,out/'math-native'),lib/'libcoco_math.a')
  from platform_services import build as build_services
  shutil.copyfile(build_services(out/'platform-native',args.platform,args.banked),lib/'libcoco_platform.a')
- rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"','--extern=libm='+str(lib/'liblibm.rlib'),'-Copt-level=z'])
+ rust('coco_runtime' ,ROOT/'crates/coco-runtime/src/lib.rs',['--cfg','feature="alloc"','--cfg','feature="swap"',*(['--cfg','coco_all_ram']if args.banked else[]),'--extern=libm='+str(lib/'liblibm.rlib'),'-Copt-level=z'])
  rust('hashbrown',ROOT/'crates/coco-runtime/vendor/hashbrown/src/lib.rs',['--cfg','feature="nightly"','--cfg','feature="rustc-internal-api"','--cfg','feature="rustc-dep-of-std"','--extern=alloc='+str(lib/'liballoc.rlib'),'--extern=core='+str(lib/'libcore.rlib'),'-Zforce-unstable-if-unmarked'])
  rust('panic_abort',ROOT/'.sources/rust/library/panic_abort/src/lib.rs',['--extern=alloc='+str(lib/'liballoc.rlib')])
  for generated in src.rglob('*.rs'):
@@ -136,9 +136,13 @@ def main():
  prelude=src/'prelude/v1.rs';prelude.write_text(prelude.read_text().replace(', thread_local',''))
  from native_cc import driver,compile_c
  objects=[]
- native_sources=['runtime/std_banked.S' if args.banked else 'runtime/services_decb.S','runtime/std_native.c','runtime/mulhi.c']+(['runtime/std_banked.c'] if args.banked else [])
+ native_sources=['runtime/services_decb.S','runtime/std_native.c','runtime/mulhi.c']
  if args.platform=='os9':native_sources=['runtime/std_native.c','runtime/mulhi.c']
- if args.platform!='os9':native_sources+=['runtime/critical.S','runtime/basic_rom.S','runtime/interrupts.S']
+ if args.banked:
+  from all_ram import native as build_banked_native
+  objects+=build_banked_native(out/'banked-native')
+  native_sources=['runtime/std_native.c','runtime/mulhi.c']
+ elif args.platform!='os9':native_sources+=['runtime/critical.S','runtime/basic_rom.S','runtime/interrupts.S']
  for i,file in enumerate(native_sources):
   obj=out/('native-'+str(i)+'.o');file=ROOT/file
   if file.suffix=='.c':
@@ -155,6 +159,7 @@ def main():
  tracked+=compiler_libraries+[ROOT/'tools/std_paths.py',ROOT/'tools/compact_float_parse.py',ROOT/'tools/core_sysroot.py',ROOT/'tools/build_core_builtins.py']
  from platform_services import sources as platform_sources
  tracked += [ROOT/file for file in native_sources+platform_sources(args.platform)]+[ROOT/'tools/platform_services.py']
+ tracked+=[ROOT/'tools/all_ram.py',ROOT/'runtime/basic_banked.c',ROOT/'runtime/basic_rom.S',ROOT/'runtime/critical.S',ROOT/'runtime/interrupts.S']
  tracked+=[ROOT/'tools/build_div10.py',ROOT/'runtime/udivdi10.S']
  tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
  tracked+=[ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py']

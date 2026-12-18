@@ -57,3 +57,5 @@ O REAL do BASIC09 e o float de cinco bytes do Color BASIC são formatos distinto
 - [Atomics](../../examples/atomics/src/lib.rs).
 
 Os programas de teclado aguardam uma tecla. Arquivos e relógio podem ser indisponíveis em cartucho; isso é reportado como erro, não simulado silenciosamente.
+
+A feature `swap` adiciona [salvamento/restauração de buffers e armazenamento paginado em disco](swap.md). O [perfil all-RAM](all-ram.md) preserva a área do firmware e mapeia ROM temporariamente para chamadas de serviço.

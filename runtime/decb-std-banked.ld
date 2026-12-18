@@ -1,4 +1,5 @@
-/* Optional 64 KiB RAM mode: see docs/std-diskbasic.md. */
+/* Returning all-RAM layout. DP=$27 by default, $3F with reserved console buffers.
+ * See docs/std-diskbasic.md and docs/en/all-ram.md. */
 /* std profile: same upstream DECB layout/CRT, DP=$27, text=$2800.
  * TEST.BAS uses PCLEAR 1 and CLEAR 200,&H25EF before LOADM.
  * No ROM banking or executable/loader format changes. */
@@ -48,7 +49,7 @@ ENTRY(std_banked_start)
  * -- the compiler's scratch registers included -- is part of the image LOADM
  * copies.  `__dp_base` is the page number, as picolibc's script means it;
  * `__dp_base_addr` is the address crt0 puts in DP. */
-__dp_base = 0x27;
+__dp_base = DEFINED(__coco_dp_base) ? __coco_dp_base : 0x27;
 __dp_base_addr = __dp_base << 8;
 
 /* The compiler's imaginary registers, at the bottom of the page: the same
@@ -97,11 +98,13 @@ SECTIONS {
         *(.text.startup .text.startup.*)
         *(.text)
         *(.text.read .text.write)
+        *(.text.coco_banked.* .text.coco_rom_basic_*)
         *(.data.std_bridge .bss.errno)
         __std_bridge_end = .;
         *(.text .text.*)
         *(.rodata .rodata.*)
         *(.mc6839_rom)
+        *(.coco_high_text .coco_high_text.*)
     }
 
     /* There is no ROM here: LOADM copies the whole file into RAM, so

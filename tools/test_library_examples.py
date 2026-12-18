@@ -13,6 +13,7 @@ def main():
  def build(job):
   spec,target=job;folder=out/spec['id']/target;folder.mkdir(parents=True)
   cmd=[sys.executable,str(ROOT/'tools/cargo_coco.py'),'--manifest-path',str(ROOT/spec['manifest']),'--target',target,'--release','--output',str(folder/'package')]
+  if spec.get('all_ram'):cmd+=['--all-ram']
   if spec['console_buffer']:cmd+=['--console-buffer']
   if target=='os9':cmd+=['--features','os9-level2']
   with (folder/'build.log').open('w')as log:r=subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)

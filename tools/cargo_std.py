@@ -14,13 +14,15 @@ def main():
  platform=json.loads(info.read_text()).get('platform','decb')
  banked=bool(json.loads(info.read_text()).get('banked'));layout='banked' if banked else 'expanded'
  flags=['-Zunstable-options','-Zcrate-attr=feature(std_decb)','--sysroot',str(args.sysroot.resolve()),'-Cpanic=abort','-Cembed-bitcode=yes','-Clink-arg=-T'+str(ROOT/('runtime/decb-std-banked.ld' if banked else 'runtime/decb-std.ld')),'-Clink-arg=-Wl,--gc-sections','-Clink-arg=-Wl,-Map='+str(out/'program.map')]
+ flags+=['-Lnative='+str(args.sysroot.resolve()/'lib/rustlib'/('mc6809-unknown-'+platform)/'lib')]
  if platform=='os9':
   flags=[f for f in flags if not f.startswith('-Clink-arg=-T')]
   libraries=args.sysroot.resolve()/'lib/rustlib/mc6809-unknown-os9/lib'
-  flags+=['-Lnative='+str(libraries),'-Clink-arg=-T'+str(libraries/'os9-std.lds'),'-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request=8192','-Clink-arg=-Wl,--os9-name=regression']
+  flags+=['-Clink-arg=-T'+str(libraries/'os9-std.lds'),'-Clink-arg=-Wl,--defsym=__heap_size=0','-Clink-arg=-Wl,--defsym=__os9_mem_request=8192','-Clink-arg=-Wl,--os9-name=regression']
   flags+=['-Clink-arg=-Wl,--defsym=__stack_size=6144']
   layout='os9-native'
  flags+=['-Clink-arg='+arg for arg in args.link_arg]
+ if banked:flags+=['--cfg','coco_all_ram','--check-cfg=cfg(coco_all_ram)']
  flags+=['--emit=asm,llvm-ir,link']
  flags+=remap_paths(ROOT,application_sources=manifest.parent)
  if not args.release and args.compact_std:flags+=['-Zmc6809-compact-std']

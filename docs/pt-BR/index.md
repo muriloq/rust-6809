@@ -29,3 +29,6 @@ O runtime e o console padrão não dependem de graphics ou video. A limpeza de c
 A descrição dos modos físicos não depende das páginas BASIC de 1536 bytes. Desenhar em RAM não seleciona um modo no hardware. Modos disponíveis em RAM também podem não ser apresentáveis na máquina ou no driver atual.
 
 [Verificação registrada](results.md).
+
+- [Perfil de execução all-RAM](all-ram.md).
+- [Troca em disco e cache](swap.md).

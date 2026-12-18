@@ -116,5 +116,16 @@
     ],
     "interactive": false,
     "console_buffer": false
+  },
+  {
+    "id": "all-ram",
+    "manifest": "examples/all-ram/Cargo.toml",
+    "source": "examples/all-ram/src/lib.rs",
+    "targets": [
+      "decb"
+    ],
+    "interactive": false,
+    "console_buffer": false,
+    "all_ram": true
   }
 ]

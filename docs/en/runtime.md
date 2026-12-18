@@ -57,3 +57,5 @@ BASIC09 REAL and Color BASIC's five-byte float are different formats. Conversion
 - [Atomics](../../examples/atomics/src/lib.rs).
 
 Keyboard programs wait for a key. Files and clocks may be unavailable on cartridge targets; this is reported as an error, not silently emulated.
+
+Feature `swap` adds [whole-buffer save/restore and paged disk storage](swap.md). The [all-RAM profile](all-ram.md) preserves firmware workspace and temporarily maps ROM for service calls.

@@ -74,3 +74,7 @@ pub mod sync;
 #[cfg(all(feature="atomics",target_os="os9"))]
 #[doc = "PT: Interface pública `os9_signals`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `os9_signals`; see the module contract and bilingual reference."]
 pub mod os9_signals;
+
+/// PT: Arquivos de troca e cache explícito. EN: Swap files and explicit page caching.
+#[cfg(feature="swap")]
+pub mod swap;

@@ -15,11 +15,15 @@ def main():
     parser.add_argument('--manifest-path',type=Path,required=True)
     parser.add_argument('--target',choices=['decb','rom','os9'],default='rom')
     parser.add_argument('--release',action='store_true')
+    parser.add_argument('--memory-profile',choices=['default','hdbdos-64k'],default='default',help='hdbdos-64k: run with ROM unmapped and use low-RAM firmware gates')
+    parser.add_argument('--all-ram',dest='memory_profile',action='store_const',const='hdbdos-64k',help='alias for --memory-profile hdbdos-64k')
     parser.add_argument('--features',action='append',default=[],help='Cargo feature list; may be repeated')
     parser.add_argument('--irq',action='store_true',help='ROM only: link the VSYNC handler; application exports coco_irq_callback')
     parser.add_argument('--console-buffer',action='store_true',help='DECB: reserve low-RAM display/canvas symbols and package a PCLEAR 7 console launcher')
     parser.add_argument('--output',type=Path,default=ROOT/'build/application')
     args=parser.parse_args()
+    banked=args.memory_profile=='hdbdos-64k'
+    if banked and args.target!='decb':parser.error('hdbdos-64k requires --target decb (HDB-DOS or Disk BASIC)')
     if args.irq and args.target!='rom':parser.error('--irq requires cartridge ROM')
     if args.console_buffer and args.target!='decb':parser.error('--console-buffer requires --target decb')
     folder=args.output.resolve();folder.mkdir(parents=True,exist_ok=True)
@@ -28,10 +32,11 @@ def main():
     target=ROOT/'targets'/(triple+'.json')
     if args.target!='rom':
         from platform_services import build
-        build(folder/'platform',args.target)
+        build(folder/'platform',args.target,banked=banked)
     env=dict(os.environ,RUSTC=str(ROOT/'tools/rustc_coco.py'),RUSTC_BOOTSTRAP='1',
              CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(folder/'cargo'),
              RUSTFLAGS='-Zunstable-options --sysroot '+str(ROOT/'build/sysroot')+' -Cpanic=abort -Lnative='+str(folder/'platform'))
+    if banked:env['RUSTFLAGS']+=' --cfg coco_all_ram --check-cfg=cfg(coco_all_ram)'
     if args.target!='rom':env['COCO_PLATFORM_ARCHIVE']=str(folder/'platform/libcoco_platform.a')
     cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
          '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2']
@@ -49,6 +54,7 @@ def main():
     shutil.copyfile(archives[0],folder/'regression.o') # lld recognizes the archive magic.
     adapter=folder/'entry.c';adapter.write_text('extern unsigned int coco_main(void);\nint main(void) {return (int)coco_main();}\n')
     if args.target=='os9':adapter.write_text('extern unsigned int coco_main(void); extern int coco_runtime_capture_args(int,const char *const*); int main(int argc,char **argv){if(coco_runtime_capture_args(argc,(const char *const*)argv))return 7;return coco_main();}\n')
+    if banked:adapter.write_text('extern unsigned int coco_main(void); extern unsigned int coco_exit_status; int main(void){return coco_exit_status=coco_main();}\n')
     clang=driver(args.target)
     libraries=ROOT/'build/sysroot/lib/rustlib'/triple/'lib'
     level='2' if args.release else '0'
@@ -59,16 +65,30 @@ def main():
     else:
         artifact=folder/('test.bin' if args.target=='decb' else 'test.os9')
         flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
+        if banked:
+            flags+=['-T'+str(ROOT/'runtime/decb-std-banked.ld')]
+            if args.console_buffer:flags+=['-Wl,--defsym=__coco_dp_base=0x3f']
         if args.console_buffer:flags+=['-Wl,-T,'+str(ROOT/'runtime/console-buffer.ld')]
         if args.target=='os9':flags+=['-Wl,--os9-name=application','-Wl,--defsym=__heap_size=128','-Wl,--defsym=__os9_mem_request=4096']
-        command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',
-                 *([] if args.target=='os9' else [ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']),
+        native=[]
+        if banked:
+            from all_ram import native as banked_native
+            native=banked_native(folder/'banked-native')
+        elif args.target!='os9':native=[ROOT/'runtime/services_decb.S',ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/'runtime/interrupts.S']
+        command([clang,'-mcpu=mc6809','-O'+level,'-ffunction-sections','-fdata-sections',adapter,ROOT/'runtime/mulhi.c',*native,
                  folder/'regression.o',folder/'platform/libcoco_platform.a',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
         if args.target=='decb':
             loader=b'10 PCLEAR 7\r20 CLEAR 200,&H3EFF\r30 LOADM "TEST.BIN"\r40 EXEC\r50 POKE &H3E10,66\r' if args.console_buffer else None
-            pack_disk(artifact,folder/'test.dsk',loader=loader);artifact=folder/'test.dsk'
+            if banked:
+                from all_ram import package
+                package(artifact,folder/'test.dsk',args.console_buffer)
+            else:pack_disk(artifact,folder/'test.dsk',loader=loader)
+            artifact=folder/'test.dsk'
     (folder/'application.json').write_text(json.dumps(dict(manifest=str(manifest),target=triple,release=args.release,
-                                                         artifact=str(artifact),execution='NOT_RUN'),indent=2)+'\n')
+                                                         artifact=str(artifact),memory_profile=args.memory_profile,execution='NOT_RUN'),indent=2)+'\n')
+    if banked:
+        from all_ram import usage
+        (folder/'memory-layout.json').write_text(json.dumps(usage(folder/'program.map',args.console_buffer),indent=2)+'\n')
     if args.target!='rom':shutil.copyfile(folder/'platform/build.json',folder/'platform-services.json')
     print(artifact)
 
