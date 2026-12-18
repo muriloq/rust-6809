@@ -73,4 +73,10 @@ após verificar seus logs e arquivos. As matrizes OS-9 também auditam cada exec
 concluída. Relatórios parciais nunca qualificam um release; entradas alteradas
 exigem um diretório novo.
 
+Após corrigir apenas metadados, `--campaign build/candidato-anterior/ci`
+reaudita as execuções de compilador/std contra os fontes, compilador e bytes dos
+artefatos atuais. Evidências desatualizadas fazem a qualificação falhar. O novo
+candidato ainda executa todos os testes de integração: API, entrada, firmware,
+all-RAM, bibliotecas e SDK extraído. Os relatórios registram a origem da evidência.
+
 O teste do SDK extraído exige `bubblewrap` (`bwrap`). A compilação ocorre com o repositório original oculto e sem rede; o arquivo verificado do runtime nativo é fornecido explicitamente. A execução em emulador usa o runner de manutenção fora desse namespace.

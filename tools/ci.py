@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='audit retained full-campaign evidence without recompiling unchanged executables');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--reuse-unified-core',type=Path,help='reaudit an unchanged PASS core execution instead of running its 556 vectors again');p.add_argument('--jobs',type=int,default=4);p.add_argument('--resume',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='reaudit retained full-campaign evidence; full mode then runs all integration gates');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--reuse-unified-core',type=Path,help='reaudit an unchanged PASS core execution instead of running its 556 vectors again');p.add_argument('--jobs',type=int,default=4);p.add_argument('--resume',action='store_true');a=p.parse_args()
  out=a.output.resolve();py=sys.executable
  from campaign import Journal
  journal=Journal(out,a.resume,mode=a.mode)
@@ -39,8 +39,14 @@ def main():
   ok=stage('div10-mutation',[py,'tools/mutate_div10.py','--output',out/'div10-mutation']) and ok
   return finish(ok)
  if a.mode=='full':
-  ok=stage('qualification',[py,'tools/qualify_std_release.py','--output',out/'qualification','--jobs',a.jobs],14400) and ok
-  ok=stage('differential',[py,'tools/differential_std.py','--output',out/'differential','--jobs',a.jobs],7200) and ok
+  if a.campaign:
+   # Recheck sources, compiler, artifacts and recorded executions through
+   # the existing auditors. Integration gates below still execute afresh.
+   ok=stage('qualification-reaudit',[py,'tools/ci.py','audit','--campaign',a.campaign.resolve(),
+                                    '--output',out/'reaudit','--jobs',a.jobs],7200) and ok
+  else:
+   ok=stage('qualification',[py,'tools/qualify_std_release.py','--output',out/'qualification','--jobs',a.jobs],14400) and ok
+   ok=stage('differential',[py,'tools/differential_std.py','--output',out/'differential','--jobs',a.jobs],7200) and ok
  else:
   ok=stage('backend',[py,'tools/test_backend.py','--output',out/'backend']) and ok
   if not stage('build-core',[py,'tools/build.py','--core-only']):return finish(False)

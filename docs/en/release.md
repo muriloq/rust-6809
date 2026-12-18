@@ -73,4 +73,10 @@ logs and output bytes are verified. OS-9 matrices also audit individual complete
 executions. Partial reports never qualify a release; changed inputs require a
 fresh output directory.
 
+For a metadata-only correction after completed compiler/std tests, `--campaign
+build/previous-candidate/ci` reaudits the retained executions against current
+sources, compiler and artifact bytes. Any stale evidence fails the gate. The new
+candidate still runs every integration gate, including API, input, firmware,
+all-RAM, libraries and the extracted SDK. The reports record the evidence origin.
+
 The extracted-SDK gate requires `bubblewrap` (`bwrap`). Compilation runs with the original repository hidden and networking disabled; the verified native-runtime archive is supplied explicitly. Emulator execution uses the maintainer runner outside that namespace.

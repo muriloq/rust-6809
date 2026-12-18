@@ -104,7 +104,7 @@
       ],
       "reason": "Single-process RefCell locking; terminal CR is normalized, redirected streams are byte exact.",
       "evidence": "runtime/std_decb/io.rs",
-      "evidence_sha256": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7"
+      "evidence_sha256": "4d71426ac63fb010c19bac94998145cbeb6700fb9c9efea73fefed50c22de246"
     },
     {
       "prefix": "std::panic",
@@ -170,7 +170,7 @@
       ],
       "reason": "Single-process RefCell locking; terminal CR is normalized, redirected streams are byte exact.",
       "evidence": "runtime/std_decb/io.rs",
-      "evidence_sha256": "d34a7f7566ea21d829898fcb4617e494ad8c911b25adf4fbdc4194c8ea4d39e7"
+      "evidence_sha256": "4d71426ac63fb010c19bac94998145cbeb6700fb9c9efea73fefed50c22de246"
     },
     {
       "prefix": "std::env",
@@ -190,7 +190,7 @@
       ],
       "reason": "Explicit exclusive ProcessManager, one outstanding child; Fork/Wait only. No std::process::Command, pipes, kill or automatic reap.",
       "evidence": "crates/coco-runtime/src/os9_process.rs",
-      "evidence_sha256": "851ab2b63daac630866134ff7200eecf9a0c67d308b2c5abc2710b3ac3b085dc"
+      "evidence_sha256": "8f6dccd5d1c23bce67b9a4dd5ac9235a7f5d8dc3bed411c357a14f637c94c6a2"
     }
   ]
 }
