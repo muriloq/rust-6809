@@ -146,8 +146,43 @@ def case(out,sysroot,spec,opt,profile,mutant=False):
   (folder/'result.json').write_text(json.dumps(row,indent=2)+'\n');print(profile,spec['id'],'O'+opt,row.get('status'),flush=True)
  return row
 
+def resume(out,specs,jobs,skipped,args):
+ # Global input/snapshot mismatches abort the audit; only damaged or missing
+ # individual executions may be rerun. Partial evidence never gets PASS.
+ if json.loads((out/'cases.json').read_text())!=specs:raise ValueError('resume case manifest changed')
+ manifest=json.loads((out/'build.json').read_text())
+ if manifest['requested_profiles']!=args.profile or manifest['requested_opts']!=args.opt:raise ValueError('resume matrix changed')
+ candidates=[];negatives=[]
+ for path in out.glob('*/*/O*/result.json'):
+  if path.parent.name not in ('O0','O2','O2-mutant'):continue
+  try:row=json.loads(path.read_text())
+  except (ValueError,OSError):continue
+  if row.get('negative_control'):negatives.append(row)
+  elif row.get('verified')and row.get('status')=='PASS':candidates.append(row)
+ candidate=out/'resume-candidates.json';candidate.write_text(json.dumps(dict(status='PARTIAL',results=candidates,negative_controls=negatives)))
+ audit=out/'resume-audit.json'
+ subprocess.run([sys.executable,str(ROOT/'tools/report_std_os9.py'),str(out),'--output',str(audit),'--summary',str(candidate),'--partial'],check=True)
+ proof=json.loads(audit.read_text());valid={(r['id'],r['opt'],r['profile'],r['negative_control'])for r in proof['checks']}
+ cached={(r['id'],r['opt'],r['profile'],bool(r.get('negative_control'))):r for r in candidates+negatives}
+ print('resume:',len(valid),'executions re-audited;',len(proof['invalid']),'damaged records will be rerun',flush=True)
+ (out/'summary.json').write_text(json.dumps(dict(status='RUNNING',resumed=True,results=[],negative_controls=[],skipped=skipped),indent=2)+'\n')
+ original=case
+ def run(spec,opt,profile,mutant=False):
+  key=(spec['id'],opt,profile,mutant)
+  if key in valid:return cached[key]
+  from campaign import archive
+  archive(out/profile/spec['id']/('O'+opt+('-mutant'if mutant else'')))
+  return original(out,out/'sysroot',spec,opt,profile,mutant)
+ with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)as pool:rows=list(pool.map(lambda job:run(*job),jobs))
+ control=next(s for s in json.loads((ROOT/'tests/std/os9.json').read_text())if s['id']=='main_vec')
+ active_profiles={profile for _,_,profile in jobs}
+ negatives=[run(control,'2',profile,True)for profile in args.profile if profile in active_profiles]
+ status='PASS'if all(r.get('verified')and r.get('host')=='PASS'for r in rows)and all(r.get('negative_control')for r in negatives)else'FAIL'
+ (out/'summary.json').write_text(json.dumps(dict(status=status,results=rows,negative_controls=negatives,skipped=skipped,resumed=True,reused_executions=len(valid)),indent=2)+'\n')
+ return 0 if status=='PASS'else 1
+
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path,default=ROOT/'tests/std/os9.json');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-os9/sysroot');p.add_argument('--profile',choices=list(PROFILES),nargs='+',default=['nitros9-l2']);p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2'],default=['0','2']);p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path,default=ROOT/'tests/std/os9.json');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-os9/sysroot');p.add_argument('--profile',choices=list(PROFILES),nargs='+',default=['nitros9-l2']);p.add_argument('--cases',nargs='+');p.add_argument('--opt',nargs='+',choices=['0','2'],default=['0','2']);p.add_argument('--jobs',type=int,default=4);p.add_argument('--resume',action='store_true');args=p.parse_args()
  if any(not PROFILES[n]['available'] for n in args.profile):p.error('UNSUPPORTED: selected OS-9 profile has no supported boot disk')
  specs=json.loads(args.manifest.read_text());known={c['id']:c for c in specs}
  controls={c['id']:c for c in json.loads((ROOT/'tests/std/os9.json').read_text())}
@@ -157,7 +192,9 @@ def main():
  try:jobs,skipped=plan_cases(specs,args.opt,args.profile)
  except ValueError as error:p.error(str(error))
  out=args.output.resolve()
- if out.exists():p.error('use a fresh output directory')
+ if out.exists():
+  if args.resume:return resume(out,specs,jobs,skipped,args)
+  p.error('use a fresh output directory')
  if not jobs:
   out.mkdir(parents=True)
   (out/'cases.json').write_text(json.dumps(specs,indent=2)+'\n')
@@ -186,7 +223,7 @@ def main():
  manifest['snapshot_sha256']={str(f.relative_to(sysroot)):sha(f) for f in sysroot.rglob('*') if f.is_file()}
  manifest['requested_profiles']=args.profile;manifest['requested_opts']=args.opt
  manifest['case_manifest_sources']={str(args.manifest.resolve()):sha(args.manifest)}
- tracked=[Path(__file__),ROOT/'tools/rust_adapter.py',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
+ tracked=[Path(__file__),ROOT/'tools/report_std_os9.py',ROOT/'tools/rust_adapter.py',ROOT/'tools/memory_profile.py',ROOT/'targets/memory-profiles.json',ROOT/'tools/os9.py',ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py',ROOT/'tools/cargo_std.py',ROOT/'tests/adapters/std_os9_main.c',ROOT/'tests/adapters/os9_locations.S',ROOT/'runtime/os9_supervisor.c',ROOT/'runtime/os9_supervisor.S',ROOT/'runtime/os9_completion.c',ROOT/'tests/std/support.rs',ROOT/'tests/std/os9.json',ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-os9/FPO9']
  if any('keyboard_protocol' in v for s in specs for v in s['vectors']):
   tracked += [ROOT/'tools/os9_input.py',ROOT/'tools/setup_input_devices.py',ROOT/'patches/xroar-input-devices.patch']
  manifest['execution_sources_sha256']={str(f.relative_to(ROOT)):sha(f) for f in tracked}

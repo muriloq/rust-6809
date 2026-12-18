@@ -21,36 +21,16 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--std-only', action='store_true', help='qualify std; run kernel/ROM campaigns separately')
+    parser.add_argument('--resume', action='store_true')
     args = parser.parse_args()
     out = args.output.resolve()
-    if out.exists():
-        parser.error('choose a fresh evidence directory')
-    out.mkdir(parents=True)
-    report = dict(status='RUNNING', physical_execution='NOT_RUN', std_only=args.std_only, stages=[])
+    from campaign import Journal
+    journal=Journal(out,args.resume,physical_execution='NOT_RUN',std_only=args.std_only)
+    report=journal.report
     report['driver_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    py = sys.executable
-    jobs = str(args.jobs)
-
-    def stage(name, command, dependencies=()):
-        previous = {s['name']: s['status'] for s in report['stages']}
-        row = dict(name=name, command=list(map(str, command)),
-                   started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
-        if any(previous.get(n) != 'PASS' for n in dependencies):
-            row.update(status='BLOCKED', dependencies=list(dependencies))
-        else:
-            log = out / (name + '.log')
-            print(name, 'RUNNING', flush=True)
-            start = time.monotonic()
-            try:
-                with log.open('w') as stream:
-                    result = subprocess.run(row['command'], cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=7200)
-                row.update(status='PASS' if result.returncode == 0 else 'FAIL',returncode=result.returncode)
-            except subprocess.TimeoutExpired:
-                row.update(status='TIMEOUT')
-            row.update(wall_seconds=time.monotonic()-start,log=str(log))
-        report['stages'].append(row)
-        (out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
-        print(name, row['status'], flush=True)
+    journal.save();py=sys.executable;jobs=str(args.jobs)
+    def stage(name,command,dependencies=()):
+        return journal.stage(name,command,timeout=7200,dependencies=dependencies)
 
     stage('unit', [py, '-m', 'unittest', 'discover', '-s', 'tests/unit'])
     stage('backend', [py, 'tools/test_backend.py', '--output', out / 'backend'])

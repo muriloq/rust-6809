@@ -18,7 +18,7 @@ class ReleaseStatus(unittest.TestCase):
     if number==2:
      (out/'artifacts').mkdir();(out/'artifacts/SDK-linux-x86_64.tar.gz').write_bytes(b'candidate');(out/'artifacts/manifest.json').write_text('{"artifacts":{}}')
     return SimpleNamespace(returncode=int(number==failure))
-   with patch.object(qualify_release,'ROOT',root),patch.object(qualify_release,'identity',return_value='abc'),patch.object(qualify_release.subprocess,'run',side_effect=run),patch.object(sys,'argv',['qualify_release.py','--output',str(out)]):code=qualify_release.main()
+   with patch('campaign.inputs',return_value={'test':'fixed'}),patch.object(qualify_release,'ROOT',root),patch.object(qualify_release,'identity',return_value='abc'),patch.object(qualify_release.subprocess,'run',side_effect=run),patch.object(sys,'argv',['qualify_release.py','--output',str(out)]):code=qualify_release.main()
    self.assertEqual((out/'artifacts/release-ready.json').exists(),failure==0)
    self.assertEqual(code,0 if failure==0 else 1)
  def test_pass_after_sdk_execution(self):self.exercise()

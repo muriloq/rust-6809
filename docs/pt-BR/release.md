@@ -66,7 +66,11 @@ python3 tools/qualify_release.py --output build/release-alpha --jobs 4
 Somente o `PASS` final e `artifacts/release-ready.json` qualificam o candidato.
 `package_release.py` sozinho produz um candidato sem promoção, mesmo após CI.
 Os arquivos incluem checksums e manifesto; o teste final do SDK fica registrado
-ao lado deles. Publicação e push remoto são ações separadas. Preserve execuções
-com falha e use diretórios novos. A campanha completa pode levar várias horas.
+ao lado deles. Publicação e push remoto são ações separadas. Preserve execuções com falha. A campanha completa pode levar várias horas. Para
+retomar uma execução interrompida, repita o comando com `--resume`. O commit, os
+fontes e o toolchain precisam coincidir; etapas concluídas só são reaproveitadas
+após verificar seus logs e arquivos. As matrizes OS-9 também auditam cada execução
+concluída. Relatórios parciais nunca qualificam um release; entradas alteradas
+exigem um diretório novo.
 
 O teste do SDK extraído exige `bubblewrap` (`bwrap`). A compilação ocorre com o repositório original oculto e sem rede; o arquivo verificado do runtime nativo é fornecido explicitamente. A execução em emulador usa o runner de manutenção fora desse namespace.

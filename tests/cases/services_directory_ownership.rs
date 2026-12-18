@@ -9,6 +9,13 @@ pub fn run(a:u16,b:u16,_:u16)->u32{
  let root=if cfg!(target_os="decb"){"/"}else{"."};
  let Ok(mut directory)=fs::read_dir(root)else{return 5;};if directory.next().is_none(){return 6;}drop(directory);
  let mut out=[0;2];if live.read_exact(&mut out).is_err()||out!=data{return 7;}drop(live);
- if fs::rename("OWN.BIN","MOVED.BIN").is_err()||fs::metadata("MOVED.BIN").map(|m|m.len())!=Ok(2)||fs::remove_file("MOVED.BIN").is_err(){return 8;}1
+ if fs::rename("OWN.BIN","MOVED.BIN").is_err()||fs::metadata("MOVED.BIN").map(|m|m.len())!=Ok(2)||fs::remove_file("MOVED.BIN").is_err(){return 8;}
+ #[cfg(target_os="os9")]
+ {
+  // Shared OS-9 filesystem services must use the same errno convention.
+  let Some(Error::Os(missing))=File::open("MOVED.BIN").err()else{return 9;};
+  if fs::read_dir("MOVED.BIN").err()!=Some(Error::Os(missing)){return 10;}
+ }
+ 1
  }
 }

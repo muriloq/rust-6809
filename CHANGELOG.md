@@ -14,6 +14,8 @@ First rust-coco alpha candidate for Linux x86-64 / WSL2 hosts.
 - Explicit whole-buffer swap and caller-budgeted paged storage.
 - OS-9 Level 1/2 support with driver-specific presentation requirements.
 - Fixed OS-9 graphics allocation order and masked write-error handling.
+- Consistent libc errno conversion for shared OS-9 directory services.
+- Resumable qualification with verified stage and OS-9 execution checkpoints.
 - Reproducible qualification, clean-commit source/SDK packaging and SDK
   relocation/build/execution verification.
 

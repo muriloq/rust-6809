@@ -11,9 +11,9 @@ def require(condition,message):
  if not condition:raise SystemExit(message)
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('run',type=Path);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
- root=args.run.resolve();summary=json.loads((root/'summary.json').read_text());manifest=json.loads((root/'build.json').read_text());specs={s['id']:s for s in json.loads((root/'cases.json').read_text())}
- require(summary['status']=='PASS','execution summary is not PASS')
+ p=argparse.ArgumentParser(__doc__);p.add_argument('run',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--partial',action='store_true');p.add_argument('--summary',type=Path);args=p.parse_args()
+ root=args.run.resolve();summary=json.loads((args.summary or root/'summary.json').read_text());manifest=json.loads((root/'build.json').read_text());specs={s['id']:s for s in json.loads((root/'cases.json').read_text())}
+ require(summary['status']=='PASS'or args.partial,'execution summary is not PASS')
  current={}
  origins=manifest.get('case_manifest_sources',{str(ROOT/'tests/std/os9.json'):sha(ROOT/'tests/std/os9.json')})
  for name,expected in origins.items():
@@ -26,7 +26,7 @@ def main():
  crc=runpy.run_path(str(ROOT/'.sources/llvm/tools/os9-module-check'))['crc_compute']
  expected={(name,opt,profile) for name in specs for opt in manifest['requested_opts'] for profile in manifest['requested_profiles']}
  actual={(r['id'],r['opt'],r['profile']) for r in summary['results']}
- require(actual==expected and len(actual)==len(summary['results']),'requested configuration matrix was not fully executed')
+ require((actual<=expected if args.partial else actual==expected) and len(actual)==len(summary['results']),'requested configuration matrix was not fully executed')
  checks=[]
  def audit(row,negative=False):
   spec=specs.get(row['id']);folder=root/row['profile']/row['id']/('O'+row['opt']+('-mutant' if negative else ''))
@@ -105,14 +105,18 @@ def main():
    require(found,'O0 application main lost optnone: '+row['id'])
   checks.append(dict(id=row['id'],opt=row['opt'],profile=row['profile'],negative_control=negative,
    artifact_sha256=sha(artifact),evidence_sha256={name:sha(work/name) for name in names if (work/name).is_file()}))
- for row in summary['results']:audit(row)
- for row in summary['negative_controls']:audit(row,True)
- require({r['id'] for r in summary['results']}==set(specs),'declared and executed case IDs differ')
- report=dict(status='PASS',scope='CoCo Rust core/std on explicitly executed OS-9 profiles; per-case requirements and entry adapters are recorded',
+ invalid=[]
+ for row,negative in [(r,False)for r in summary['results']]+[(r,True)for r in summary['negative_controls']]:
+  try:audit(row,negative)
+  except (Exception,SystemExit)as error:
+   if not args.partial:raise
+   invalid.append(dict(id=row['id'],opt=row['opt'],profile=row['profile'],negative_control=negative,reason=str(error)))
+ require(args.partial or {r['id'] for r in summary['results']}==set(specs),'declared and executed case IDs differ')
+ report=dict(status='PARTIAL'if args.partial else'PASS',invalid=invalid,scope='CoCo Rust core/std on explicitly executed OS-9 profiles; per-case requirements and entry adapters are recorded',
   compiler_pins=manifest['pins'],compiler_and_runtime_sha256=manifest['source_sha256'],
   execution_sources_sha256=manifest['execution_sources_sha256'],
   test_manifest_sha256=sha(root/'cases.json'),
-  host_executions=len(summary['results']),verified_os9_executions=len(summary['results']),
+  host_executions=len(summary['results']),verified_os9_executions=sum(not r['negative_control']for r in checks),
   profile_counts=dict(Counter(r['profile'] for r in summary['results'])),
   optimization_counts=dict(Counter(r['opt'] for r in summary['results'])),
   negative_controls=summary['negative_controls'],results=summary['results'],checks=checks,
@@ -121,5 +125,5 @@ def main():
    'Selected std platform fork; excluded services and unsupported operations are documented',
    'Fixed process address space, configurable bounded Rust heap; not arbitrary-crate compatibility'])
  args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n')
- print('PASS:',len(summary['results']),'host and OS-9 executions;',len(summary['negative_controls']),'console mutants rejected')
+ print(report['status']+':',report['verified_os9_executions'],'verified OS-9 executions;',sum(r['negative_control']for r in checks),'console mutants rejected;',len(invalid),'invalid records')
 if __name__=='__main__':main()

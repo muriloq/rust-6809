@@ -5,26 +5,14 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='audit retained full-campaign evidence without recompiling unchanged executables');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--reuse-unified-core',type=Path,help='reaudit an unchanged PASS core execution instead of running its 556 vectors again');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
- out=a.output.resolve()
- if out.exists():p.error('fresh output directory required')
- out.mkdir(parents=True);rows=[];py=sys.executable
+ p=argparse.ArgumentParser(__doc__);p.add_argument('mode',choices=['quick','smoke','full','audit']);p.add_argument('--output',type=Path,required=True);p.add_argument('--campaign',type=Path,help='audit retained full-campaign evidence without recompiling unchanged executables');p.add_argument('--memory-run',type=Path,help='explicit corrected memory measurement campaign; original evidence is preserved');p.add_argument('--reuse-unified-core',type=Path,help='reaudit an unchanged PASS core execution instead of running its 556 vectors again');p.add_argument('--jobs',type=int,default=4);p.add_argument('--resume',action='store_true');a=p.parse_args()
+ out=a.output.resolve();py=sys.executable
+ from campaign import Journal
+ journal=Journal(out,a.resume,mode=a.mode)
  env=dict(os.environ,RUSTC_BOOTSTRAP='1',RUSTC=str(ROOT/'.tools/bootstrap/bin/rustc'),RUSTDOC=str(ROOT/'.tools/bootstrap/bin/rustdoc'),RUSTFLAGS='-Zunstable-options')
- def persist(final=False):
-  state=('PASS' if all(r['status']=='PASS' for r in rows) else 'FAIL') if final else 'RUNNING'
-  (out/'summary.json').write_text(json.dumps(dict(mode=a.mode,status=state,stages=rows),indent=2)+'\n')
  def finish(ok):
-  persist(final=True);return 0 if ok else 1
- def stage(name,cmd,timeout=3600):
-  t=time.monotonic();row=dict(name=name,command=list(map(str,cmd)),timeout=timeout,status='RUNNING');rows.append(row);persist()
-  try:
-   with (out/(name+'.log')).open('w') as log:r=subprocess.run(row['command'],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=timeout)
-   row.update(status='PASS' if r.returncode==0 else 'FAIL',returncode=r.returncode)
-  except subprocess.TimeoutExpired:row['status']='TIMEOUT'
-  row['wall_seconds']=time.monotonic()-t
-  persist()
-  print(name,row['status'],flush=True)
-  return row['status']=='PASS'
+  passed=journal.finish();return 0 if ok and passed else 1
+ def stage(name,cmd,timeout=3600):return journal.stage(name,cmd,env=env,timeout=timeout)
  ok=stage('unit',[py,'-m','unittest','discover','-s','tests/unit'],300)
  ok=stage('arena',[ROOT/'.tools/bootstrap/bin/cargo','test','--manifest-path','crates/coco-runtime/Cargo.toml','--features','alloc,swap','--offline'],300) and ok
  if a.mode=='quick':

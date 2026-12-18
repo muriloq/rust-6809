@@ -66,7 +66,11 @@ python3 tools/qualify_release.py --output build/release-alpha --jobs 4
 Only a final `PASS` and `artifacts/release-ready.json` qualify the candidate.
 `package_release.py` alone produces an unpromoted candidate, even after CI.
 Archives include checksums and a file manifest; final SDK testing is recorded
-beside them. Publishing and remote pushes are separate actions. Preserve failed
-runs and use fresh output directories. The complete gate can take several hours.
+beside them. Publishing and remote pushes are separate actions. Preserve failed runs. The complete gate can take several hours. To resume an
+interrupted run, repeat the command with `--resume`. The commit, source and
+toolchain inputs must match; completed checkpoints are reused only after their
+logs and output bytes are verified. OS-9 matrices also audit individual completed
+executions. Partial reports never qualify a release; changed inputs require a
+fresh output directory.
 
 The extracted-SDK gate requires `bubblewrap` (`bwrap`). Compilation runs with the original repository hidden and networking disabled; the verified native-runtime archive is supplied explicitly. Emulator execution uses the maintainer runner outside that namespace.

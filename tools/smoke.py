@@ -33,16 +33,14 @@ def runtime_flags(case, compiler, folder, level, log, target_flags=(), env=None)
     flags = [flag for feature in features for flag in ["--cfg", 'feature="'+feature+'"']]
     # coco-runtime's fp09 module depends on libm even when a case uses only I/O.
     if target_flags:
-        target_index = list(target_flags).index('--target') + 1
-        triple = Path(target_flags[target_index]).stem
-        libm = ROOT/'build/sysroot/lib/rustlib'/triple/'lib/liblibm.rlib'
-        if not libm.exists():
-            from libm_compat import prepare
-            source = prepare(folder/'libm-src')
-            libm = folder/'liblibm-target.rlib'
-            command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
-                     '-Copt-level=2', '-Cembed-bitcode=yes', *target_flags,
-                     source, '-o', libm], log, 'COMPILE_FAIL', env=env)
+        # Compile against this exact core/compiler_builtins pair. A libm
+        # left in the shared sysroot can belong to an older native runtime.
+        from libm_compat import prepare
+        source = prepare(folder/'libm-src')
+        libm = folder/'liblibm-target.rlib'
+        command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
+                 '-Copt-level=2', '-Cembed-bitcode=yes', *target_flags,
+                 source, '-o', libm], log, 'COMPILE_FAIL', env=env)
         flags += ['--extern=libm='+str(libm)]
     else:
         command([compiler, '--edition=2021', '--crate-type=rlib', '--crate-name=libm',
@@ -508,10 +506,11 @@ def run_case(case, level, args):
         if "cross_crate" in case["requires"]:
             probes += [folder / "cross_support.o"]
         if "runtime_library" in case["requires"]:
-            # A staticlib already contains the exported critical-section provider.
-            # Linking its original object as well duplicates the strong C symbols.
-            bundled_atomics=bool(set(case.get("runtime_features",[])) & {"atomics","arc"}) and ("alloc" in case["requires"] or case.get("compact_lto"))
-            if not bundled_atomics:probes += [folder / "coco_runtime.o"]
+            # A staticlib already contains the runtime. Adding its original
+            # object defeats LTO pruning and can pull unused floating helpers
+            # (and an FPO9 startup dependency) into an integer-only probe.
+            bundled_runtime="alloc" in case["requires"] or case.get("compact_lto")
+            if not bundled_runtime:probes += [folder / "coco_runtime.o"]
             if args.target=='rom':probes += [ROOT/'runtime/services.c']
             else:probes += [ROOT/'build/sysroot/lib/rustlib'/('mc6809-unknown-'+args.target)/'lib/libcoco_platform.a']
             if args.target!='os9':probes += [ROOT/'runtime/critical.S',ROOT/'runtime/basic_rom.S',ROOT/case.get('firmware_interrupt_adapter','runtime/interrupts.S')]

@@ -36,11 +36,9 @@ int coco_service_dir_next(int fd,char *name){return coco_decb_dir_next(fd,name);
 #ifdef __os9__
 #include <os9.h>
 static int directory_error(int error){
-#ifdef COCO_STD_OS9
+ /* Match open/read/close's libc errno convention in the shared archive.
+  * std and no_std link this same object; raw OS-9 status APIs stay separate. */
  extern int __os9_errno(int);return __os9_errno(error);
-#else
- errno=error;return -1;
-#endif
 }
 int coco_service_dir_open(const char *path){int fd,error=_os_open(path,OS9_READ|OS9_DIR,&fd);if(error)return directory_error(error);return fd;}
 int coco_service_dir_next(int fd,char *name){

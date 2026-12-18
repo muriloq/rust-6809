@@ -12,7 +12,7 @@ class CIStatus(unittest.TestCase):
     data=json.loads((out/'summary.json').read_text());seen.append(data['status'])
     self.assertEqual(data['status'],'RUNNING');self.assertEqual(data['stages'][-1]['status'],'RUNNING')
     return SimpleNamespace(returncode=1 if fail and len(seen)==2 else 0)
-   with patch.object(sys,'argv',['ci.py','quick','--output',str(out)]),patch('ci.subprocess.run',side_effect=command):
+   with patch('campaign.inputs',return_value={'test':'fixed'}),patch.object(sys,'argv',['ci.py','quick','--output',str(out)]),patch('ci.subprocess.run',side_effect=command):
     code=ci.main()
    final=json.loads((out/'summary.json').read_text());self.assertEqual([r['name']for r in final['stages']],['unit','arena','libraries-host'])
    return code,final
