@@ -1,5 +1,125 @@
 [
   {
+    "id": "fp09_arithmetic",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_max",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_127",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "50",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_one",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "31",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_zero",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "no_std-runtime",
+      "floating-point",
+      "fpo9-module"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
+    "oracle": "explicit bitwise result assertions in shared Rust source"
+  },
+  {
     "id": "main_vec",
     "source": "tests/std/main_vec.rs",
     "requires": [
@@ -1279,126 +1399,6 @@
     "memory_profile_by_profile": {
       "nitros9-l1": "os9-l1-64k"
     }
-  },
-  {
-    "id": "fp09_arithmetic",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "no_std-runtime",
-      "floating-point",
-      "fpo9-module"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "4b",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
-    "oracle": "explicit bitwise result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_max",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "no_std-runtime",
-      "floating-point",
-      "fpo9-module"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "5a",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
-    "oracle": "explicit bitwise result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_127",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "no_std-runtime",
-      "floating-point",
-      "fpo9-module"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "50",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
-    "oracle": "explicit bitwise result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_one",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "no_std-runtime",
-      "floating-point",
-      "fpo9-module"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "31",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
-    "oracle": "explicit bitwise result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_zero",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "no_std-runtime",
-      "floating-point",
-      "fpo9-module"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "30",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied arithmetic vectors; host IEEE binary32/binary64 versus target FP09 wrappers",
-    "oracle": "explicit bitwise result assertions in shared Rust source"
   },
   {
     "id": "fp09_trig",

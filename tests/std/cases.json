@@ -1,5 +1,125 @@
 [
   {
+    "id": "fp09_arithmetic",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "std",
+      "entry",
+      "software-float"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "4b",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
+    "oracle": "bitwise and numeric result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_max",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "std",
+      "entry",
+      "software-float"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "5a",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
+    "oracle": "bitwise and numeric result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_127",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "std",
+      "entry",
+      "software-float"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "50",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
+    "oracle": "bitwise and numeric result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_one",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "std",
+      "entry",
+      "software-float"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "31",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
+    "oracle": "bitwise and numeric result assertions in shared Rust source"
+  },
+  {
+    "id": "fp09_arithmetic_zero",
+    "source": "tests/std/fp09_arithmetic.rs",
+    "requires": [
+      "std",
+      "entry",
+      "software-float"
+    ],
+    "vectors": [
+      {
+        "stdin_hex": "30",
+        "expected_exit": 0,
+        "target_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "host_output_contains": [
+          "PASS:fp09_arithmetic"
+        ],
+        "fpo9": true
+      }
+    ],
+    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
+    "oracle": "bitwise and numeric result assertions in shared Rust source"
+  },
+  {
     "id": "main_vec",
     "source": "tests/std/main_vec.rs",
     "requires": [
@@ -1363,126 +1483,6 @@
         "fpo9": false
       }
     ]
-  },
-  {
-    "id": "fp09_arithmetic",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "std",
-      "entry",
-      "software-float"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "4b",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
-    "oracle": "bitwise and numeric result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_max",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "std",
-      "entry",
-      "software-float"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "5a",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
-    "oracle": "bitwise and numeric result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_127",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "std",
-      "entry",
-      "software-float"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "50",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
-    "oracle": "bitwise and numeric result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_one",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "std",
-      "entry",
-      "software-float"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "31",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
-    "oracle": "bitwise and numeric result assertions in shared Rust source"
-  },
-  {
-    "id": "fp09_arithmetic_zero",
-    "source": "tests/std/fp09_arithmetic.rs",
-    "requires": [
-      "std",
-      "entry",
-      "software-float"
-    ],
-    "vectors": [
-      {
-        "stdin_hex": "30",
-        "expected_exit": 0,
-        "target_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "host_output_contains": [
-          "PASS:fp09_arithmetic"
-        ],
-        "fpo9": true
-      }
-    ],
-    "host_adapter": "same runtime-supplied binary32/binary64 vectors; host IEEE operations versus linked MC6839 FP09 image",
-    "oracle": "bitwise and numeric result assertions in shared Rust source"
   },
   {
     "id": "fp09_trig",
