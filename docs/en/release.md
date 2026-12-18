@@ -68,3 +68,5 @@ Only a final `PASS` and `artifacts/release-ready.json` qualify the candidate.
 Archives include checksums and a file manifest; final SDK testing is recorded
 beside them. Publishing and remote pushes are separate actions. Preserve failed
 runs and use fresh output directories. The complete gate can take several hours.
+
+The extracted-SDK gate requires `bubblewrap` (`bwrap`). Compilation runs with the original repository hidden and networking disabled; the verified native-runtime archive is supplied explicitly. Emulator execution uses the maintainer runner outside that namespace.

@@ -52,7 +52,7 @@ def build(output,qualification=None):
   if path.suffix.lower()in forbidden or path.name in ['FPO9','Float09.bin']or str(rel).startswith('.sources/mc6809/'):
    raise RuntimeError('excluded media/runtime in SDK: '+str(rel))
   hashes[str(rel)]=sha(path)
- manifest=dict(version=version,commit=commit,qualified=qualified,release_ready=False,host='x86_64-unknown-linux-gnu',
+ manifest=dict(version=version,commit=commit,qualified=qualified,requires_release_ready_sidecar=True,host='x86_64-unknown-linux-gnu',
   external_runtime='install separately with ./rust-coco install-runtime',files_sha256=hashes)
  if qualification:manifest['qualification']=json.loads(Path(qualification).read_text())
  (stage/'SDK-MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\n')

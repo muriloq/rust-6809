@@ -18,6 +18,11 @@ def decb_product(package,folder,interactive):
     disk=folder/'test.dsk';shutil.copyfile(package/'test.dsk',disk)
     with CoCo(disk,folder/'xroar.log','decb',pseudo_regs=True)as machine:
         remote=machine.remote
+        metadata=package/'application.json'
+        banked=metadata.exists()and json.loads(metadata.read_text()).get('memory_profile')=='hdbdos-64k'
+        # Match the dedicated all-RAM disk verifier's budget. Its 40/96 KiB
+        # disk workloads exceed Remote's default ten-second socket timeout.
+        remote.sock.settimeout(120 if banked else 60)
         stage('waiting for coco_main');remote.until(labels['coco_main']);entry=remote.registers()
         returned_to=int.from_bytes(remote.read(entry['s'],2),'big')
         if interactive:

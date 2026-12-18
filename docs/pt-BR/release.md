@@ -68,3 +68,5 @@ Somente o `PASS` final e `artifacts/release-ready.json` qualificam o candidato.
 Os arquivos incluem checksums e manifesto; o teste final do SDK fica registrado
 ao lado deles. Publicação e push remoto são ações separadas. Preserve execuções
 com falha e use diretórios novos. A campanha completa pode levar várias horas.
+
+O teste do SDK extraído exige `bubblewrap` (`bwrap`). A compilação ocorre com o repositório original oculto e sem rede; o arquivo verificado do runtime nativo é fornecido explicitamente. A execução em emulador usa o runner de manutenção fora desse namespace.

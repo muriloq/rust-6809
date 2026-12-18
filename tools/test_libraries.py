@@ -17,14 +17,17 @@ def main():
    status='PASS'if r.returncode==0 else'FAIL'
   except subprocess.TimeoutExpired:status='TIMEOUT'
   stages.append(dict(name=name,status=status,command=list(map(str,args)),wall_seconds=time.monotonic()-start))
-  (out/'summary.json').write_text(json.dumps(dict(status='PASS'if all(s['status']=='PASS'for s in stages)else'FAIL',host_only=a.host_only,stages=stages),indent=2)+'\n');print(name,status,flush=True)
+  (out/'summary.json').write_text(json.dumps(dict(status='RUNNING'if all(s['status']=='PASS'for s in stages)else'FAIL',host_only=a.host_only,stages=stages),indent=2)+'\n');print(name,status,flush=True)
   return status=='PASS'
+ def finish():
+  report=dict(status='PASS',host_only=a.host_only,stages=stages)
+  (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');return 0
  for crate,features in [('coco-runtime','alloc,swap'),('coco-console',''),('coco-console','fonts'),('coco-graphics','fonts,embedded-graphics'),('coco-video','')]:
   cmd=[ROOT/'.tools/bootstrap/bin/cargo','test','--offline','--manifest-path',ROOT/'crates'/crate/'Cargo.toml']
   if features:cmd+=['--features',features]
   if not run('host-'+crate+('-features'if features else''),cmd,300):return 1
  if not run('docs',[py,'tools/check_library_docs.py'],300):return 1
- if a.host_only:return 0
+ if a.host_only:return finish()
  if not run('input-emulator',[py,'tools/setup_input_devices.py']):return 1
  if not run('console',[py,'tools/test_console.py','--output',out/'console','--jobs',a.jobs]):return 1
  for target in ['decb','os9']:
@@ -50,5 +53,5 @@ def main():
  args=[py,'tools/report_library_validation.py','--console',out/'console','--builds',out/'example-builds','--executions',out/'example-runs','--layout',out/'layout/layout.json','--stack',out/'stack/summary.json','--kernels',out/'graphics-decb','--kernels',out/'graphics-os9','--output',out/'audit.json']
  for folder in viewers:args+=['--viewer',folder]
  if not run('audit',args):return 1
- return 0
+ return finish()
 if __name__=='__main__':raise SystemExit(main())
