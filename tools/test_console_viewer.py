@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Console-window native tests: independent pixel oracle, reflow, cache, IRQ restore and timings."""
+import argparse,hashlib,json,os,shutil
+from pathlib import Path
+from coco import CoCo
+from bench_measure import monitor,ticks,delta_cycles
+from smoke import symbols
+from ebdt_disk import read_files
+from console_window_oracle import GEOMETRY,LINES,View,geometry,expected
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--publish',action='store_true');p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--firmware-rom',type=Path);p.add_argument('--options',default='1,2,3,4,5,6,7,8,9,10');a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+ meta=json.loads((build/'manifest.json').read_text());disk=build/'console-viewer.dsk';files=read_files(disk.read_bytes());modes={m['mode']:m for m in meta['modes']};reports=[];timings=[]
+ os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ for option in map(int,a.options.split(',')):
+  index=option-1 if option<=6 else(option-6)*2+5;phase=0;carry=False;case=[]
+  with CoCo(disk,out/f'option-{option}.log',a.storage,pseudo_regs=True,input_text=str(option)+'\r',firmware_rom=a.firmware_rom)as machine:
+   r=machine.remote;r.sock.settimeout(90)
+   def enter(index):
+    state=meta['sizes'][index];labels=symbols(Path(modes[state['mode']]['path'])/'program.map');r.until(labels['coco_main']);entry=r.registers();entry['irq']=r.read(0x10c,3);entry['pia']=r.read(0xff03,1)[0]&0x3f;r.write(0x3200,b'\xa5'*32)
+    start=int.from_bytes(r.read(0x19,2),'big');end=int.from_bytes(r.read(0x1b,2),'big');assert 0x3800<=start<end<0x3d00;entry['basic_start']=start;entry['basic_program']=r.read(start,end-start);ret=int.from_bytes(r.read(entry['s'],2),'big')
+    view=View(geometry(state['mode'],state['width'],state['columns']),carry)
+    return state,labels,entry,ret,view
+   def frame(labels,state,view,event):
+    r.until(labels['coco_viewer_begin']);start=ticks(r);r.until(labels['coco_viewer_end']);end=ticks(r)
+    assert r.registers()['sam']&0x1800==0,'timing requires fixed slow SAM rate'
+    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(0x2600,19);g=view.g
+    assert info[:4]==b'VIEW';assert tuple(info[4:10])==(g['columns'],g['rows'],g['cw'],g['ch'],g['x'],g['y']),(state,info.hex(),g)
+    assert bool(info[10])==view.wrap and info[11]==view.x and int.from_bytes(info[12:14],'big')==view.y,(state,info.hex(),view.x,view.y,view.wrap)
+    assert int.from_bytes(info[14:16],'big')==len(view.spans()),('visual rows',state,info.hex(),len(view.spans()))
+    assert info[18]==1,'VSYNC hook was not installed'
+    timings.append(dict(mode=state['mode'],pitch=state['width'],nominal_columns=state['columns'],event=event,cycles=cpu,drawn_cells=int.from_bytes(info[16:18],'big'),visible_cells=g['columns']*g['rows'],frame_start_synchronized=True))
+    if event=='color_full_clear':assert int.from_bytes(info[16:18],'big')==0,'C repainted glyphs instead of remapping pixels'
+    (out/'timings.json').write_text(json.dumps(timings,indent=2)+'\n')
+    check(state,view)
+    r.until(labels['coco_basic_poll']);settle(labels)
+   def check(state,view):
+    mode,pitch,columns=state['mode'],state['width'],state['columns'];font=files[f'F{pitch}.BIN']['data'][5:-5]if pitch else b''
+    assert r.read(0x3200,32)==b'\xa5'*32,'stack overwrote font/cache guard'
+    if pitch:assert r.read(0x2d00,len(font))==font,'font cache overwritten'
+    want=expected(mode,pitch,columns,view,phase,font);address=0x400 if mode=='native'else 0xe00;actual=r.read(address,len(want))
+    if actual!=want:
+     (out/'actual.bin').write_bytes(actual);(out/'expected.bin').write_bytes(want)
+     raise AssertionError((option,index,mode,phase,view.wrap,view.x,view.y,next((i,x,y)for i,(x,y)in enumerate(zip(actual,want))if x!=y)))
+    if mode!='native':
+     _,_,kind,sam,pia=GEOMETRY[mode];assert r.registers()['sam']&7==sam;css=8 if kind<2 and phase&(2 if kind==0 else 8)else 0;assert r.read(0xff22,1)[0]&0xf8==pia|css
+    return actual
+   def settle(labels):
+    monitor(r,'input reset')
+    for _ in range(64):
+     end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end);value=r.registers()['b']
+     r.until(labels['coco_basic_poll'])
+     if value==0:return
+    raise AssertionError('keyboard release was not observed')
+   def key(labels,value,returns=False,ret=None,entry=None):
+    monitor(r,f'input key {value} 1')
+    for _ in range(64):
+     end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end)
+     if r.registers()['b']==value:break
+     r.until(labels['coco_basic_poll'])
+    else:raise AssertionError(('key not received',value,r.registers()))
+    monitor(r,'input reset')
+    if returns:
+     r.until(ret);assert r.registers()['s']==entry['s']+2 and r.registers()['x']==0
+     assert r.read(entry['basic_start'],len(entry['basic_program']))==entry['basic_program'],'BASIC program overwritten'
+     assert r.read(0x10c,3)==entry['irq'],'IRQ vector not restored';assert r.read(0xff03,1)[0]&0x3f==entry['pia'],'PIA control not restored';assert r.registers()['cc']&0x50==entry['cc']&0x50,'interrupt masks not restored'
+   count=2 if option==1 else 4 if 2<=option<=5 else 2
+   for size_number in range(count):
+    state,labels,entry,ret,view=enter(index);frame(labels,state,view,'initial')
+    for _ in range(4 if state['mode']in('native','pmode2','pmode4')else 16):
+     key(labels,67);phase=(phase+1)&255;frame(labels,state,view,'color_full_clear')
+    # Short lines stay centered; only the long line changes with horizontal panning.
+    for code in [76,72,74,75]:
+     before=(view.x,view.y);key(labels,code);view.key(code)
+     if (view.x,view.y)!=before:frame(labels,state,view,'pan')
+     else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
+    key(labels,87);view.toggle();frame(labels,state,view,'wrap_on'if view.wrap else'wrap_off')
+    for code in [74,74,75]:
+     before=(view.x,view.y);key(labels,code);view.key(code)
+     if (view.x,view.y)!=before:frame(labels,state,view,'wrapped_pan')
+     else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
+    key(labels,87);view.toggle();frame(labels,state,view,'wrap_off'if not view.wrap else'wrap_on')
+    image=check(state,view);(out/f'option-{option}-size-{size_number}.bin').write_bytes(image);case.append(dict(**state,phase=phase,geometry=view.g))
+    if size_number+1<count:
+     if not view.wrap:key(labels,87);view.toggle();frame(labels,state,view,'wrap_before_size')
+     key(labels,83,True,ret,entry);assert r.read(0x37f0,2)==bytes([1,phase]);assert r.read(0x37f4,1)==b'\x01';carry=True
+     index=1 if index==0 else(index+1 if index<4 else 1)if index<=4 else 11-index if index<=6 else 15-index if index<=8 else 19-index if index<=10 else 23-index if index<=12 else 27-index
+    else:key(labels,81,True,ret,entry)
+   assert r.read(0x37f0,2)==bytes([0,phase]);assert r.command('Z2,37f6,1')=='OK';assert r.command('c')=='S05'and r.read(0x37f6,1)==b'Z','menu did not resume'
+  reports.append(dict(option=option,status='PASS',sizes=case));print('Option',option,case[-1]['mode'],'pixels, frame, W, C, S, IRQ restore PASS',flush=True)
+ report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[6][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
+ (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');meta['status']='PASS';meta['verification']=str(out/'summary.json');(build/'manifest.json').write_text(json.dumps(meta,indent=2)+'\n')
+ if a.publish:
+  assert len(reports)==10
+  for name in ['rust-coco-console-window.dsk','rust-coco-console-wrap-gap.dsk','rust-coco-console-arrows-wrap.dsk','rust-coco-console-modes.dsk','rust-coco-console-viewer.dsk','rust-coco-console-viewer-fixed.dsk']:
+   target=ROOT/'build'/name
+   if target.exists():shutil.copy2(target,target.with_suffix('.dsk.previous'))
+   shutil.copyfile(disk,target)
+ print(out/'summary.json')
+if __name__=='__main__':main()

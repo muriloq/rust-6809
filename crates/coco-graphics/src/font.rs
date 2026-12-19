@@ -6,19 +6,54 @@ use super::{Error, Result};
 enum Data<'a> { Read(&'a [u8]), Write(&'a mut [u8]) }
 
 #[doc = "PT: Interface pública `Font`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Font`; see the module contract and bilingual reference."]
-pub struct Font<'a> { data: Data<'a>, first: u8, width: u8, height: u8 }
+pub struct Font<'a> { data: Data<'a>, first: u8, width: u8, height: u8, compact_latin1:bool, right_margin:u8, bottom_margin:u8, capabilities:u8 }
 impl<'a> Font<'a> {
 
 #[doc = "PT: Constrói o valor; consulte as validações e os efeitos de inicialização no contrato do tipo.\n\nEN: Construct the value; see the type contract for validation and initialization effects."]
 pub fn new(data: &'a [u8], first: u8, width: u8, height: u8) -> Result<Self> {
         Self::validate(data.len(), first, width, height)?;
-        Ok(Self { data: Data::Read(data), first, width, height })
+        Ok(Self { data: Data::Read(data), first, width, height, compact_latin1:false, right_margin:0, bottom_margin:0, capabilities:3 })
     }
 
 #[doc = "PT: Empresta dados mutáveis do chamador, validando as métricas da fonte.\n\nEN: Borrow caller-owned mutable data, validating font metrics."]
 pub fn from_mut(data: &'a mut [u8], first: u8, width: u8, height: u8) -> Result<Self> {
         Self::validate(data.len(), first, width, height)?;
-        Ok(Self { data: Data::Write(data), first, width, height })
+        Ok(Self { data: Data::Write(data), first, width, height, compact_latin1:false, right_margin:0, bottom_margin:0, capabilities:3 })
+    }
+    /// PT: Reserva margens dentro da célula; glifos e atributos não podem ocupá-las.
+    /// EN: Reserve margins within the cell; glyphs and attributes cannot occupy them.
+    pub fn with_margins(mut self, right:u8, bottom:u8)->Result<Self>{
+        if right>=self.width||bottom>=self.height{return Err(Error::InvalidInput);}
+        self.right_margin=right;self.bottom_margin=bottom;Ok(self)
+    }
+    /// PT: Largura disponível para tinta, sem a margem direita.
+    /// EN: Ink width excluding the right margin.
+    pub fn ink_width(&self)->u8{self.width-self.right_margin}
+    /// PT: Altura disponível para tinta, sem a margem inferior.
+    /// EN: Ink height excluding the bottom margin.
+    pub fn ink_height(&self)->u8{self.height-self.bottom_margin}
+    /// PT: Atlas compacto: ASCII 32–127 seguido de Latin-1 192–255.
+    /// EN: Compact atlas: ASCII 32–127 followed by Latin-1 192–255.
+    /// Codes 128–191 use `?`, except NBSP which uses space. The 160 stored
+    /// glyphs retain all Portuguese letters. Data are immutable.
+    pub fn compact_latin1(data:&'a[u8],width:u8,height:u8)->Result<Self>{
+        let mut font=Self::new(data,32,width,height)?;
+        if data.len()!=160*height as usize{return Err(Error::InvalidInput);}
+        font.compact_latin1=true;Ok(font)
+    }
+    /// PT: Capacidades explícitas da fonte. EN: Explicit font capabilities.
+    pub fn with_capabilities(mut self,lowercase:bool,bold:bool)->Self{self.capabilities=lowercase as u8|((bold as u8)<<1);self}
+    /// PT: Fonte oferece minúsculas. EN: Font supports lowercase.
+    pub fn supports_lowercase(&self)->bool{self.capabilities&1!=0}
+    /// PT: Fonte oferece negrito. EN: Font supports bold.
+    pub fn supports_bold(&self)->bool{self.capabilities&2!=0}
+    /// PT: Linhas raw do glifo/fallback; respeite ink_width/ink_height ao desenhar.
+    /// EN: Raw glyph/fallback rows; honor ink_width/ink_height when drawing.
+    pub fn glyph_rows(&self,mut glyph:u8)->Option<&[u8]>{
+        if !self.supports_lowercase()&&((b'a'..=b'z').contains(&glyph)||(224..=246).contains(&glyph)||(248..=254).contains(&glyph)){glyph-=32;}
+        let glyph=if glyph>=self.first&&((glyph-self.first)as usize)<self.glyph_count(){glyph}else if b'?' >= self.first && ((b'?'-self.first)as usize)<self.glyph_count(){b'?'}else{return None;};
+        let index=if self.compact_latin1{match glyph{192..=255=>glyph-96,128..=191=>if glyph==160{0}else{b'?'-32},_=>glyph-32}}else{glyph-self.first};
+        let at=index as usize*self.height as usize;Some(&self.data()[at..at+self.height as usize])
     }
     fn validate(len: usize, first: u8, width: u8, height: u8) -> Result<()> {
         if width == 0 || width > 8 || height == 0 || height > 32 || len == 0
@@ -44,10 +79,11 @@ pub fn data(&self) -> &[u8] { match &self.data { Data::Read(d) => d, Data::Write
 pub fn data_mut(&mut self) -> Option<&mut [u8]> { match &mut self.data { Data::Read(_) => None, Data::Write(d) => Some(d) } }
 
 #[doc = "PT: Operação `glyph_count`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `glyph_count`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn glyph_count(&self) -> usize { self.data().len() / self.height as usize }
+pub fn glyph_count(&self) -> usize { if self.compact_latin1{224}else{self.data().len() / self.height as usize} }
 
 #[doc = "PT: Substitui as linhas de um glifo existente; exige fonte mutável e comprimento igual à altura.\n\nEN: Replace the rows of an existing glyph; requires a mutable font and a length equal to its height."]
 pub fn set_glyph(&mut self, glyph: u8, rows: &[u8]) -> Result<()> {
+        if self.compact_latin1{return Err(Error::Unsupported);}
         if glyph < self.first || (glyph - self.first) as usize >= self.glyph_count() || rows.len() != self.height as usize {
             return Err(Error::InvalidInput);
         }
@@ -58,10 +94,8 @@ pub fn set_glyph(&mut self, glyph: u8, rows: &[u8]) -> Result<()> {
 
 #[doc = "PT: Consulta uma linha MSB do glifo, usando o fallback documentado quando ausente.\n\nEN: Read an MSB glyph row, using the documented fallback when absent."]
 pub fn row(&self, glyph: u8, row: u8) -> u8 {
-        if row >= self.height { return 0; }
-        let glyph = if glyph >= self.first && ((glyph - self.first) as usize) < self.glyph_count() { glyph }
-            else if b'?' >= self.first && ((b'?' - self.first) as usize) < self.glyph_count() { b'?' } else { return 0; };
-        self.data()[(glyph - self.first) as usize * self.height as usize + row as usize]
+        if row >= self.ink_height() { return 0; }
+        self.glyph_rows(glyph).map_or(0,|rows|rows[row as usize]) & if self.right_margin==0{255}else{255u8 << (8-self.ink_width())}
     }
 }
 
@@ -408,7 +442,7 @@ const fn narrow_latin1()->[u8;1792]{
  let mut out=[0;1792];let mut code=32;
  while code<128{
   let mut y=0;while y<5{
-   out[(code-32)*8+2+y]=if code>=97&&code<=122{lower[code-97][y]<<5}else{
+   out[(code-32)*8+2+y]=if code==43{[2,2,7,2,2][y]<<5}else if code==124{0x40}else if code>=97&&code<=122{lower[code-97][y]<<5}else{
     let source=if code<=95{code}else{63};FONT_3X5_UPPER[(source-32)*5+y]
    };y+=1;
   }
@@ -426,3 +460,19 @@ const fn narrow_latin1()->[u8;1792]{
   }code+=1;
  }out
 }
+
+#[cfg(feature="fonts")]
+const fn compact_5x7()->[u8;1568]{
+    let source=latin1_5x8();let mut out=[0;1568];let mut glyph=0;
+    while glyph<224{let mut y=0;while y<7{out[glyph*7+y]=source[glyph*8+y];y+=1;}
+        // A one-row cedilla keeps the entire mark inside the seven-row cell.
+        if glyph+32==199||glyph+32==231{out[glyph*7+6]=0x20;}
+        glyph+=1;
+    }out
+}
+/// PT: Fonte monoespaçada 5×7 Latin-1, derivada da 5×8 original; cedilha de uma linha.
+/// EN: Monospaced 5×7 Latin-1 font derived from the original 5×8; one-row cedilla.
+/// Margins are external: add at least one blank column and row. Uppercase
+/// accents use compact five-row bodies, as in FONT_5X8; no resampling.
+#[cfg(feature="fonts")]
+pub static FONT_5X7:[u8;1568]=compact_5x7();

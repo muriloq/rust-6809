@@ -13,6 +13,12 @@ impl<'a,M:VideoMode> Surface<'a,M>{
         let s=Self{memory:&mut memory[..M::BUFFER_BYTES],mode:PhantomData};
         crate::kernels::fill(s.memory,if M::KIND>=2{0x80}else{0});Ok(s)
     }
+    /// PT: Inicializa toda a memória com uma cor sem validar conteúdo anterior.
+    /// EN: Initialize all memory to one color without inspecting previous contents.
+    pub fn filled(memory:&'a mut[u8],color:M::Color)->Result<Self>{
+        if memory.len()<M::BUFFER_BYTES{return Err(Error::BufferTooSmall);}
+        let mut surface=Self{memory:&mut memory[..M::BUFFER_BYTES],mode:PhantomData};surface.clear(color);Ok(surface)
+    }
     /// PT: Importa sem alterar bytes, validando SG. EN: Import unchanged bytes, validating SG.
     pub fn from_bytes(memory:&'a mut[u8])->Result<Self>{
         if memory.len()<M::BUFFER_BYTES{return Err(Error::BufferTooSmall);}
@@ -127,6 +133,9 @@ impl<'a> RawSurface<'a>{
     pub fn new(memory:&'a mut[u8])->Self{Self{memory}}
     /// PT: Bytes arbitrários. EN: Arbitrary mutable bytes.
     pub fn bytes_mut(&mut self)->&mut[u8]{self.memory}
+    /// PT: Transforma todos os bytes por uma tabela de 256 entradas; revalide SG antes de usar pixels tipados.
+    /// EN: Transform every byte through a 256-entry table; revalidate SG before typed pixel access.
+    pub fn remap_bytes(&mut self,table:&[u8;256]){crate::kernels::remap(self.memory,table);}
     /// PT: Entrega o empréstimo raw ao proprietário do vídeo. EN: Transfer the raw borrow to a video owner.
     pub fn into_bytes(self)->&'a mut[u8]{self.memory}
     /// PT: Revalida antes de desenhar pixels tipados. EN: Revalidate before drawing typed pixels.

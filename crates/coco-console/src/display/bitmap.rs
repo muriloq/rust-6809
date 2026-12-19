@@ -20,8 +20,8 @@ impl<'f,B:VideoMemory> TextRenderer<'f,B>{
     /// PT: Política SG obrigatória; tamanhos de fonte são corrigidos para 4:3.
     /// EN: Explicit SG policy; font sizes are corrected for 4:3.
     pub fn from_video(mut buffer:B,font:Option<Font<'f>>,columns:u16,policy:ColorConflictPolicy)->Result<Self>{
-        if !matches!(columns,21|32|40|42|51){return Err(Error::InvalidInput);}
-        let mode=buffer.mode();if columns==42&&mode!=Mode::Pmode4{return Err(Error::InvalidInput);}let(w,h)=mode.pixels();
+        if !matches!(columns,10|16|21|32|40|42|51){return Err(Error::InvalidInput);}
+        let mode=buffer.mode();if columns==10&&!matches!(mode,Mode::Sg12|Mode::Sg24){return Err(Error::InvalidInput);}if columns==42&&mode!=Mode::Pmode4{return Err(Error::InvalidInput);}let(w,h)=mode.pixels();
         let(width,height,fw,fh,rows)=if let Some(f)=&font{
             if !cfg!(feature="bitmap")||mode==Mode::Vdg{return Err(Error::Unsupported);}
             let zoom=((256+w-1)/w).max((192+h-1)/h);
@@ -37,7 +37,7 @@ impl<'f,B:VideoMemory> TextRenderer<'f,B>{
         let memory=buffer.memory_mut()?;if memory.len()<mode.bytes(){return Err(Error::BufferTooSmall);}
         let blank=if font.is_none(){0x60}else if mode.pia_bits()==0{0x80}else{0};
         for b in &mut memory[..mode.bytes()]{unsafe{write_volatile(b,blank);}}
-        Ok(Self{buffer,font,size:Size::new(columns,rows),cell_width:width,cell_height:height,origin_x:if columns==21{(w-columns*width)/2}else{0},font_width:fw,font_height:fh,cursor:None,policy,palette:AnsiPalette::default(),closed:false})
+        Ok(Self{buffer,font,size:Size::new(columns,rows),cell_width:width,cell_height:height,origin_x:if matches!(columns,10|16|21){(w-columns*width)/2}else{0},font_width:fw,font_height:fh,cursor:None,policy,palette:AnsiPalette::default(),closed:false})
     }
 
 #[doc = "PT: Operação `mode`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `mode`; arguments and return follow the signature under the type contract in the library guide."]
@@ -84,9 +84,9 @@ impl<B:VideoMemory> CellRenderer for TextRenderer<'_,B>{
             let mut surface=Surface::<M>::from_bytes(memory)?;
             let(fg,bg)=if c.style.inverse(){(c.style.background(),c.style.foreground())}else{(c.style.foreground(),c.style.background())};
             let colors=if M::KIND==0{palette.monochrome}else if M::KIND==1{palette.indexed}else{palette.semigraphics};
-            for y in 0..ch{let row=(y as u32*font.height()as u32/ch as u32)as u8;let bits=font.row(c.glyph,row);
+            for y in 0..ch{let row=(y as u32*font.height()as u32/ch as u32)as u8;let bits=super::styled_row(font,c.glyph,row,c.style);
                 for x in 0..cw{let column=(x as u32*font.width()as u32/cw as u32)as u8;
-                    let on=bits&(0x80>>column)!=0 || c.style.underline()&&row==font.height()-1 || c.style.bold()&&column!=0&&bits&(0x80>>(column-1))!=0;
+                    let on=bits&(0x80>>column)!=0;
                     surface.write_pixel(origin+p.column*cw+x,p.row*ch+y,M::Color::from_code(colors[if on{fg}else{bg}as usize]),policy)?;
                 }
             }Ok(())

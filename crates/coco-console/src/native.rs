@@ -9,24 +9,41 @@ pub trait TextMemory{
 }
 impl TextMemory for &mut[u8]{fn bytes(&self)->Result<&[u8]>{Ok(self)}fn bytes_mut(&mut self)->Result<&mut[u8]>{Ok(self)}}
 /// PT: Console VDG 32×16, com glifos do hardware. EN: Hardware-glyph 32×16 VDG console.
-pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool}
+pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool,reverse:bool}
 impl<B:TextMemory> NativeVdgRenderer<B>{
     /// PT: Valida e limpa a tela de texto. EN: Validate and clear the text screen.
     pub fn new(mut buffer:B)->Result<Self>{
         if buffer.bytes()?.len()<512{return Err(Error::BufferTooSmall);}
         for b in &mut buffer.bytes_mut()?[..512]{unsafe{write_volatile(b,0x60);}}
-        Ok(Self{buffer,cursor:None,closed:false})
+        Ok(Self{buffer,cursor:None,closed:false,reverse:false})
+    }
+    /// PT: Vídeo inverso global, mantendo os atributos por célula.
+    /// EN: Global inverse video while retaining per-cell attributes.
+    pub fn set_reverse_video(&mut self,reverse:bool)->Result<()>{
+        if self.closed{return Err(Error::Closed);}self.hide()?;
+        if self.reverse!=reverse{
+            let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
+            for b in &mut bytes[..512]{unsafe{let value=read_volatile(b);write_volatile(b,if value&0x80!=0{value^15}else{value^0x40});}}
+            self.reverse=reverse;
+        }Ok(())
     }
     pub fn memory(&self)->Result<&[u8]>{self.buffer.bytes()}
     fn hide(&mut self)->Result<()>{if let Some(p)=self.cursor.take(){let memory=self.buffer.bytes_mut()?;if memory.len()<512{return Err(Error::BufferTooSmall);}
         let b=&mut memory[p.row as usize*32+p.column as usize];unsafe{write_volatile(b,read_volatile(b)^0x40);}}Ok(())}
+    /// PT: Byte VDG raw, para molduras nativas fora da interpretação de texto.
+    /// EN: Raw VDG byte for native borders outside text interpretation.
+    pub fn write_raw_cell(&mut self,p:Position,code:u8)->Result<()>{
+        if self.closed{return Err(Error::Closed);}if p.column>=32||p.row>=16{return Err(Error::InvalidInput);}
+        self.hide()?;let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
+        unsafe{write_volatile(bytes.as_mut_ptr().add(p.row as usize*32+p.column as usize),code);}Ok(())
+    }
     fn valid(p:Position,size:Size)->bool{p.column<=32&&p.row<=16&&size.columns<=32-p.column&&size.rows<=16-p.row}
 }
 impl<B:TextMemory> CellRenderer for NativeVdgRenderer<B>{
     fn size(&self)->Size{Size::new(32,16)}
     fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
         if self.closed{return Err(Error::Closed);}if p.column>=32||p.row>=16{return Err(Error::InvalidInput);}self.hide()?;
-        let code=(c.glyph.to_ascii_uppercase()&63)|if c.style.inverse(){0}else{0x40};
+        let code=(c.glyph.to_ascii_uppercase()&63)|if c.style.inverse()^self.reverse{0}else{0x40};
         let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
         unsafe{write_volatile(bytes.as_mut_ptr().add(p.row as usize*32+p.column as usize),code);}Ok(())
     }

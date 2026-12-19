@@ -372,3 +372,205 @@ fn bitmap_styles_work_in_every_renderable_mode_and_all_pmode4_columns(){
  check::<Pmode0>(4,8,21);check::<Pmode1>(4,8,21);check::<Pmode2>(4,8,21);check::<Pmode3>(4,8,21);check::<Pmode4>(8,8,21);
  check::<Sg4>(2,6,21);check::<Sg8>(2,6,21);check::<Sg12>(2,6,21);check::<Sg24>(2,6,21);
 }
+
+#[cfg(feature="bitmap")]
+#[test]
+fn packed_monochrome_cells_preserve_neighbors_for_all_alignments_and_styles(){
+ use coco_console::display::BitmapRenderer;
+ use coco_graphics::{Pmode4,ColorConflictPolicy,font::Font};
+ use coco_video::{MemoryBuffer,Mode};
+ for (columns,width)in [(21,8u8),(32,8),(40,6),(42,6),(51,5)]{
+  for column in (0..8).chain(core::iter::once(columns-1)){
+   for pattern in [0,1,0x55,0x80,0xf0,0xff]{
+    for flags in 0..8{
+     for foreground in [0,7]{for background in [0,7]{
+      let glyph=[pattern,!pattern];let mut memory=vec![0;6146];memory[0]=0x6d;memory[6145]=0xa7;
+      {
+       let font=Font::new(&glyph,b'A',width,2).unwrap();let buffer=MemoryBuffer::new(Mode::Pmode4,&mut memory[1..6145]).unwrap();
+       let mut renderer=BitmapRenderer::<Pmode4,_>::from_video(buffer,font,columns,ColorConflictPolicy::RejectConflict).unwrap();
+       let mut solid=Style::DEFAULT;solid.set_background(7);
+       for neighbor in [column.saturating_sub(1),(column+1).min(columns-1)]{renderer.draw_cell(Position::new(neighbor,2),Cell::new(b'A',solid)).unwrap();}
+       let mut expected=renderer.memory().unwrap().to_vec();let mut style=Style::DEFAULT;style.set_foreground(foreground);style.set_background(background);style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);style.set_inverse(flags&4!=0);
+       let origin=if columns==21{(256-columns*width as u16)/2}else{0};
+       let (fg,bg)=if flags&4!=0{(background,foreground)}else{(foreground,background)};
+       for y in 0..2{for x in 0..width{
+        let on=glyph[y]&(128>>x)!=0||flags&1!=0&&x>0&&glyph[y]&(128>>(x-1))!=0||flags&2!=0&&y==1;
+        let px=origin as usize+column as usize*width as usize+x as usize;let o=(4+y)*32+px/8;let bit=128>>(px%8);
+        if if on{fg!=0}else{bg!=0}{expected[o]|=bit;}else{expected[o]&=!bit;}
+       }}
+       renderer.draw_cell(Position::new(column,2),Cell::new(b'A',style)).unwrap();
+       assert_eq!(renderer.memory().unwrap(),expected,"cols={columns} col={column} bits={pattern} flags={flags} fg={foreground} bg={background}");
+      }
+      assert_eq!((memory[0],memory[6145]),(0x6d,0xa7));
+     }}
+    }
+   }
+  }
+ }
+}
+
+#[cfg(feature="bitmap")]
+#[test]
+fn bitmap_bulk_fill_matches_individual_cells_with_editable_spaces_and_margins(){
+ use coco_console::display::BitmapRenderer;
+ use coco_graphics::{Pmode4,ColorConflictPolicy,font::Font};
+ use coco_video::{MemoryBuffer,Mode};
+ for (columns,width)in [(21,8u8),(32,8),(40,6),(42,6),(51,5)]{
+  for glyph in [[0,0],[0x90,0x18]]{for flags in 0..8{for foreground in [0,7]{for background in [0,7]{
+   let mut fast_bytes=vec![0;6144];let mut slow_bytes=vec![0;6144];
+   let font=||Font::new(&glyph,b' ',width,2).unwrap();
+   let mut fast=BitmapRenderer::<Pmode4,_>::from_video(MemoryBuffer::new(Mode::Pmode4,&mut fast_bytes).unwrap(),font(),columns,ColorConflictPolicy::RejectConflict).unwrap();
+   let mut slow=BitmapRenderer::<Pmode4,_>::from_video(MemoryBuffer::new(Mode::Pmode4,&mut slow_bytes).unwrap(),font(),columns,ColorConflictPolicy::RejectConflict).unwrap();
+   let mut style=Style::DEFAULT;style.set_foreground(foreground);style.set_background(background);style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);style.set_inverse(flags&4!=0);
+   let cell=Cell::new(b' ',style);fast.fill(cell).unwrap();
+   for row in 0..slow.size().rows{for column in 0..columns{slow.draw_cell(Position::new(column,row),cell).unwrap();}}
+   assert_eq!(fast.memory().unwrap(),slow.memory().unwrap(),"columns={columns} flags={flags} fg={foreground} bg={background}");
+  }}}}
+ }
+}
+
+#[cfg(feature="bitmap")]
+#[test]
+fn bitmap_bulk_fill_rejects_changed_font_metrics_without_writing(){
+ use coco_console::display::BitmapRenderer;
+ use coco_graphics::{Pmode4,ColorConflictPolicy,font::Font};
+ use coco_video::{MemoryBuffer,Mode};
+ let mut bytes=[0;6144];let rows=[0;2];
+ let mut renderer=BitmapRenderer::<Pmode4,_>::from_video(MemoryBuffer::new(Mode::Pmode4,&mut bytes).unwrap(),Font::new(&rows,b' ',5,2).unwrap(),51,ColorConflictPolicy::RejectConflict).unwrap();
+ let before=renderer.memory().unwrap().to_vec();
+ *renderer.font_mut().unwrap()=Font::new(&rows,b' ',6,2).unwrap();
+ assert_eq!(renderer.fill(Cell::new(b' ',Style::DEFAULT)),Err(coco_console::Error::InvalidInput));
+ assert_eq!(renderer.memory().unwrap(),before);
+}
+
+#[test]
+fn native_global_inverse_preserves_cell_attributes_and_new_writes(){
+ use coco_console::native::NativeVdgRenderer;
+ let mut bytes=[0;512];let mut d=NativeVdgRenderer::new(&mut bytes[..]).unwrap();
+ d.draw_cell(Position::new(0,0),Cell::new(b'A',Style::DEFAULT)).unwrap();let original=d.memory().unwrap()[0];
+ d.set_reverse_video(true).unwrap();assert_eq!(d.memory().unwrap()[0],original^0x40);
+ d.draw_cell(Position::new(1,0),Cell::new(b'A',Style::DEFAULT)).unwrap();assert_eq!(d.memory().unwrap()[1],original^0x40);
+ let mut style=Style::DEFAULT;style.set_inverse(true);d.draw_cell(Position::new(2,0),Cell::new(b'A',style)).unwrap();assert_eq!(d.memory().unwrap()[2],original);
+ d.set_reverse_video(false).unwrap();assert_eq!(d.memory().unwrap()[0],original);assert_eq!(d.memory().unwrap()[2],original^0x40);
+}
+
+#[cfg(feature="bitmap")]
+#[test]
+fn extended_viewer_cells_and_clear_match_pixel_oracle(){
+ use coco_console::display::BitmapRenderer;
+ use coco_graphics::*;use coco_graphics::mode::ModeColor;use coco_video::MemoryBuffer;
+ fn check<M:VideoMode>(width:u8,columns:u16,foreground:u8,background:u8){
+  let glyph=[0xa8,0x50,0xf0,0,0x88,0x70,0x20,0];
+  for flags in 0..8{for column in [0,1,columns-1]{
+   let mut bytes=vec![0;M::BUFFER_BYTES];let buffer=MemoryBuffer::new(M::MODE,&mut bytes).unwrap();
+   let mut d=BitmapRenderer::<M,_>::from_video(buffer,Font::new(&glyph,b'A',width,8).unwrap(),columns,ColorConflictPolicy::RecolorGroup).unwrap();
+   d.set_text_colors(M::Color::from_code(foreground),M::Color::from_code(background)).unwrap();
+   let mut style=Style::DEFAULT;style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);style.set_inverse(flags&4!=0);
+   let(w,h)=M::MODE.pixels();let zoom=(256/w).max(192/h);let cw=width as u16*zoom*w/256;let ch=8*zoom*h/192;let origin=if columns==10||columns==21{(w-columns*cw)/2}else{0};
+   let(fg,bg)=if flags&4!=0{(background,foreground)}else{(foreground,background)};
+   let mut expected=d.memory().unwrap().to_vec();
+   {let mut s=Surface::<M>::from_bytes(&mut expected).unwrap();for yy in 0..ch{for xx in 0..cw{
+    let row=(yy as u32*8/ch as u32)as usize;let source_x=xx as u32*width as u32/cw as u32;
+    let on=glyph[row]&(128>>source_x)!=0||flags&1!=0&&source_x>0&&glyph[row]&(128>>(source_x-1))!=0||flags&2!=0&&row==7;
+    s.write_pixel(origin+column*cw+xx,ch+yy,M::Color::from_code(if on{fg}else{bg}),ColorConflictPolicy::RecolorGroup).unwrap();
+   }}}
+   d.draw_cell(Position::new(column,1),Cell::new(b'A',style)).unwrap();assert_eq!(d.memory().unwrap(),expected,"{:?} cols={columns} flags={flags} col={column}",M::MODE);
+  }}
+  let blank=[0;8];let mut fast_bytes=vec![0;M::BUFFER_BYTES];let buffer=MemoryBuffer::new(M::MODE,&mut fast_bytes).unwrap();
+  let mut fast=BitmapRenderer::<M,_>::from_video(buffer,Font::new(&blank,b' ',width,8).unwrap(),columns,ColorConflictPolicy::RecolorGroup).unwrap();fast.set_text_colors(M::Color::from_code(foreground),M::Color::from_code(background)).unwrap();
+  let mut expected=fast.memory().unwrap().to_vec();{let mut s=Surface::<M>::from_bytes(&mut expected).unwrap();let(w,h)=M::MODE.pixels();let zoom=(256/w).max(192/h);let cw=width as u16*zoom*w/256;let ch=8*zoom*h/192;let origin=if columns==10||columns==21{(w-columns*cw)/2}else{0};for y in 0..(h/ch)*ch{for x in origin..origin+columns*cw{s.write_pixel(x,y,M::Color::from_code(background),ColorConflictPolicy::RecolorGroup).unwrap();}}}
+  fast.fill(Cell::new(b' ',Style::DEFAULT)).unwrap();assert_eq!(fast.memory().unwrap(),expected);
+ }
+ for(width,columns)in [(4,32),(6,21)]{check::<Pmode2>(width,columns,1,0);for fg in 0..4{check::<Pmode3>(width,columns,fg,(fg+1)&3);}}
+ for(width,columns)in [(3,21),(6,10)]{for ink in 8..16{check::<Sg12>(width,columns,ink,0);check::<Sg12>(width,columns,0,ink);check::<Sg24>(width,columns,ink,0);check::<Sg24>(width,columns,0,ink);}}
+}
+
+#[test]
+fn two_axis_viewport_preserves_hidden_text_styles_and_cursor() {
+    let mut screen=[Cell::BLANK;8]; let mut canvas=[Cell::BLANK;32];
+    let mut t=Terminal::with_canvas_size(CellDisplay::new(&mut screen,Size::new(4,2)).unwrap(),Size::new(8,4),&mut canvas).unwrap();
+    t.set_auto_scroll(false).unwrap(); t.set_line_wrap(false).unwrap();
+    t.batch().at(0,0).text("abcdefgh").at(0,1).text("ijklmnop")
+        .at(0,2).text("qrstuvwx").at(0,3).text("\x1b[1;4mYZ012345").finish().unwrap();
+    let original:Vec<_>=(0..4).flat_map(|y|(0..8).map(move|x|(x,y))).map(|(x,y)|t.cell(x,y).unwrap()).collect();
+    let cursor=t.cursor_position();
+    t.pan_down(u16::MAX).unwrap();t.pan_right(u16::MAX).unwrap();
+    assert_eq!((t.viewport_column(),t.viewport_row()),(4,2));
+    assert_eq!(t.display().cells().iter().map(|c|c.glyph).collect::<Vec<_>>(),b"uvwx2345");
+    assert_eq!(t.cursor_position(),cursor);assert_eq!(t.display().cursor_position(),Some(Position::new(3,1)));
+    t.pan_up(u16::MAX).unwrap();t.pan_left(u16::MAX).unwrap();
+    assert_eq!(t.display().cells().iter().map(|c|c.glyph).collect::<Vec<_>>(),b"abcdijkl");
+    let after:Vec<_>=(0..4).flat_map(|y|(0..8).map(move|x|(x,y))).map(|(x,y)|t.cell(x,y).unwrap()).collect();
+    assert_eq!(after,original);
+    t.move_to(7,3).unwrap();t.write_str("!").unwrap();assert_eq!(t.cell(7,3).unwrap().glyph,b'!');
+    t.pan_down(2).unwrap();t.pan_right(4).unwrap();assert_eq!(t.display().cells()[7].glyph,b'!');
+}
+#[test]
+fn word_wrap_reflows_view_without_mutating_source_or_attributes() {
+    let mut screen=[Cell::BLANK;12];let mut canvas=[Cell::BLANK;48];
+    let mut t=Terminal::with_canvas_size(CellDisplay::new(&mut screen,Size::new(6,2)).unwrap(),Size::new(24,2),&mut canvas).unwrap();
+    t.set_auto_scroll(false).unwrap();t.set_line_wrap(false).unwrap();
+    t.write_str("Olá \x1b[1mworld\x1b[0m abcdefghij").unwrap();
+    let original=row(&t,0);let cursor=t.cursor_position();
+    t.set_word_wrap(true).unwrap();
+    assert_eq!(t.display().cells().iter().map(|c|c.glyph).collect::<Vec<_>>(),b"Ol\xe1   world ");
+    assert!(t.display().cells()[6].style.bold());
+    t.pan_down(2).unwrap();
+    assert_eq!(t.display().cells().iter().map(|c|c.glyph).collect::<Vec<_>>(),b"abcdefghij  ");
+    t.pan_right(100).unwrap();assert_eq!(t.viewport_column(),0);
+    assert_eq!(row(&t,0),original);assert_eq!(t.cursor_position(),cursor);
+    t.set_word_wrap(false).unwrap();t.pan_right(18).unwrap();
+    assert_eq!(&t.display().cells()[..6].iter().map(|c|c.glyph).collect::<Vec<_>>(),&b"ij    ".to_vec());
+    assert_eq!(row(&t,0),original);
+    t.reset().unwrap();assert!(!t.word_wrap());assert_eq!(t.viewport_row(),0);
+}
+#[test]
+fn vertical_canvas_validation_and_word_wrap_require_retained_storage() {
+    let mut screen=[Cell::BLANK;8];let mut small=[Cell::BLANK;8];
+    assert!(matches!(Terminal::with_canvas_size(CellDisplay::new(&mut screen,Size::new(4,2)).unwrap(),Size::new(4,3),&mut small),Err(Error::BufferTooSmall)));
+    assert!(matches!(Terminal::with_canvas_size(CellDisplay::new(&mut screen,Size::new(4,2)).unwrap(),Size::new(4,1),&mut small),Err(Error::InvalidInput)));
+    let mut t=Terminal::new(CellDisplay::new(&mut screen,Size::new(4,2)).unwrap()).unwrap();
+    assert_eq!(t.pan_down(1),Err(Error::Unsupported));assert_eq!(t.set_word_wrap(true),Err(Error::Unsupported));
+}
+#[test]
+fn literal_batch_keeps_controls_and_escapes_as_glyphs() {
+    let mut screen=[Cell::BLANK;12];let mut canvas=screen;
+    let mut t=Terminal::with_canvas(CellDisplay::new(&mut screen,Size::new(12,1)).unwrap(),12,&mut canvas).unwrap();
+    t.batch().literal("Olá\x1b[1m\n").finish().unwrap();
+    assert_eq!(&row(&t,0)[..8],b"Ol\xe1\x1b[1m\n");
+    assert!(!t.style().bold());
+}
+
+#[cfg(feature="bitmap")]
+#[test]
+fn glyph_margins_survive_bold_underline_inverse_and_both_renderers() {
+    use coco_graphics::{font::Font,mode::ModeColor,VideoMode,Pmode2,Pmode3,Pmode4,Sg12,Sg24,Surface};
+    use coco_video::MemoryBuffer;
+    fn check<M:VideoMode>(columns:u16,width:u8) {
+        // Deliberately put ink in the reserved area too: margins must win,
+        // including with user-editable fonts and all attribute combinations.
+        let bytes=[255u8;9];
+        for flags in 0..16 {
+            let font=||Font::new(&bytes,b'A',width,9).unwrap().with_margins(1,1).unwrap();
+            let mut a=vec![0;M::BUFFER_BYTES];let mut b=a.clone();
+            let mut style=Style::DEFAULT;style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);style.set_inverse(flags&4!=0);
+            let (fg,bg)=if flags&8!=0{(0,7)}else{(7,0)};
+            style=Style::new(fg,bg);style.set_bold(flags&1!=0);style.set_underline(flags&2!=0);style.set_inverse(flags&4!=0);
+            let mut typed=coco_console::display::BitmapRenderer::<M,_>::from_video(MemoryBuffer::new(M::MODE,&mut a).unwrap(),font(),columns,ColorConflictPolicy::RecolorGroup).unwrap();
+            let mut dynamic=Framebuffer::bitmap(M::MODE,&mut b,font(),columns,ColorConflictPolicy::RecolorGroup).unwrap();
+            for row in 0..2 {for column in 0..2 {let p=Position::new(column,row);let c=Cell::new(b'A',style);typed.draw_cell(p,c).unwrap();dynamic.draw_cell(p,c).unwrap();}}
+            assert_eq!(typed.memory().unwrap(),dynamic.memory().unwrap());
+            let(w,h)=M::MODE.pixels();let zoom=((256+w-1)/w).max((192+h-1)/h);let cw=width as u16*zoom*w/256;let ch=9*zoom*h/192;
+            let origin=if matches!(columns,10|16|21){(w-columns*cw)/2}else{0};
+            let background=if style.inverse(){style.foreground()}else{style.background()};
+            let code=if M::KIND==0{if background==0{0}else{1}}else if M::KIND==1{if background==0{0}else{3}}else{if background==0{0}else{12}};
+            let mut copy=typed.memory().unwrap().to_vec();let surface=Surface::<M>::from_bytes(&mut copy).unwrap();
+            for row in 0..2 {for col in 0..2 {
+                for y in row*ch..(row+1)*ch {if style.underline()&&(y-row*ch)*9/ch==7{continue;}assert_eq!(surface.pixel(origin+(col+1)*cw-1,y).unwrap().code(),code,"right margin mode {:?} flags {flags}",M::MODE);}
+                for x in origin+col*cw..origin+(col+1)*cw {assert_eq!(surface.pixel(x,(row+1)*ch-1).unwrap().code(),code,"bottom margin mode {:?} flags {flags}",M::MODE);}
+            }}
+        }
+    }
+    check::<Pmode4>(32,8);check::<Pmode4>(40,6);check::<Pmode4>(42,6);check::<Pmode4>(51,5);
+    check::<Pmode2>(32,4);check::<Pmode3>(32,4);check::<Sg12>(16,4);check::<Sg24>(16,4);
+}

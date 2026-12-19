@@ -4572,7 +4572,7 @@ PT: Interface pública `Font`; consulte o contrato do módulo e a referência bi
 EN: Public interface `Font`; see the module contract and bilingual reference.
 
 ```rust
-pub struct Font<'a> { data: Data<'a>, first: u8, width: u8, height: u8 }
+pub struct Font<'a> { data: Data<'a>, first: u8, width: u8, height: u8, compact_latin1:bool, right_margin:u8, bottom_margin:u8, capabilities:u8 }
 ```
 
 [Source](../../crates/coco-graphics/src/font.rs#L9)
@@ -4601,6 +4601,93 @@ pub fn from_mut(data: &'a mut [u8], first: u8, width: u8, height: u8) -> Result<
 
 [Source](../../crates/coco-graphics/src/font.rs#L19)
 
+#### `with_margins`
+
+PT: Reserva margens dentro da célula; glifos e atributos não podem ocupá-las.
+EN: Reserve margins within the cell; glyphs and attributes cannot occupy them.
+
+```rust
+pub fn with_margins(mut self, right:u8, bottom:u8)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L25)
+
+#### `ink_width`
+
+PT: Largura disponível para tinta, sem a margem direita.
+EN: Ink width excluding the right margin.
+
+```rust
+pub fn ink_width(&self)->u8 { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L31)
+
+#### `ink_height`
+
+PT: Altura disponível para tinta, sem a margem inferior.
+EN: Ink height excluding the bottom margin.
+
+```rust
+pub fn ink_height(&self)->u8 { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L34)
+
+#### `compact_latin1`
+
+PT: Atlas compacto: ASCII 32–127 seguido de Latin-1 192–255.
+EN: Compact atlas: ASCII 32–127 followed by Latin-1 192–255.
+Codes 128–191 use `?`, except NBSP which uses space. The 160 stored
+glyphs retain all Portuguese letters. Data are immutable.
+
+```rust
+pub fn compact_latin1(data:&'a[u8],width:u8,height:u8)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L39)
+
+#### `with_capabilities`
+
+PT: Capacidades explícitas da fonte. EN: Explicit font capabilities.
+
+```rust
+pub fn with_capabilities(mut self,lowercase:bool,bold:bool)->Self { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L45)
+
+#### `supports_lowercase`
+
+PT: Fonte oferece minúsculas. EN: Font supports lowercase.
+
+```rust
+pub fn supports_lowercase(&self)->bool { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L47)
+
+#### `supports_bold`
+
+PT: Fonte oferece negrito. EN: Font supports bold.
+
+```rust
+pub fn supports_bold(&self)->bool { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L49)
+
+#### `glyph_rows`
+
+PT: Linhas raw do glifo/fallback; respeite ink_width/ink_height ao desenhar.
+EN: Raw glyph/fallback rows; honor ink_width/ink_height when drawing.
+
+```rust
+pub fn glyph_rows(&self,mut glyph:u8)->Option<&[u8]> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L52)
+
 #### `width`
 
 PT: Operação `width`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.
@@ -4611,7 +4698,7 @@ EN: Operation `width`; arguments and return follow the signature under the type 
 pub fn width(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L32)
+[Source](../../crates/coco-graphics/src/font.rs#L67)
 
 #### `height`
 
@@ -4623,7 +4710,7 @@ EN: Operation `height`; arguments and return follow the signature under the type
 pub fn height(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L35)
+[Source](../../crates/coco-graphics/src/font.rs#L70)
 
 #### `first`
 
@@ -4635,7 +4722,7 @@ EN: Operation `first`; arguments and return follow the signature under the type 
 pub fn first(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L38)
+[Source](../../crates/coco-graphics/src/font.rs#L73)
 
 #### `data`
 
@@ -4647,7 +4734,7 @@ EN: Operation `data`; arguments and return follow the signature under the type c
 pub fn data(&self) -> &[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L41)
+[Source](../../crates/coco-graphics/src/font.rs#L76)
 
 #### `data_mut`
 
@@ -4659,7 +4746,7 @@ EN: Operation `data_mut`; arguments and return follow the signature under the ty
 pub fn data_mut(&mut self) -> Option<&mut [u8]> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L44)
+[Source](../../crates/coco-graphics/src/font.rs#L79)
 
 #### `glyph_count`
 
@@ -4671,7 +4758,7 @@ EN: Operation `glyph_count`; arguments and return follow the signature under the
 pub fn glyph_count(&self) -> usize { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L47)
+[Source](../../crates/coco-graphics/src/font.rs#L82)
 
 #### `set_glyph`
 
@@ -4683,7 +4770,7 @@ EN: Replace the rows of an existing glyph; requires a mutable font and a length 
 pub fn set_glyph(&mut self, glyph: u8, rows: &[u8]) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L50)
+[Source](../../crates/coco-graphics/src/font.rs#L85)
 
 #### `row`
 
@@ -4695,7 +4782,7 @@ EN: Read an MSB glyph row, using the documented fallback when absent.
 pub fn row(&self, glyph: u8, row: u8) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L60)
+[Source](../../crates/coco-graphics/src/font.rs#L96)
 
 #### `FONT_FIRST`
 
@@ -4705,7 +4792,7 @@ PT: Primeiro código e quantidade de glifos dos presets. EN: Preset first code a
 pub const FONT_FIRST:u8;
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L171)
+[Source](../../crates/coco-graphics/src/font.rs#L205)
 
 #### `FONT_GLYPHS`
 
@@ -4713,7 +4800,7 @@ pub const FONT_FIRST:u8;
 pub const FONT_GLYPHS:usize;
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L173)
+[Source](../../crates/coco-graphics/src/font.rs#L207)
 
 #### `FONT_5X8`
 
@@ -4726,7 +4813,7 @@ by copying it into caller RAM and constructing Font::from_mut.
 pub static FONT_5X8:[u8;1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L231)
+[Source](../../crates/coco-graphics/src/font.rs#L265)
 
 #### `FONT_6X8`
 
@@ -4738,7 +4825,7 @@ EN: Public interface `FONT_6X8`; see the module contract and bilingual reference
 pub static FONT_6X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L263)
+[Source](../../crates/coco-graphics/src/font.rs#L297)
 
 #### `FONT_8X8`
 
@@ -4750,7 +4837,7 @@ EN: Public interface `FONT_8X8`; see the module contract and bilingual reference
 pub static FONT_8X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L267)
+[Source](../../crates/coco-graphics/src/font.rs#L301)
 
 #### `FONT_4X8`
 
@@ -4763,7 +4850,7 @@ EN: Public interface `FONT_4X8`; see the module contract and bilingual reference
 pub static FONT_4X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L272)
+[Source](../../crates/coco-graphics/src/font.rs#L306)
 
 #### `FONT_2X6`
 
@@ -4776,7 +4863,7 @@ EN: Public interface `FONT_2X6`; see the module contract and bilingual reference
 pub static FONT_2X6: [u8; 1344];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L277)
+[Source](../../crates/coco-graphics/src/font.rs#L311)
 
 #### `FONT_5X12`
 
@@ -4788,7 +4875,7 @@ EN: Public interface `FONT_5X12`; see the module contract and bilingual referenc
 pub static FONT_5X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L281)
+[Source](../../crates/coco-graphics/src/font.rs#L315)
 
 #### `FONT_6X12`
 
@@ -4800,7 +4887,7 @@ EN: Public interface `FONT_6X12`; see the module contract and bilingual referenc
 pub static FONT_6X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L285)
+[Source](../../crates/coco-graphics/src/font.rs#L319)
 
 #### `FONT_8X12`
 
@@ -4812,7 +4899,7 @@ EN: Public interface `FONT_8X12`; see the module contract and bilingual referenc
 pub static FONT_8X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L289)
+[Source](../../crates/coco-graphics/src/font.rs#L323)
 
 #### `FONT_4X12`
 
@@ -4824,7 +4911,7 @@ EN: Public interface `FONT_4X12`; see the module contract and bilingual referenc
 pub static FONT_4X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L293)
+[Source](../../crates/coco-graphics/src/font.rs#L327)
 
 #### `FONT_3X3_UPPER`
 
@@ -4838,7 +4925,7 @@ punctuation uses `?`; lowercase callers should uppercase their text first.
 pub static FONT_3X3_UPPER:[u8;192];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L301)
+[Source](../../crates/coco-graphics/src/font.rs#L335)
 
 #### `FONT_3X5_UPPER`
 
@@ -4851,7 +4938,7 @@ an explicit advance. Lowercase and accents are intentionally not included.
 pub static FONT_3X5_UPPER:[u8;320];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L330)
+[Source](../../crates/coco-graphics/src/font.rs#L364)
 
 #### `FONT_5X5_UPPER`
 
@@ -4864,7 +4951,7 @@ Add blank margins outside that cell; no lowercase or accented glyphs.
 pub static FONT_5X5_UPPER:[u8;320];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L363)
+[Source](../../crates/coco-graphics/src/font.rs#L397)
 
 #### `FONT_3X8`
 
@@ -4877,7 +4964,20 @@ Unavailable punctuation/extended symbols use `?`; U+00A0 is blank.
 pub static FONT_3X8:[u8;1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L396)
+[Source](../../crates/coco-graphics/src/font.rs#L430)
+
+#### `FONT_5X7`
+
+PT: Fonte monoespaçada 5×7 Latin-1, derivada da 5×8 original; cedilha de uma linha.
+EN: Monospaced 5×7 Latin-1 font derived from the original 5×8; one-row cedilla.
+Margins are external: add at least one blank column and row. Uppercase
+accents use compact five-row bodies, as in FONT_5X8; no resampling.
+
+```rust
+pub static FONT_5X7:[u8;1568];
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L478)
 
 ### src/kernels.rs
 
@@ -4912,6 +5012,14 @@ pub fn mask_runs(bytes:&mut[u8],runs:&[u8],foreground:u8,background:u8)->u16 { �
 ```
 
 [Source](../../crates/coco-graphics/src/kernels.rs#L23)
+
+#### `remap`
+
+```rust
+pub fn remap(bytes:&mut[u8],table:&[u8;256]) { … }
+```
+
+[Source](../../crates/coco-graphics/src/kernels.rs#L29)
 
 ### src/lib.rs
 
@@ -5248,6 +5356,17 @@ pub fn new(memory:&'a mut[u8])->Result<Self> { … }
 
 [Source](../../crates/coco-graphics/src/surface.rs#L11)
 
+#### `filled`
+
+PT: Inicializa toda a memória com uma cor sem validar conteúdo anterior.
+EN: Initialize all memory to one color without inspecting previous contents.
+
+```rust
+pub fn filled(memory:&'a mut[u8],color:M::Color)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-graphics/src/surface.rs#L18)
+
 #### `from_bytes`
 
 PT: Importa sem alterar bytes, validando SG. EN: Import unchanged bytes, validating SG.
@@ -5256,7 +5375,7 @@ PT: Importa sem alterar bytes, validando SG. EN: Import unchanged bytes, validat
 pub fn from_bytes(memory:&'a mut[u8])->Result<Self> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L17)
+[Source](../../crates/coco-graphics/src/surface.rs#L23)
 
 #### `bytes`
 
@@ -5266,7 +5385,7 @@ PT: Bytes somente para leitura. EN: Read-only native bytes.
 pub fn bytes(&self)->&[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L24)
+[Source](../../crates/coco-graphics/src/surface.rs#L30)
 
 #### `into_raw`
 
@@ -5276,7 +5395,7 @@ PT: Converte para acesso raw exclusivo. EN: Convert into exclusive raw access.
 pub fn into_raw(self)->RawSurface<'a> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L26)
+[Source](../../crates/coco-graphics/src/surface.rs#L32)
 
 #### `canvas`
 
@@ -5286,7 +5405,7 @@ PT: Canvas lógico 256×192 corrigido para 4:3. EN: 4:3-corrected logical 256×1
 pub fn canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L28)
+[Source](../../crates/coco-graphics/src/surface.rs#L34)
 
 #### `native_canvas`
 
@@ -5296,7 +5415,7 @@ PT: Canvas em coordenadas nativas. EN: Native-coordinate canvas.
 pub fn native_canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L30)
+[Source](../../crates/coco-graphics/src/surface.rs#L36)
 
 #### `pixel`
 
@@ -5306,7 +5425,7 @@ PT: Lê um pixel nativo. EN: Read a native pixel.
 pub fn pixel(&self,x:u16,y:u16)->Result<M::Color> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L38)
+[Source](../../crates/coco-graphics/src/surface.rs#L44)
 
 #### `write_pixel`
 
@@ -5317,7 +5436,7 @@ EN: Write a pixel with an explicit policy; an error leaves its group unchanged.
 pub fn write_pixel(&mut self,x:u16,y:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L45)
+[Source](../../crates/coco-graphics/src/surface.rs#L51)
 
 #### `try_set_pixel`
 
@@ -5327,7 +5446,7 @@ PT: Rejeita recoloração de vizinhos. EN: Reject recoloring of neighbors.
 pub fn try_set_pixel(&mut self,x:u16,y:u16,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L60)
+[Source](../../crates/coco-graphics/src/surface.rs#L66)
 
 #### `toggle_pixel`
 
@@ -5338,7 +5457,7 @@ EN: Invert bits without changing attributes; reversible even for an SG cursor.
 pub fn toggle_pixel(&mut self,x:u16,y:u16)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L63)
+[Source](../../crates/coco-graphics/src/surface.rs#L69)
 
 #### `clear`
 
@@ -5348,7 +5467,7 @@ PT: Limpa toda a superfície. EN: Clear the whole surface.
 pub fn clear(&mut self,color:M::Color) { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L68)
+[Source](../../crates/coco-graphics/src/surface.rs#L74)
 
 #### `span`
 
@@ -5358,7 +5477,7 @@ PT: Preenche intervalo horizontal nativo [x,x+width). EN: Fill a native horizont
 pub fn span(&mut self,x:u16,y:u16,width:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L73)
+[Source](../../crates/coco-graphics/src/surface.rs#L79)
 
 #### `copy_within`
 
@@ -5368,7 +5487,7 @@ PT: Cópia com sobreposição, em coordenadas nativas. EN: Overlap-safe native c
 pub fn copy_within(&mut self,from:(u16,u16),size:(u16,u16),to:(u16,u16),policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L89)
+[Source](../../crates/coco-graphics/src/surface.rs#L95)
 
 #### `set_pixel`
 
@@ -5378,7 +5497,7 @@ PT: Pixel independente. EN: Independent bitmap pixel.
 pub fn set_pixel(&mut self,x:u16,y:u16,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L105)
+[Source](../../crates/coco-graphics/src/surface.rs#L111)
 
 #### `write_group`
 
@@ -5389,7 +5508,7 @@ EN: Replace a complete group: 4-bit mask in SG4, 2-bit mask in extended SG.
 pub fn write_group(&mut self,group_x:u16,group_y:u16,mask:u8,ink:Ink)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L110)
+[Source](../../crates/coco-graphics/src/surface.rs#L116)
 
 #### `write_pair`
 
@@ -5399,7 +5518,7 @@ PT: Escreve o par completo. EN: Write the complete pair.
 pub fn write_pair(&mut self,pair_x:u16,y:u16,ink:Ink,left:bool,right:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L119)
+[Source](../../crates/coco-graphics/src/surface.rs#L125)
 
 #### `set_pixel_recoloring_pair`
 
@@ -5409,7 +5528,7 @@ PT: Permite recolorir o vizinho. EN: Permit recoloring the neighbor.
 pub fn set_pixel_recoloring_pair(&mut self,x:u16,y:u16,color:SgColor)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L121)
+[Source](../../crates/coco-graphics/src/surface.rs#L127)
 
 #### `RawSurface`
 
@@ -5419,7 +5538,7 @@ PT: Memória arbitrária, inclusive caracteres alfanuméricos. EN: Arbitrary mem
 pub struct RawSurface<'a>{memory:&'a mut[u8]}
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L124)
+[Source](../../crates/coco-graphics/src/surface.rs#L130)
 
 #### `new`
 
@@ -5429,7 +5548,7 @@ PT: Empresta bytes sem interpretação. EN: Borrow uninterpreted bytes.
 pub fn new(memory:&'a mut[u8])->Self { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L127)
+[Source](../../crates/coco-graphics/src/surface.rs#L133)
 
 #### `bytes_mut`
 
@@ -5439,7 +5558,18 @@ PT: Bytes arbitrários. EN: Arbitrary mutable bytes.
 pub fn bytes_mut(&mut self)->&mut[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L129)
+[Source](../../crates/coco-graphics/src/surface.rs#L135)
+
+#### `remap_bytes`
+
+PT: Transforma todos os bytes por uma tabela de 256 entradas; revalide SG antes de usar pixels tipados.
+EN: Transform every byte through a 256-entry table; revalidate SG before typed pixel access.
+
+```rust
+pub fn remap_bytes(&mut self,table:&[u8;256]) { … }
+```
+
+[Source](../../crates/coco-graphics/src/surface.rs#L138)
 
 #### `into_bytes`
 
@@ -5449,7 +5579,7 @@ PT: Entrega o empréstimo raw ao proprietário do vídeo. EN: Transfer the raw b
 pub fn into_bytes(self)->&'a mut[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L131)
+[Source](../../crates/coco-graphics/src/surface.rs#L140)
 
 #### `surface`
 
@@ -5459,7 +5589,7 @@ PT: Revalida antes de desenhar pixels tipados. EN: Revalidate before drawing typ
 pub fn surface<M:VideoMode>(&mut self)->Result<Surface<'_,M>> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L133)
+[Source](../../crates/coco-graphics/src/surface.rs#L142)
 
 ## coco-video
 
@@ -5834,6 +5964,136 @@ pub fn memory(&self)->Result<&[u8]> { … }
 
 [Source](../../crates/coco-console/src/display/glyphs.rs#L19)
 
+### src/display/raster.rs
+
+#### `WindowGeometry`
+
+PT: Geometria da janela, separada do documento. EN: Window geometry, separate from the document.
+
+```rust
+pub struct WindowGeometry{pub columns:u16,pub rows:u16,pub x:u16,pub y:u16,pub cell_width:u16,pub cell_height:u16,pub frame_x:u16,pub frame_y:u16,pub frame_width:u16,pub frame_height:u16,pub header_y:u16,pub scale_x:u8,pub scale_y:u8}
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L9)
+
+#### `RasterRenderer`
+
+PT: Kernel selecionado pelo tipo; glifos preparados uma vez por linha fonte.
+EN: Type-selected kernel; glyph bits are prepared once per source scanline.
+
+```rust
+pub struct RasterRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Font<'f>,geometry:WindowGeometry,foreground:u8,background:u8,closed:bool,_mode:PhantomData<M>}
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L12)
+
+#### `new`
+
+PT: Margem lateral ≥1; intervalo abaixo do glifo, sublinhado e margem final têm 1 pixel nativo cada.
+EN: Side margin >=1; glyph gap, underline and bottom margin each occupy one native pixel.
+
+```rust
+pub fn new(buffer:B,font:Font<'f>,pitch:u8,columns:u16)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L16)
+
+#### `geometry`
+
+PT: Geometria em pixels nativos. EN: Geometry in native pixels.
+
+```rust
+pub fn geometry(&self)->WindowGeometry { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L31)
+
+#### `blank_is_background`
+
+PT: Indica se o glifo de espaço equivale ao fundo limpo.
+EN: Whether the space glyph equals the cleared background.
+
+```rust
+pub fn blank_is_background(&self)->bool { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L34)
+
+#### `memory`
+
+PT: Bytes nativos para leitura e testes. EN: Native bytes for inspection and tests.
+
+```rust
+pub fn memory(&self)->Result<&[u8]> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L36)
+
+#### `set_text_colors`
+
+PT: Cores lógicas; SG exige preto em uma das duas cores.
+EN: Logical colors; SG requires one of the two colors to be black.
+
+```rust
+pub fn set_text_colors(&mut self,foreground:M::Color,background:M::Color)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L39)
+
+#### `recolor`
+
+PT: Recolore cada byte físico sem redesenhar os glifos; requer uma tela já desenhada com o par atual.
+EN: Recolor every physical byte without repainting glyphs; requires a screen drawn with the current pair.
+
+```rust
+pub fn recolor(&mut self,foreground:M::Color,background:M::Color)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L45)
+
+#### `set_color_set`
+
+PT: CSS do hardware, independente dos índices. EN: Hardware CSS, independent of color indices.
+
+```rust
+pub fn set_color_set(&mut self,set:ColorSet)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L55)
+
+#### `clear_screen`
+
+PT: Limpa todos os bytes físicos, incluindo bordas, margens e linhas parciais.
+EN: Clear every physical byte, including borders, margins and partial rows.
+
+```rust
+pub fn clear_screen(&mut self)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L58)
+
+#### `frame`
+
+PT: Moldura independente do wrap, com indicador de estado.
+EN: Wrap-independent border with a state indicator.
+
+```rust
+pub fn frame(&mut self,wrap:bool)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L61)
+
+#### `update_status`
+
+PT: Atualiza somente os dois caracteres variáveis do indicador.
+EN: Update only the two changing status characters.
+
+```rust
+pub fn update_status(&mut self,wrap:bool)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L71)
+
 ### src/display/typed.rs
 
 #### `BitmapRenderer`
@@ -5869,6 +6129,16 @@ pub fn mode(&self)->Mode { … }
 
 [Source](../../crates/coco-console/src/display/typed.rs#L37)
 
+#### `set_color_set`
+
+PT: Seleciona o conjunto de cores do driver. EN: Select the driver's color set.
+
+```rust
+pub fn set_color_set(&mut self,set:coco_video::ColorSet)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/typed.rs#L39)
+
 #### `memory`
 
 PT: Empresta bytes somente para leitura, incluindo o cursor visível; o guard deve continuar ativo.
@@ -5879,7 +6149,7 @@ EN: Borrow read-only bytes, including a visible cursor; the guard must remain ac
 pub fn memory(&self)->Result<&[u8]> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/typed.rs#L40)
+[Source](../../crates/coco-console/src/display/typed.rs#L45)
 
 #### `font`
 
@@ -5891,7 +6161,7 @@ EN: Operation `font`; arguments and return follow the signature under the type c
 pub fn font(&self)->Option<&Font<'f>> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/typed.rs#L43)
+[Source](../../crates/coco-console/src/display/typed.rs#L48)
 
 #### `font_mut`
 
@@ -5903,7 +6173,7 @@ EN: Borrow editable glyphs; replacing metrics requires rebuilding the renderer.
 pub fn font_mut(&mut self)->Option<&mut Font<'f>> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/typed.rs#L46)
+[Source](../../crates/coco-console/src/display/typed.rs#L51)
 
 #### `set_palette`
 
@@ -5915,7 +6185,18 @@ EN: Validate ANSI-to-logical color translation for the mode; does not create an 
 pub fn set_palette(&mut self,p:AnsiPalette)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/typed.rs#L49)
+[Source](../../crates/coco-console/src/display/typed.rs#L54)
+
+#### `set_text_colors`
+
+PT: Define a cor de fundo ANSI 0 e a tinta ANSI 1–7.
+EN: Set ANSI background slot 0 and foreground slots 1–7.
+
+```rust
+pub fn set_text_colors(&mut self,foreground:M::Color,background:M::Color)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/display/typed.rs#L59)
 
 ### src/display.rs
 
@@ -5967,6 +6248,201 @@ pub fn cursor_position(&self) -> Option<Position> { … }
 ```
 
 [Source](../../crates/coco-console/src/display.rs#L27)
+
+### src/document.rs
+
+#### `TextLine`
+
+PT: Uma linha original e seu atributo. EN: An original line and its style.
+
+```rust
+pub struct TextLine<'a>{text:&'a str,pub style:Style,pub wrap:bool,columns:u16}
+```
+
+[Source](../../crates/coco-console/src/document.rs#L7)
+
+#### `text`
+
+PT: Texto original sem cópia. EN: Original text without copying.
+
+```rust
+pub const fn text(&self)->&'a str { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L10)
+
+#### `new`
+
+PT: Linha que pode quebrar por palavras. EN: Word-wrappable line.
+
+```rust
+pub const fn new(text:&'a str,style:Style)->Self { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L12)
+
+#### `verbatim`
+
+PT: Bloco literal; W nunca o reorganiza. EN: Literal block; W never reflows it.
+
+```rust
+pub const fn verbatim(text:&'a str,style:Style)->Self { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L14)
+
+#### `TextSpan`
+
+PT: Trecho visual referenciando os bytes originais. EN: Visual span borrowing original bytes.
+
+```rust
+pub struct TextSpan<'a>{pub text:&'a str,pub line:u16,pub column:u16,pub style:Style,pub columns:u16}
+```
+
+[Source](../../crates/coco-console/src/document.rs#L18)
+
+#### `LineState`
+
+PT: Estado de uma linha do cache. EN: One cached row's style and occupied columns.
+
+```rust
+pub struct LineState{key:u16,start:u16,end:u16}
+```
+
+[Source](../../crates/coco-console/src/document.rs#L41)
+
+#### `EMPTY`
+
+```rust
+pub const EMPTY:Self;
+```
+
+[Source](../../crates/coco-console/src/document.rs#L43)
+
+#### `BLANK`
+
+PT: Estado após preencher com Cell::BLANK. EN: State after filling Cell::BLANK.
+
+```rust
+pub const BLANK:Self;
+```
+
+[Source](../../crates/coco-console/src/document.rs#L45)
+
+#### `DocumentView`
+
+PT: Janela centralizada com fonte original retida pelo chamador; sem heap.
+EN: Centered viewport whose source remains owned by the caller; no heap.
+
+```rust
+pub struct DocumentView<'a,'b>{lines:&'b[TextLine<'a>],size:Size,x:u16,y:u16,unwrapped_x:u16,wrap:bool,total:u16,width:u16,anchor:Position}
+```
+
+[Source](../../crates/coco-console/src/document.rs#L48)
+
+#### `new`
+
+PT: Valida dimensões e comprimento representável. EN: Validate dimensions and representable lengths.
+
+```rust
+pub fn new(lines:&'b[TextLine<'a>],size:Size)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L51)
+
+#### `size`
+
+PT: Dimensões visíveis. EN: Visible dimensions.
+
+```rust
+pub fn size(&self)->Size { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L59)
+
+#### `position`
+
+PT: Posição da janela em linhas visuais. EN: Viewport position in visual rows.
+
+```rust
+pub fn position(&self)->Position { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L61)
+
+#### `word_wrap`
+
+PT: Estado do word wrap. EN: Word-wrap state.
+
+```rust
+pub fn word_wrap(&self)->bool { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L63)
+
+#### `rows`
+
+PT: Quantidade de linhas visuais, limitada a 65535. EN: Visual row count, capped at 65535.
+
+```rust
+pub fn rows(&self)->u16 { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L65)
+
+#### `span`
+
+PT: Consulta um trecho sem copiar a string. EN: Query a span without copying text.
+
+```rust
+pub fn span(&self,index:u16)->Option<TextSpan<'a>> { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L67)
+
+#### `set_word_wrap`
+
+PT: Alterna wrap preservando a linha/coluna original no topo e o panning horizontal anterior.
+EN: Toggle wrap while preserving the top source anchor and previous horizontal panning.
+
+```rust
+pub fn set_word_wrap(&mut self,enabled:bool) { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L70)
+
+#### `pan`
+
+PT: Move a janela sem alterar a fonte; linhas curtas permanecem centralizadas.
+EN: Pan without modifying source; short lines remain centered.
+
+```rust
+pub fn pan(&mut self,dx:i16,dy:i16) { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L80)
+
+#### `reset_cache_after_clear`
+
+PT: Inicializa o cache depois de o chamador preencher a janela com Cell::BLANK.
+EN: Initialize the cache after the caller fills the viewport with Cell::BLANK.
+
+```rust
+pub fn reset_cache_after_clear(&self,glyphs:&mut[u8],styles:&mut[LineState])->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L93)
+
+#### `draw`
+
+PT: Desenha apenas glifos/atributos alterados; caches pertencem ao chamador.
+EN: Draw only changed glyphs/styles using caller-owned caches.
+
+```rust
+pub fn draw<B:CellRenderer>(&self,display:&mut B,glyphs:&mut[u8],styles:&mut[LineState])->Result<u16> { … }
+```
+
+[Source](../../crates/coco-console/src/document.rs#L100)
 
 ### src/input.rs
 
@@ -6512,7 +6988,7 @@ PT: Operação `set_bold`; argumentos e retorno seguem a assinatura, sob o contr
 EN: Operation `set_bold`; arguments and return follow the signature under the type contract in the library guide.
 
 ```rust
-pub fn set_bold(&mut self, enabled: bool) { … }
+pub const fn set_bold(&mut self, enabled: bool) { … }
 ```
 
 [Source](../../crates/coco-console/src/lib.rs#L122)
@@ -6524,10 +7000,30 @@ PT: Operação `set_underline`; argumentos e retorno seguem a assinatura, sob o 
 EN: Operation `set_underline`; arguments and return follow the signature under the type contract in the library guide.
 
 ```rust
-pub fn set_underline(&mut self, enabled: bool) { … }
+pub const fn set_underline(&mut self, enabled: bool) { … }
 ```
 
 [Source](../../crates/coco-console/src/lib.rs#L125)
+
+#### `dashed_underline`
+
+PT: Sublinhado tracejado, independente do contínuo. EN: Dashed underline, distinct from solid underline.
+
+```rust
+pub const fn dashed_underline(self)->bool { … }
+```
+
+[Source](../../crates/coco-console/src/lib.rs#L127)
+
+#### `set_dashed_underline`
+
+PT: Ativa tracejado e desativa o contínuo. EN: Enable dashed and disable solid underline.
+
+```rust
+pub const fn set_dashed_underline(&mut self,enabled:bool) { … }
+```
+
+[Source](../../crates/coco-console/src/lib.rs#L129)
 
 #### `set_inverse`
 
@@ -6539,7 +7035,7 @@ EN: Operation `set_inverse`; arguments and return follow the signature under the
 pub fn set_inverse(&mut self, enabled: bool) { … }
 ```
 
-[Source](../../crates/coco-console/src/lib.rs#L128)
+[Source](../../crates/coco-console/src/lib.rs#L132)
 
 #### `Cell`
 
@@ -6552,7 +7048,7 @@ EN: Public interface `Cell`; see the module contract and bilingual reference.
 pub struct Cell { pub glyph: u8, pub style: Style }
 ```
 
-[Source](../../crates/coco-console/src/lib.rs#L139)
+[Source](../../crates/coco-console/src/lib.rs#L143)
 
 #### `BLANK`
 
@@ -6564,7 +7060,7 @@ EN: Public interface `BLANK`; see the module contract and bilingual reference.
 pub const BLANK: Self;
 ```
 
-[Source](../../crates/coco-console/src/lib.rs#L143)
+[Source](../../crates/coco-console/src/lib.rs#L147)
 
 #### `new`
 
@@ -6576,7 +7072,7 @@ EN: Construct the value; see the type contract for validation and initialization
 pub const fn new(glyph: u8, style: Style) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/lib.rs#L146)
+[Source](../../crates/coco-console/src/lib.rs#L150)
 
 #### `CellRenderer`
 
@@ -6591,6 +7087,15 @@ EN: Public interface `CellRenderer`; see the module contract and bilingual refer
 pub trait CellRenderer {
     fn size(&self) -> Size;
     fn draw_cell(&mut self, position: Position, cell: Cell) -> Result<()>;
+    /// PT: Preenche a grade visível; backends podem acelerar células uniformes.
+    /// EN: Fill the visible grid; backends may accelerate uniform cells.
+    fn fill(&mut self, cell: Cell) -> Result<()> {
+        let size=self.size();
+        for row in 0..size.rows { for column in 0..size.columns {
+            self.draw_cell(Position::new(column,row),cell)?;
+        }}
+        Ok(())
+    }
     fn copy_cells(&mut self, source: Position, size: Size, destination: Position) -> Result<()>;
     fn cursor(&mut self, _position: Option<Position>) -> Result<()> { Ok(()) }
     fn bell(&mut self) -> Result<()> { Ok(()) }
@@ -6599,7 +7104,17 @@ pub trait CellRenderer {
 }
 ```
 
-[Source](../../crates/coco-console/src/lib.rs#L155)
+[Source](../../crates/coco-console/src/lib.rs#L159)
+
+#### `document`
+
+PT: Documentos retidos sem cópia. EN: Retained documents without copying.
+
+```rust
+pub mod document;
+```
+
+[Source](../../crates/coco-console/src/lib.rs#L184)
 
 ### src/native.rs
 
@@ -6622,7 +7137,7 @@ pub trait TextMemory{
 PT: Console VDG 32×16, com glifos do hardware. EN: Hardware-glyph 32×16 VDG console.
 
 ```rust
-pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool}
+pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool,reverse:bool}
 ```
 
 [Source](../../crates/coco-console/src/native.rs#L12)
@@ -6637,13 +7152,35 @@ pub fn new(mut buffer:B)->Result<Self> { … }
 
 [Source](../../crates/coco-console/src/native.rs#L15)
 
+#### `set_reverse_video`
+
+PT: Vídeo inverso global, mantendo os atributos por célula.
+EN: Global inverse video while retaining per-cell attributes.
+
+```rust
+pub fn set_reverse_video(&mut self,reverse:bool)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/native.rs#L22)
+
 #### `memory`
 
 ```rust
 pub fn memory(&self)->Result<&[u8]> { … }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L20)
+[Source](../../crates/coco-console/src/native.rs#L30)
+
+#### `write_raw_cell`
+
+PT: Byte VDG raw, para molduras nativas fora da interpretação de texto.
+EN: Raw VDG byte for native borders outside text interpretation.
+
+```rust
+pub fn write_raw_cell(&mut self,p:Position,code:u8)->Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/native.rs#L35)
 
 ### src/platform/hdb.rs
 
@@ -6778,6 +7315,7 @@ pub struct Terminal<'a, B: CellRenderer> {
     canvas: Option<&'a mut [Cell]>,
     size: Size,
     columns: u16,
+    rows: u16,
     position: Position,
     saved: Position,
     style: Style,
@@ -6785,6 +7323,8 @@ pub struct Terminal<'a, B: CellRenderer> {
     top: u16,
     bottom: u16,
     viewport: u16,
+    viewport_y: u16,
+    word_wrap: bool,
     wrap: bool,
     auto_scroll: bool,
     visible: bool,
@@ -6807,7 +7347,7 @@ EN: Construct the value; see the type contract for validation and initialization
 pub fn new(display: B) -> Result<Self> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L47)
+[Source](../../crates/coco-console/src/terminal.rs#L50)
 
 #### `with_canvas`
 
@@ -6821,7 +7361,18 @@ EN: Use the caller grid to retain wide lines and allow manual panning.
 pub fn with_canvas(display: B, columns: u16, canvas: &'a mut [Cell]) -> Result<Self> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L54)
+[Source](../../crates/coco-console/src/terminal.rs#L57)
+
+#### `with_canvas_size`
+
+PT: Retém uma grade maior que a janela em ambos os eixos, sem alocação.
+EN: Retain a grid larger than the viewport in both axes without allocation.
+
+```rust
+pub fn with_canvas_size(display: B, size: Size, canvas: &'a mut [Cell]) -> Result<Self> { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L62)
 
 #### `size`
 
@@ -6833,7 +7384,7 @@ EN: Operation `size`; arguments and return follow the signature under the type c
 pub fn size(&self) -> Size { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L76)
+[Source](../../crates/coco-console/src/terminal.rs#L86)
 
 #### `logical_size`
 
@@ -6845,7 +7396,7 @@ EN: Operation `logical_size`; arguments and return follow the signature under th
 pub fn logical_size(&self) -> Size { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L79)
+[Source](../../crates/coco-console/src/terminal.rs#L89)
 
 #### `cursor_position`
 
@@ -6857,7 +7408,7 @@ EN: Operation `cursor_position`; arguments and return follow the signature under
 pub fn cursor_position(&self) -> Position { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L82)
+[Source](../../crates/coco-console/src/terminal.rs#L92)
 
 #### `viewport_column`
 
@@ -6869,7 +7420,7 @@ EN: Operation `viewport_column`; arguments and return follow the signature under
 pub fn viewport_column(&self) -> u16 { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L85)
+[Source](../../crates/coco-console/src/terminal.rs#L95)
 
 #### `line_wrap`
 
@@ -6881,7 +7432,7 @@ EN: Operation `line_wrap`; arguments and return follow the signature under the t
 pub fn line_wrap(&self) -> bool { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L88)
+[Source](../../crates/coco-console/src/terminal.rs#L98)
 
 #### `auto_scroll`
 
@@ -6893,7 +7444,7 @@ EN: Operation `auto_scroll`; arguments and return follow the signature under the
 pub fn auto_scroll(&self) -> bool { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L91)
+[Source](../../crates/coco-console/src/terminal.rs#L101)
 
 #### `style`
 
@@ -6905,7 +7456,7 @@ EN: Operation `style`; arguments and return follow the signature under the type 
 pub fn style(&self) -> Style { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L94)
+[Source](../../crates/coco-console/src/terminal.rs#L104)
 
 #### `display`
 
@@ -6917,7 +7468,7 @@ EN: Operation `display`; arguments and return follow the signature under the typ
 pub fn display(&self) -> &B { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L97)
+[Source](../../crates/coco-console/src/terminal.rs#L107)
 
 #### `display_mut`
 
@@ -6930,7 +7481,7 @@ EN: Operation `display_mut`; arguments and return follow the signature under the
 pub fn display_mut(&mut self) -> &mut B { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L101)
+[Source](../../crates/coco-console/src/terminal.rs#L111)
 
 #### `cell`
 
@@ -6942,7 +7493,7 @@ EN: Operation `cell`; arguments and return follow the signature under the type c
 pub fn cell(&self, column: u16, row: u16) -> Option<Cell> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L104)
+[Source](../../crates/coco-console/src/terminal.rs#L114)
 
 #### `set_style`
 
@@ -6954,7 +7505,7 @@ EN: Operation `set_style`; arguments and return follow the signature under the t
 pub fn set_style(&mut self, style: Style) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L110)
+[Source](../../crates/coco-console/src/terminal.rs#L120)
 
 #### `set_line_wrap`
 
@@ -6966,7 +7517,7 @@ EN: Enable/disable deferred wrapping independently of automatic scrolling.
 pub fn set_line_wrap(&mut self, enabled: bool) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L113)
+[Source](../../crates/coco-console/src/terminal.rs#L123)
 
 #### `set_auto_scroll`
 
@@ -6978,7 +7529,7 @@ EN: Control automatic scrolling; when disabled, LF on the bottom row remains the
 pub fn set_auto_scroll(&mut self, enabled: bool) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L118)
+[Source](../../crates/coco-console/src/terminal.rs#L128)
 
 #### `set_cursor_visible`
 
@@ -6990,7 +7541,7 @@ EN: Operation `set_cursor_visible`; arguments and return follow the signature un
 pub fn set_cursor_visible(&mut self, visible: bool) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L121)
+[Source](../../crates/coco-console/src/terminal.rs#L131)
 
 #### `move_to`
 
@@ -7002,7 +7553,7 @@ EN: Move the logical cursor, clamped to the grid without implicit scrolling.
 pub fn move_to(&mut self, column: u16, row: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L133)
+[Source](../../crates/coco-console/src/terminal.rs#L151)
 
 #### `home`
 
@@ -7014,7 +7565,7 @@ EN: Operation `home`; arguments and return follow the signature under the type c
 pub fn home(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L140)
+[Source](../../crates/coco-console/src/terminal.rs#L158)
 
 #### `move_left`
 
@@ -7026,7 +7577,7 @@ EN: Move the logical cursor, clamped to the grid without implicit scrolling.
 pub fn move_left(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L143)
+[Source](../../crates/coco-console/src/terminal.rs#L161)
 
 #### `move_right`
 
@@ -7038,7 +7589,7 @@ EN: Move the logical cursor, clamped to the grid without implicit scrolling.
 pub fn move_right(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L146)
+[Source](../../crates/coco-console/src/terminal.rs#L164)
 
 #### `move_up`
 
@@ -7050,7 +7601,7 @@ EN: Move the logical cursor, clamped to the grid without implicit scrolling.
 pub fn move_up(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L149)
+[Source](../../crates/coco-console/src/terminal.rs#L167)
 
 #### `move_down`
 
@@ -7062,7 +7613,7 @@ EN: Move the logical cursor, clamped to the grid without implicit scrolling.
 pub fn move_down(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L155)
+[Source](../../crates/coco-console/src/terminal.rs#L173)
 
 #### `save_cursor`
 
@@ -7074,7 +7625,7 @@ EN: Operation `save_cursor`; arguments and return follow the signature under the
 pub fn save_cursor(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L161)
+[Source](../../crates/coco-console/src/terminal.rs#L179)
 
 #### `restore_cursor`
 
@@ -7086,7 +7637,7 @@ EN: Operation `restore_cursor`; arguments and return follow the signature under 
 pub fn restore_cursor(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L166)
+[Source](../../crates/coco-console/src/terminal.rs#L184)
 
 #### `set_scroll_region`
 
@@ -7098,7 +7649,7 @@ EN: Set zero-based rows with an exclusive end, validate bounds and home the curs
 pub fn set_scroll_region(&mut self, rows: Range<u16>) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L171)
+[Source](../../crates/coco-console/src/terminal.rs#L189)
 
 #### `reset_scroll_region`
 
@@ -7110,7 +7661,7 @@ EN: Operation `reset_scroll_region`; arguments and return follow the signature u
 pub fn reset_scroll_region(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L178)
+[Source](../../crates/coco-console/src/terminal.rs#L196)
 
 #### `set_viewport_column`
 
@@ -7122,7 +7673,7 @@ EN: Set the horizontal viewport column; requires a retained canvas.
 pub fn set_viewport_column(&mut self, column: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L181)
+[Source](../../crates/coco-console/src/terminal.rs#L199)
 
 #### `pan_left`
 
@@ -7134,7 +7685,7 @@ EN: Move only the horizontal viewport left without changing text or the logical 
 pub fn pan_left(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L188)
+[Source](../../crates/coco-console/src/terminal.rs#L206)
 
 #### `pan_right`
 
@@ -7146,19 +7697,84 @@ EN: Move only the horizontal viewport right, clamped to the retained grid.
 pub fn pan_right(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L191)
+[Source](../../crates/coco-console/src/terminal.rs#L209)
+
+#### `viewport_row`
+
+PT: Linha superior da janela, em linhas visuais quando há word wrap.
+EN: Top viewport row, measured in visual rows when word wrapping.
+
+```rust
+pub fn viewport_row(&self) -> u16 { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L213)
+
+#### `word_wrap`
+
+PT: Indica quebra de palavras apenas na visualização; a grade original é preservada.
+EN: Whether view-only word wrapping is enabled; the source grid stays intact.
+
+```rust
+pub fn word_wrap(&self) -> bool { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L216)
+
+#### `set_word_wrap`
+
+PT: Alterna a quebra visual de palavras sem reescrever a grade ou mudar o cursor lógico.
+EN: Toggle view-only word wrapping without rewriting the grid or logical cursor.
+
+```rust
+pub fn set_word_wrap(&mut self, enabled: bool) -> Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L219)
+
+#### `set_viewport_row`
+
+PT: Move a janela verticalmente, preservando todas as células retidas.
+EN: Move the vertical viewport while preserving every retained cell.
+
+```rust
+pub fn set_viewport_row(&mut self, row: u16) -> Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L226)
+
+#### `pan_up`
+
+PT: Move a janela para cima sem remover texto.
+EN: Pan upward without deleting text.
+
+```rust
+pub fn pan_up(&mut self, count: u16) -> Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L238)
+
+#### `pan_down`
+
+PT: Move a janela para baixo sem remover texto.
+EN: Pan downward without deleting text.
+
+```rust
+pub fn pan_down(&mut self, count: u16) -> Result<()> { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L241)
 
 #### `redraw`
 
-PT: Operação `redraw`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.
-
-EN: Operation `redraw`; arguments and return follow the signature under the type contract in the library guide.
+PT: Redesenha a janela sem alterar texto oculto ou cursor lógico.
+EN: Redraw the viewport without changing hidden text or the logical cursor.
 
 ```rust
 pub fn redraw(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L194)
+[Source](../../crates/coco-console/src/terminal.rs#L276)
 
 #### `clear_screen`
 
@@ -7170,7 +7786,7 @@ EN: Operation `clear_screen`; arguments and return follow the signature under th
 pub fn clear_screen(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L219)
+[Source](../../crates/coco-console/src/terminal.rs#L306)
 
 #### `erase_line`
 
@@ -7182,7 +7798,7 @@ EN: Operation `erase_line`; arguments and return follow the signature under the 
 pub fn erase_line(&mut self, how: Erase) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L226)
+[Source](../../crates/coco-console/src/terminal.rs#L319)
 
 #### `erase_screen`
 
@@ -7194,7 +7810,7 @@ EN: Operation `erase_screen`; arguments and return follow the signature under th
 pub fn erase_screen(&mut self, how: Erase) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L234)
+[Source](../../crates/coco-console/src/terminal.rs#L327)
 
 #### `scroll_up`
 
@@ -7206,7 +7822,7 @@ EN: Operation `scroll_up`; arguments and return follow the signature under the t
 pub fn scroll_up(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L271)
+[Source](../../crates/coco-console/src/terminal.rs#L364)
 
 #### `scroll_down`
 
@@ -7218,7 +7834,7 @@ EN: Operation `scroll_down`; arguments and return follow the signature under the
 pub fn scroll_down(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L276)
+[Source](../../crates/coco-console/src/terminal.rs#L369)
 
 #### `insert_lines`
 
@@ -7230,7 +7846,7 @@ EN: Operation `insert_lines`; arguments and return follow the signature under th
 pub fn insert_lines(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L281)
+[Source](../../crates/coco-console/src/terminal.rs#L374)
 
 #### `delete_lines`
 
@@ -7242,7 +7858,7 @@ EN: Operation `delete_lines`; arguments and return follow the signature under th
 pub fn delete_lines(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L288)
+[Source](../../crates/coco-console/src/terminal.rs#L381)
 
 #### `insert_chars`
 
@@ -7254,7 +7870,7 @@ EN: Operation `insert_chars`; arguments and return follow the signature under th
 pub fn insert_chars(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L295)
+[Source](../../crates/coco-console/src/terminal.rs#L388)
 
 #### `delete_chars`
 
@@ -7266,7 +7882,7 @@ EN: Operation `delete_chars`; arguments and return follow the signature under th
 pub fn delete_chars(&mut self, count: u16) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L298)
+[Source](../../crates/coco-console/src/terminal.rs#L391)
 
 #### `newline`
 
@@ -7278,7 +7894,7 @@ EN: Operation `newline`; arguments and return follow the signature under the typ
 pub fn newline(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L319)
+[Source](../../crates/coco-console/src/terminal.rs#L412)
 
 #### `put_char`
 
@@ -7291,7 +7907,7 @@ EN: Operation `put_char`; arguments and return follow the signature under the ty
 pub fn put_char(&mut self, glyph: u8) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L325)
+[Source](../../crates/coco-console/src/terminal.rs#L418)
 
 #### `write_char`
 
@@ -7303,7 +7919,7 @@ EN: Operation `write_char`; arguments and return follow the signature under the 
 pub fn write_char(&mut self, c: char) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L339)
+[Source](../../crates/coco-console/src/terminal.rs#L432)
 
 #### `write_str`
 
@@ -7316,7 +7932,7 @@ EN: Operation `write_str`; arguments and return follow the signature under the t
 pub fn write_str(&mut self, text: &str) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L345)
+[Source](../../crates/coco-console/src/terminal.rs#L438)
 
 #### `write_line`
 
@@ -7328,7 +7944,7 @@ EN: Operation `write_line`; arguments and return follow the signature under the 
 pub fn write_line(&mut self, text: &str) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L352)
+[Source](../../crates/coco-console/src/terminal.rs#L445)
 
 #### `write_bytes`
 
@@ -7341,7 +7957,7 @@ EN: Operation `write_bytes`; arguments and return follow the signature under the
 pub fn write_bytes(&mut self, bytes: &[u8]) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L356)
+[Source](../../crates/coco-console/src/terminal.rs#L449)
 
 #### `flush`
 
@@ -7353,7 +7969,7 @@ EN: Operation `flush`; arguments and return follow the signature under the type 
 pub fn flush(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L363)
+[Source](../../crates/coco-console/src/terminal.rs#L456)
 
 #### `close`
 
@@ -7365,7 +7981,7 @@ EN: Close explicitly and report cleanup failures; prefer this to relying on drop
 pub fn close(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L366)
+[Source](../../crates/coco-console/src/terminal.rs#L459)
 
 #### `reset`
 
@@ -7377,7 +7993,7 @@ EN: Operation `reset`; arguments and return follow the signature under the type 
 pub fn reset(&mut self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L372)
+[Source](../../crates/coco-console/src/terminal.rs#L465)
 
 #### `batch`
 
@@ -7389,7 +8005,7 @@ EN: Begin immediate commands without allocating a string; finish returns the fir
 pub fn batch(&mut self) -> Batch<'_, 'a, B> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L477)
+[Source](../../crates/coco-console/src/terminal.rs#L575)
 
 #### `Batch`
 
@@ -7402,7 +8018,7 @@ EN: Public interface `Batch`; see the module contract and bilingual reference.
 pub struct Batch<'t, 'a, B: CellRenderer> { terminal: &'t mut Terminal<'a, B>, result: Result<()> }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L494)
+[Source](../../crates/coco-console/src/terminal.rs#L592)
 
 #### `text`
 
@@ -7414,7 +8030,18 @@ EN: Draw clipped text with uniform logical scale; zoom below the minimum is inva
 pub fn text(self, text: &str) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L501)
+[Source](../../crates/coco-console/src/terminal.rs#L599)
+
+#### `literal`
+
+PT: Emite glifos UTF-8/Latin-1 sem interpretar escapes ou caracteres de controle.
+EN: Emit UTF-8/Latin-1 glyphs without interpreting escapes or control characters.
+
+```rust
+pub fn literal(self, text: &str) -> Self { … }
+```
+
+[Source](../../crates/coco-console/src/terminal.rs#L602)
 
 #### `line`
 
@@ -7426,7 +8053,7 @@ EN: Draw an integer line without floating point, clipping outside pixels.
 pub fn line(self, text: &str) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L504)
+[Source](../../crates/coco-console/src/terminal.rs#L612)
 
 #### `at`
 
@@ -7438,7 +8065,7 @@ EN: Operation `at`; arguments and return follow the signature under the type con
 pub fn at(self, column: u16, row: u16) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L507)
+[Source](../../crates/coco-console/src/terminal.rs#L615)
 
 #### `up`
 
@@ -7450,7 +8077,7 @@ EN: Operation `up`; arguments and return follow the signature under the type con
 pub fn up(self, n: u16) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L510)
+[Source](../../crates/coco-console/src/terminal.rs#L618)
 
 #### `down`
 
@@ -7462,7 +8089,7 @@ EN: Operation `down`; arguments and return follow the signature under the type c
 pub fn down(self, n: u16) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L513)
+[Source](../../crates/coco-console/src/terminal.rs#L621)
 
 #### `left`
 
@@ -7474,7 +8101,7 @@ EN: Operation `left`; arguments and return follow the signature under the type c
 pub fn left(self, n: u16) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L516)
+[Source](../../crates/coco-console/src/terminal.rs#L624)
 
 #### `right`
 
@@ -7486,7 +8113,7 @@ EN: Operation `right`; arguments and return follow the signature under the type 
 pub fn right(self, n: u16) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L519)
+[Source](../../crates/coco-console/src/terminal.rs#L627)
 
 #### `style`
 
@@ -7498,7 +8125,7 @@ EN: Operation `style`; arguments and return follow the signature under the type 
 pub fn style(self, style: Style) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L522)
+[Source](../../crates/coco-console/src/terminal.rs#L630)
 
 #### `clear`
 
@@ -7510,7 +8137,7 @@ EN: Clear the destination under its type contract; does not select a different v
 pub fn clear(self) -> Self { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L525)
+[Source](../../crates/coco-console/src/terminal.rs#L633)
 
 #### `finish`
 
@@ -7522,4 +8149,4 @@ EN: Return the first accumulated error or success; there is no intermediate outp
 pub fn finish(self) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/terminal.rs#L528)
+[Source](../../crates/coco-console/src/terminal.rs#L636)

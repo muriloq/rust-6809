@@ -195,3 +195,251 @@ coco_gfx_sg24_color_rows:
  leax -1,x
  bne 1b
  puls y,u,pc
+
+/* Lookup-table palette remap. Full physical buffer, IRQ-safe S stack.
+ * Packet: destination:u16, byte_count:u16, table:u16. */
+.section .text.coco_gfx_remap,"ax",@progbits
+.globl coco_gfx_remap
+coco_gfx_remap:
+ pshs y,u
+ ldu ,x
+ ldy 2,x
+ beq 2f
+ ldx 4,x
+1:
+ ldb ,u
+ clra
+ lda d,x
+ sta ,u+
+ leay -1,y
+ bne 1b
+2:
+ puls y,u,pc
+
+/* Native console glyph, one packet pointer in X. S always remains a normal
+ * IRQ-safe stack. Source rows are MSB-first; clipping/palette are prevalidated.
+ * 0 dst:u16, 2 glyph:u16, 4 stride, 5 glyph_rows, 6 vertical_repeat,
+ * 7 bytes_per_row, 8 stride_minus_bytes, 9 kind (0 mono/1 indexed/3 SG/4 SG8),
+ * 10 plane_shift, 11 first_mask, 12 last_mask, 13 fg_byte, 14 bg_byte,
+ * 15 glyph_mask, 16 bold, 17 decoration (0/1/2), 18 x_mod4, 19 bottom_rows.
+ * Locals: packet(2), rows, repeats, bytes, base_plane(2), plane(2), temp,
+ *         fg_xor_bg, bg, sg_invert, sg_attribute, stage, spare. */
+.section .text.coco_gfx_glyph,"ax",@progbits
+.globl coco_gfx_glyph
+coco_gfx_glyph:
+ pshs y,u
+ leas -16,s
+ stx ,s
+ ldu ,x
+ ldy 2,x
+ lda 5,x
+ sta 2,s
+ lda 13,x
+ eora 14,x
+ sta 10,s
+ lda 14,x
+ sta 11,s
+ lda 13,x
+ anda #15
+ eora #15
+ sta 12,s
+ lda 13,x
+ ora 14,x
+ anda #0xf0
+ sta 13,s
+ clr 14,s
+coco_glyph_source:
+ ldx ,s
+ lda 2,s
+ cmpa 19,x
+ bls 9f
+ lda ,y+
+ bra 8f
+9:
+ leay 1,y
+ clra
+8:
+ tst 16,x
+ beq 1f
+ sta 9,s
+ lsra
+ ora 9,s
+1:
+ anda 15,x
+ ldb 9,x
+ cmpb #1
+ beq coco_glyph_indexed
+ cmpb #4
+ beq coco_glyph_tripled
+ clrb
+ std 5,s
+ bra coco_glyph_shift
+coco_glyph_indexed:
+ sta 9,s
+ lsra
+ lsra
+ lsra
+ lsra
+ leax coco_gfx_expand4,pcr
+ lda a,x
+ sta 5,s
+ lda 9,s
+ anda #15
+ lda a,x
+ sta 6,s
+ bra coco_glyph_shift
+coco_glyph_tripled:
+ lsra
+ lsra
+ lsra
+ lsla
+ tfr a,b
+ clra
+ leax coco_gfx_triples,pcr
+ ldd d,x
+ std 5,s
+coco_glyph_shift:
+ ldx ,s
+ lda 10,x
+ sta 9,s
+ beq 2f
+ ldd 5,s
+1:
+ lsra
+ rorb
+ dec 9,s
+ bne 1b
+ std 5,s
+2:
+ lda 6,x
+ sta 3,s
+coco_glyph_row:
+ ldd 5,s
+ std 7,s
+ ldx ,s
+ lda 7,x
+ sta 4,s
+coco_glyph_byte:
+ ldx ,s
+ lda 9,x
+ cmpa #3
+ bhs coco_glyph_sg
+ lda 7,s
+ ldb 8,s
+ stb 7,s
+ clr 8,s
+ anda 10,s
+ eora 11,s
+ ldb 4,s
+ cmpb 7,x
+ bne 1f
+ ldb 11,x
+ bra 2f
+1:
+ ldb 12,x
+2:
+ cmpb #255
+ beq coco_glyph_store
+ stb 9,s
+ anda 9,s
+ sta 9,s
+ comb
+ andb ,u
+ orb 9,s
+ stb ,u+
+ bra coco_glyph_next_byte
+coco_glyph_sg:
+ ldd 7,s
+ sta 9,s
+ aslb
+ rola
+ aslb
+ rola
+ std 7,s
+ lda 9,s
+ lsra
+ lsra
+ lsra
+ lsra
+ lsra
+ lsra
+ leax coco_gfx_pair,pcr
+ lda a,x
+ eora 12,s
+ beq 1f
+ ora 13,s
+ bra coco_glyph_store
+1:
+ lda #0x80
+coco_glyph_store:
+ sta ,u+
+coco_glyph_next_byte:
+ dec 4,s
+ lbne coco_glyph_byte
+ ldx ,s
+ ldb 8,x
+ clra
+ leau d,u
+ lda 14,s
+ bne coco_glyph_decoration_done
+ dec 3,s
+ lbne coco_glyph_row
+ dec 2,s
+ lbne coco_glyph_source
+ lda #1
+ sta 14,s
+ ldd #0
+ std 5,s
+ bra coco_glyph_single_row
+coco_glyph_decoration_done:
+ cmpa #1
+ beq coco_glyph_decoration
+ cmpa #2
+ beq coco_glyph_bottom
+ leas 16,s
+ puls y,u,pc
+coco_glyph_decoration:
+ inc 14,s
+ lda 17,x
+ beq coco_glyph_blank
+ cmpa #1
+ bne 1f
+ ldd #0xffff
+ bra coco_glyph_plane_ready
+1:
+ lda 9,x
+ cmpa #1
+ bne 2f
+ ldd #0xfcfc
+ bra coco_glyph_plane_ready
+2:
+ ldd #0xeeee
+ lda 9,x
+ cmpa #3
+ blo 3f
+ lda 18,x
+ bita #2
+ beq 3f
+ ldd #0xbbbb
+ bra coco_glyph_plane_ready
+3:
+ ldd #0xeeee
+ bra coco_glyph_plane_ready
+coco_glyph_bottom:
+ inc 14,s
+coco_glyph_blank:
+ ldd #0
+coco_glyph_plane_ready:
+ std 5,s
+coco_glyph_single_row:
+ lda #1
+ sta 3,s
+ lbra coco_glyph_row
+.section .rodata.coco_gfx_expand4,"a",@progbits
+coco_gfx_expand4:
+ .byte 0,3,12,15,48,51,60,63,192,195,204,207,240,243,252,255
+coco_gfx_pair:
+ .byte 0,5,10,15
+.globl coco_gfx_triples
+coco_gfx_triples:
+ .short 0x0,0xe,0x70,0x7e,0x380,0x38e,0x3f0,0x3fe,0x1c00,0x1c0e,0x1c70,0x1c7e,0x1f80,0x1f8e,0x1ff0,0x1ffe,0xe000,0xe00e,0xe070,0xe07e,0xe380,0xe38e,0xe3f0,0xe3fe,0xfc00,0xfc0e,0xfc70,0xfc7e,0xff80,0xff8e,0xfff0,0xfffe

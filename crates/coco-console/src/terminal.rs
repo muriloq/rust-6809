@@ -8,10 +8,10 @@ pub enum Erase { ToEnd, ToStart, All }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State { Text, Escape, DiscardEscape, Csi, DiscardCsi, String, StringEscape }
-struct Parser { state: State, args: [u16; 8], count: u8, private: bool, length: u8 }
+struct Parser { state: State, args: [u16; 8], count: u8, private: bool, subparam:bool, length: u8 }
 impl Parser {
     const fn new() -> Self {
-        Self { state: State::Text, args: [0; 8], count: 1, private: false, length: 0 }
+        Self { state: State::Text, args: [0; 8], count: 1, private: false, subparam:false, length: 0 }
     }
     fn csi(&mut self) { *self = Self::new(); self.state = State::Csi; }
 }
@@ -25,6 +25,7 @@ pub struct Terminal<'a, B: CellRenderer> {
     canvas: Option<&'a mut [Cell]>,
     size: Size,
     columns: u16,
+    rows: u16,
     position: Position,
     saved: Position,
     style: Style,
@@ -32,6 +33,8 @@ pub struct Terminal<'a, B: CellRenderer> {
     top: u16,
     bottom: u16,
     viewport: u16,
+    viewport_y: u16,
+    word_wrap: bool,
     wrap: bool,
     auto_scroll: bool,
     visible: bool,
@@ -44,7 +47,7 @@ pub struct Terminal<'a, B: CellRenderer> {
 impl<B: CellRenderer> Terminal<'static, B> {
 
 #[doc = "PT: Constrói o valor; consulte as validações e os efeitos de inicialização no contrato do tipo.\n\nEN: Construct the value; see the type contract for validation and initialization effects."]
-pub fn new(display: B) -> Result<Self> { Self::create(display, None, 0) }
+pub fn new(display: B) -> Result<Self> { Self::create(display, None, 0, 0) }
 }
 impl<'a, B: CellRenderer> Terminal<'a, B> {
     /// The canvas must hold `columns * display.size().rows` cells. Only that
@@ -52,19 +55,26 @@ impl<'a, B: CellRenderer> Terminal<'a, B> {
 
 #[doc = "PT: Usa a grade do chamador para reter linhas largas e permitir panning manual.\n\nEN: Use the caller grid to retain wide lines and allow manual panning."]
 pub fn with_canvas(display: B, columns: u16, canvas: &'a mut [Cell]) -> Result<Self> {
-        Self::create(display, Some(canvas), columns)
+        Self::create(display, Some(canvas), columns, 0)
     }
-    fn create(display: B, canvas: Option<&'a mut [Cell]>, columns: u16) -> Result<Self> {
+    /// PT: Retém uma grade maior que a janela em ambos os eixos, sem alocação.
+    /// EN: Retain a grid larger than the viewport in both axes without allocation.
+    pub fn with_canvas_size(display: B, size: Size, canvas: &'a mut [Cell]) -> Result<Self> {
+        size.cells()?;
+        Self::create(display, Some(canvas), size.columns, size.rows)
+    }
+    fn create(display: B, canvas: Option<&'a mut [Cell]>, columns: u16, rows: u16) -> Result<Self> {
         let size = display.size();
         size.cells()?;
         let columns = if canvas.is_none() { size.columns } else { columns };
-        if columns < size.columns { return Err(Error::InvalidInput); }
-        let n = Size::new(columns, size.rows).cells()?;
+        let rows = if rows == 0 { size.rows } else { rows };
+        if rows < size.rows || columns < size.columns { return Err(Error::InvalidInput); }
+        let n = Size::new(columns, rows).cells()?;
         if canvas.as_ref().is_some_and(|c| c.len() < n) { return Err(Error::BufferTooSmall); }
         let mut this = Self {
-            display, canvas, size, columns, position: Position::default(),
+            display, canvas, size, columns, rows, position: Position::default(),
             saved: Position::default(), style: Style::DEFAULT, saved_style: Style::DEFAULT,
-            top: 0, bottom: size.rows, viewport: 0, wrap: true, auto_scroll: true,
+            top: 0, bottom: rows, viewport: 0, viewport_y: 0, word_wrap: false, wrap: true, auto_scroll: true,
             visible: true, pending: false, clipped: false, closed: false, parser: Parser::new(),
         };
         this.clear_screen()?;
@@ -76,7 +86,7 @@ pub fn with_canvas(display: B, columns: u16, canvas: &'a mut [Cell]) -> Result<S
 pub fn size(&self) -> Size { self.size }
 
 #[doc = "PT: Operação `logical_size`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `logical_size`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn logical_size(&self) -> Size { Size::new(self.columns, self.size.rows) }
+pub fn logical_size(&self) -> Size { Size::new(self.columns, self.rows) }
 
 #[doc = "PT: Operação `cursor_position`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `cursor_position`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn cursor_position(&self) -> Position { self.position }
@@ -102,7 +112,7 @@ pub fn display_mut(&mut self) -> &mut B { &mut self.display }
 
 #[doc = "PT: Operação `cell`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `cell`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn cell(&self, column: u16, row: u16) -> Option<Cell> {
-        if column >= self.columns || row >= self.size.rows { return None; }
+        if column >= self.columns || row >= self.rows { return None; }
         self.canvas.as_ref().map(|c| c[row as usize * self.columns as usize + column as usize])
     }
 
@@ -123,16 +133,24 @@ pub fn set_cursor_visible(&mut self, visible: bool) -> Result<()> {
     }
     fn sync_cursor(&mut self) -> Result<()> {
         let p = self.position;
-        self.display.cursor(if self.visible && p.column >= self.viewport && p.column - self.viewport < self.size.columns {
-            Some(Position::new(p.column - self.viewport, p.row))
-        } else { None })
+        let mut cursor = None;
+        if self.visible {
+            for y in 0..self.size.rows {
+                if let Some((row, start, end)) = self.view_line(y.saturating_add(self.viewport_y)) {
+                    if p.row == row && p.column >= start && p.column < end {
+                        cursor = Some(Position::new(p.column - start, y)); break;
+                    }
+                }
+            }
+        }
+        self.display.cursor(cursor)
     }
     fn unpend(&mut self) { self.pending = false; self.clipped = false; }
 
 #[doc = "PT: Move o cursor lógico, limitado à grade e sem rolagem implícita.\n\nEN: Move the logical cursor, clamped to the grid without implicit scrolling."]
 pub fn move_to(&mut self, column: u16, row: u16) -> Result<()> {
         self.active()?;
-        self.position = Position::new(column.min(self.columns - 1), row.min(self.size.rows - 1));
+        self.position = Position::new(column.min(self.columns - 1), row.min(self.rows - 1));
         self.unpend(); self.sync_cursor()
     }
 
@@ -153,7 +171,7 @@ pub fn move_up(&mut self, count: u16) -> Result<()> {
 
 #[doc = "PT: Move o cursor lógico, limitado à grade e sem rolagem implícita.\n\nEN: Move the logical cursor, clamped to the grid without implicit scrolling."]
 pub fn move_down(&mut self, count: u16) -> Result<()> {
-        let max = if self.position.row >= self.top && self.position.row < self.bottom { self.bottom - 1 } else { self.size.rows - 1 };
+        let max = if self.position.row >= self.top && self.position.row < self.bottom { self.bottom - 1 } else { self.rows - 1 };
         self.move_to(self.position.column, self.position.row.saturating_add(count).min(max))
     }
 
@@ -170,18 +188,18 @@ pub fn restore_cursor(&mut self) -> Result<()> {
 #[doc = "PT: Define linhas zero-based com fim exclusivo, valida limites e leva o cursor ao início.\n\nEN: Set zero-based rows with an exclusive end, validate bounds and home the cursor."]
 pub fn set_scroll_region(&mut self, rows: Range<u16>) -> Result<()> {
         self.active()?;
-        if rows.start >= rows.end || rows.end > self.size.rows { return Err(Error::InvalidInput); }
+        if rows.start >= rows.end || rows.end > self.rows { return Err(Error::InvalidInput); }
         self.top = rows.start; self.bottom = rows.end; self.home()
     }
 
 #[doc = "PT: Operação `reset_scroll_region`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `reset_scroll_region`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn reset_scroll_region(&mut self) -> Result<()> { self.set_scroll_region(0..self.size.rows) }
+pub fn reset_scroll_region(&mut self) -> Result<()> { self.set_scroll_region(0..self.rows) }
 
 #[doc = "PT: Define a coluna da janela horizontal; requer canvas retido.\n\nEN: Set the horizontal viewport column; requires a retained canvas."]
 pub fn set_viewport_column(&mut self, column: u16) -> Result<()> {
         self.active()?;
         if self.canvas.is_none() { return Err(Error::Unsupported); }
-        self.viewport = column.min(self.columns - self.size.columns); self.redraw()
+        self.viewport = if self.word_wrap { 0 } else { column.min(self.columns - self.size.columns) }; self.redraw()
     }
 
 #[doc = "PT: Move apenas a janela horizontal para a esquerda, sem alterar texto ou cursor lógico.\n\nEN: Move only the horizontal viewport left without changing text or the logical cursor."]
@@ -190,23 +208,92 @@ pub fn pan_left(&mut self, count: u16) -> Result<()> { self.set_viewport_column(
 #[doc = "PT: Move apenas a janela horizontal para a direita, limitado à grade retida.\n\nEN: Move only the horizontal viewport right, clamped to the retained grid."]
 pub fn pan_right(&mut self, count: u16) -> Result<()> { self.set_viewport_column(self.viewport.saturating_add(count)) }
 
-#[doc = "PT: Operação `redraw`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `redraw`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn redraw(&mut self) -> Result<()> {
+    /// PT: Linha superior da janela, em linhas visuais quando há word wrap.
+    /// EN: Top viewport row, measured in visual rows when word wrapping.
+    pub fn viewport_row(&self) -> u16 { self.viewport_y }
+    /// PT: Indica quebra de palavras apenas na visualização; a grade original é preservada.
+    /// EN: Whether view-only word wrapping is enabled; the source grid stays intact.
+    pub fn word_wrap(&self) -> bool { self.word_wrap }
+    /// PT: Alterna a quebra visual de palavras sem reescrever a grade ou mudar o cursor lógico.
+    /// EN: Toggle view-only word wrapping without rewriting the grid or logical cursor.
+    pub fn set_word_wrap(&mut self, enabled: bool) -> Result<()> {
+        self.active()?;
+        if self.canvas.is_none() { return Err(Error::Unsupported); }
+        self.word_wrap = enabled; self.viewport = 0; self.viewport_y = 0; self.redraw()
+    }
+    /// PT: Move a janela verticalmente, preservando todas as células retidas.
+    /// EN: Move the vertical viewport while preserving every retained cell.
+    pub fn set_viewport_row(&mut self, row: u16) -> Result<()> {
+        self.active()?;
+        if self.canvas.is_none() { return Err(Error::Unsupported); }
+        let mut last = self.rows;
+        if self.word_wrap {
+            last = 0;
+            while last < u16::MAX && self.view_line(last).is_some() { last += 1; }
+        }
+        self.viewport_y = row.min(last.saturating_sub(self.size.rows)); self.redraw()
+    }
+    /// PT: Move a janela para cima sem remover texto.
+    /// EN: Pan upward without deleting text.
+    pub fn pan_up(&mut self, count: u16) -> Result<()> { self.set_viewport_row(self.viewport_y.saturating_sub(count)) }
+    /// PT: Move a janela para baixo sem remover texto.
+    /// EN: Pan downward without deleting text.
+    pub fn pan_down(&mut self, count: u16) -> Result<()> { self.set_viewport_row(self.viewport_y.saturating_add(count)) }
+    // Map a visual line to its original row and [start,end) source columns.
+    // Long words split only when they cannot fit on an otherwise empty line.
+    fn view_line(&self, mut line: u16) -> Option<(u16,u16,u16)> {
+        if !self.word_wrap {
+            return if line < self.rows { Some((line,self.viewport,self.viewport+self.size.columns)) } else { None };
+        }
+        let cells = self.canvas.as_ref()?;
+        for row in 0..self.rows {
+            let offset = row as usize * self.columns as usize;
+            let mut length = self.columns;
+            while length > 0 && cells[offset + length as usize - 1] == Cell::BLANK { length -= 1; }
+            let mut start = 0u16;
+            loop {
+                let mut end = start.saturating_add(self.size.columns).min(length);
+                let mut next = end;
+                if end < length {
+                    // A word ending exactly at the right edge needs no split.
+                    if cells[offset+end as usize].glyph != b' ' {
+                        let mut space = end;
+                        while space > start && cells[offset+space as usize-1].glyph != b' ' { space -= 1; }
+                        if space > start { end = space-1; next = space; }
+                    }
+                    while next < length && cells[offset+next as usize].glyph == b' ' { next += 1; }
+                }
+                if line == 0 { return Some((row,start,end)); }
+                line -= 1;
+                if next >= length { break; }
+                start = next;
+            }
+        }
+        None
+    }
+    /// PT: Redesenha a janela sem alterar texto oculto ou cursor lógico.
+    /// EN: Redraw the viewport without changing hidden text or the logical cursor.
+    pub fn redraw(&mut self) -> Result<()> {
         self.active()?;
         if self.canvas.is_none() { return Err(Error::Unsupported); }
         self.display.cursor(None)?;
-        for row in 0..self.size.rows {
-            for column in 0..self.size.columns {
-                let cell = self.canvas.as_ref().unwrap()[row as usize * self.columns as usize + (column + self.viewport) as usize];
-                self.display.draw_cell(Position::new(column, row), cell)?;
+        let blank=Cell::BLANK;
+        self.display.fill(blank)?;
+        for y in 0..self.size.rows {
+            if let Some((row,start,end)) = self.view_line(y.saturating_add(self.viewport_y)) {
+                for column in start..end {
+                    let cell = self.canvas.as_ref().unwrap()[row as usize * self.columns as usize + column as usize];
+                    if cell!=blank{self.display.draw_cell(Position::new(column-start,y),cell)?;}
+                }
             }
         }
         self.sync_cursor()
     }
     fn put(&mut self, column: u16, row: u16, cell: Cell) -> Result<()> {
         if let Some(c) = self.canvas.as_mut() { c[row as usize * self.columns as usize + column as usize] = cell; }
-        if column >= self.viewport && column - self.viewport < self.size.columns {
-            self.display.draw_cell(Position::new(column - self.viewport, row), cell)?;
+        if self.word_wrap { return self.redraw(); }
+        if column >= self.viewport && column - self.viewport < self.size.columns && row >= self.viewport_y && row - self.viewport_y < self.size.rows {
+            self.display.draw_cell(Position::new(column - self.viewport, row-self.viewport_y), cell)?;
         }
         Ok(())
     }
@@ -218,7 +305,13 @@ pub fn redraw(&mut self) -> Result<()> {
 #[doc = "PT: Operação `clear_screen`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `clear_screen`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn clear_screen(&mut self) -> Result<()> {
         self.active()?;
-        for row in 0..self.size.rows { self.blank(row, 0, self.columns)?; }
+        let cell=Cell::new(b' ',self.style);
+        if let Some(canvas)=self.canvas.as_mut(){
+            let used=self.columns as usize*self.rows as usize;
+            for slot in &mut canvas[..used]{*slot=cell;}
+        }
+        self.display.cursor(None)?;
+        self.display.fill(cell)?;
         self.home()
     }
 
@@ -234,7 +327,7 @@ pub fn erase_line(&mut self, how: Erase) -> Result<()> {
 pub fn erase_screen(&mut self, how: Erase) -> Result<()> {
         self.active()?;
         let p = self.position;
-        for row in 0..self.size.rows {
+        for row in 0..self.rows {
             match how {
                 Erase::All => self.blank(row, 0, self.columns)?,
                 Erase::ToEnd if row >= p.row => self.blank(row, if row == p.row { p.column } else { 0 }, self.columns)?,
@@ -311,7 +404,7 @@ pub fn delete_chars(&mut self, count: u16) -> Result<()> { self.shift_chars(coun
             else { self.position.row = self.position.row.saturating_sub(1); }
         } else if self.position.row == self.bottom - 1 {
             if self.auto_scroll { self.scroll(self.top, self.bottom, 1, false)?; }
-        } else { self.position.row = self.position.row.saturating_add(1).min(self.size.rows - 1); }
+        } else { self.position.row = self.position.row.saturating_add(1).min(self.rows - 1); }
         Ok(())
     }
 
@@ -372,7 +465,7 @@ pub fn close(&mut self) -> Result<()> {
 pub fn reset(&mut self) -> Result<()> {
         self.active()?; self.parser = Parser::new(); self.style = Style::DEFAULT;
         self.saved_style = Style::DEFAULT; self.saved = Position::default();
-        self.top = 0; self.bottom = self.size.rows; self.viewport = 0;
+        self.top = 0; self.bottom = self.rows; self.viewport = 0; self.viewport_y = 0; self.word_wrap = false;
         self.wrap = true; self.auto_scroll = true; self.visible = true; self.unpend(); self.clear_screen()
     }
     fn byte(&mut self, b: u8) -> Result<()> {
@@ -417,7 +510,8 @@ pub fn reset(&mut self) -> Result<()> {
                     let p = &mut self.parser.args[self.parser.count as usize - 1];
                     if let Some(n) = p.checked_mul(10).and_then(|v| v.checked_add((b - b'0') as u16)) { *p = n; }
                     else { self.parser.state = State::DiscardCsi; }
-                } else if b == b';' && self.parser.count < 8 { self.parser.count += 1; }
+                } else if b==b':'&&!self.parser.private&&self.parser.count==1&&self.parser.args[0]==4&&!self.parser.subparam{self.parser.subparam=true;self.parser.count=2;}
+                else if b == b';' && !self.parser.subparam && self.parser.count < 8 { self.parser.count += 1; }
                 else if b == b'?' && self.parser.length == 1 { self.parser.private = true; }
                 else { self.parser.state = State::DiscardCsi; }
             }
@@ -428,6 +522,10 @@ pub fn reset(&mut self) -> Result<()> {
         let args = self.parser.args;
         let count = self.parser.count;
         let n = args[0].max(1);
+        if self.parser.subparam{
+            if final_byte==b'm'{match args[1]{5=>self.style.set_dashed_underline(true),1=>self.style.set_underline(true),0=>{self.style.set_underline(false);self.style.set_dashed_underline(false);},_=>()}}
+            return Ok(());
+        }
         if self.parser.private {
             if final_byte == b'h' || final_byte == b'l' {
                 for &arg in &args[..count as usize] { match arg {
@@ -455,13 +553,13 @@ pub fn reset(&mut self) -> Result<()> {
             b'X' => { self.blank(self.position.row, self.position.column, self.position.column.saturating_add(n).min(self.columns))?; }
             b's' => self.save_cursor()?, b'u' => self.restore_cursor()?,
             b'r' => {
-                let bottom = if args[1] == 0 { self.size.rows } else { args[1] };
-                if n <= bottom && bottom <= self.size.rows { self.set_scroll_region(n - 1..bottom)?; }
+                let bottom = if args[1] == 0 { self.rows } else { args[1] };
+                if n <= bottom && bottom <= self.rows { self.set_scroll_region(n - 1..bottom)?; }
             }
             b'm' => for &arg in &args[..count as usize] { match arg {
                 0 => self.style = Style::DEFAULT,
                 1 => self.style.set_bold(true), 22 => self.style.set_bold(false),
-                4 => self.style.set_underline(true), 24 => self.style.set_underline(false),
+                4 => self.style.set_underline(true), 24 => {self.style.set_underline(false);self.style.set_dashed_underline(false);},
                 7 => self.style.set_inverse(true), 27 => self.style.set_inverse(false),
                 30..=37 => self.style.set_foreground((arg - 30) as u8),
                 40..=47 => self.style.set_background((arg - 40) as u8),
@@ -499,6 +597,16 @@ impl<B: CellRenderer> Batch<'_, '_, B> {
 
 #[doc = "PT: Desenha texto com escala lógica uniforme e recorte; zoom abaixo do mínimo é inválido.\n\nEN: Draw clipped text with uniform logical scale; zoom below the minimum is invalid."]
 pub fn text(self, text: &str) -> Self { self.apply(|t| t.write_str(text)) }
+    /// PT: Emite glifos UTF-8/Latin-1 sem interpretar escapes ou caracteres de controle.
+    /// EN: Emit UTF-8/Latin-1 glyphs without interpreting escapes or control characters.
+    pub fn literal(self, text: &str) -> Self {
+        self.apply(|t| {
+            t.active()?;
+            for c in text.chars() { t.glyph(if c as u32 <= 255 { c as u8 } else { b'?' })?; }
+            t.sync_cursor()
+        })
+    }
+
 
 #[doc = "PT: Desenha uma linha inteira sem ponto flutuante, recortando pixels externos.\n\nEN: Draw an integer line without floating point, clipping outside pixels."]
 pub fn line(self, text: &str) -> Self { self.apply(|t| t.write_line(text)) }

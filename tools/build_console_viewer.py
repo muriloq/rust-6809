@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Build interactive VDG/PMODE/SG console viewers with loadable font sizes."""
+import argparse,concurrent.futures,hashlib,json,shutil,struct,subprocess,sys
+from pathlib import Path
+from ebdt_disk import disk_image,read_files
+ROOT=Path(__file__).resolve().parents[1]
+MODES=[('native',None),('pmode4','pmode4'),('pmode2','pmode2'),('pmode3','pmode3'),('sg12','sg12'),('sg24','sg24'),('sg8','sg8')]
+SIZES=[('native',0,32),('pmode4',8,32),('pmode4',6,40),('pmode4',6,42),('pmode4',4,51),('pmode2',4,32),('pmode2',6,21),('pmode3',4,32),('pmode3',6,21),('sg12',4,16),('sg12',6,10),('sg24',4,16),('sg24',6,10),('sg8',4,6),('sg8',6,3)]
+# Every index occurs in the DATA table as code number, width and columns.
+LOADER=b'''10 PCLEAR 7\r20 CLEAR 200,&H3EFF\r25 P=0\r30 CLS:POKE &H37F6,90:PRINT "RUST COCO CONSOLE WINDOW"\r40 PRINT "1 VDG 32     2 PM4 32"\r50 PRINT "3 PM4 40     4 PM4 42"\r60 PRINT "5 PM4 51     6 PMODE2"\r70 PRINT "7 PMODE3     8 SG12"\r80 PRINT "9 SG24  10 SG8  0 BASIC"\r90 PRINT "ARROWS PAN W WRAP C COLOR S SIZE"\r100 INPUT "OPTION";N\r110 IF N=0 THEN END\r120 IF N<1 OR N>10 OR N<>INT(N) THEN 100\r130 I=N-1:IF N>6 THEN I=(N-6)*2+5\r140 POKE &H37F1,0:POKE &H37F4,0\r150 RESTORE:FOR J=0 TO I:READ M,W,C:NEXT J\r160 POKE &H37F0,255:POKE &H37F2,W:POKE &H37F3,C\r170 IF P<>M THEN LOADM "V"+CHR$(48+M)+".BIN":P=M\r180 IF W<>0 THEN LOADM "F"+CHR$(48+W)+".BIN"\r190 POKE &H37F6,0:EXEC\r200 IF PEEK(&H37F0)=0 THEN 30\r210 IF PEEK(&H37F0)<>1 THEN PRINT "VIEWER ERROR":END\r220 J=I:IF J=0 THEN I=1\r230 IF J>0 AND J<5 THEN I=J+1:IF I=5 THEN I=1\r240 IF J=5 OR J=6 THEN I=11-J\r250 IF J=7 OR J=8 THEN I=15-J\r260 IF J=9 OR J=10 THEN I=19-J\r270 IF J=11 OR J=12 THEN I=23-J\r275 IF J=13 OR J=14 THEN I=27-J\r280 GOTO 150\r300 DATA 1,0,32,2,8,32,2,6,40,2,6,42,2,4,51\r310 DATA 3,4,32,3,6,21,4,4,32,4,6,21\r320 DATA 5,4,16,5,6,10,6,4,16,6,6,10\r330 DATA 7,4,6,7,6,3\r'''
+def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def main():
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,default=ROOT/'build/console-viewer-expanded');p.add_argument('--jobs',type=int,default=3);p.add_argument('--reuse-build',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=a.reuse_build)
+ def build(job):
+  index,(name,feature)=job;folder=out/name;features='menu'+(','+feature if feature else'');cmd=[sys.executable,'tools/cargo_coco.py','--manifest-path','examples/console/Cargo.toml','--target','decb','--release','--console-buffer','--features',features,'--output',str(folder)]
+  if not(a.reuse_build and (folder/'test.bin').exists()):
+   with (out/(name+'.log')).open('w')as log:subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=log,check=True)
+  row=dict(mode=name,number=index+1,features=features,path=str(folder),binary_bytes=(folder/'test.bin').stat().st_size,sha256=sha(folder/'test.bin'))
+  print(name,row['binary_bytes'],'bytes',flush=True);return row
+ with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs)as pool:rows=list(pool.map(build,enumerate(MODES)))
+ files=[('DEMO.BAS',0,255,LOADER),('TEST.BAS',0,255,b'10 RUN "DEMO"\r')]
+ files +=[(f'V{r["number"]}.BIN',2,0,(Path(r['path'])/'test.bin').read_bytes())for r in rows]
+ source=next((out/'pmode4').glob('cargo/**/font-4.bin')).parent
+ fonts=[]
+ for width in [4,6,8]:
+  body=(source/f'font-{width}.bin').read_bytes();assert len(body)==160*(8 if width==4 else 7)
+  data=b'\0'+struct.pack('>HH',len(body),0x2d00)+body+b'\xff\0\0\x40\0'
+  # Font LOADM must retain the application entry point used by EXEC.
+  entry=(out/'pmode4'/'test.bin').read_bytes()[-2:]
+  assert all((Path(r['path'])/'test.bin').read_bytes()[-2:]==entry for r in rows)
+  data=data[:-2]+entry;files.append((f'F{width}.BIN',2,0,data));fonts.append(dict(width=width,sha256=hashlib.sha256(body).hexdigest()))
+ disk=disk_image(files);decoded=read_files(disk)
+ for name,_,_,data in files:assert decoded[name]['data']==data,name
+ (out/'console-viewer.dsk').write_bytes(disk)
+ metadata=dict(status='BUILT',modes=rows,sizes=[dict(index=i,mode=m,width=w,columns=c)for i,(m,w,c)in enumerate(SIZES)],fonts=fonts,disk_sha256=sha(out/'console-viewer.dsk'),memory=dict(diagnostics=0x2600,glyph_cache=0x2620,glyph_cache_bytes=1760,font=0x2d00,font_bytes_max=1280,stack_bottom=0x3200,stack_top=0x37e0,control=0x37f0,basic_minimum=0x3800),colors='manual C; remap every physical byte including margins without repainting glyphs',font_size='S',glyph_families=dict(small='3x5 uppercase with PT-BR diacritics',large='5x7 lowercase and bold'),native_spacing=dict(right_min=1,gap_below_glyph=1,underline_height=1,bottom=1),underline='continuous; dashed is a separate attribute',wrap_survives_font_change=True,word_wrap='manual W; source anchor and all source text retained',window='centered, native pixel frame independent of document, maximum practical viewport',vsync='start redraw at VSYNC via chained BASIC-compatible IRQ; bounded fallback',cache='changed cells only; caller-owned glyph cache and row styles',heap_bytes=0)
+
+ (out/'manifest.json').write_text(json.dumps(metadata,indent=2)+'\n');print(out/'console-viewer.dsk')
+if __name__=='__main__':main()

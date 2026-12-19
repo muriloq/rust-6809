@@ -119,14 +119,18 @@ pub fn set_foreground(&mut self, color: u8) { self.colors = (self.colors & 0xf0)
 pub fn set_background(&mut self, color: u8) { self.colors = (self.colors & 15) | ((color & 7) << 4); }
 
 #[doc = "PT: Operação `set_bold`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `set_bold`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn set_bold(&mut self, enabled: bool) { self.flag(1, enabled); }
+pub const fn set_bold(&mut self, enabled: bool) { self.flag(1, enabled); }
 
 #[doc = "PT: Operação `set_underline`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `set_underline`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn set_underline(&mut self, enabled: bool) { self.flag(2, enabled); }
+pub const fn set_underline(&mut self, enabled: bool) { self.flag(2, enabled); if enabled{self.flag(8,false);} }
+    /// PT: Sublinhado tracejado, independente do contínuo. EN: Dashed underline, distinct from solid underline.
+    pub const fn dashed_underline(self)->bool{self.flags&8!=0}
+    /// PT: Ativa tracejado e desativa o contínuo. EN: Enable dashed and disable solid underline.
+    pub const fn set_dashed_underline(&mut self,enabled:bool){self.flag(8,enabled);if enabled{self.flag(2,false);}}
 
 #[doc = "PT: Operação `set_inverse`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `set_inverse`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn set_inverse(&mut self, enabled: bool) { self.flag(4, enabled); }
-    fn flag(&mut self, bit: u8, enabled: bool) {
+    const fn flag(&mut self, bit: u8, enabled: bool) {
         if enabled { self.flags |= bit; } else { self.flags &= !bit; }
     }
 }
@@ -155,6 +159,15 @@ impl Default for Cell { fn default() -> Self { Self::BLANK } }
 pub trait CellRenderer {
     fn size(&self) -> Size;
     fn draw_cell(&mut self, position: Position, cell: Cell) -> Result<()>;
+    /// PT: Preenche a grade visível; backends podem acelerar células uniformes.
+    /// EN: Fill the visible grid; backends may accelerate uniform cells.
+    fn fill(&mut self, cell: Cell) -> Result<()> {
+        let size=self.size();
+        for row in 0..size.rows { for column in 0..size.columns {
+            self.draw_cell(Position::new(column,row),cell)?;
+        }}
+        Ok(())
+    }
     fn copy_cells(&mut self, source: Position, size: Size, destination: Position) -> Result<()>;
     fn cursor(&mut self, _position: Option<Position>) -> Result<()> { Ok(()) }
     fn bell(&mut self) -> Result<()> { Ok(()) }
@@ -166,3 +179,6 @@ pub trait CellRenderer {
 impl From<coco_video::Error> for Error {fn from(e:coco_video::Error)->Self{match e{coco_video::Error::InvalidInput=>Self::InvalidInput,coco_video::Error::BufferTooSmall=>Self::BufferTooSmall,coco_video::Error::Closed=>Self::Closed,coco_video::Error::Unsupported=>Self::Unsupported,_=>Self::Video(e)}}}
 #[cfg(feature="video")]
 impl From<coco_graphics::Error> for Error {fn from(e:coco_graphics::Error)->Self{match e{coco_graphics::Error::InvalidInput=>Self::InvalidInput,coco_graphics::Error::BufferTooSmall=>Self::BufferTooSmall,coco_graphics::Error::Unsupported=>Self::Unsupported,_=>Self::Graphics(e)}}}
+
+/// PT: Documentos retidos sem cópia. EN: Retained documents without copying.
+pub mod document;

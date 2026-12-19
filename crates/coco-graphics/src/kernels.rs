@@ -1,7 +1,7 @@
 use core::ptr::{read_volatile,write_volatile};
 #[cfg(target_arch="mc6809")]
 #[link(name="coco_graphics",kind="static")]
-unsafe extern "C" { fn coco_gfx_fill(packet:*const u8); fn coco_gfx_copy(packet:*const u8); fn coco_gfx_mask_runs(packet:*const u8)->u16; }
+unsafe extern "C" { fn coco_gfx_fill(packet:*const u8); fn coco_gfx_remap(packet:*const u8); fn coco_gfx_copy(packet:*const u8); fn coco_gfx_mask_runs(packet:*const u8)->u16; }
 
 #[doc = "PT: Operação `fill`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `fill`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn fill(bytes:&mut[u8],value:u8){
@@ -24,4 +24,11 @@ pub fn mask_runs(bytes:&mut[u8],runs:&[u8],foreground:u8,background:u8)->u16{
  let a=(bytes.as_mut_ptr()as u16).to_be_bytes();let n=(bytes.len()as u16).to_be_bytes();
  let r=(runs.as_ptr()as u16).to_be_bytes();let z=(runs.len()as u16).to_be_bytes();
  unsafe{coco_gfx_mask_runs([a[0],a[1],n[0],n[1],r[0],r[1],z[0],z[1],foreground,background].as_ptr())}
+}
+
+pub fn remap(bytes:&mut[u8],table:&[u8;256]){
+ #[cfg(target_arch="mc6809")]
+ {let a=(bytes.as_mut_ptr()as u16).to_be_bytes();let n=(bytes.len()as u16).to_be_bytes();let t=(table.as_ptr()as u16).to_be_bytes();unsafe{coco_gfx_remap([a[0],a[1],n[0],n[1],t[0],t[1]].as_ptr());}}
+ #[cfg(not(target_arch="mc6809"))]
+ for b in bytes{unsafe{let p=b as*mut u8;write_volatile(p,table[read_volatile(p)as usize]);}}
 }

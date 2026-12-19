@@ -1,0 +1,118 @@
+//! PT: Texto emprestado, janela e word wrap sem copiar ou descartar a fonte.
+//! EN: Borrowed text, viewport and word wrapping without copying or discarding source.
+use crate::{Cell,CellRenderer,Error,Position,Result,Size,Style};
+const fn char_count(text:&str)->u16{let bytes=text.as_bytes();let mut at=0;let mut count=0u16;while at<bytes.len(){if bytes[at]&0xc0!=0x80{count=count.saturating_add(1);}at+=1;}count}
+/// PT: Uma linha original e seu atributo. EN: An original line and its style.
+#[derive(Clone,Copy)]
+pub struct TextLine<'a>{text:&'a str,pub style:Style,pub wrap:bool,columns:u16}
+impl<'a> TextLine<'a>{
+    /// PT: Texto original sem cópia. EN: Original text without copying.
+    pub const fn text(&self)->&'a str{self.text}
+    /// PT: Linha que pode quebrar por palavras. EN: Word-wrappable line.
+    pub const fn new(text:&'a str,style:Style)->Self{Self{text,style,wrap:true,columns:char_count(text)}}
+    /// PT: Bloco literal; W nunca o reorganiza. EN: Literal block; W never reflows it.
+    pub const fn verbatim(text:&'a str,style:Style)->Self{Self{text,style,wrap:false,columns:char_count(text)}}
+}
+/// PT: Trecho visual referenciando os bytes originais. EN: Visual span borrowing original bytes.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct TextSpan<'a>{pub text:&'a str,pub line:u16,pub column:u16,pub style:Style,pub columns:u16}
+struct Spans<'a,'b>{lines:&'b[TextLine<'a>],width:u16,wrap:bool,line:usize,start:usize,column:u16}
+impl<'a> Iterator for Spans<'a,'_>{
+ type Item=TextSpan<'a>;
+ fn next(&mut self)->Option<Self::Item>{
+  let source=self.lines.get(self.line)?;let rest=&source.text[self.start..];
+  let mut end=rest.len();let mut next=end;let mut cells=0u16;
+  if self.wrap&&source.wrap{
+   for (at,ch)in rest.char_indices(){if cells==self.width{end=at;next=at;break;}let _=ch;cells+=1;}
+   if end<rest.len(){
+    if rest.as_bytes()[end]!=b' '{if let Some(space)=rest[..end].rfind(' '){if space>0{end=space;next=space+1;}}}
+    while next<rest.len()&&rest.as_bytes()[next]==b' '{next+=1;}
+   }
+  }
+  let columns=if end==rest.len(){source.columns-self.column}else{char_count(&rest[..end])};
+  let result=TextSpan{text:&rest[..end],line:self.line as u16,column:self.column,style:source.style,columns};
+  if next==rest.len(){self.line+=1;self.start=0;self.column=0;}
+  else{self.column=self.column.saturating_add(char_count(&rest[..next]));self.start+=next;}
+  Some(result)
+ }
+}
+/// PT: Estado de uma linha do cache. EN: One cached row's style and occupied columns.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct LineState{key:u16,start:u16,end:u16}
+impl LineState{/// PT: Entrada inválida do cache. EN: Invalid cache entry.
+ pub const EMPTY:Self=Self{key:0,start:u16::MAX,end:0};
+ /// PT: Estado após preencher com Cell::BLANK. EN: State after filling Cell::BLANK.
+ pub const BLANK:Self=Self{key:7<<8,start:0,end:0};}
+/// PT: Janela centralizada com fonte original retida pelo chamador; sem heap.
+/// EN: Centered viewport whose source remains owned by the caller; no heap.
+pub struct DocumentView<'a,'b>{lines:&'b[TextLine<'a>],size:Size,x:u16,y:u16,unwrapped_x:u16,wrap:bool,total:u16,width:u16,anchor:Position}
+impl<'a,'b> DocumentView<'a,'b>{
+ /// PT: Valida dimensões e comprimento representável. EN: Validate dimensions and representable lengths.
+ pub fn new(lines:&'b[TextLine<'a>],size:Size)->Result<Self>{
+  size.cells()?;
+  if lines.len()>u16::MAX as usize||lines.iter().any(|l|l.text.len()>u16::MAX as usize){return Err(Error::InvalidInput);}
+  let width=lines.iter().map(|l|l.columns).max().unwrap_or(0);
+  Ok(Self{lines,size,x:0,y:0,unwrapped_x:0,wrap:false,total:lines.len()as u16,width,anchor:Position::default()})
+ }
+ fn spans(&self)->Spans<'a,'b>{Spans{lines:self.lines,width:self.size.columns,wrap:self.wrap,line:0,start:0,column:0}}
+ /// PT: Dimensões visíveis. EN: Visible dimensions.
+ pub fn size(&self)->Size{self.size}
+ /// PT: Posição da janela em linhas visuais. EN: Viewport position in visual rows.
+ pub fn position(&self)->Position{Position::new(self.x,self.y)}
+ /// PT: Estado do word wrap. EN: Word-wrap state.
+ pub fn word_wrap(&self)->bool{self.wrap}
+ /// PT: Quantidade de linhas visuais, limitada a 65535. EN: Visual row count, capped at 65535.
+ pub fn rows(&self)->u16{self.total}
+ /// PT: Consulta um trecho sem copiar a string. EN: Query a span without copying text.
+ pub fn span(&self,index:u16)->Option<TextSpan<'a>>{self.spans().nth(index as usize)}
+ /// PT: Alterna wrap preservando a linha/coluna original no topo e o panning horizontal anterior.
+ /// EN: Toggle wrap while preserving the top source anchor and previous horizontal panning.
+ pub fn set_word_wrap(&mut self,enabled:bool){
+  if enabled==self.wrap{return;}
+  let anchor=(self.anchor.row,if self.wrap{self.anchor.column}else{self.x});
+  if enabled{self.unwrapped_x=self.x;self.x=0;}else{self.x=self.unwrapped_x;}
+  self.wrap=enabled;let mut top=0;let mut total=0;
+  for span in self.spans(){if total==u16::MAX{break;}if span.line==anchor.0&&span.column<=anchor.1{top=total;}total+=1;}
+  self.total=total;self.y=top.min(self.rows().saturating_sub(self.size.rows));self.update_anchor();
+ }
+ /// PT: Move a janela sem alterar a fonte; linhas curtas permanecem centralizadas.
+ /// EN: Pan without modifying source; short lines remain centered.
+ pub fn pan(&mut self,dx:i16,dy:i16){
+  self.x=if self.wrap{0}else{self.x.saturating_add_signed(dx).min(self.width.saturating_sub(self.size.columns))};
+  let y=self.y.saturating_add_signed(dy).min(self.rows().saturating_sub(self.size.rows));
+  if y!=self.y{self.y=y;self.update_anchor();}
+ }
+ fn update_anchor(&mut self){self.anchor=self.span(self.y).map(|s|Position::new(s.column,s.line)).unwrap_or_default();}
+ fn top_spans(&self)->Spans<'a,'b>{
+  let line=self.anchor.row as usize;let column=self.anchor.column;
+  let start=self.lines.get(line).and_then(|l|l.text.char_indices().nth(column as usize).map(|(i,_)|i)).unwrap_or(0);
+  Spans{lines:self.lines,width:self.size.columns,wrap:self.wrap,line,start,column}
+ }
+ /// PT: Inicializa o cache depois de o chamador preencher a janela com Cell::BLANK.
+ /// EN: Initialize the cache after the caller fills the viewport with Cell::BLANK.
+ pub fn reset_cache_after_clear(&self,glyphs:&mut[u8],styles:&mut[LineState])->Result<()>{
+  if glyphs.len()<self.size.cells()?||styles.len()<self.size.rows as usize{return Err(Error::BufferTooSmall);}
+  glyphs[..self.size.cells()?].fill(b' ');styles[..self.size.rows as usize].fill(LineState::BLANK);Ok(())
+ }
+ /// PT: Desenha apenas glifos/atributos alterados; caches pertencem ao chamador.
+ /// EN: Draw only changed glyphs/styles using caller-owned caches.
+ #[inline(never)]
+ pub fn draw<B:CellRenderer>(&self,display:&mut B,glyphs:&mut[u8],styles:&mut[LineState])->Result<u16>{
+  if display.size()!=self.size||glyphs.len()<self.size.cells()?||styles.len()<self.size.rows as usize{return Err(Error::BufferTooSmall);}
+  let rows=self.rows();let top=if rows<self.size.rows{(self.size.rows-rows)/2}else{0};let mut drawn=0;
+  let mut spans=self.top_spans();
+  for y in 0..self.size.rows{
+   let span=if y>=top{spans.next()}else{None};let style=span.map_or(Style::DEFAULT,|s|s.style);
+   let len=span.map_or(0,|s|s.columns);let left=if len<self.size.columns{(self.size.columns-len)/2}else{0};
+   let end=left+len.saturating_sub(if len>self.size.columns{self.x}else{0}).min(self.size.columns);let key=(style.colors as u16)<<8|style.flags as u16;let old=styles[y as usize];let unknown=old.start==u16::MAX;
+   let mut chars=span.map(|s|s.text.chars().skip(if len>self.size.columns{self.x as usize}else{0}));
+   for x in 0..self.size.columns{
+    let ch=if x>=left{chars.as_mut().and_then(|c|c.next())}else{None};let glyph=ch.map_or(b' ',|c|if c as u32<=255{c as u8}else{b'?'});
+    let at=y as usize*self.size.columns as usize+x as usize;
+    let before=if x>=old.start&&x<old.end{old.key}else{7<<8};let after=if x>=left&&x<end{key}else{7<<8};
+    if unknown||before!=after||glyphs[at]!=glyph{display.draw_cell(Position::new(x,y),Cell::new(glyph,if x>=left&&x<end{style}else{Style::DEFAULT}))?;drawn+=1;glyphs[at]=glyph;}
+   }
+   styles[y as usize].key=key;styles[y as usize].start=left;styles[y as usize].end=end;
+  }Ok(drawn)
+ }
+}

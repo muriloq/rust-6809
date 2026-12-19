@@ -8,11 +8,11 @@ With `video`, `NativeGlyphRenderer` retains 32×16 in SG4/8/12/24 by repeating g
 
 ## State and output
 
-`Terminal::new(renderer)` does not retain a second grid. `with_canvas(renderer, logical_columns, cells)` takes caller memory of at least `logical_columns*visible_rows` cells and initializes its prefix. Each `Cell` occupies three bytes. Rust coordinates are zero-based `(column,row)`; ANSI uses base one.
+`Terminal::new(renderer)` does not retain a second grid. `with_canvas(renderer, logical_columns, cells)` takes caller memory of at least `logical_columns*visible_rows` cells and initializes its prefix. `with_canvas_size(renderer, Size::new(columns, rows), cells)` also retains rows beyond the viewport; both logical dimensions must cover the display. Each `Cell` occupies three bytes. Rust coordinates are zero-based `(column,row)`; ANSI uses base one.
 
 The API provides clear/erase, absolute/relative positioning, cursor save/restore and visibility, characters/strings/lines, character/line insertion/deletion, scrolling margins, style, redraw, flush, reset and close. `put_char(u8)` bypasses escape interpretation; `write_bytes`/`write_str` interpret it. `core::fmt::Write` supports `write!`/`writeln!`.
 
-`batch().at(...).text(...).down(...).left(...).finish()` executes immediately, retains the first error and skips subsequent commands. It does not build an intermediate string. Writes can be partial on errors. `reset` and `redraw` offer recovery where a retained grid is available.
+`batch().at(...).text(...).down(...).left(...).finish()` executes immediately, retains the first error and skips subsequent commands. It does not build an intermediate string. `.literal(text)` emits UTF-8/Latin-1 glyphs without interpreting controls or ANSI; `.style(style)` applies attributes explicitly. Writes can be partial on errors. `reset` and `redraw` offer recovery where a retained grid is available.
 
 `write_str`, `write_char` and Rust formatting decode UTF-8 scalars and map U+0000–U+00FF to single-byte glyph codes. Thus `"ação, café, português"` uses one cell per letter. `write_bytes` remains byte-oriented (Latin-1 glyph codes plus ANSI); it is not a streaming UTF-8 decoder. Unsupported Unicode scalars become `?`; decomposed combining accents are not normalized. Input `read_char` maps one byte to a Rust `char`. Native VDG renderers retain their hardware character set.
 
@@ -20,7 +20,9 @@ The API provides clear/erase, absolute/relative positioning, cursor save/restore
 
 Automatic scrolling and wrapping are independent and initially enabled. Wrapping is deferred until the next printable character after the last column. Disabling it allows logical lines wider than the screen when a canvas exists. At the logical limit, additional characters are clipped until movement, CR or LF.
 
-Panning is manual, horizontal and shared across rows; it does not move the logical cursor. Off-screen cursors are hidden. Panning is unavailable without a retained canvas. There is no automatic cursor following or hidden history.
+Panning is manual in both axes and does not move the logical cursor or delete cells. Use `pan_left`/`pan_right`, `pan_up`/`pan_down`, or `set_viewport_column`/`set_viewport_row`. Bounds follow the retained grid; off-screen cursors are hidden. Panning requires a retained canvas. There is no automatic cursor following or history beyond that grid.
+
+`set_word_wrap(true)` reflows the retained source rows by words to the visible width, preserving glyphs and styles. Overlong words split across visual rows. This view-only option starts disabled and is independent of `set_line_wrap`, which controls writes at the logical right edge. Vertical panning then counts visual rows and horizontal panning stays at zero. Toggling word wrap returns the viewport to the top-left; turning it off restores the original line layout. No second text copy is allocated. The interactive example binds the four arrows to panning and W to word wrapping.
 
 LF goes to column zero on the next row. At the region's last row, automatic scrolling shifts content and blanks the last row. With scrolling disabled, LF remains on that last row at column zero; following output overwrites content without clearing the remaining suffix. Explicit scroll operations still work. `set_scroll_region(top..bottom)` uses an exclusive end and leaves outside headers/footers fixed.
 
@@ -79,3 +81,52 @@ The same attributes are available through `Style::set_bold` and `Style::set_unde
 The 21-column bitmap preset centers its grid horizontally, including SG4.
 It supports the same drawing, copy and cursor operations as the other widths.
 See the [HDB-DOS graphics tour](graphics-tour.md).
+
+Fonts may reserve background-only margins with `Font::with_margins(right, bottom)`. Cell metrics stay unchanged; `ink_width`/`ink_height` exclude those margins. Both bitmap renderers clip glyphs, bold and underline to the ink area. The interactive disk pads its glyphs with a blank right column and bottom row, shows a separate `WRAP:ON/OFF` indicator, and retains W across S font changes. SG12/24 use 16 or 10 columns to fit readable glyphs plus spacing.
+
+## Centered document windows
+
+`document::DocumentView` borrows an array of `TextLine` entries; each entry owns
+its text reference, style and wrapping policy. Source strings stay intact even
+when wider or taller than the screen. `TextLine::verbatim` keeps ASCII diagrams
+on their original lines. Short lines are centered, and a fitting document is
+centered vertically. `pan(dx,dy)` changes the view only. `set_word_wrap` preserves
+the top original line/column and restores the prior horizontal offset when
+wrapping is disabled. Input is UTF-8/Latin-1 text per line; use `Terminal` for
+streamed ANSI/control interpretation.
+
+Rendering uses a caller-owned byte glyph cache and `LineState` row cache.
+Initialize rows with `LineState::EMPTY`. After filling the display with
+`Cell::BLANK`, `reset_cache_after_clear` lets the first draw skip empty margins.
+`draw` reports the number of changed cells; unchanged glyphs and effective
+styles generate no draw calls. Source lengths and reflow counts are cached.
+The complete [console example](../../examples/console/src/lib.rs) demonstrates
+these APIs and the [demo guide](../../examples/console/README.md) lists layouts.
+
+`display::RasterRenderer<M,B>` supplies native-pixel window framing and a fast
+6809 glyph path for these document views. It chooses integer scaling for square
+font dots, places a blank native row below the glyph, a decoration row, then a
+final blank row. It accepts font pitches 4/6/8; the visible grid is reduced to
+fit a centered, even-aligned origin. SG8 uses 3×4 native pixels per glyph dot.
+Color slot 0 maps to the configured background and slots 1–7 to the foreground.
+Semigraphics requires black as one of the two colors. `clear_screen` covers all
+physical framebuffer bytes. `recolor` remaps every byte between contrasting
+old/new pairs without redrawing text; the current screen must use the current
+pair. `frame` draws fixed chrome, and `update_status` changes the header only.
+This document renderer accepts a hidden cursor and reports `Unsupported` for
+cell copying or a visible cursor. The existing `BitmapRenderer` supports
+editable terminal grids with a cursor, insertion/deletion and ANSI palettes.
+
+`Font::with_capabilities(lowercase,bold)` declares a font's supported behavior.
+Unsupported lowercase is folded to Latin-1 uppercase at lookup, and bold is
+ignored when disabled. `glyph_rows` resolves the raw glyph/fallback once;
+renderers honor `ink_width`/`ink_height`. The demo enables lowercase and bold
+only on its 5×7 face. Its 3×5 face retains uppercase Portuguese diacritics.
+
+Solid and dashed underlines are distinct: `Style::set_underline(true)` selects
+solid and clears dashed; `set_dashed_underline(true)` selects dashed and clears
+solid. Their false setters clear the respective attribute. `CSI 4 m` and
+`CSI 4:1 m` select solid, `CSI 4:5 m` selects dashed, and `CSI 24 m` or
+`CSI 4:0 m` clears both. Solid underline spans character spacing within a styled
+run; the native raster's dashed pattern is three pixels on, one off. The glyph,
+blank gap, underline and final margin never share a scanline.

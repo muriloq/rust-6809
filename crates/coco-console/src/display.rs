@@ -46,3 +46,21 @@ impl CellRenderer for CellDisplay<'_> {
     }
     fn cursor(&mut self, p: Option<Position>) -> Result<()> { self.cursor = p; Ok(()) }
 }
+
+#[cfg(feature="video")]
+#[inline]
+pub(crate) fn styled_row(font:&coco_graphics::font::Font<'_>,glyph:u8,row:u8,style:crate::Style)->u8{
+    if row>=font.ink_height(){return 0;}
+    if row==font.ink_height()-1{
+        if style.underline(){return 255u8<<(8-font.width());}
+        if style.dashed_underline(){return 255u8<<(8-font.ink_width());}
+    }
+    let mut bits=font.row(glyph,row);
+    if style.bold()&&font.supports_bold(){bits|=bits>>1;}
+    bits & (255u8 << (8-font.ink_width()))
+}
+
+#[cfg(feature="bitmap")]
+mod raster;
+#[cfg(feature="bitmap")]
+pub use raster::{RasterRenderer,WindowGeometry};

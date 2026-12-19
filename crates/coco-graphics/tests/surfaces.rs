@@ -184,3 +184,26 @@ fn five_by_five_uppercase_preserves_full_cells_and_letter_detail(){
  assert_eq!(font.row(b'A',2),0xf8);assert_eq!(font.row(b'I',0),0x70);
  assert_eq!((0..5).map(|y|font.row(b' ',y)).sum::<u8>(),0);
 }
+
+#[cfg(feature="fonts")]
+#[test]
+fn compact_latin1_retains_every_original_glyph_row(){
+ use coco_graphics::font::{Font,FONT_6X8};
+ let mut bytes=Vec::new();bytes.extend_from_slice(&FONT_6X8[..96*8]);bytes.extend_from_slice(&FONT_6X8[160*8..]);
+ let original=Font::new(&FONT_6X8,32,6,8).unwrap();let compact=Font::compact_latin1(&bytes,6,8).unwrap();
+ assert_eq!(compact.glyph_count(),224);assert_eq!(compact.data().len(),1280);
+ for code in 0u8..=255{for row in 0..=8{assert_eq!(original.row(code,row),compact.row(code,row),"code={code} row={row}");}}
+ assert!(Font::compact_latin1(&bytes[..100],6,8).is_err());
+}
+
+#[test]
+fn editable_font_reserves_margins_without_changing_cell_metrics() {
+    use coco_graphics::font::Font;
+    let mut rows=[255;9];
+    let mut font=Font::from_mut(&mut rows,b'A',6,9).unwrap().with_margins(1,1).unwrap();
+    assert_eq!((font.width(),font.height(),font.ink_width(),font.ink_height()),(6,9,5,8));
+    assert_eq!(font.row(b'A',0),0xf8);assert_eq!(font.row(b'A',8),0);
+    font.set_glyph(b'A',&[255;9]).unwrap();assert_eq!(font.row(b'A',7),0xf8);assert_eq!(font.row(b'A',8),0);
+    assert!(Font::new(&rows,b'A',6,9).unwrap().with_margins(6,0).is_err());
+    assert!(Font::new(&rows,b'A',6,9).unwrap().with_margins(0,9).is_err());
+}

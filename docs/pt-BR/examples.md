@@ -813,7 +813,7 @@ python3 tools/cargo_coco.py --manifest-path examples/all-ram/Cargo.toml --target
 
 ## Viewer com panning
 
-[Programa](../../examples/console/src/lib.rs) e [manifesto](../../examples/console/Cargo.toml). Use setas ou H/L para mover a janela e Q para sair. A feature `pmode4` seleciona 32 colunas bitmap; `columns40`, `columns42` e `columns51` selecionam os outros layouts PMODE 4. As variantes bitmap demonstram pt-BR, negrito e sublinhado.
+[Programa](../../examples/console/src/lib.rs) e [manifesto](../../examples/console/Cargo.toml). Use as quatro setas ou H/J/K/L para mover a janela, W para quebra de palavras, C para cores, S para fonte e Q para sair. A janela centralizada usa moldura fixa, texto retido sem cópia, cache e kernel de glifos 6809. Oferece VDG, PMODE 2/3/4 e SG8/12/24. Fontes 3×5 são maiúsculas; somente 5×7 permite minúsculas e negrito. Sublinhado contínuo e tracejado são distintos. Veja [o guia do demo](../../examples/console/README.md).
 
 ```sh
 python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --output build/viewer-native32
