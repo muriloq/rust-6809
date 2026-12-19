@@ -7,9 +7,9 @@ from std_paths import remap_paths
 from memory_profile import resolve,footprint
 
 def package_disk(binary,disk,layout="expanded"):
- if layout=="banked":
+ if layout in ("banked","banked-console"):
   from all_ram import package
-  package(binary,disk)
+  package(binary,disk,console=layout=="banked-console")
   return
  if layout=="standard":pack_disk(binary,disk);return
  from ebdt_disk import disk_image,read_files

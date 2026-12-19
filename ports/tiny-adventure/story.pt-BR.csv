@@ -1,0 +1,38 @@
+TYPE; TAG; TEXT; LIFE
+SITUATION; BEGINNING; Você é um aventureiro iniciante e está prestes a entrar em uma caverna profunda e escura, cheia de goblins malvados.; 0
+OPTION; ENTRY; Entre e comece a aventura;
+SITUATION; ENTRY; Está muito escuro e você não consegue enxergar nada. Você se pergunta se há alguma forma de facilitar as coisas...;
+OPTION; DROP; Continue tateando no escuro;
+OPTION; BACKPACK; Procure na mochila algo que possa ser útil;
+SITUATION; DROP; Sem perceber o buraco sob seus pés, você começa a cair. No fundo do poço há muitas pedras pontiagudas...; -1000
+SITUATION; BACKPACK; No escuro, você começa a vasculhar a mochila pelo tato. Por sorte, trouxe os materiais necessários para fazer e acender uma tocha.;
+OPTION; LIGHT; Acenda a tocha e continue;
+SITUATION; LIGHT; Você finalmente consegue enxergar no escuro. A caverna tem o teto baixo e é bastante úmida. Depois de avançar um pouco, você chega a uma bifurcação.;
+OPTION; LEFT; Vá para a esquerda (você vê uma luz fraca);
+OPTION; RIGHT; Vá para a direita (o caminho está totalmente escuro);
+SITUATION; LEFT; Você segue pelo caminho da esquerda, atraído por uma luz fraca ao fundo. Ao chegar, descobre dezenas de goblins sentados junto a uma fogueira. Assim que veem você, todos atacam!; -1000
+SITUATION; RIGHT; Você entra no túnel escuro à direita. O caminho sobe e termina em uma abertura por onde entra um pouco de luz. Ao espiar, você descobre vários goblins sentados ao redor de uma fogueira.;
+OPTION; HAPPEN; Seria perigoso fazer qualquer coisa. É melhor deixá-los em paz e seguir pelo túnel.;
+OPTION; EXAMINE; Talvez você consiga derrotar os goblins se tiver algo útil na mochila.;
+SITUATION; EXAMINE; Depois de vasculhar a mochila, você encontra algumas coisas que poderiam servir para matar os goblins.;
+OPTION; BOMB; Você tem óleo, um cantil e uma corda. Parece possível fazer uma bomba para jogar nos goblins.;
+OPTION; DAGGER; Você tem uma adaga de arremesso. Acima dos goblins, há caixas pesadas suspensas por roldanas. Você pode tentar cortar a corda com a adaga para esmagá-los.;
+SITUATION; BOMB; Você prepara a bomba, acende o pavio e a arremessa. A explosão mata todos os goblins. Porém, a força da onda de choque faz o teto desabar, e você encontra seu túmulo sob toneladas de rocha...; -1000
+SITUATION; DAGGER; Você mira com cuidado e consegue cortar a corda. Todos os goblins são esmagados. Muito bem!;
+OPTION; REVIEW; Desça para procurar algo útil no acampamento dos goblins;
+OPTION; HAPPEN; Continue pelo caminho e deixe o acampamento dos goblins para trás;
+SITUATION; REVIEW; Você desce até o acampamento e revista os goblins e as caixas próximas. Encontra uma espada bem afiada que parece ter sido roubada recentemente pelos goblins. Ela ajudará você a sobreviver (Sobrevivência +50).; fifty
+OPTION; HAPPEN; Continue entrando na caverna;
+SITUATION; HAPPEN; Você continua andando no escuro. Antes que perceba, um pequeno goblin aparece de surpresa!;
+OPTION; PUNCH; O goblin não parece muito grande. Ataque com um soco direto;
+OPTION; TACKLE; Tente derrubar o goblin com uma investida e acabar com ele no chão;
+OPTION; STONE; Você vê uma pedra grande adiante. Pegue-a e jogue no goblin para causar bastante dano;
+SITUATION; PUNCH; Você acerta um soco em cheio no rosto do goblin, mas ele é mais resistente do que parece. Ele consegue morder você e causar um ferimento (Sobrevivência -50).; -fifty
+OPTION; TACKLE; Tente derrubar o goblin com uma investida e acabar com ele no chão;
+OPTION; STONE; Você vê uma pedra grande adiante. Pegue-a e jogue no goblin para causar bastante dano;
+SITUATION; TACKLE; Você investe contra o goblin, que é menor que você, e consegue derrubá-lo. Mas ele é muito ágil. Durante a luta, o goblin arranha você com suas garras afiadas (Sobrevivência -30).; -30
+OPTION; STONE; Você vê uma pedra grande adiante. Pegue-a e jogue no goblin para causar bastante dano;
+SITUATION; STONE; Você pega uma pedra do chão e a arremessa diretamente no goblin. Acerta a cabeça e o mata na hora. Muito bem!;
+OPTION; CORPSE; Examine o corpo para procurar algo útil;
+SITUATION; CORPSE; O goblin carregava uma pequena bolsa com coisas roubadas recentemente. Você encontra uma poção de cura e alguns trapos que podem servir como ataduras (Sobrevivência +20).; twenty
+OPTION; VAULT; Pegue tudo e continue rumo às profundezas;

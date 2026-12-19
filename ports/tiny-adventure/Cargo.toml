@@ -5,8 +5,15 @@ edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+sg24 = []
+
 [dependencies]
 csv = "1.1.6"
+coco-runtime = { path = "../../crates/coco-runtime", default-features = false }
+coco-console = { path = "../../crates/coco-console", default-features = false, features = ["fonts"] }
+coco-graphics = { path = "../../crates/coco-graphics", default-features = false, features = ["fonts"] }
+coco-video = { path = "../../crates/coco-video", default-features = false }
 
 [profile.release]
 opt-level = "z"
@@ -19,3 +26,6 @@ overflow-checks = false
 [patch.crates-io]
 csv = { path = "vendor/csv" }
 serde_core = { path = "vendor/serde_core" }
+
+[profile.release.package.libm]
+opt-level = 2

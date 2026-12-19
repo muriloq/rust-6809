@@ -35,9 +35,16 @@ def run(build,out,inputs,required,story=None,storage='decb'):
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--game',type=Path,required=True);p.add_argument('--probe',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--publish',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  reports={};reports['csv']=run(a.probe.resolve(),out/'csv','',['CSV 1.4 OK'],storage=a.storage)
- routes=[('pit','0\r0\r0\r',["novice adventurer","sharp stones","You're DEAD"]),('vault','0\r1\r0\r1\r0\r2\r0\r0\r',["torch","small goblin","kill him instantly","healing potion","You have 100%"])]
- for name,inputs,required in routes:reports[name]=run(a.game.resolve(),out/name,inputs,required,ROOT/'tiny_adventure/story.csv',a.storage)
+ from test_tiny_adventure_graphics import run as graphics
+ routes=[('quit',[]),('pit',[('0','ENTRY'),('0','DROP')]),('vault',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('0','HAPPEN'),('2','STONE'),('0','CORPSE'),('0','VAULT')])]
+ builds=[('pmode4',a.game.resolve())];sg24=a.game.resolve().parent/'sg24';combined=a.game.resolve().parent/'test.dsk'
+ if sg24.is_dir():builds.append(('sg24',sg24))
+ for mode,build in builds:
+  for language in ['en','pt-BR']:
+   for name,route in routes:
+    key=mode+'-'+language+'-'+name
+    reports[key]=graphics(build,out/key,route,a.storage,language,mode,combined if combined.exists()else None)
  (out/'summary.json').write_text(json.dumps(dict(status='PASS',checks=reports),indent=2)+'\n')
  if a.publish:
-  shutil.copyfile(out/'vault/demo.dsk',ROOT/'build/tiny-adventure-coco.dsk');shutil.copyfile(out/'csv/demo.dsk',ROOT/'build/csv-compat-coco.dsk')
+  shutil.copyfile(combined if combined.exists()else out/'pmode4-pt-BR-vault/demo.dsk',ROOT/'build/tiny-adventure-coco.dsk');shutil.copyfile(out/'csv/demo.dsk',ROOT/'build/csv-compat-coco.dsk')
 if __name__=='__main__':main()

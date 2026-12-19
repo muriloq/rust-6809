@@ -6,7 +6,39 @@ version = 4
 name = "avntr_game"
 version = "0.1.0"
 dependencies = [
+ "coco-console",
+ "coco-graphics",
+ "coco-runtime",
+ "coco-video",
  "csv",
+]
+
+[[package]]
+name = "coco-console"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "coco-graphics",
+ "coco-runtime",
+ "coco-video",
+]
+
+[[package]]
+name = "coco-graphics"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "coco-runtime"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "coco-video"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "coco-graphics",
+ "coco-runtime",
 ]
 
 [[package]]
@@ -35,10 +67,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "libm"
+version = "0.2.16"
+
+[[package]]
 name = "memchr"
-version = "2.5.0"
+version = "2.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dffe52ecf27772e601905b7522cb4ef790d2cc203488bbd0e2fe85fcb74566d"
+checksum = "f8ca58f447f06ed17d5fc4043ce1b10dd205e060fb3ce5b979b8ed8e59ff3f79"
 
 [[package]]
 name = "proc-macro2"
@@ -60,9 +96,9 @@ dependencies = [
 
 [[package]]
 name = "ryu"
-version = "1.0.12"
+version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b4b9743ed687d4b4bcedf9ff5eaa7398495ae14e61cba0a295704edbc7decde"
+checksum = "28d3b2b1366ec20994f1fd18c3c594f05c5dd4bc44d8bb0c1c632c8d6829481f"
 
 [[package]]
 name = "serde_core"

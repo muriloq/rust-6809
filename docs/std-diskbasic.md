@@ -28,6 +28,17 @@ python3 tools/rustc_std.py tests/std/main_vec.rs --output build/std-hello
 python3 tools/cargo_std.py --manifest-path examples/std-hello/Cargo.toml --release --output build/std-cargo
 ```
 
+For a banked DECB graphics application, `cargo_std.py --console-buffer` reserves
+PMODE video/UI memory below `$3800`, selects direct page `$3F` and places code at
+`$4000`. The generated BASIC launcher reserves those pages before loading.
+Applications must keep their stack separate from video/UI buffers; the working
+PMODE 4/40 example is [Tiny Adventure](../ports/tiny-adventure/README.md).
+
+`build_std.py --minimal-panic` creates an optional smaller sysroot whose panic
+handler exits with status 101 without formatting the panic or invoking hooks.
+The default sysroot retains normal diagnostics and hooks. Tiny Adventure uses
+this option with a 4096-byte heap to fit the full CSV parser and graphics UI.
+
 The compiler and native linker are the same ones used by the existing backend.
 The default uses 64 KiB RAM mode and the existing Disk BASIC random-file reader
 to stage the DECB load body. The isolated `build/std/sysroot` leaves the existing freestanding sysroot and

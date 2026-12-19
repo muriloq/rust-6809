@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 LLVM_LIBRARY=Path(os.environ.get('COCO_LLVM_LIBRARY',ROOT/'build/llvm/lib/libLLVM.so.24.0git')).resolve()
 TRIPLE='mc6809-unknown-decb'
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--platform',choices=['decb','os9'],default='decb');p.add_argument('--output',type=Path);p.add_argument('--banked',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--heap-bytes',type=int,default=512);args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--platform',choices=['decb','os9'],default='decb');p.add_argument('--output',type=Path);p.add_argument('--banked',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--heap-bytes',type=int,default=512);p.add_argument('--minimal-panic',action='store_true',help='exit with status 101 without formatting panic diagnostics');args=p.parse_args()
  TRIPLE='mc6809-unknown-'+args.platform
  if args.output is None:args.output=ROOT/('build/std' if args.platform=='decb' else 'build/std-os9')
  if args.platform=='os9':args.banked=False
@@ -51,6 +51,9 @@ def main():
  (src/'io').mkdir(exist_ok=True);shutil.copyfile(up/'io/error.rs',src/'io/error.rs')
  for file in (ROOT/'runtime/std_decb').glob('*.rs'):shutil.copyfile(file,src/file.name)
  shutil.copytree(ROOT/'runtime/std_decb/io',src/'io',dirs_exist_ok=True)
+ if args.minimal_panic:
+  f=src/'panic.rs';text=f.read_text();start=text.index('pub(crate) fn report(')
+  f.write_text(text[:start]+"pub(crate) fn report(_: &PanicInfo<'_>)->! { coco_runtime::process::exit(101) }\n")
  # Reuse the pinned feature list needed by upstream std modules.
  root=src/'lib.rs';root.write_text(root.read_text()+'\n')
 
@@ -164,7 +167,7 @@ def main():
  tracked+=sorted((ROOT/'runtime').glob('*.rs'))+sorted((ROOT/'crates/coco-runtime/src').rglob('*.rs'))
  tracked+=[ROOT/'tools/native_cc.py',ROOT/'tools/clang_coco.py']
  tracked+=[ROOT/'tools'/name for name in ('build.py','patch_llvm.py','os9_llvm.py','f128_llvm.py','int128_llvm.py')]
- (out/'build.json').write_text(json.dumps(dict(platform=args.platform,core_build=core_info,sysroot=str(sysroot),heap_bytes=args.heap_bytes,banked=args.banked,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),source_sha256={**core_info['source_sha256'],**hashes(tracked)},generated_sha256=hashes(sorted(src.rglob('*.rs'))),library_sha256=hashes(sorted(lib.glob('*')))),indent=2)+'\n')
+ (out/'build.json').write_text(json.dumps(dict(platform=args.platform,core_build=core_info,sysroot=str(sysroot),heap_bytes=args.heap_bytes,banked=args.banked,minimal_panic=args.minimal_panic,pins=json.loads((ROOT/'toolchain.lock.json').read_text()),source_sha256={**core_info['source_sha256'],**hashes(tracked)},generated_sha256=hashes(sorted(src.rglob('*.rs'))),library_sha256=hashes(sorted(lib.glob('*')))),indent=2)+'\n')
  # Retain the licenses of the pinned sources copied into this platform fork.
  licenses=out/'licenses';licenses.mkdir(exist_ok=True)
  for name in ['LICENSE-APACHE','LICENSE-MIT']:shutil.copyfile(ROOT/'.sources/rust'/name,licenses/('Rust-'+name))

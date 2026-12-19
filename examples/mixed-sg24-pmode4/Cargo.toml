@@ -1,0 +1,16 @@
+[package]
+name = "coco-mixed-sg24-pmode4"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["staticlib"]
+
+[profile.release]
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[dependencies]
+coco-graphics = { path = "../../crates/coco-graphics", default-features = false, features = ["fonts"] }
