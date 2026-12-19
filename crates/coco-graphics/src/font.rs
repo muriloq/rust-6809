@@ -41,6 +41,17 @@ pub fn from_mut(data: &'a mut [u8], first: u8, width: u8, height: u8) -> Result<
         if data.len()!=160*height as usize{return Err(Error::InvalidInput);}
         font.compact_latin1=true;Ok(font)
     }
+    /// PT: Perfil do console: somente 5×7 oferece minúsculas e negrito.
+    /// EN: Console profile: only 5×7 offers lowercase and bold.
+    /// Explicitly disabled capabilities remain disabled.
+    pub fn for_console(mut self)->Self{if self.width!=5||self.height!=7{self.capabilities=0;}self}
+    /// PT: Fonte pequena pt-BR, maiúsculas, corpo 3×5 e marcas em oito linhas.
+    /// EN: Small uppercase PT-BR font: 3×5 body and marks within eight rows.
+    #[cfg(feature="fonts")]
+    pub fn console_small()->Font<'static>{Font::new(&FONT_3X8,32,3,8).unwrap().for_console()}
+    /// PT: Fonte 5×7 pt-BR com minúsculas e negrito. EN: 5×7 PT-BR font with lowercase and bold.
+    #[cfg(feature="fonts")]
+    pub fn console_standard()->Font<'static>{Font::new(&FONT_5X7,32,5,7).unwrap().for_console()}
     /// PT: Capacidades explícitas da fonte. EN: Explicit font capabilities.
     pub fn with_capabilities(mut self,lowercase:bool,bold:bool)->Self{self.capabilities=lowercase as u8|((bold as u8)<<1);self}
     /// PT: Fonte oferece minúsculas. EN: Font supports lowercase.
@@ -476,3 +487,20 @@ const fn compact_5x7()->[u8;1568]{
 /// accents use compact five-row bodies, as in FONT_5X8; no resampling.
 #[cfg(feature="fonts")]
 pub static FONT_5X7:[u8;1568]=compact_5x7();
+
+/// PT: Métricas nativas do console; inclui espaçamento e linha de sublinhado.
+/// EN: Native console metrics, including spacing and the underline scanline.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct ConsoleMetrics{pub width:u16,pub height:u16,pub scale_x:u8,pub scale_y:u8,pub underline_y:u16,pub bottom_y:u16}
+impl ConsoleMetrics{
+    /// PT: Margem direita ≥1; abaixo do glifo: espaço, sublinhado e espaço final.
+    /// EN: Right margin >=1; below glyph: gap, underline, final blank row.
+    pub fn new(font:&Font<'_>,geometry:crate::PixelGeometry,pitch:u8)->Result<Self>{
+        if !matches!(pitch,4|6|8){return Err(Error::InvalidInput);}
+        let(sx,sy)=geometry.square_dot_scale();let ink=font.width()as u16*sx as u16;
+        let width=if sx==1{pitch as u16}else{ink+1};
+        if width<=ink{return Err(Error::InvalidInput);}
+        let glyph_height=font.height()as u16*sy as u16;
+        Ok(Self{width,height:glyph_height+3,scale_x:sx,scale_y:sy,underline_y:glyph_height+1,bottom_y:glyph_height+2})
+    }
+}

@@ -6,6 +6,8 @@ license = "MIT OR Apache-2.0"
 description = "Typed native CoCo surfaces / Superfícies nativas tipadas do CoCo"
 
 [features]
+# Requires a linker reserving the low-RAM lookup section.
+lowram-lut = []
 default = []
 fonts = []
 embedded-graphics = ["dep:embedded-graphics-core"]

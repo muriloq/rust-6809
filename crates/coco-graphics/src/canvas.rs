@@ -12,11 +12,39 @@ impl Rect{pub const fn new(x:i16,y:i16,width:u16,height:u16)->Self{Self{origin:P
 pub struct Canvas<'s,'m,M:VideoMode>{pub(crate) surface:&'s mut Surface<'m,M>,pub(crate) policy:ColorConflictPolicy,width:u16,height:u16}
 fn floor(n:i32,d:i32)->i32{let q=n/d;if n%d<0{q-1}else{q}}
 fn ceil(n:i32,d:i32)->i32{-floor(-n,d)}
+// Squares and mapped cell bounds avoid repeated wide multiplication/division.
+const fn squares()->[u16;256]{let mut out=[0;256];let mut i=0;while i<256{out[i]=(i*i)as u16;i+=1;}out}
+#[cfg_attr(all(target_arch="mc6809",feature="lowram-lut"),unsafe(link_section=".coco_lut.squares"))]
+static SQUARES:[u16;256]=squares();
+fn square(n:u16)->u32{if n<256{SQUARES[n as usize]as u32}else{n as u32*n as u32}}
+fn root(limit:u32,max:u16)->u16{
+ let(mut lo,mut hi)=(0,max+1);while hi-lo>1{let mid=lo+(hi-lo)/2;if square(mid)<=limit{lo=mid;}else{hi=mid;}}lo
+}
+const fn cells<const N:usize>(physical:u16,logical:u16)->[u16;N]{
+ let mut out=[0;N];let mut i=0;while i<N{let start=i as u32*physical as u32/logical as u32;let end=((i as u32+1)*physical as u32+logical as u32-1)/logical as u32;out[i]=((start<<2)|(end-start))as u16;i+=1;}out
+}
+macro_rules! map {($name:ident,$section:literal,$n:expr,$physical:expr,$logical:expr)=>{
+ #[cfg_attr(all(target_arch="mc6809",feature="lowram-lut"),unsafe(link_section=$section))]
+ static $name:[u16;$n]=cells::<$n>($physical,$logical);
+};}
+map!(X64,".coco_lut.x64",256,64,256);map!(X128,".coco_lut.x128",256,128,256);map!(X256,".coco_lut.x256",256,256,256);
+map!(Y32,".coco_lut.y32",192,32,192);map!(Y64,".coco_lut.y64",192,64,192);map!(Y96,".coco_lut.y96",192,96,192);map!(Y192,".coco_lut.y192",192,192,192);
+fn xmap(width:u16)->&'static[u16;256]{match width{64=>&X64,128=>&X128,_=>&X256}}
+fn ymap(height:u16)->&'static[u16;192]{match height{32=>&Y32,64=>&Y64,96=>&Y96,_=>&Y192}}
 impl<'s,'m,M:VideoMode> Canvas<'s,'m,M>{
     /// PT: Espaço lógico quadrado 256×192. EN: Square-unit logical 256×192 space.
     pub fn new(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self{Self{surface,policy,width:256,height:192}}
+    /// PT: Geometria de exibição do modo, independente da escala do emulador.
+    /// EN: Mode display geometry, independent of emulator output scaling.
+    pub fn for_display(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self{let(width,height)=M::GEOMETRY.logical_size();Self{surface,policy,width,height}}
     /// PT: Sem transformação de proporção. EN: Without aspect transformation.
     pub fn native(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self{Self{surface,policy,width:M::WIDTH,height:M::HEIGHT}}
+    /// PT: Sobrescreve as dimensões lógicas; o chamador define a proporção.
+    /// EN: Override logical dimensions; the caller defines the aspect ratio.
+    pub fn with_logical_size(mut self,width:u16,height:u16)->Result<Self>{
+        if width==0||height==0||width>i16::MAX as u16||height>i16::MAX as u16{return Err(Error::InvalidInput);}
+        self.width=width;self.height=height;Ok(self)
+    }
     pub fn dimensions(&self)->(u16,u16){(self.width,self.height)}
     pub fn policy(&self)->ColorConflictPolicy{self.policy}
     /// PT: Limpa a superfície toda. EN: Clear the whole surface.
@@ -50,40 +78,62 @@ pub fn rect(&mut self,r:Rect,color:M::Color)->Result<()>{
     }
     /// PT: Linha Bresenham com recorte por pixel e trabalho limitado a 65536 passos.
     /// EN: Bresenham line with pixel clipping and at most 65536 steps.
-    pub fn line(&mut self,from:Point,to:Point,color:M::Color)->Result<()>{
+    pub fn line(&mut self,from:Point,to:Point,color:M::Color)->Result<()>{self.line_with_poll(from,to,color,||false).map(|_|())}
+    /// PT: Linha nativa ou com tabelas 256×192; callback a cada oito passos. true cancela.
+    /// EN: Native or 256×192 lookup line; callback every eight steps. true cancels.
+    /// Returns true on completion, false on cancellation; partial pixels remain.
+    pub fn line_with_poll(&mut self,from:Point,to:Point,color:M::Color,mut cancel:impl FnMut()->bool)->Result<bool>{
         let(mut x,mut y)=(from.x as i32,from.y as i32);let(tx,ty)=(to.x as i32,to.y as i32);
-        let dx=(tx-x).abs();let sx=if x<tx{1}else{-1};let dy=-(ty-y).abs();let sy=if y<ty{1}else{-1};let mut e=dx+dy;
-        loop{self.fill_rect(Rect::new(x as i16,y as i16,1,1),color)?;if x==tx&&y==ty{break;}let twice=2*e;if twice>=dy{e+=dy;x+=sx;}if twice<=dx{e+=dx;y+=sy;}}Ok(())
+        let contained=[from,to].iter().all(|p|p.x>=0&&p.x<self.width as i16&&p.y>=0&&p.y<self.height as i16);
+        let native=self.width==M::WIDTH&&self.height==M::HEIGHT&&contained;
+        let mapped=self.width==256&&self.height==192&&contained;
+        let dx=(tx-x).abs();let sx=if x<tx{1}else{-1};let dy=-(ty-y).abs();let sy=if y<ty{1}else{-1};let mut e=dx+dy;let mut steps=0u8;
+        loop{
+            if steps==0&&cancel(){return Ok(false);}steps=(steps+1)&7;
+            if native{self.surface.span(x as u16,y as u16,1,color,self.policy)?;}
+            else if mapped{let xx=xmap(M::WIDTH)[x as usize];let yy=ymap(M::HEIGHT)[y as usize];for row in 0..yy&3{self.surface.span(xx>>2,(yy>>2)+row,xx&3,color,self.policy)?;}}
+            else{self.fill_rect(Rect::new(x as i16,y as i16,1,1),color)?;}
+            if x==tx&&y==ty{break;}let twice=2*e;if twice>=dy{e+=dy;x+=sx;}if twice<=dx{e+=dx;y+=sy;}
+        }Ok(true)
     }
     /// PT: Elipse com dimensões até o tamanho do canvas; posição pode ser recortada.
     /// EN: Ellipse up to canvas size; its position may be clipped.
-    pub fn ellipse(&mut self,r:Rect,color:M::Color,filled:bool)->Result<()>{
+    pub fn ellipse(&mut self,r:Rect,color:M::Color,filled:bool)->Result<()>{self.ellipse_with_poll(r,color,filled,||false).map(|_|())}
+    /// PT: Elipse por intervalos com lookup de quadrados; callback por linha nativa.
+    /// EN: Span ellipse with square lookup; callback once per native row.
+    /// Returns true on completion, false on cancellation; partial pixels remain.
+    pub fn ellipse_with_poll(&mut self,r:Rect,color:M::Color,filled:bool,mut cancel:impl FnMut()->bool)->Result<bool>{
         if r.width>self.width||r.height>self.height{return Err(Error::InvalidInput);}
-        if r.width==0||r.height==0{return Ok(());}
+        if r.width==0||r.height==0{return Ok(true);}
         let l=floor(r.origin.x as i32*M::WIDTH as i32,self.width as i32);let t=floor(r.origin.y as i32*M::HEIGHT as i32,self.height as i32);
         let right=ceil((r.origin.x as i32+r.width as i32)*M::WIDTH as i32,self.width as i32);
         let bottom=ceil((r.origin.y as i32+r.height as i32)*M::HEIGHT as i32,self.height as i32);
-        let w=(right-l)as u32;let h=(bottom-t)as u32;
-        let stroke_x=ceil(M::WIDTH as i32,self.width as i32).max(1)as u32;
-        let stroke_y=ceil(M::HEIGHT as i32,self.height as i32).max(1)as u32;
-        let inside=|dx:u32,dy:u32,w:u32,h:u32|{
-            if w==0||h==0||dx>w||dy>h{return false;}
-            let total=w*w*h*h;let yy=dy*dy*w*w; yy<=total && dx*dx*h*h<=total-yy
-        };
+        let w=(right-l)as u16;let h=(bottom-t)as u16;
+        let stroke_x=ceil(M::WIDTH as i32,self.width as i32).max(1)as u16;
+        let stroke_y=ceil(M::HEIGHT as i32,self.height as i32).max(1)as u16;
+        let iw=w.saturating_sub(stroke_x*2);let ih=h.saturating_sub(stroke_y*2);
+        let(w2,h2,iw2,ih2)=(square(w),square(h),square(iw),square(ih));
+        let extent=|dy2:u32,width:u16,ww:u32,hh:u32|->Option<u16>{if width==0||hh==0||dy2>hh{None}else{Some(root((hh-dy2)*ww/hh,width))}};
         for y in t.max(0)..bottom.min(M::HEIGHT as i32){
-            let dy=(2*y+1-t-bottom).unsigned_abs();
-            for x in l.max(0)..right.min(M::WIDTH as i32){
-                let dx=(2*x+1-l-right).unsigned_abs();
-                if inside(dx,dy,w,h) && (filled || !inside(dx,dy,w.saturating_sub(stroke_x*2),h.saturating_sub(stroke_y*2))){self.surface.write_pixel(x as u16,y as u16,color,self.policy)?;}
+            if cancel(){return Ok(false);}
+            let dy=(2*y+1-t-bottom).unsigned_abs()as u16;let dy2=square(dy);
+            if let Some(outer)=extent(dy2,w,w2,h2){
+                let left=(l+right-outer as i32)>>1;let end=(l+right+outer as i32+1)>>1;
+                let inner=if filled{None}else{extent(dy2,iw,iw2,ih2)};
+                let spans=if let Some(inner)=inner{let il=(l+right-inner as i32)>>1;let ir=(l+right+inner as i32+1)>>1;[(left,il),(ir,end)]}else{[(left,end),(0,0)]};
+                for(a,b)in spans{let a=a.max(0).min(M::WIDTH as i32);let b=b.max(0).min(M::WIDTH as i32);if b>a{self.surface.span(a as u16,y as u16,(b-a)as u16,color,self.policy)?;}}
             }
-        }Ok(())
+        }Ok(true)
     }
     /// PT: Círculo lógico corrigido para a saída 4:3. EN: Logical circle corrected for 4:3 output.
-    pub fn circle(&mut self,center:Point,radius:u16,color:M::Color,filled:bool)->Result<()>{
+    pub fn circle(&mut self,center:Point,radius:u16,color:M::Color,filled:bool)->Result<()>{self.circle_with_poll(center,radius,color,filled,||false).map(|_|())}
+    /// PT: Círculo cancelável entre linhas nativas. EN: Circle cancellable between native rows.
+    /// Returns true on completion, false on cancellation; partial pixels remain.
+    pub fn circle_with_poll(&mut self,center:Point,radius:u16,color:M::Color,filled:bool,cancel:impl FnMut()->bool)->Result<bool>{
         let d=radius.checked_mul(2).and_then(|v|v.checked_add(1)).ok_or(Error::InvalidInput)?;
         let x=center.x as i32-radius as i32;let y=center.y as i32-radius as i32;
         if x<i16::MIN as i32||y<i16::MIN as i32{return Err(Error::InvalidInput);}
-        self.ellipse(Rect::new(x as i16,y as i16,d,d),color,filled)
+        self.ellipse_with_poll(Rect::new(x as i16,y as i16,d,d),color,filled,cancel)
     }
     /// PT: Zoom mínimo que representa cada pixel da fonte. EN: Minimum zoom retaining every font pixel.
     pub fn minimum_text_zoom(&self)->u8{ceil(self.width as i32,M::WIDTH as i32).max(ceil(self.height as i32,M::HEIGHT as i32))as u8}

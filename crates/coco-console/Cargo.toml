@@ -9,6 +9,7 @@ description = "CoCo terminal and input / Terminal e entrada CoCo"
 default = []
 video = ["dep:coco-video", "dep:coco-graphics"]
 bitmap = ["video"]
+compiled-fonts = ["bitmap"]
 fonts = ["bitmap", "coco-graphics/fonts"]
 
 [dependencies]

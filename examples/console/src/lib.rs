@@ -1,5 +1,11 @@
 #![no_std]
 use coco_console::{Cell,CellRenderer as Display,Input,Keyboard,Key,KeyEncoding,Result,Position,Size,Style,document::{DocumentView,TextLine,LineState}};
+#[cfg(all(feature="compiled40",target_os="decb",not(coco_all_ram)))]
+compile_error!("compiled40 uses the all-RAM launcher: add --all-ram --console-buffer");
+#[cfg(feature="compiled40")]
+mod compiled_regular{include!(concat!(env!("OUT_DIR"),"/regular/font.rs"));}
+#[cfg(feature="compiled40")]
+mod compiled_bold{include!(concat!(env!("OUT_DIR"),"/bold/font.rs"));}
 trait WindowDisplay:Display{
  fn theme(&mut self,phase:u8,recolor:bool)->Result<()>;
  fn clear_all(&mut self)->Result<()>;
@@ -25,9 +31,8 @@ impl<B:coco_console::native::TextMemory> WindowDisplay for NativeWindow<B>{
 }
 impl<B:coco_console::native::TextMemory> Display for NativeWindow<B>{
  fn size(&self)->Size{Size::new(30,10)}
- fn draw_cell(&mut self,p:Position,mut c:Cell)->Result<()>{
+ fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
   if p.column>=30||p.row>=10{return Err(coco_console::Error::InvalidInput);}
-  c.glyph=match c.glyph{192..=197|224..=229=>b'A',199|231=>b'C',200..=203|232..=235=>b'E',204..=207|236..=239=>b'I',210..=214|242..=246=>b'O',217..=220|249..=252=>b'U',_=>c.glyph.to_ascii_uppercase()};
   self.inner.draw_cell(Position::new(p.column+1,p.row+4),c)
  }
  fn copy_cells(&mut self,_:Position,_:Size,_:Position)->Result<()>{Err(coco_console::Error::Unsupported)}
@@ -57,12 +62,12 @@ fn wait_frame(enabled:bool){
  if enabled{let first=coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get());for _ in 0..2048{if coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get())!=first{break;}}}
  #[cfg(not(target_os="decb"))]let _=enabled;
 }
-#[cfg(all(feature="menu",target_os="decb"))]
+#[cfg(all(any(feature="menu",feature="compiled40"),target_os="decb"))]
 unsafe extern "C"{fn coco_viewer_begin();fn coco_viewer_end();fn coco_viewer_ready();}
 fn marker(which:u8){
- #[cfg(all(feature="menu",target_os="decb"))]
+ #[cfg(all(any(feature="menu",feature="compiled40"),target_os="decb"))]
  unsafe{match which{0=>coco_viewer_begin(),1=>coco_viewer_end(),_=>coco_viewer_ready()}}
- #[cfg(not(all(feature="menu",target_os="decb")))]let _=which;
+ #[cfg(not(all(any(feature="menu",feature="compiled40"),target_os="decb")))]let _=which;
 }
 fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,drawn:u16,sync:bool){
  #[cfg(target_os="decb")]
@@ -122,9 +127,9 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
 #[cfg(feature="bitmap")]
 fn font()->coco_console::font::Font<'static>{
  #[cfg(all(feature="menu",target_os="decb"))]
- {let pitch=unsafe{core::ptr::read_volatile(0x37f2 as*const u8)};let(width,height)=if pitch==4{(3,8)}else{(5,7)};return coco_console::font::Font::compact_latin1(unsafe{core::slice::from_raw_parts(0x2d00 as*const u8,160*height as usize)},width,height).unwrap().with_capabilities(width==5,width==5);}
+ {let pitch=unsafe{core::ptr::read_volatile(0x37f2 as*const u8)};let(width,height)=if pitch==4{(3,8)}else{(5,7)};return coco_console::font::Font::compact_latin1(unsafe{core::slice::from_raw_parts(0x2d00 as*const u8,160*height as usize)},width,height).unwrap();}
  #[cfg(not(all(feature="menu",target_os="decb")))]
- {coco_console::font::Font::compact_latin1(&selected_font::BITMAP,selected_font::WIDTH,selected_font::HEIGHT).unwrap().with_capabilities(selected_font::WIDTH==5,selected_font::WIDTH==5)}
+ {coco_console::font::Font::compact_latin1(&selected_font::BITMAP,selected_font::WIDTH,selected_font::HEIGHT).unwrap()}
 }
 #[cfg(feature="bitmap")]
 fn layout()->(u8,u16){
@@ -137,8 +142,8 @@ fn layout()->(u8,u16){
 #[cfg(feature="sg8")]type Mode=coco_graphics::Sg8;
 #[cfg(feature="sg12")]type Mode=coco_graphics::Sg12;
 #[cfg(feature="sg24")]type Mode=coco_graphics::Sg24;
-#[cfg_attr(all(feature="menu",target_os="decb"),unsafe(export_name="coco_viewer_main"))]
-#[cfg_attr(not(all(feature="menu",target_os="decb")),unsafe(no_mangle))]
+#[cfg_attr(all(any(feature="menu",feature="compiled40"),target_os="decb"),unsafe(export_name="coco_viewer_main"))]
+#[cfg_attr(not(all(any(feature="menu",feature="compiled40"),target_os="decb")),unsafe(no_mangle))]
 pub extern "C" fn coco_main()->u16{
  #[cfg(target_os="decb")]
  let result=(||->Result<()>{
@@ -150,7 +155,8 @@ pub extern "C" fn coco_main()->u16{
    use coco_video::{DisplayConfig,hdb::{HdbDisplay,VideoState,Machine}};use coco_graphics::VideoMode;
    unsafe extern "C"{static mut __coco_console_framebuffer:u8;}
    let video=HdbDisplay::claim(Mode::MODE,core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(__coco_console_framebuffer),Mode::BUFFER_BYTES),VideoState::BASIC,Machine::Coco12,DisplayConfig::default())?;
-   let(pitch,columns)=layout();coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?
+   let(pitch,columns)=layout();{let renderer=coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?;
+   #[cfg(feature="compiled40")]let renderer=renderer.with_compiled_fonts(&compiled_regular::FONT,Some(&compiled_bold::FONT))?;renderer}
   };
   #[cfg(not(feature="bitmap"))]
   let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{core::slice::from_raw_parts_mut(0x400 as*mut u8,512)})?,phase:0};
@@ -165,7 +171,8 @@ pub extern "C" fn coco_main()->u16{
   use coco_runtime::fs::OpenOptions;use coco_console::platform::{Os9Input,Os9TextScreen,Os9Level};let level=if cfg!(feature="os9-level2"){Os9Level::Two}else{Os9Level::One};
   let device=option_env!("COCO_CONSOLE_DEVICE").unwrap_or(if cfg!(feature="os9-level2"){"/v1"}else{"/term"});let output=OpenOptions::new().read(true).write(true).open(device)?;
   #[cfg(feature="bitmap")]
-  let display={use coco_graphics::VideoMode;let video=unsafe{coco_video::os9::Os9Display::open(output,Mode::MODE,level,coco_video::DisplayConfig::default())}?;let(pitch,columns)=layout();coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?};
+  let display={use coco_graphics::VideoMode;let video=unsafe{coco_video::os9::Os9Display::open(output,Mode::MODE,level,coco_video::DisplayConfig::default())}?;let(pitch,columns)=layout();{let renderer=coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?;
+   #[cfg(feature="compiled40")]let renderer=renderer.with_compiled_fonts(&compiled_regular::FONT,Some(&compiled_bold::FONT))?;renderer}};
   #[cfg(not(feature="bitmap"))]
   let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{Os9TextScreen::claim(output,level)}?)?,phase:0};
   static mut CACHE:[u8;1760]=[0;1760];let input=OpenOptions::new().read(true).write(true).open(device)?;

@@ -20,12 +20,14 @@ def main():
     parser.add_argument('--features',action='append',default=[],help='Cargo feature list; may be repeated')
     parser.add_argument('--irq',action='store_true',help='ROM only: link the VSYNC handler; application exports coco_irq_callback')
     parser.add_argument('--console-buffer',action='store_true',help='DECB: reserve low-RAM display/canvas symbols and package a PCLEAR 7 console launcher')
+    parser.add_argument('--graphics-double-buffer',action='store_true',help='DECB: two 6 KiB framebuffers, PCLEAR 8, low-RAM tables, DP $4D and code $4E00')
     parser.add_argument('--output',type=Path,default=ROOT/'build/application')
     args=parser.parse_args()
     banked=args.memory_profile=='hdbdos-64k'
     if banked and args.target!='decb':parser.error('hdbdos-64k requires --target decb (HDB-DOS or Disk BASIC)')
     if args.irq and args.target!='rom':parser.error('--irq requires cartridge ROM')
     if args.console_buffer and args.target!='decb':parser.error('--console-buffer requires --target decb')
+    if args.graphics_double_buffer and (args.target!='decb' or banked or args.console_buffer):parser.error('--graphics-double-buffer requires default DECB without --console-buffer')
     folder=args.output.resolve();folder.mkdir(parents=True,exist_ok=True)
     manifest=args.manifest_path.resolve()
     triple={'rom':'mc6809-unknown-none','decb':'mc6809-unknown-decb','os9':'mc6809-unknown-os9'}[args.target]
@@ -70,6 +72,12 @@ def main():
     else:
         artifact=folder/('test.bin' if args.target=='decb' else 'test.os9')
         flags=['-Wl,--gc-sections','-Wl,-Map='+str(folder/'program.map')]
+        if args.graphics_double_buffer:
+            source=(ROOT/'.sources/mc6809/lib/clang/24/lib/mc6809-unknown-decb/mc6809-decb.lds').read_text()
+            if '__dp_base = 0x3f;' not in source:raise RuntimeError('unexpected DECB SDK layout')
+            script=folder/'double-buffer.lds'
+            script.write_text(source.replace('__dp_base = 0x3f;','__dp_base = 0x4d;'))
+            flags+=['-T'+str(script),'-Wl,-T,'+str(ROOT/'runtime/graphics-double-buffer.ld')]
         if banked:
             flags+=['-T'+str(ROOT/'runtime/decb-std-banked.ld')]
             if args.console_buffer:flags+=['-Wl,--defsym=__coco_dp_base=0x3f']
@@ -84,13 +92,14 @@ def main():
                  folder/'regression.o',folder/'platform/libcoco_platform.a',*flags,'-o',artifact],folder/'link.log','ASSEMBLE_OR_LINK_FAIL')
         if args.target=='decb':
             loader=b'10 PCLEAR 7\r20 CLEAR 200,&H3EFF\r30 LOADM "TEST.BIN"\r40 EXEC\r50 POKE &H3E10,66\r' if args.console_buffer else None
+            if args.graphics_double_buffer:loader=b'10 PCLEAR 8\r20 CLEAR 200,&H43FF\r30 LOADM "TEST.BIN"\r40 EXEC\r50 POKE &H4C40,66\r'
             if banked:
                 from all_ram import package
                 package(artifact,folder/'test.dsk',args.console_buffer)
             else:pack_disk(artifact,folder/'test.dsk',loader=loader)
             artifact=folder/'test.dsk'
     (folder/'application.json').write_text(json.dumps(dict(manifest=str(manifest),target=triple,release=args.release,
-                                                         artifact=str(artifact),memory_profile=args.memory_profile,execution='NOT_RUN'),indent=2)+'\n')
+                                                         artifact=str(artifact),memory_profile='decb-double-buffer' if args.graphics_double_buffer else args.memory_profile,execution='NOT_RUN'),indent=2)+'\n')
     if banked:
         from all_ram import usage
         (folder/'memory-layout.json').write_text(json.dumps(usage(folder/'program.map',args.console_buffer),indent=2)+'\n')

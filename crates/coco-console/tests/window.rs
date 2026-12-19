@@ -93,3 +93,10 @@ fn cleared_cache_does_not_repaint_empty_margins_or_leave_old_underlines(){
  let lines=[TextLine::new("AB",style),TextLine::new("",Style::DEFAULT),TextLine::new("END",Style::DEFAULT),TextLine::new("",Style::DEFAULT)];let mut view=DocumentView::new(&lines,display.size()).unwrap();let mut glyphs=[0;30];let mut rows=[coco_console::document::LineState::EMPTY;3];
  view.reset_cache_after_clear(&mut glyphs,&mut rows).unwrap();assert_eq!(view.draw(&mut display,&mut glyphs,&mut rows).unwrap(),5);view.pan(0,1);view.draw(&mut display,&mut glyphs,&mut rows).unwrap();assert!(display.cells()[..10].iter().all(|c|c.glyph==b' '&&!c.style.underline()));
 }
+
+#[test]
+fn native_renderer_transliterates_portuguese_without_graphics(){
+ let mut memory=[0;512];let mut display=coco_console::native::NativeVdgRenderer::new(&mut memory[..]).unwrap();
+ for(i,ch)in "Olá, ação!".chars().enumerate(){display.draw_cell(Position::new(i as u16,0),Cell::new(ch as u8,Style::DEFAULT)).unwrap();}
+ let expected=b"OLA, ACAO!";for(i,&ch)in expected.iter().enumerate(){assert_eq!(display.memory().unwrap()[i],(ch&63)|0x40);}
+}

@@ -207,3 +207,87 @@ fn editable_font_reserves_margins_without_changing_cell_metrics() {
     assert!(Font::new(&rows,b'A',6,9).unwrap().with_margins(6,0).is_err());
     assert!(Font::new(&rows,b'A',6,9).unwrap().with_margins(0,9).is_err());
 }
+
+#[test]
+fn explicit_three_by_four_logical_canvas_scales_circle_axes(){
+ let mut bytes=[0;6144];let mut surface=Surface::<Pmode4>::new(&mut bytes).unwrap();
+ assert!(surface.canvas(ColorConflictPolicy::RejectConflict).with_logical_size(0,256).is_err());
+ assert!(surface.canvas(ColorConflictPolicy::RejectConflict).with_logical_size(192,32768).is_err());
+ let mut canvas=surface.canvas(ColorConflictPolicy::RejectConflict).with_logical_size(192,256).unwrap();
+ assert_eq!(canvas.dimensions(),(192,256));
+ canvas.circle(Point::new(96,128),24,BinaryColor::On,false).unwrap();
+ let mut bounds=(256u16,192u16,0u16,0u16);
+ for y in 0..192{for x in 0..256{if surface.pixel(x,y).unwrap()==BinaryColor::On{bounds.0=bounds.0.min(x);bounds.1=bounds.1.min(y);bounds.2=bounds.2.max(x);bounds.3=bounds.3.max(y);}}}
+ assert_eq!(bounds,(96,78,161,114));
+}
+
+fn lookup_ellipse_oracle<M:VideoMode>(){
+ let mut state=37u32;
+ for trial in 0..60{
+  let mut random=|n:u16|{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>16)as u16%n};
+  let (lw,lh)=if trial&1==0{(192,256)}else{(256,192)};
+  let rw=random(lw+1);let rh=random(lh+1);let ox=random(lw+80)as i16-40;let oy=random(lh+80)as i16-40;let filled=trial%3==0;
+  let color=M::Color::from_code(if M::KIND<2{1}else{11});
+  let mut bytes=vec![0;M::BUFFER_BYTES];let mut expected=vec![0;M::BUFFER_BYTES];
+  let mut actual=Surface::<M>::new(&mut bytes).unwrap();let mut oracle=Surface::<M>::new(&mut expected).unwrap();
+  actual.canvas(RecolorGroup).with_logical_size(lw,lh).unwrap().ellipse(Rect::new(ox,oy,rw,rh),color,filled).unwrap();
+  if rw!=0&&rh!=0{
+   let floor=|n:i32,d:i32|n.div_euclid(d);let ceil=|n:i32,d:i32|-(-n).div_euclid(d);
+   let l=floor(ox as i32*M::WIDTH as i32,lw as i32);let t=floor(oy as i32*M::HEIGHT as i32,lh as i32);
+   let r=ceil((ox as i32+rw as i32)*M::WIDTH as i32,lw as i32);let b=ceil((oy as i32+rh as i32)*M::HEIGHT as i32,lh as i32);
+   let w=(r-l)as u64;let h=(b-t)as u64;let sx=(M::WIDTH as u64+lw as u64-1)/lw as u64;let sy=(M::HEIGHT as u64+lh as u64-1)/lh as u64;
+   let inside=|dx:u64,dy:u64,ww:u64,hh:u64|ww!=0&&hh!=0&&dx*dx*hh*hh+dy*dy*ww*ww<=ww*ww*hh*hh;
+   for y in t.max(0)..b.min(M::HEIGHT as i32){for x in l.max(0)..r.min(M::WIDTH as i32){
+    let dx=(2*x+1-l-r).unsigned_abs()as u64;let dy=(2*y+1-t-b).unsigned_abs()as u64;
+    if inside(dx,dy,w,h)&&(filled||!inside(dx,dy,w.saturating_sub(2*sx),h.saturating_sub(2*sy))){oracle.write_pixel(x as u16,y as u16,color,RecolorGroup).unwrap();}
+   }}
+  }
+  assert_eq!(actual.bytes(),oracle.bytes(),"mode {:?} case {trial}",M::MODE);
+ }
+}
+#[test]
+fn lookup_ellipses_match_independent_equations_in_all_nine_modes(){
+ lookup_ellipse_oracle::<Pmode0>();lookup_ellipse_oracle::<Pmode1>();lookup_ellipse_oracle::<Pmode2>();lookup_ellipse_oracle::<Pmode3>();lookup_ellipse_oracle::<Pmode4>();lookup_ellipse_oracle::<Sg4>();lookup_ellipse_oracle::<Sg8>();lookup_ellipse_oracle::<Sg12>();lookup_ellipse_oracle::<Sg24>();
+}
+#[test]
+fn cooperative_drawing_cancels_at_bounded_checkpoints(){
+ let mut bytes=[0;6144];let mut surface=Surface::<Pmode4>::new(&mut bytes).unwrap();let mut calls=0;
+ let done=surface.canvas(RecolorGroup).with_logical_size(192,256).unwrap().line_with_poll(Point::new(0,0),Point::new(191,255),BinaryColor::On,||{calls+=1;calls==3}).unwrap();
+ assert!(!done);assert_eq!(calls,3);assert_eq!(surface.pixel(0,0).unwrap(),BinaryColor::On);assert_eq!(surface.pixel(255,191).unwrap(),BinaryColor::Off);
+ surface.clear(BinaryColor::Off);calls=0;
+ let done=surface.canvas(RecolorGroup).circle_with_poll(Point::new(128,96),40,BinaryColor::On,false,||{calls+=1;true}).unwrap();
+ assert!(!done);assert_eq!(calls,1);assert!(surface.bytes().iter().all(|&b|b==0));
+}
+
+fn physical_circle<M:VideoMode>(){
+ let expected=match M::MODE{Mode::Pmode0|Mode::Pmode1=>(128,96),Mode::Pmode2|Mode::Pmode3=>(128,192),Mode::Pmode4=>(256,192),Mode::Sg4=>(64,32),Mode::Sg8=>(64,64),Mode::Sg12=>(64,96),Mode::Sg24=>(64,192),_=>unreachable!()};
+ assert_eq!((M::WIDTH,M::HEIGHT),expected);
+ let native=M::WIDTH*3==M::HEIGHT*4;let(lw,lh)=if native{expected}else{(256,192)};
+ let mut bytes=vec![0;M::BUFFER_BYTES];let mut surface=Surface::<M>::new(&mut bytes).unwrap();
+ let ink=M::Color::from_code(if M::KIND<2{1}else{11});
+ let mut canvas=surface.display_canvas(RecolorGroup);
+ canvas.circle(Point::new((lw/2)as i16,(lh/2)as i16),lh*60/192,ink,false).unwrap();
+ let(mut left,mut top,mut right,mut bottom)=(M::WIDTH,M::HEIGHT,0,0);
+ for y in 0..M::HEIGHT{for x in 0..M::WIDTH{if surface.pixel(x,y).unwrap().code()!=0{left=left.min(x);right=right.max(x);top=top.min(y);bottom=bottom.max(y);}}}
+ let(bw,bh)=((right-left+1)as u32,(bottom-top+1)as u32);
+ if native{assert_eq!(bw,bh,"square pixels must not stretch {:?}",M::MODE);}
+ // Compare physical extents in reference VDG dots, allowing one coarse pixel.
+ let pw=256/M::WIDTH as u32;let ph=192/M::HEIGHT as u32;
+ let error=(bw*256*M::HEIGHT as u32).abs_diff(bh*192*M::WIDTH as u32);
+ assert!(error<=pw.max(ph)*M::WIDTH as u32*M::HEIGHT as u32,"physical circle is distorted in {:?}",M::MODE);
+ if M::MODE==Mode::Sg24{assert_eq!((pw,ph),(4,1));assert!((bh as i32-4*bw as i32).abs()<=4);}
+ // Map lines against an independent sequence of transformed one-cell fills.
+ surface.clear(M::Color::from_code(0));let mut other=vec![0;M::BUFFER_BYTES];let mut oracle=Surface::<M>::new(&mut other).unwrap();
+ let from=Point::new(3,7);let to=Point::new(lw as i16-5,lh as i16-9);
+ surface.canvas(RecolorGroup).with_logical_size(lw,lh).unwrap().line(from,to,ink).unwrap();
+ let(mut x,mut y)=(from.x as i32,from.y as i32);let dx=to.x as i32-x;let dy=-(to.y as i32-y);let mut error=dx+dy;
+ loop{
+  oracle.canvas(RecolorGroup).with_logical_size(lw,lh).unwrap().fill_rect(Rect::new(x as i16,y as i16,1,1),ink).unwrap();
+  if(x,y)==(to.x as i32,to.y as i32){break;}let twice=2*error;if twice>=dy{error+=dy;x+=1;}if twice<=dx{error+=dx;y+=1;}
+ }
+ assert_eq!(surface.bytes(),oracle.bytes(),"native/lookup line geometry {:?}",M::MODE);
+}
+#[test]
+fn physical_circles_and_lookup_lines_follow_each_modes_actual_pixel_shape(){
+ physical_circle::<Pmode0>();physical_circle::<Pmode1>();physical_circle::<Pmode2>();physical_circle::<Pmode3>();physical_circle::<Pmode4>();physical_circle::<Sg4>();physical_circle::<Sg8>();physical_circle::<Sg12>();physical_circle::<Sg24>();
+}

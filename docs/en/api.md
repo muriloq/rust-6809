@@ -4327,7 +4327,18 @@ PT: Espaço lógico quadrado 256×192. EN: Square-unit logical 256×192 space.
 pub fn new(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L17)
+[Source](../../crates/coco-graphics/src/canvas.rs#L36)
+
+#### `for_display`
+
+PT: Geometria de exibição do modo, independente da escala do emulador.
+EN: Mode display geometry, independent of emulator output scaling.
+
+```rust
+pub fn for_display(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self { … }
+```
+
+[Source](../../crates/coco-graphics/src/canvas.rs#L39)
 
 #### `native`
 
@@ -4337,7 +4348,18 @@ PT: Sem transformação de proporção. EN: Without aspect transformation.
 pub fn native(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L19)
+[Source](../../crates/coco-graphics/src/canvas.rs#L41)
+
+#### `with_logical_size`
+
+PT: Sobrescreve as dimensões lógicas; o chamador define a proporção.
+EN: Override logical dimensions; the caller defines the aspect ratio.
+
+```rust
+pub fn with_logical_size(mut self,width:u16,height:u16)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-graphics/src/canvas.rs#L44)
 
 #### `dimensions`
 
@@ -4345,7 +4367,7 @@ pub fn native(surface:&'s mut Surface<'m,M>,policy:ColorConflictPolicy)->Self { 
 pub fn dimensions(&self)->(u16,u16) { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L20)
+[Source](../../crates/coco-graphics/src/canvas.rs#L48)
 
 #### `policy`
 
@@ -4353,7 +4375,7 @@ pub fn dimensions(&self)->(u16,u16) { … }
 pub fn policy(&self)->ColorConflictPolicy { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L21)
+[Source](../../crates/coco-graphics/src/canvas.rs#L49)
 
 #### `clear`
 
@@ -4363,7 +4385,7 @@ PT: Limpa a superfície toda. EN: Clear the whole surface.
 pub fn clear(&mut self,color:M::Color) { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L23)
+[Source](../../crates/coco-graphics/src/canvas.rs#L51)
 
 #### `pixel`
 
@@ -4373,7 +4395,7 @@ PT: Pixel lógico; coordenadas externas são recortadas. EN: Logical pixel; outs
 pub fn pixel(&mut self,p:Point,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L25)
+[Source](../../crates/coco-graphics/src/canvas.rs#L53)
 
 #### `fill_rect`
 
@@ -4383,7 +4405,7 @@ PT: Preenchimento recortado, transformado antes dos kernels. EN: Clipped fill tr
 pub fn fill_rect(&mut self,r:Rect,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L33)
+[Source](../../crates/coco-graphics/src/canvas.rs#L61)
 
 #### `rect`
 
@@ -4395,7 +4417,7 @@ EN: Operation `rect`; arguments and return follow the signature under the type c
 pub fn rect(&mut self,r:Rect,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L43)
+[Source](../../crates/coco-graphics/src/canvas.rs#L71)
 
 #### `line`
 
@@ -4406,7 +4428,19 @@ EN: Bresenham line with pixel clipping and at most 65536 steps.
 pub fn line(&mut self,from:Point,to:Point,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L53)
+[Source](../../crates/coco-graphics/src/canvas.rs#L81)
+
+#### `line_with_poll`
+
+PT: Linha nativa ou com tabelas 256×192; callback a cada oito passos. true cancela.
+EN: Native or 256×192 lookup line; callback every eight steps. true cancels.
+Returns true on completion, false on cancellation; partial pixels remain.
+
+```rust
+pub fn line_with_poll(&mut self,from:Point,to:Point,color:M::Color,mut cancel:impl FnMut()->bool)->Result<bool> { … }
+```
+
+[Source](../../crates/coco-graphics/src/canvas.rs#L85)
 
 #### `ellipse`
 
@@ -4417,7 +4451,19 @@ EN: Ellipse up to canvas size; its position may be clipped.
 pub fn ellipse(&mut self,r:Rect,color:M::Color,filled:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L60)
+[Source](../../crates/coco-graphics/src/canvas.rs#L101)
+
+#### `ellipse_with_poll`
+
+PT: Elipse por intervalos com lookup de quadrados; callback por linha nativa.
+EN: Span ellipse with square lookup; callback once per native row.
+Returns true on completion, false on cancellation; partial pixels remain.
+
+```rust
+pub fn ellipse_with_poll(&mut self,r:Rect,color:M::Color,filled:bool,mut cancel:impl FnMut()->bool)->Result<bool> { … }
+```
+
+[Source](../../crates/coco-graphics/src/canvas.rs#L105)
 
 #### `circle`
 
@@ -4427,7 +4473,18 @@ PT: Círculo lógico corrigido para a saída 4:3. EN: Logical circle corrected f
 pub fn circle(&mut self,center:Point,radius:u16,color:M::Color,filled:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L82)
+[Source](../../crates/coco-graphics/src/canvas.rs#L129)
+
+#### `circle_with_poll`
+
+PT: Círculo cancelável entre linhas nativas. EN: Circle cancellable between native rows.
+Returns true on completion, false on cancellation; partial pixels remain.
+
+```rust
+pub fn circle_with_poll(&mut self,center:Point,radius:u16,color:M::Color,filled:bool,cancel:impl FnMut()->bool)->Result<bool> { … }
+```
+
+[Source](../../crates/coco-graphics/src/canvas.rs#L132)
 
 #### `minimum_text_zoom`
 
@@ -4437,7 +4494,7 @@ PT: Zoom mínimo que representa cada pixel da fonte. EN: Minimum zoom retaining 
 pub fn minimum_text_zoom(&self)->u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L89)
+[Source](../../crates/coco-graphics/src/canvas.rs#L139)
 
 #### `text`
 
@@ -4447,7 +4504,7 @@ PT: Texto com escala uniforme; None escolhe zoom mínimo. EN: Uniformly scaled t
 pub fn text(&mut self,origin:Point,text:&str,font:&Font<'_>,foreground:M::Color,background:Option<M::Color>,zoom:Option<u8>)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L91)
+[Source](../../crates/coco-graphics/src/canvas.rs#L141)
 
 #### `bitmap`
 
@@ -4457,7 +4514,116 @@ PT: Bitmap monocromático MSB, linhas com stride explícito. EN: MSB monochrome 
 pub fn bitmap(&mut self,origin:Point,size:(u16,u16),stride:usize,bytes:&[u8],foreground:M::Color,background:Option<M::Color>)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/canvas.rs#L105)
+[Source](../../crates/coco-graphics/src/canvas.rs#L155)
+
+### src/compiled_font.rs
+
+#### `GlyphPacket`
+
+PT: Pacote ABI das rotinas geradas; ponteiro em X. EN: Generated routine ABI packet; pointer in X.
+
+```rust
+pub struct GlyphPacket { pub destination:*mut u8, pub foreground:u8, pub background:u8 }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L7)
+
+#### `GlyphRoutine`
+
+PT: Rotina de um glifo/alinhamento. EN: One glyph/alignment routine.
+
+```rust
+pub type GlyphRoutine=unsafe extern "C" fn(*const GlyphPacket);
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L9)
+
+#### `CompiledGlyph`
+
+PT: Tabela de alinhamentos para um código Latin-1. EN: Alignment table for one Latin-1 code.
+
+```rust
+pub struct CompiledGlyph { pub code:u8, pub routines:&'static[GlyphRoutine] }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L11)
+
+#### `CompiledFont`
+
+PT: Descritor gerado de fonte e layout físico. EN: Generated font and physical layout descriptor.
+
+```rust
+pub struct CompiledFont {
+    width:u16,height:u16,bytes:usize,kind:u8,
+    glyph_width:u16,glyph_height:u16,x_step:u16,
+    glyphs:&'static[CompiledGlyph],
+}
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L13)
+
+#### `geometry`
+
+PT: Geometria nativa (largura, altura, bytes, família de layout).
+EN: Native geometry (width, height, bytes, layout family).
+
+```rust
+pub const fn geometry(&self)->(u16,u16,usize,u8) { … }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L21)
+
+#### `cell_size`
+
+PT: Retângulo opaco de um glifo. EN: Opaque glyph rectangle.
+
+```rust
+pub const fn cell_size(&self)->(u16,u16) { … }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L23)
+
+#### `x_step`
+
+PT: Alinhamento horizontal aceito. EN: Accepted horizontal alignment.
+
+```rust
+pub const fn x_step(&self)->u16 { … }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L25)
+
+#### `unsafe`
+
+PT: Constrói descritor confiável gerado. EN: Construct a trusted generated descriptor.
+# Safety
+All routines must obey GlyphPacket's ABI, preserve Y/U/DP/S and return
+normally. Their writes must be confined to the stated glyph rectangle
+with correct packed layout, stride and alignment. For each code, provide
+(pixels_per_byte / x_step) * vertical_phases routines, x phase first;
+SG4 has two vertical phases, other modes one. Geometry/kind/bytes must
+match a supported native mode. x_step divides pixels_per_byte.
+
+```rust
+pub const unsafe fn from_generated(width:u16,height:u16,bytes:usize,kind:u8,glyph_width:u16,glyph_height:u16,x_step:u16,glyphs:&'static[CompiledGlyph])->Self;
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L35)
+
+#### `draw`
+
+PT: Desenha um código Latin-1, validando tudo antes de escrever. EN: Draw a Latin-1 code, validating before any write.
+Fore/background are native repeated bytes: monochrome 0/255, two-bit
+0/85/170/255, semigraphics 0x8n0 or 0x8nf with the SAME color attribute.
+SG requires RecolorGroup: untouched blocks in touched bytes may change
+ink color. Margins belong to the caller; include them in source glyphs
+for opaque cell clearing. Unsupported glyphs/alignment return an error.
+
+```rust
+pub fn draw(&self,memory:&mut[u8],x:u16,y:u16,code:u8,foreground:u8,background:u8,policy:ColorConflictPolicy)->Result<()> { … }
+```
+
+[Source](../../crates/coco-graphics/src/compiled_font.rs#L44)
 
 ### src/dynamic.rs
 
@@ -4647,6 +4813,39 @@ pub fn compact_latin1(data:&'a[u8],width:u8,height:u8)->Result<Self> { … }
 
 [Source](../../crates/coco-graphics/src/font.rs#L39)
 
+#### `for_console`
+
+PT: Perfil do console: somente 5×7 oferece minúsculas e negrito.
+EN: Console profile: only 5×7 offers lowercase and bold.
+Explicitly disabled capabilities remain disabled.
+
+```rust
+pub fn for_console(mut self)->Self { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L47)
+
+#### `console_small`
+
+PT: Fonte pequena pt-BR, maiúsculas, corpo 3×5 e marcas em oito linhas.
+EN: Small uppercase PT-BR font: 3×5 body and marks within eight rows.
+
+```rust
+pub fn console_small()->Font<'static> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L51)
+
+#### `console_standard`
+
+PT: Fonte 5×7 pt-BR com minúsculas e negrito. EN: 5×7 PT-BR font with lowercase and bold.
+
+```rust
+pub fn console_standard()->Font<'static> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L54)
+
 #### `with_capabilities`
 
 PT: Capacidades explícitas da fonte. EN: Explicit font capabilities.
@@ -4655,7 +4854,7 @@ PT: Capacidades explícitas da fonte. EN: Explicit font capabilities.
 pub fn with_capabilities(mut self,lowercase:bool,bold:bool)->Self { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L45)
+[Source](../../crates/coco-graphics/src/font.rs#L56)
 
 #### `supports_lowercase`
 
@@ -4665,7 +4864,7 @@ PT: Fonte oferece minúsculas. EN: Font supports lowercase.
 pub fn supports_lowercase(&self)->bool { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L47)
+[Source](../../crates/coco-graphics/src/font.rs#L58)
 
 #### `supports_bold`
 
@@ -4675,7 +4874,7 @@ PT: Fonte oferece negrito. EN: Font supports bold.
 pub fn supports_bold(&self)->bool { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L49)
+[Source](../../crates/coco-graphics/src/font.rs#L60)
 
 #### `glyph_rows`
 
@@ -4686,7 +4885,7 @@ EN: Raw glyph/fallback rows; honor ink_width/ink_height when drawing.
 pub fn glyph_rows(&self,mut glyph:u8)->Option<&[u8]> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L52)
+[Source](../../crates/coco-graphics/src/font.rs#L63)
 
 #### `width`
 
@@ -4698,7 +4897,7 @@ EN: Operation `width`; arguments and return follow the signature under the type 
 pub fn width(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L67)
+[Source](../../crates/coco-graphics/src/font.rs#L78)
 
 #### `height`
 
@@ -4710,7 +4909,7 @@ EN: Operation `height`; arguments and return follow the signature under the type
 pub fn height(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L70)
+[Source](../../crates/coco-graphics/src/font.rs#L81)
 
 #### `first`
 
@@ -4722,7 +4921,7 @@ EN: Operation `first`; arguments and return follow the signature under the type 
 pub fn first(&self) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L73)
+[Source](../../crates/coco-graphics/src/font.rs#L84)
 
 #### `data`
 
@@ -4734,7 +4933,7 @@ EN: Operation `data`; arguments and return follow the signature under the type c
 pub fn data(&self) -> &[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L76)
+[Source](../../crates/coco-graphics/src/font.rs#L87)
 
 #### `data_mut`
 
@@ -4746,7 +4945,7 @@ EN: Operation `data_mut`; arguments and return follow the signature under the ty
 pub fn data_mut(&mut self) -> Option<&mut [u8]> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L79)
+[Source](../../crates/coco-graphics/src/font.rs#L90)
 
 #### `glyph_count`
 
@@ -4758,7 +4957,7 @@ EN: Operation `glyph_count`; arguments and return follow the signature under the
 pub fn glyph_count(&self) -> usize { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L82)
+[Source](../../crates/coco-graphics/src/font.rs#L93)
 
 #### `set_glyph`
 
@@ -4770,7 +4969,7 @@ EN: Replace the rows of an existing glyph; requires a mutable font and a length 
 pub fn set_glyph(&mut self, glyph: u8, rows: &[u8]) -> Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L85)
+[Source](../../crates/coco-graphics/src/font.rs#L96)
 
 #### `row`
 
@@ -4782,7 +4981,7 @@ EN: Read an MSB glyph row, using the documented fallback when absent.
 pub fn row(&self, glyph: u8, row: u8) -> u8 { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L96)
+[Source](../../crates/coco-graphics/src/font.rs#L107)
 
 #### `FONT_FIRST`
 
@@ -4792,7 +4991,7 @@ PT: Primeiro código e quantidade de glifos dos presets. EN: Preset first code a
 pub const FONT_FIRST:u8;
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L205)
+[Source](../../crates/coco-graphics/src/font.rs#L216)
 
 #### `FONT_GLYPHS`
 
@@ -4800,7 +4999,7 @@ pub const FONT_FIRST:u8;
 pub const FONT_GLYPHS:usize;
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L207)
+[Source](../../crates/coco-graphics/src/font.rs#L218)
 
 #### `FONT_5X8`
 
@@ -4813,7 +5012,7 @@ by copying it into caller RAM and constructing Font::from_mut.
 pub static FONT_5X8:[u8;1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L265)
+[Source](../../crates/coco-graphics/src/font.rs#L276)
 
 #### `FONT_6X8`
 
@@ -4825,7 +5024,7 @@ EN: Public interface `FONT_6X8`; see the module contract and bilingual reference
 pub static FONT_6X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L297)
+[Source](../../crates/coco-graphics/src/font.rs#L308)
 
 #### `FONT_8X8`
 
@@ -4837,7 +5036,7 @@ EN: Public interface `FONT_8X8`; see the module contract and bilingual reference
 pub static FONT_8X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L301)
+[Source](../../crates/coco-graphics/src/font.rs#L312)
 
 #### `FONT_4X8`
 
@@ -4850,7 +5049,7 @@ EN: Public interface `FONT_4X8`; see the module contract and bilingual reference
 pub static FONT_4X8: [u8; 1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L306)
+[Source](../../crates/coco-graphics/src/font.rs#L317)
 
 #### `FONT_2X6`
 
@@ -4863,7 +5062,7 @@ EN: Public interface `FONT_2X6`; see the module contract and bilingual reference
 pub static FONT_2X6: [u8; 1344];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L311)
+[Source](../../crates/coco-graphics/src/font.rs#L322)
 
 #### `FONT_5X12`
 
@@ -4875,7 +5074,7 @@ EN: Public interface `FONT_5X12`; see the module contract and bilingual referenc
 pub static FONT_5X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L315)
+[Source](../../crates/coco-graphics/src/font.rs#L326)
 
 #### `FONT_6X12`
 
@@ -4887,7 +5086,7 @@ EN: Public interface `FONT_6X12`; see the module contract and bilingual referenc
 pub static FONT_6X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L319)
+[Source](../../crates/coco-graphics/src/font.rs#L330)
 
 #### `FONT_8X12`
 
@@ -4899,7 +5098,7 @@ EN: Public interface `FONT_8X12`; see the module contract and bilingual referenc
 pub static FONT_8X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L323)
+[Source](../../crates/coco-graphics/src/font.rs#L334)
 
 #### `FONT_4X12`
 
@@ -4911,7 +5110,7 @@ EN: Public interface `FONT_4X12`; see the module contract and bilingual referenc
 pub static FONT_4X12: [u8; 2688];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L327)
+[Source](../../crates/coco-graphics/src/font.rs#L338)
 
 #### `FONT_3X3_UPPER`
 
@@ -4925,7 +5124,7 @@ punctuation uses `?`; lowercase callers should uppercase their text first.
 pub static FONT_3X3_UPPER:[u8;192];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L335)
+[Source](../../crates/coco-graphics/src/font.rs#L346)
 
 #### `FONT_3X5_UPPER`
 
@@ -4938,7 +5137,7 @@ an explicit advance. Lowercase and accents are intentionally not included.
 pub static FONT_3X5_UPPER:[u8;320];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L364)
+[Source](../../crates/coco-graphics/src/font.rs#L375)
 
 #### `FONT_5X5_UPPER`
 
@@ -4951,7 +5150,7 @@ Add blank margins outside that cell; no lowercase or accented glyphs.
 pub static FONT_5X5_UPPER:[u8;320];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L397)
+[Source](../../crates/coco-graphics/src/font.rs#L408)
 
 #### `FONT_3X8`
 
@@ -4964,7 +5163,7 @@ Unavailable punctuation/extended symbols use `?`; U+00A0 is blank.
 pub static FONT_3X8:[u8;1792];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L430)
+[Source](../../crates/coco-graphics/src/font.rs#L441)
 
 #### `FONT_5X7`
 
@@ -4977,7 +5176,29 @@ accents use compact five-row bodies, as in FONT_5X8; no resampling.
 pub static FONT_5X7:[u8;1568];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L478)
+[Source](../../crates/coco-graphics/src/font.rs#L489)
+
+#### `ConsoleMetrics`
+
+PT: Métricas nativas do console; inclui espaçamento e linha de sublinhado.
+EN: Native console metrics, including spacing and the underline scanline.
+
+```rust
+pub struct ConsoleMetrics{pub width:u16,pub height:u16,pub scale_x:u8,pub scale_y:u8,pub underline_y:u16,pub bottom_y:u16}
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L494)
+
+#### `new`
+
+PT: Margem direita ≥1; abaixo do glifo: espaço, sublinhado e espaço final.
+EN: Right margin >=1; below glyph: gap, underline, final blank row.
+
+```rust
+pub fn new(font:&Font<'_>,geometry:crate::PixelGeometry,pitch:u8)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L498)
 
 ### src/kernels.rs
 
@@ -5103,6 +5324,16 @@ pub type Result<T> = core::result::Result<T, Error>;
 ```
 
 [Source](../../crates/coco-graphics/src/lib.rs#L56)
+
+#### `compiled_font`
+
+PT: Desenho por glifos compilados. EN: Compiled glyph rendering.
+
+```rust
+pub mod compiled_font;
+```
+
+[Source](../../crates/coco-graphics/src/lib.rs#L59)
 
 ### src/mode.rs
 
@@ -5264,6 +5495,80 @@ pub const fn text_repeats(self)->usize { … }
 
 [Source](../../crates/coco-graphics/src/mode.rs#L46)
 
+#### `PixelGeometry`
+
+PT: Geometria dos pixels em pontos VDG; não inclui escala do emulador.
+EN: Pixel geometry in VDG dots; excludes emulator output scaling.
+
+```rust
+pub struct PixelGeometry{width:u16,height:u16}
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L51)
+
+#### `for_mode`
+
+PT: Consulta um modo físico. EN: Query a physical mode.
+
+```rust
+pub const fn for_mode(mode:Mode)->Self { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L56)
+
+#### `native_size`
+
+PT: Dimensões nativas. EN: Native dimensions.
+
+```rust
+pub const fn native_size(self)->(u16,u16) { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L58)
+
+#### `pixel_dots`
+
+PT: Largura/altura de um pixel em pontos da referência 256×192.
+EN: Pixel width/height in 256×192 reference dots.
+
+```rust
+pub const fn pixel_dots(self)->(u16,u16) { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L61)
+
+#### `is_square`
+
+PT: Pixels nativos quadrados. EN: Square native pixels.
+
+```rust
+pub const fn is_square(self)->bool { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L63)
+
+#### `logical_size`
+
+PT: Coordenadas nativas se quadradas, senão referência 256×192.
+EN: Native coordinates if square, otherwise 256×192 reference space.
+
+```rust
+pub const fn logical_size(self)->(u16,u16) { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L66)
+
+#### `square_dot_scale`
+
+PT: Repetições inteiras mínimas para pontos de fonte quadrados.
+EN: Minimum integer repetitions giving square font dots.
+
+```rust
+pub const fn square_dot_scale(self)->(u8,u8) { … }
+```
+
+[Source](../../crates/coco-graphics/src/mode.rs#L69)
+
 #### `VideoMode`
 
 PT: Modo selado, com kernel escolhido na compilação. EN: Sealed mode, selecting a kernel at compile time.
@@ -5271,12 +5576,14 @@ PT: Modo selado, com kernel escolhido na compilação. EN: Sealed mode, selectin
 ```rust
 pub trait VideoMode: sealed::Sealed {
     type Color: ModeColor;
+    /// PT: Geometria física compartilhada por desenho e fontes. EN: Physical geometry shared by primitives and fonts.
+    const GEOMETRY:PixelGeometry=PixelGeometry::new(Self::WIDTH,Self::HEIGHT);
     const WIDTH:u16; const HEIGHT:u16; const BUFFER_BYTES:usize; const MODE:Mode;
     #[doc(hidden)] const KIND:u8;
 }
 ```
 
-[Source](../../crates/coco-graphics/src/mode.rs#L49)
+[Source](../../crates/coco-graphics/src/mode.rs#L72)
 
 #### `BitmapMode`
 
@@ -5286,7 +5593,7 @@ PT: Modo bitmap independente por pixel. EN: Bitmap with independent pixels.
 pub trait BitmapMode: VideoMode {}
 ```
 
-[Source](../../crates/coco-graphics/src/mode.rs#L55)
+[Source](../../crates/coco-graphics/src/mode.rs#L80)
 
 #### `Semigraphics`
 
@@ -5296,7 +5603,7 @@ PT: Modo de atributos compartilhados. EN: Shared-attribute mode.
 pub trait Semigraphics: VideoMode<Color=SgColor> { const GROUP_HEIGHT:u16; }
 ```
 
-[Source](../../crates/coco-graphics/src/mode.rs#L57)
+[Source](../../crates/coco-graphics/src/mode.rs#L82)
 
 #### `ExtendedSemigraphics`
 
@@ -5306,7 +5613,7 @@ PT: Modo SG com um par por byte. EN: SG mode with one pair per byte.
 pub trait ExtendedSemigraphics: Semigraphics {}
 ```
 
-[Source](../../crates/coco-graphics/src/mode.rs#L59)
+[Source](../../crates/coco-graphics/src/mode.rs#L84)
 
 ### src/packed.rs
 
@@ -5407,6 +5714,17 @@ pub fn canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M> { … }
 
 [Source](../../crates/coco-graphics/src/surface.rs#L34)
 
+#### `display_canvas`
+
+PT: Canvas corrigido por modo, usando coordenadas nativas nos pixels quadrados.
+EN: Per-mode corrected canvas, using native coordinates for square pixels.
+
+```rust
+pub fn display_canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M> { … }
+```
+
+[Source](../../crates/coco-graphics/src/surface.rs#L37)
+
 #### `native_canvas`
 
 PT: Canvas em coordenadas nativas. EN: Native-coordinate canvas.
@@ -5415,7 +5733,7 @@ PT: Canvas em coordenadas nativas. EN: Native-coordinate canvas.
 pub fn native_canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L36)
+[Source](../../crates/coco-graphics/src/surface.rs#L39)
 
 #### `pixel`
 
@@ -5425,7 +5743,7 @@ PT: Lê um pixel nativo. EN: Read a native pixel.
 pub fn pixel(&self,x:u16,y:u16)->Result<M::Color> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L44)
+[Source](../../crates/coco-graphics/src/surface.rs#L47)
 
 #### `write_pixel`
 
@@ -5436,7 +5754,7 @@ EN: Write a pixel with an explicit policy; an error leaves its group unchanged.
 pub fn write_pixel(&mut self,x:u16,y:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L51)
+[Source](../../crates/coco-graphics/src/surface.rs#L54)
 
 #### `try_set_pixel`
 
@@ -5446,7 +5764,7 @@ PT: Rejeita recoloração de vizinhos. EN: Reject recoloring of neighbors.
 pub fn try_set_pixel(&mut self,x:u16,y:u16,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L66)
+[Source](../../crates/coco-graphics/src/surface.rs#L69)
 
 #### `toggle_pixel`
 
@@ -5457,7 +5775,7 @@ EN: Invert bits without changing attributes; reversible even for an SG cursor.
 pub fn toggle_pixel(&mut self,x:u16,y:u16)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L69)
+[Source](../../crates/coco-graphics/src/surface.rs#L72)
 
 #### `clear`
 
@@ -5467,7 +5785,7 @@ PT: Limpa toda a superfície. EN: Clear the whole surface.
 pub fn clear(&mut self,color:M::Color) { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L74)
+[Source](../../crates/coco-graphics/src/surface.rs#L77)
 
 #### `span`
 
@@ -5477,7 +5795,7 @@ PT: Preenche intervalo horizontal nativo [x,x+width). EN: Fill a native horizont
 pub fn span(&mut self,x:u16,y:u16,width:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L79)
+[Source](../../crates/coco-graphics/src/surface.rs#L82)
 
 #### `copy_within`
 
@@ -5487,7 +5805,7 @@ PT: Cópia com sobreposição, em coordenadas nativas. EN: Overlap-safe native c
 pub fn copy_within(&mut self,from:(u16,u16),size:(u16,u16),to:(u16,u16),policy:ColorConflictPolicy)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L95)
+[Source](../../crates/coco-graphics/src/surface.rs#L98)
 
 #### `set_pixel`
 
@@ -5497,7 +5815,7 @@ PT: Pixel independente. EN: Independent bitmap pixel.
 pub fn set_pixel(&mut self,x:u16,y:u16,color:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L111)
+[Source](../../crates/coco-graphics/src/surface.rs#L114)
 
 #### `write_group`
 
@@ -5508,7 +5826,7 @@ EN: Replace a complete group: 4-bit mask in SG4, 2-bit mask in extended SG.
 pub fn write_group(&mut self,group_x:u16,group_y:u16,mask:u8,ink:Ink)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L116)
+[Source](../../crates/coco-graphics/src/surface.rs#L119)
 
 #### `write_pair`
 
@@ -5518,7 +5836,7 @@ PT: Escreve o par completo. EN: Write the complete pair.
 pub fn write_pair(&mut self,pair_x:u16,y:u16,ink:Ink,left:bool,right:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L125)
+[Source](../../crates/coco-graphics/src/surface.rs#L128)
 
 #### `set_pixel_recoloring_pair`
 
@@ -5528,7 +5846,7 @@ PT: Permite recolorir o vizinho. EN: Permit recoloring the neighbor.
 pub fn set_pixel_recoloring_pair(&mut self,x:u16,y:u16,color:SgColor)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L127)
+[Source](../../crates/coco-graphics/src/surface.rs#L130)
 
 #### `RawSurface`
 
@@ -5538,7 +5856,7 @@ PT: Memória arbitrária, inclusive caracteres alfanuméricos. EN: Arbitrary mem
 pub struct RawSurface<'a>{memory:&'a mut[u8]}
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L130)
+[Source](../../crates/coco-graphics/src/surface.rs#L133)
 
 #### `new`
 
@@ -5548,7 +5866,7 @@ PT: Empresta bytes sem interpretação. EN: Borrow uninterpreted bytes.
 pub fn new(memory:&'a mut[u8])->Self { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L133)
+[Source](../../crates/coco-graphics/src/surface.rs#L136)
 
 #### `bytes_mut`
 
@@ -5558,7 +5876,7 @@ PT: Bytes arbitrários. EN: Arbitrary mutable bytes.
 pub fn bytes_mut(&mut self)->&mut[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L135)
+[Source](../../crates/coco-graphics/src/surface.rs#L138)
 
 #### `remap_bytes`
 
@@ -5569,7 +5887,7 @@ EN: Transform every byte through a 256-entry table; revalidate SG before typed p
 pub fn remap_bytes(&mut self,table:&[u8;256]) { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L138)
+[Source](../../crates/coco-graphics/src/surface.rs#L141)
 
 #### `into_bytes`
 
@@ -5579,7 +5897,7 @@ PT: Entrega o empréstimo raw ao proprietário do vídeo. EN: Transfer the raw b
 pub fn into_bytes(self)->&'a mut[u8] { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L140)
+[Source](../../crates/coco-graphics/src/surface.rs#L143)
 
 #### `surface`
 
@@ -5589,7 +5907,7 @@ PT: Revalida antes de desenhar pixels tipados. EN: Revalidate before drawing typ
 pub fn surface<M:VideoMode>(&mut self)->Result<Surface<'_,M>> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/surface.rs#L142)
+[Source](../../crates/coco-graphics/src/surface.rs#L145)
 
 ## coco-video
 
@@ -5714,6 +6032,21 @@ pub unsafe fn present<M:VideoMode>(surface:coco_graphics::Surface<'a,M>,previous
 ```
 
 [Source](../../crates/coco-video/src/hdb.rs#L29)
+
+#### `swap_buffer`
+
+PT: Seleciona outro buffer e devolve o anterior, sem copiar pixels.
+EN: Select another buffer and return the previous one without copying pixels.
+# Safety
+PT: A nova RAM deve cumprir a reserva e posse exclusiva exigidas por `claim`.
+EN: New RAM must satisfy the reservation and exclusive ownership required by `claim`.
+Call at VSYNC when a frame boundary is required; this method does not wait.
+
+```rust
+pub unsafe fn swap_buffer(&mut self,memory:&'a mut[u8])->Result<&'a mut[u8]> { … }
+```
+
+[Source](../../crates/coco-video/src/hdb.rs#L38)
 
 ### src/lib.rs
 
@@ -5982,7 +6315,7 @@ PT: Kernel selecionado pelo tipo; glifos preparados uma vez por linha fonte.
 EN: Type-selected kernel; glyph bits are prepared once per source scanline.
 
 ```rust
-pub struct RasterRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Font<'f>,geometry:WindowGeometry,foreground:u8,background:u8,closed:bool,_mode:PhantomData<M>}
+pub struct RasterRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Font<'f>,geometry:WindowGeometry,foreground:u8,background:u8,closed:bool,#[cfg(feature="compiled-fonts")]compiled:Option<(&'f coco_graphics::compiled_font::CompiledFont,Option<&'f coco_graphics::compiled_font::CompiledFont>)>,_mode:PhantomData<M>}
 ```
 
 [Source](../../crates/coco-console/src/display/raster.rs#L12)
@@ -5998,6 +6331,19 @@ pub fn new(buffer:B,font:Font<'f>,pitch:u8,columns:u16)->Result<Self> { … }
 
 [Source](../../crates/coco-console/src/display/raster.rs#L16)
 
+#### `with_compiled_fonts`
+
+PT: Acelera PMODE 4/40 com ASM; glifos ausentes usam a fonte bitmap.
+EN: Accelerate PMODE 4/40 with ASM; missing glyphs use the bitmap font.
+Descriptors must match this immutable 5x7 font, including a blank sixth
+column. Bold is optional. Underlines and final rows retain normal rules.
+
+```rust
+pub fn with_compiled_fonts(mut self,regular:&'f coco_graphics::compiled_font::CompiledFont,bold:Option<&'f coco_graphics::compiled_font::CompiledFont>)->Result<Self> { … }
+```
+
+[Source](../../crates/coco-console/src/display/raster.rs#L35)
+
 #### `geometry`
 
 PT: Geometria em pixels nativos. EN: Geometry in native pixels.
@@ -6006,7 +6352,7 @@ PT: Geometria em pixels nativos. EN: Geometry in native pixels.
 pub fn geometry(&self)->WindowGeometry { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L31)
+[Source](../../crates/coco-console/src/display/raster.rs#L52)
 
 #### `blank_is_background`
 
@@ -6017,7 +6363,7 @@ EN: Whether the space glyph equals the cleared background.
 pub fn blank_is_background(&self)->bool { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L34)
+[Source](../../crates/coco-console/src/display/raster.rs#L55)
 
 #### `memory`
 
@@ -6027,7 +6373,7 @@ PT: Bytes nativos para leitura e testes. EN: Native bytes for inspection and tes
 pub fn memory(&self)->Result<&[u8]> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L36)
+[Source](../../crates/coco-console/src/display/raster.rs#L57)
 
 #### `set_text_colors`
 
@@ -6038,7 +6384,7 @@ EN: Logical colors; SG requires one of the two colors to be black.
 pub fn set_text_colors(&mut self,foreground:M::Color,background:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L39)
+[Source](../../crates/coco-console/src/display/raster.rs#L60)
 
 #### `recolor`
 
@@ -6049,7 +6395,7 @@ EN: Recolor every physical byte without repainting glyphs; requires a screen dra
 pub fn recolor(&mut self,foreground:M::Color,background:M::Color)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L45)
+[Source](../../crates/coco-console/src/display/raster.rs#L66)
 
 #### `set_color_set`
 
@@ -6059,7 +6405,7 @@ PT: CSS do hardware, independente dos índices. EN: Hardware CSS, independent of
 pub fn set_color_set(&mut self,set:ColorSet)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L55)
+[Source](../../crates/coco-console/src/display/raster.rs#L76)
 
 #### `clear_screen`
 
@@ -6070,7 +6416,7 @@ EN: Clear every physical byte, including borders, margins and partial rows.
 pub fn clear_screen(&mut self)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L58)
+[Source](../../crates/coco-console/src/display/raster.rs#L79)
 
 #### `frame`
 
@@ -6081,7 +6427,7 @@ EN: Wrap-independent border with a state indicator.
 pub fn frame(&mut self,wrap:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L61)
+[Source](../../crates/coco-console/src/display/raster.rs#L82)
 
 #### `update_status`
 
@@ -6092,7 +6438,7 @@ EN: Update only the two changing status characters.
 pub fn update_status(&mut self,wrap:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/display/raster.rs#L71)
+[Source](../../crates/coco-console/src/display/raster.rs#L92)
 
 ### src/display/typed.rs
 
@@ -7118,6 +7464,17 @@ pub mod document;
 
 ### src/native.rs
 
+#### `vdg_glyph`
+
+PT: Aproxima Latin-1 no alfabeto maiúsculo do VDG nativo; não cria glifos.
+EN: Approximate Latin-1 using native VDG uppercase; does not synthesize glyphs.
+
+```rust
+pub fn vdg_glyph(glyph:u8)->u8 { … }
+```
+
+[Source](../../crates/coco-console/src/native.rs#L6)
+
 #### `TextMemory`
 
 PT: Memória de texto emprestada do proprietário. EN: Text memory borrowed from its owner.
@@ -7130,7 +7487,7 @@ pub trait TextMemory{
 }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L5)
+[Source](../../crates/coco-console/src/native.rs#L8)
 
 #### `NativeVdgRenderer`
 
@@ -7140,7 +7497,7 @@ PT: Console VDG 32×16, com glifos do hardware. EN: Hardware-glyph 32×16 VDG co
 pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool,reverse:bool}
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L12)
+[Source](../../crates/coco-console/src/native.rs#L15)
 
 #### `new`
 
@@ -7150,7 +7507,7 @@ PT: Valida e limpa a tela de texto. EN: Validate and clear the text screen.
 pub fn new(mut buffer:B)->Result<Self> { … }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L15)
+[Source](../../crates/coco-console/src/native.rs#L18)
 
 #### `set_reverse_video`
 
@@ -7161,7 +7518,7 @@ EN: Global inverse video while retaining per-cell attributes.
 pub fn set_reverse_video(&mut self,reverse:bool)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L22)
+[Source](../../crates/coco-console/src/native.rs#L25)
 
 #### `memory`
 
@@ -7169,7 +7526,7 @@ pub fn set_reverse_video(&mut self,reverse:bool)->Result<()> { … }
 pub fn memory(&self)->Result<&[u8]> { … }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L30)
+[Source](../../crates/coco-console/src/native.rs#L33)
 
 #### `write_raw_cell`
 
@@ -7180,7 +7537,7 @@ EN: Raw VDG byte for native borders outside text interpretation.
 pub fn write_raw_cell(&mut self,p:Position,code:u8)->Result<()> { … }
 ```
 
-[Source](../../crates/coco-console/src/native.rs#L35)
+[Source](../../crates/coco-console/src/native.rs#L38)
 
 ### src/platform/hdb.rs
 

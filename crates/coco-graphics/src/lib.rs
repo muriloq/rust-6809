@@ -54,3 +54,6 @@ pub enum Error {
 }
 /// PT: Resultado de desenho. EN: Drawing result.
 pub type Result<T> = core::result::Result<T, Error>;
+
+/// PT: Desenho por glifos compilados. EN: Compiled glyph rendering.
+pub mod compiled_font;

@@ -130,3 +130,11 @@ solid. Their false setters clear the respective attribute. `CSI 4 m` and
 `CSI 4:0 m` clears both. Solid underline spans character spacing within a styled
 run; the native raster's dashed pattern is three pixels on, one off. The glyph,
 blank gap, underline and final margin never share a scanline.
+
+The raster renderer applies `Font::for_console()` itself: applications do not
+need to repeat the 5×7 capability policy. Shared `ConsoleMetrics` and
+`VideoMode::GEOMETRY` determine square font dots and separate spacing/underline
+rows. Native VDG rendering transliterates Portuguese to hardware uppercase.
+With `compiled-fonts`, `with_compiled_fonts(regular, bold)` adds optional native
+PMODE 4/40 glyph routines, preserving attributes and falling back for missing
+glyphs. See the [compiled example](../../examples/console/README.md).

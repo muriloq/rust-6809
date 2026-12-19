@@ -130,3 +130,11 @@ contrário. Os setters com false desligam o respectivo atributo. `CSI 4 m` e
 `CSI 4:0 m` desligam ambos. O contínuo atravessa os espaços entre caracteres do
 trecho; o tracejado nativo usa padrão de três pixels acesos e um apagado.
 Glifo, espaço inferior, sublinhado e margem final não dividem a mesma scanline.
+
+O renderer raster aplica `Font::for_console()`: a aplicação não precisa repetir
+a restrição de minúsculas/negrito a 5×7. `ConsoleMetrics` e `VideoMode::GEOMETRY`
+compartilham o cálculo de pontos quadrados e linhas separadas de margem e
+sublinhado. O VDG nativo translitera português para as maiúsculas do hardware.
+Com `compiled-fonts`, `with_compiled_fonts(regular, bold)` permite ASM opcional
+em PMODE 4/40, preservando atributos e usando bitmap nos glifos ausentes. Veja
+[o exemplo compilado](../../examples/console/README.md).

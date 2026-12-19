@@ -9,14 +9,14 @@ use core::{marker::PhantomData,ptr::{read_volatile,write_volatile}};
 pub struct WindowGeometry{pub columns:u16,pub rows:u16,pub x:u16,pub y:u16,pub cell_width:u16,pub cell_height:u16,pub frame_x:u16,pub frame_y:u16,pub frame_width:u16,pub frame_height:u16,pub header_y:u16,pub scale_x:u8,pub scale_y:u8}
 /// PT: Kernel selecionado pelo tipo; glifos preparados uma vez por linha fonte.
 /// EN: Type-selected kernel; glyph bits are prepared once per source scanline.
-pub struct RasterRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Font<'f>,geometry:WindowGeometry,foreground:u8,background:u8,closed:bool,_mode:PhantomData<M>}
+pub struct RasterRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Font<'f>,geometry:WindowGeometry,foreground:u8,background:u8,closed:bool,#[cfg(feature="compiled-fonts")]compiled:Option<(&'f coco_graphics::compiled_font::CompiledFont,Option<&'f coco_graphics::compiled_font::CompiledFont>)>,_mode:PhantomData<M>}
 impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  /// PT: Margem lateral ≥1; intervalo abaixo do glifo, sublinhado e margem final têm 1 pixel nativo cada.
  /// EN: Side margin >=1; glyph gap, underline and bottom margin each occupy one native pixel.
  pub fn new(buffer:B,font:Font<'f>,pitch:u8,columns:u16)->Result<Self>{
   if !matches!(pitch,4|6|8)||buffer.mode()!=M::MODE||M::KIND==2||M::WIDTH<32{return Err(Error::InvalidInput);}
-  let(dx,dy)=(256/M::WIDTH,192/M::HEIGHT);let(mut a,mut b)=(dx,dy);while b!=0{let r=a%b;a=b;b=r;}let(sx,sy)=((dy/a)as u8,(dx/a)as u8);
-  let cw=if sx==1{pitch as u16}else{font.width()as u16*sx as u16+1};let ch=font.height()as u16*sy as u16+3;
+  let font=font.for_console();let metrics=coco_graphics::font::ConsoleMetrics::new(&font,M::GEOMETRY,pitch)?;
+  let(sx,sy)=(metrics.scale_x,metrics.scale_y);let(cw,ch)=(metrics.width,metrics.height);
   if cw>16||cw<=font.width()as u16*sx as u16||ch>M::HEIGHT||columns==0{return Err(Error::InvalidInput);}
   let mut columns=columns.min((M::WIDTH-4)/cw);if (M::WIDTH-columns*cw)/2&1!=0{columns=columns.saturating_sub(1);}let available=M::HEIGHT-9-5*sy as u16;let rows=available/ch;
   if columns==0||rows==0{return Err(Error::InvalidInput);}
@@ -25,7 +25,28 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let group=if M::KIND==0{8}else if M::KIND==1{4}else{2};
   if (0..columns).any(|column|cw+(geometry.x+column*cw)%group>16){return Err(Error::InvalidInput);}
   if buffer.memory()?.len()<M::BUFFER_BYTES{return Err(Error::BufferTooSmall);}
-  Ok(Self{buffer,font,geometry,foreground:if M::KIND==3{8}else{1},background:0,closed:false,_mode:PhantomData})
+  Ok(Self{buffer,font,geometry,foreground:if M::KIND==3{8}else{1},background:0,closed:false,#[cfg(feature="compiled-fonts")]compiled:None,_mode:PhantomData})
+ }
+ /// PT: Acelera PMODE 4/40 com ASM; glifos ausentes usam a fonte bitmap.
+ /// EN: Accelerate PMODE 4/40 with ASM; missing glyphs use the bitmap font.
+ /// Descriptors must match this immutable 5x7 font, including a blank sixth
+ /// column. Bold is optional. Underlines and final rows retain normal rules.
+ #[cfg(feature="compiled-fonts")]
+ pub fn with_compiled_fonts(mut self,regular:&'f coco_graphics::compiled_font::CompiledFont,bold:Option<&'f coco_graphics::compiled_font::CompiledFont>)->Result<Self>{
+  if M::MODE!=coco_graphics::Mode::Pmode4||self.geometry.columns!=40||self.geometry.cell_width!=6||self.font.width()!=5||self.font.height()!=7||self.font.ink_width()!=5||self.font.ink_height()!=7{return Err(Error::InvalidInput);}
+  for font in [Some(regular),bold].into_iter().flatten(){if font.geometry()!=(256,192,6144,0)||font.cell_size()!=(6,7)||!matches!(font.x_step(),1|2){return Err(Error::InvalidInput);}}
+  self.compiled=Some((regular,bold));Ok(self)
+ }
+ #[cfg(feature="compiled-fonts")]
+ fn paint_compiled(&mut self,p:Position,c:Cell)->Result<bool>{
+  let Some((regular,bold))=self.compiled else{return Ok(false)};
+  let font=if c.style.bold()&&self.font.supports_bold(){let Some(font)=bold else{return Ok(false)};font}else{regular};
+  let g=self.geometry;let x=g.x+p.column*g.cell_width;let y=g.y+p.row*g.cell_height;
+  let foreground=if c.style.foreground()==0{self.background}else{self.foreground};let background=if c.style.background()==0{self.background}else{self.foreground};let(fg,bg)=if c.style.inverse(){(background,foreground)}else{(foreground,background)};
+  match font.draw(self.buffer.memory_mut()?,x,y,c.glyph,if fg==0{0}else{255},if bg==0{0}else{255},ColorConflictPolicy::RecolorGroup){Ok(())=>{},Err(coco_graphics::Error::Unsupported)=>return Ok(false),Err(e)=>return Err(e.into())}
+  let base=y+7;self.row(x,base,6,1,0,fg,bg)?;
+  let decoration=if c.style.underline(){u16::MAX}else if c.style.dashed_underline(){let mut bits=0;for at in 0..6{if (x+at)&3!=3{bits|=0x8000>>at;}}bits}else{0};
+  self.row(x,base+1,6,1,decoration,fg,bg)?;self.row(x,base+2,6,1,0,fg,bg)?;Ok(true)
  }
  /// PT: Geometria em pixels nativos. EN: Geometry in native pixels.
  pub fn geometry(&self)->WindowGeometry{self.geometry}
@@ -172,7 +193,7 @@ fn expand(bits:u8,_width:u8,scale:u8,left:u16)->u16{
 fn header(code:u8)->[u8;5]{match code{b'W'=>[160,160,224,224,160],b'O'=>[64,160,160,160,64],b'N'=>[160,224,224,224,160],b'F'=>[224,128,192,128,128],b':'=>[0,64,0,64,0],_=>[0;5]}}
 impl<M:VideoMode,B:VideoMemory>CellRenderer for RasterRenderer<'_,M,B>{
  fn size(&self)->Size{Size::new(self.geometry.columns,self.geometry.rows)}
- fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{if self.closed{return Err(Error::Closed);}if p.column>=self.geometry.columns||p.row>=self.geometry.rows{return Err(Error::InvalidInput);}self.paint(p,c)}
+ fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{if self.closed{return Err(Error::Closed);}if p.column>=self.geometry.columns||p.row>=self.geometry.rows{return Err(Error::InvalidInput);}#[cfg(feature="compiled-fonts")]if self.paint_compiled(p,c)?{return Ok(());}self.paint(p,c)}
  fn copy_cells(&mut self,_:Position,_:Size,_:Position)->Result<()>{Err(Error::Unsupported)}
  fn cursor(&mut self,p:Option<Position>)->Result<()>{if p.is_some(){Err(Error::Unsupported)}else{Ok(())}}
  fn close(&mut self)->Result<()>{if !self.closed{self.closed=true;self.buffer.close()?;}Ok(())}

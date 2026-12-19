@@ -1,6 +1,9 @@
 //! PT: Renderização VDG sem dependência gráfica. EN: VDG rendering without a graphics dependency.
 use crate::{Cell,CellRenderer,Error,Position,Result,Size};
 use core::ptr::{read_volatile,write_volatile};
+/// PT: Aproxima Latin-1 no alfabeto maiúsculo do VDG nativo; não cria glifos.
+/// EN: Approximate Latin-1 using native VDG uppercase; does not synthesize glyphs.
+pub fn vdg_glyph(glyph:u8)->u8{match glyph{192..=197|224..=229=>b'A',199|231=>b'C',200..=203|232..=235=>b'E',204..=207|236..=239=>b'I',210..=214|242..=246=>b'O',217..=220|249..=252=>b'U',_=>glyph.to_ascii_uppercase()}}
 /// PT: Memória de texto emprestada do proprietário. EN: Text memory borrowed from its owner.
 pub trait TextMemory{
     fn bytes(&self)->Result<&[u8]>;
@@ -43,7 +46,7 @@ impl<B:TextMemory> CellRenderer for NativeVdgRenderer<B>{
     fn size(&self)->Size{Size::new(32,16)}
     fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
         if self.closed{return Err(Error::Closed);}if p.column>=32||p.row>=16{return Err(Error::InvalidInput);}self.hide()?;
-        let code=(c.glyph.to_ascii_uppercase()&63)|if c.style.inverse()^self.reverse{0}else{0x40};
+        let code=(vdg_glyph(c.glyph)&63)|if c.style.inverse()^self.reverse{0}else{0x40};
         let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
         unsafe{write_volatile(bytes.as_mut_ptr().add(p.row as usize*32+p.column as usize),code);}Ok(())
     }

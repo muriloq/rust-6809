@@ -45,9 +45,34 @@ impl Mode {
     /// PT: Linhas de fetch por glifo VDG. EN: Fetch rows per VDG glyph.
     pub const fn text_repeats(self)->usize{match self{Self::Sg8=>4,Self::Sg12=>6,Self::Sg24=>12,_=>1}}
 }
+/// PT: Geometria dos pixels em pontos VDG; não inclui escala do emulador.
+/// EN: Pixel geometry in VDG dots; excludes emulator output scaling.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct PixelGeometry{width:u16,height:u16}
+impl PixelGeometry{
+    /// PT: Resolução nativa do modo. EN: Native mode resolution.
+    pub(crate) const fn new(width:u16,height:u16)->Self{Self{width,height}}
+    /// PT: Consulta um modo físico. EN: Query a physical mode.
+    pub const fn for_mode(mode:Mode)->Self{let(w,h)=mode.pixels();Self::new(w,h)}
+    /// PT: Dimensões nativas. EN: Native dimensions.
+    pub const fn native_size(self)->(u16,u16){(self.width,self.height)}
+    /// PT: Largura/altura de um pixel em pontos da referência 256×192.
+    /// EN: Pixel width/height in 256×192 reference dots.
+    pub const fn pixel_dots(self)->(u16,u16){(256/self.width,192/self.height)}
+    /// PT: Pixels nativos quadrados. EN: Square native pixels.
+    pub const fn is_square(self)->bool{self.width*3==self.height*4}
+    /// PT: Coordenadas nativas se quadradas, senão referência 256×192.
+    /// EN: Native coordinates if square, otherwise 256×192 reference space.
+    pub const fn logical_size(self)->(u16,u16){if self.is_square(){(self.width,self.height)}else{(256,192)}}
+    /// PT: Repetições inteiras mínimas para pontos de fonte quadrados.
+    /// EN: Minimum integer repetitions giving square font dots.
+    pub const fn square_dot_scale(self)->(u8,u8){let(dx,dy)=self.pixel_dots();let(mut a,mut b)=(dx,dy);while b!=0{let r=a%b;a=b;b=r;}((dy/a)as u8,(dx/a)as u8)}
+}
 /// PT: Modo selado, com kernel escolhido na compilação. EN: Sealed mode, selecting a kernel at compile time.
 pub trait VideoMode: sealed::Sealed {
     type Color: ModeColor;
+    /// PT: Geometria física compartilhada por desenho e fontes. EN: Physical geometry shared by primitives and fonts.
+    const GEOMETRY:PixelGeometry=PixelGeometry::new(Self::WIDTH,Self::HEIGHT);
     const WIDTH:u16; const HEIGHT:u16; const BUFFER_BYTES:usize; const MODE:Mode;
     #[doc(hidden)] const KIND:u8;
 }

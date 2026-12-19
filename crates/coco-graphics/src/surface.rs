@@ -32,6 +32,9 @@ impl<'a,M:VideoMode> Surface<'a,M>{
     pub fn into_raw(self)->RawSurface<'a>{RawSurface{memory:self.memory}}
     /// PT: Canvas lógico 256×192 corrigido para 4:3. EN: 4:3-corrected logical 256×192 canvas.
     pub fn canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M>{Canvas::new(self,policy)}
+    /// PT: Canvas corrigido por modo, usando coordenadas nativas nos pixels quadrados.
+    /// EN: Per-mode corrected canvas, using native coordinates for square pixels.
+    pub fn display_canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M>{Canvas::for_display(self,policy)}
     /// PT: Canvas em coordenadas nativas. EN: Native-coordinate canvas.
     pub fn native_canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M>{Canvas::native(self,policy)}
     fn address(x:u16,y:u16)->(usize,u8,u8){

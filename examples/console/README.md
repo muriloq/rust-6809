@@ -145,3 +145,36 @@ O desenho dos glifos usa ASM 6809, com a pilha S disponível para IRQ. A atualiz
 começa em VSYNC; um redesenho completo demora mais de um VBlank. O cache evita
 reescritas de células iguais. Os testes comparam toda a memória de vídeo com
 um oráculo de pixels e conferem o retorno ao BASIC, a pilha e a restauração do IRQ.
+
+## Compiled PMODE 4 / 40 columns · PMODE 4/40 compilado
+
+`coco-console/compiled-fonts` adds `RasterRenderer::with_compiled_fonts` for the
+5×7 font in a 40-column, six-pixel cell. Descriptors contain normal and optional
+bold native ASM, including the blank sixth column. Solid/dashed underline,
+inversion, Portuguese accents and the final spacing rows keep the same rules.
+Missing compiled glyphs fall back to the immutable bitmap font.
+
+```sh
+python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --all-ram --console-buffer --release --features compiled40 --output build/console-compiled40
+python3 tools/test_console_compiled40.py --build build/console-compiled40 --output build/console-compiled40-check --publish
+```
+
+This standalone variant uses a **64 KiB CoCo** and the returning all-RAM loader;
+firmware workspace remains reserved. ROM is mapped briefly for keyboard/file
+calls. IRQ/FIRQ remain masked, so the VSYNC hook is unavailable in this profile.
+It is separate from the regular ten-option viewer disk. Run `RUN"TEST"`.
+The published disk is `build/rust-coco-console-compiled40.dsk`.
+
+The default compiled subset is `Olá, Crustáceos!?`, normal and bold, at all four
+even horizontal byte phases. Set `COCO_CONSOLE_COMPILED40_TEXT` when building to
+choose the application-owned subset; larger subsets increase code size and the
+linker enforces RAM limits. The complete PT-BR bitmap font remains available.
+`tools/compile_console40.py` generates code using `tools/compile_fonts.py`.
+
+PT: A feature `compiled40` compila glifos normais e em negrito em ASM, para
+PMODE 4/40. Sublinhado contínuo, tracejado, inversão e espaçamento continuam no
+renderer. Caracteres fora do subconjunto compilado usam a fonte bitmap. O demo
+usa o loader de RAM de 64 KiB e retorna ao BASIC; esse perfil mantém IRQ/FIRQ
+mascarados e não instala VSYNC. Use `RUN"TEST"` no disco separado
+`rust-coco-console-compiled40.dsk`. A variável `COCO_CONSOLE_COMPILED40_TEXT`
+seleciona o subconjunto compilado, respeitando o limite de RAM.
