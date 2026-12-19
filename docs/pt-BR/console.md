@@ -45,7 +45,7 @@ Em strings Rust, ESC é `\x1b`; por exemplo, `"abc\x1b[2B\x1b[30Ddef"`. Sequênc
 
 ## Fontes, cores e colunas
 
-`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` exige política explícita. O número de colunas é 32, 40, 42 ou 51 e deve caber com a [correção de proporção](aspect.md). Use fontes 8/6/5×8 ou ×12 para PMODE 4; PMODE 3 normalmente usa 4×8/12. Fontes SG de 2×6 mantêm 32 colunas com menos linhas.
+`BitmapRenderer::<M,_>::from_video(video,font,columns,policy)` exige política explícita. O número de colunas é 21, 32, 40, 42 ou 51 e deve caber com a [correção de proporção](aspect.md). Use fontes 8/6/5×8 ou ×12 para PMODE 4; PMODE 3 normalmente usa 4×8/12. Fontes SG de 2×6 mantêm 32 colunas com menos linhas.
 
 `AnsiPalette` torna explícita a aproximação das oito cores ANSI: índices 0/1 no monocromático, 0..3 nos PMODEs coloridos e preto/tintas no SG. Seus arrays são validados por `set_palette`. Inversão troca primeiro plano e fundo; negrito e sublinhado são aproximações bitmap. Glifos nativos têm suporte limitado a atributos.
 
@@ -65,7 +65,7 @@ Veja [o viewer completo](../../examples/console/src/lib.rs), [texto nativo](../.
 
 ## Texto bitmap, pt-BR e 42 colunas
 
-Todas as fontes bitmap fornecidas incluem minúsculas próprias e acentos pt-BR, incluindo `áàâãéêíóôõúüç` e formas maiúsculas. O preset SG 2×6 é deliberadamente grosseiro: a baixa resolução pode fundir detalhes, mas existem glifos acentuados em vez de fallback `?`. Todos os renderizadores bitmap aplicam negrito (dilatação horizontal de um pixel) e sublinhado (última linha da fonte), isolados ou juntos. Isso cobre PMODE 4 em 32 colunas, PMODE 0–3 e texto bitmap SG8/12/24 quando a fonte cabe, além de PMODE 4 em 40/42/51 colunas. SG4 permite desenhar fontes pelo canvas gráfico; seu preset com proporção corrigida não comporta um terminal bitmap de 32 colunas. Renderizadores com glifos VDG nativos, inclusive os repetidos em SG, mantêm suas limitações.
+Todas as fontes bitmap fornecidas incluem minúsculas próprias e acentos pt-BR, incluindo `áàâãéêíóôõúüç` e formas maiúsculas. O preset SG 2×6 é deliberadamente grosseiro: a baixa resolução pode fundir detalhes, mas existem glifos acentuados em vez de fallback `?`. Todos os renderizadores bitmap aplicam negrito (dilatação horizontal de um pixel) e sublinhado (última linha da fonte), isolados ou juntos. Isso cobre PMODE 4 em 32 colunas, PMODE 0–3 e texto bitmap SG8/12/24 quando a fonte cabe, além de PMODE 4 em 40/42/51 colunas. SG4 oferece um terminal bitmap de 21 colunas com seu preset 2×6 corrigido; ele não comporta 32 colunas. Renderizadores com glifos VDG nativos, inclusive os repetidos em SG, mantêm suas limitações.
 
 No PMODE 4, 40 e 42 colunas usam células de seis pixels e deixam 16 ou quatro pixels livres à direita, respectivamente; 32 usa oito pixels e 51 usa cinco. A opção de 42 colunas é exclusiva do PMODE 4. Com altura oito são 24 linhas; com altura doze são 16 linhas. Os atributos ficam recortados na própria célula, inclusive na última coluna.
 
@@ -75,3 +75,7 @@ terminal.write_str("\x1b[1;4mNegrito e sublinhado\x1b[0m")?;
 ```
 
 Os mesmos atributos podem ser usados com `Style::set_bold` e `Style::set_underline` em chamadas diretas a `draw_cell`. SGR 22/24 desligam apenas o atributo correspondente; SGR 0 reinicia o estilo. Veja o [viewer completo](../../examples/console/src/lib.rs) e a [prévia da fonte](../assets/ptbr-font-5x8.png).
+
+O preset bitmap de 21 colunas centraliza sua grade horizontalmente, inclusive
+no SG4. Ele oferece as mesmas operações de desenho, cópia e cursor das outras
+larguras. Veja a [demonstração gráfica HDB-DOS](graphics-tour.md).

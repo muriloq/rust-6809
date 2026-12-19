@@ -4826,6 +4826,59 @@ pub static FONT_4X12: [u8; 2688];
 
 [Source](../../crates/coco-graphics/src/font.rs#L293)
 
+#### `FONT_3X3_UPPER`
+
+PT: Fonte original mínima 3×3, ASCII 32–95, maiúsculas; não contém acentos.
+EN: Original minimal 3×3 font, ASCII 32–95, uppercase; no accents.
+Add at least one blank column/row between cells. Very small glyphs sacrifice
+detail: digit 0 and letter O intentionally share a shape. Unsupported
+punctuation uses `?`; lowercase callers should uppercase their text first.
+
+```rust
+pub static FONT_3X3_UPPER:[u8;192];
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L301)
+
+#### `FONT_3X5_UPPER`
+
+PT: Fonte original 3×5, ASCII 32–95, maiúsculas; margens externas ao bitmap.
+EN: Original 3×5 uppercase font, ASCII 32–95; margins are outside the bitmap.
+Trim empty side columns for proportional layout; space has no ink and needs
+an explicit advance. Lowercase and accents are intentionally not included.
+
+```rust
+pub static FONT_3X5_UPPER:[u8;320];
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L330)
+
+#### `FONT_5X5_UPPER`
+
+PT: Fonte original monoespaçada 5×5, ASCII 32–95, somente maiúsculas.
+EN: Original monospaced 5×5 uppercase font, ASCII 32–95.
+The bitmap is five columns wide even for narrow punctuation and spaces.
+Add blank margins outside that cell; no lowercase or accented glyphs.
+
+```rust
+pub static FONT_5X5_UPPER:[u8;320];
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L363)
+
+#### `FONT_3X8`
+
+PT: Fonte monoespaçada estreita 3×8, com minúsculas e acentos pt-BR Latin-1.
+EN: Narrow monospaced 3×8 font with lowercase and Latin-1 pt-BR accents.
+Uses four-pixel cells including one blank margin, supporting even origins.
+Unavailable punctuation/extended symbols use `?`; U+00A0 is blank.
+
+```rust
+pub static FONT_3X8:[u8;1792];
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L396)
+
 ### src/kernels.rs
 
 #### `fill`
@@ -4851,6 +4904,14 @@ pub fn copy(bytes:&mut[u8],from:usize,to:usize,count:usize) { … }
 ```
 
 [Source](../../crates/coco-graphics/src/kernels.rs#L15)
+
+#### `mask_runs`
+
+```rust
+pub fn mask_runs(bytes:&mut[u8],runs:&[u8],foreground:u8,background:u8)->u16 { … }
+```
+
+[Source](../../crates/coco-graphics/src/kernels.rs#L23)
 
 ### src/lib.rs
 
@@ -4894,6 +4955,14 @@ pub mod font;
 
 [Source](../../crates/coco-graphics/src/lib.rs#L30)
 
+#### `packed`
+
+```rust
+pub mod packed;
+```
+
+[Source](../../crates/coco-graphics/src/lib.rs#L31)
+
 #### `Error`
 
 PT: Falhas explícitas de desenho. EN: Explicit drawing failures.
@@ -4915,7 +4984,7 @@ pub enum Error {
 }
 ```
 
-[Source](../../crates/coco-graphics/src/lib.rs#L40)
+[Source](../../crates/coco-graphics/src/lib.rs#L41)
 
 #### `Result`
 
@@ -4925,7 +4994,7 @@ PT: Resultado de desenho. EN: Drawing result.
 pub type Result<T> = core::result::Result<T, Error>;
 ```
 
-[Source](../../crates/coco-graphics/src/lib.rs#L55)
+[Source](../../crates/coco-graphics/src/lib.rs#L56)
 
 ### src/mode.rs
 
@@ -5130,6 +5199,22 @@ pub trait ExtendedSemigraphics: Semigraphics {}
 ```
 
 [Source](../../crates/coco-graphics/src/mode.rs#L59)
+
+### src/packed.rs
+
+#### `paint_mask_runs`
+
+PT: Expande pares `(contagem, máscara)` sobre todo o destino. Valida antes de escrever.
+EN: Expand `(count, mask)` pairs over the complete destination, validating before writing.
+Each output byte is `(mask & foreground) | (!mask & background)`.
+Callers supply native packed color patterns; SG needs the same ink attribute
+in both patterns, with black versus ink selected by the low block bits.
+
+```rust
+pub fn paint_mask_runs(destination:&mut[u8],runs:&[u8],foreground:u8,background:u8)->Result<()> { … }
+```
+
+[Source](../../crates/coco-graphics/src/packed.rs#L9)
 
 ### src/surface.rs
 
@@ -5607,7 +5692,7 @@ pub struct AnsiPalette{pub monochrome:[u8;8],pub indexed:[u8;8],pub semigraphics
 PT: Texto sobre memória de vídeo ou RAM. EN: Text over video memory or ordinary RAM.
 
 ```rust
-pub struct TextRenderer<'f,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool}
+pub struct TextRenderer<'f,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,origin_x:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool}
 ```
 
 [Source](../../crates/coco-console/src/display/bitmap.rs#L10)
@@ -5756,7 +5841,7 @@ pub fn memory(&self)->Result<&[u8]> { … }
 PT: Texto sobre memória de vídeo ou RAM. EN: Text over video memory or ordinary RAM.
 
 ```rust
-pub struct BitmapRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool,_mode:core::marker::PhantomData<M>}
+pub struct BitmapRenderer<'f,M:VideoMode,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,origin_x:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool,_mode:core::marker::PhantomData<M>}
 ```
 
 [Source](../../crates/coco-console/src/display/typed.rs#L9)

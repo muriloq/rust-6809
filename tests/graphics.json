@@ -32,6 +32,14 @@
           0
         ],
         "expected": 1196967512
+      },
+      {
+        "input": [
+          2,
+          0,
+          0
+        ],
+        "expected": 1196967512
       }
     ],
     "compact_lto": true,

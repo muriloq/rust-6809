@@ -28,6 +28,7 @@ pub mod canvas;
 pub mod dynamic;
 pub use dynamic::{AnySurface,DynamicColor};
 pub mod font;
+pub mod packed;
 mod kernels;
 #[cfg(feature = "embedded-graphics")]
 mod embedded;

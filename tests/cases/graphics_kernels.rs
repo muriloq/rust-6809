@@ -23,4 +23,19 @@ fn check<M:VideoMode>(sg:bool)->u32{
  if s.bytes()[..192]!=expected{return 8;}
  drop(s);if bytes[0]!=0xa5||bytes[6145]!=0x5a{return 9;}0x47584658
 }
-pub fn run(a:u16,_:u16,_:u16)->u32{if a==0{check::<Pmode4>(false)}else{check::<Sg24>(true)}}
+fn packed_runs()->u32{
+ let bytes=unsafe{&mut *core::ptr::addr_of_mut!(MEMORY)};
+ for count in [0usize,1,2,3,4,5,6,7,11,12,13,31,32,33,254,255,256,6144]{
+  bytes.fill(0xa7);let mut runs=[0u8;50];let mut used=0;let mut remaining=count;
+  while remaining>0{let n=remaining.min(255);runs[used]=n as u8;runs[used+1]=if used&2==0{0x35}else{0xca};used+=2;remaining-=n;}
+  if packed::paint_mask_runs(&mut bytes[1..count+1],&runs[..used],0xcf,0xc0).is_err(){return 10;}
+  for n in 0..count{let mask=if (n/255)&1==0{0x35}else{0xca};if bytes[n+1]!=(mask&0xcf)|(!mask&0xc0){return 11;}}
+  if bytes[0]!=0xa7||bytes[count+1]!=0xa7{return 12;}
+ }
+ for (runs,error)in [(&[1u8][..],Error::InvalidInput),(&[0,255][..],Error::InvalidInput),(&[1,255][..],Error::BufferTooSmall),(&[3,255][..],Error::BufferTooSmall)]{
+  let mut destination=[0x37;2];
+  if packed::paint_mask_runs(&mut destination,runs,255,0)!=Err(error)||destination!=[0x37;2]{return 13;}
+ }
+ 0x47584658
+}
+pub fn run(a:u16,_:u16,_:u16)->u32{match a{0=>check::<Pmode4>(false),1=>check::<Sg24>(true),_=>packed_runs()}}

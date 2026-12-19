@@ -23,6 +23,6 @@ A logical 32×32 square in PMODE 3 occupies roughly 16×32 native pixels and is 
 
 Bitmap fonts use the same logical scale on both axes. Automatic zoom is the larger of `ceil(256/WIDTH)` and `ceil(192/HEIGHT)`. A smaller explicit zoom is rejected. Low resolution still imposes quantization; correction cannot invent hardware detail.
 
-The typed console requires integral native cell dimensions and checks that columns fit. For example, PMODE 3 with a 4×8 font gives corrected 32×12 cells, while PMODE 4 with 5×8 gives 51×24. SG 2×6 fonts in SG8/12/24 give corrected 32×8 cells. SG4 cannot provide corrected 32-column bitmap text with these presets; use native glyphs or another graphics layout.
+The typed console requires integral native cell dimensions and checks that columns fit. For example, PMODE 3 with a 4×8 font gives corrected 32×12 cells, while PMODE 4 with 5×8 gives 51×24. SG 2×6 fonts in SG8/12/24 give corrected 32×8 cells. SG4 provides a corrected 21×5 bitmap console with the 2×6 preset; 32 columns do not fit.
 
 Native VDG glyphs are not resized: they remain 32×16. Editable fonts retain their dimensions; changing metrics requires rebuilding the renderer. This protects both the buffer and cursor cleanup.

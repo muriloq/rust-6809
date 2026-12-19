@@ -109,7 +109,7 @@ fn aspect<M:VideoMode>(){
 #[test]
 fn every_bitmap_preset_contains_lowercase_and_portuguese_glyphs(){
  use coco_graphics::font::*;
- let presets:[(&[u8],u8,u8);9]=[(&FONT_2X6,2,6),(&FONT_4X8,4,8),(&FONT_5X8,5,8),(&FONT_6X8,6,8),(&FONT_8X8,8,8),(&FONT_4X12,4,12),(&FONT_5X12,5,12),(&FONT_6X12,6,12),(&FONT_8X12,8,12)];
+ let presets:[(&[u8],u8,u8);10]=[(&FONT_3X8,3,8),(&FONT_2X6,2,6),(&FONT_4X8,4,8),(&FONT_5X8,5,8),(&FONT_6X8,6,8),(&FONT_8X8,8,8),(&FONT_4X12,4,12),(&FONT_5X12,5,12),(&FONT_6X12,6,12),(&FONT_8X12,8,12)];
  for(data,w,h)in presets{
   let f=Font::new(data,FONT_FIRST,w,h).unwrap();assert_eq!(f.glyph_count(),224);
   for ch in "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ".chars(){
@@ -133,4 +133,54 @@ fn editable_accents_and_mark_shapes_are_distinct(){
  assert_eq!((f.row(0xe7,6),f.row(0xe7,7)),(0x20,0x40));
  let mut data=FONT_6X8;let mut f=Font::from_mut(&mut data,32,6,8).unwrap();
  f.set_glyph(0xe3,&[0x84;8]).unwrap();for y in 0..8{assert_eq!(f.row(0xe3,y),0x84);}
+}
+
+#[cfg(feature="fonts")]
+#[test]
+fn tiny_uppercase_keeps_letters_distinct_without_resampling(){
+ use coco_graphics::font::FONT_3X3_UPPER;
+ let font=Font::new(&FONT_3X3_UPPER,32,3,3).unwrap();
+ let mut letters=Vec::new();
+ for code in b'A'..=b'Z'{
+  let rows=[font.row(code,0),font.row(code,1),font.row(code,2)];
+  assert!(rows.iter().any(|&row|row!=0));
+  assert!(rows.iter().all(|&row|row&31==0));
+  assert!(!letters.contains(&rows),"merged uppercase glyph: {}",code as char);
+  letters.push(rows);
+ }
+ assert_eq!([font.row(b' ',0),font.row(b' ',1),font.row(b' ',2)],[0;3]);
+ assert_eq!(font.row(b'a',0),font.row(b'?',0));
+ assert_ne!([font.row(b'!',0),font.row(b'!',1),font.row(b'!',2)],[0;3]);
+}
+
+#[cfg(feature="fonts")]
+#[test]
+fn five_row_uppercase_has_distinct_letters_and_narrow_punctuation(){
+ use coco_graphics::font::FONT_3X5_UPPER;
+ let font=Font::new(&FONT_3X5_UPPER,32,3,5).unwrap();let mut shapes=Vec::new();
+ for code in b'A'..=b'Z'{
+  let rows:Vec<_>=(0..5).map(|y|font.row(code,y)).collect();
+  assert_ne!(rows[0],0);assert_ne!(rows[4],0);
+  assert!(rows.iter().all(|&row|row&31==0));
+  assert!(!shapes.contains(&rows),"merged uppercase glyph: {}",code as char);shapes.push(rows);
+ }
+ let columns=|code|{let bits=(0..5).fold(0,|v,y|v|font.row(code,y));bits.count_ones()};
+ assert_eq!(columns(b'I'),1);assert_eq!(columns(b'!'),1);assert_eq!(columns(b'H'),3);
+ assert_eq!(columns(b' '),0);
+}
+
+#[cfg(feature="fonts")]
+#[test]
+fn five_by_five_uppercase_preserves_full_cells_and_letter_detail(){
+ use coco_graphics::font::FONT_5X5_UPPER;
+ let font=Font::new(&FONT_5X5_UPPER,32,5,5).unwrap();let mut shapes=Vec::new();
+ assert_eq!((font.width(),font.height()),(5,5));
+ for code in b'A'..=b'Z'{
+  let rows:Vec<_>=(0..5).map(|y|font.row(code,y)).collect();
+  assert_ne!(rows[0],0);assert_ne!(rows[4],0);
+  assert!(rows.iter().all(|&row|row&7==0));
+  assert!(!shapes.contains(&rows),"merged uppercase glyph: {}",code as char);shapes.push(rows);
+ }
+ assert_eq!(font.row(b'A',2),0xf8);assert_eq!(font.row(b'I',0),0x70);
+ assert_eq!((0..5).map(|y|font.row(b' ',y)).sum::<u8>(),0);
 }

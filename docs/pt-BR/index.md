@@ -34,3 +34,7 @@ A descrição dos modos físicos não depende das páginas BASIC de 1536 bytes. 
 - [Troca em disco e cache](swap.md).
 
 - [Release alpha: instalação, suporte e qualificação](release.md).
+
+- [Demonstração gráfica HDB-DOS](graphics-tour.md): nove modos, fontes legíveis, pontos quadrados e páginas fixas.
+
+- [Círculo e quatro fontes](circle-fonts.md): PMODE 4 verde, quatro fontes juntas e círculo de raio 77.

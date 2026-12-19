@@ -7,7 +7,7 @@ use core::ptr::{read_volatile,write_volatile};
 pub struct AnsiPalette{pub monochrome:[u8;8],pub indexed:[u8;8],pub semigraphics:[u8;8]}
 impl Default for AnsiPalette{fn default()->Self{Self{monochrome:[0,1,1,1,1,1,1,1],indexed:[0,1,2,3,0,1,2,3],semigraphics:[0,11,8,9,10,14,13,12]}}}
 /// PT: Texto sobre memória de vídeo ou RAM. EN: Text over video memory or ordinary RAM.
-pub struct TextRenderer<'f,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool}
+pub struct TextRenderer<'f,B:VideoMemory>{buffer:B,font:Option<Font<'f>>,size:Size,cell_width:u16,cell_height:u16,origin_x:u16,font_width:u8,font_height:u8,cursor:Option<Position>,policy:ColorConflictPolicy,palette:AnsiPalette,closed:bool}
 /// PT: Conveniência para texto em RAM. EN: Convenience type for text in RAM.
 pub type Framebuffer<'m,'f>=TextRenderer<'f,MemoryBuffer<'m>>;
 impl<'m> TextRenderer<'static,MemoryBuffer<'m>>{
@@ -20,7 +20,7 @@ impl<'f,B:VideoMemory> TextRenderer<'f,B>{
     /// PT: Política SG obrigatória; tamanhos de fonte são corrigidos para 4:3.
     /// EN: Explicit SG policy; font sizes are corrected for 4:3.
     pub fn from_video(mut buffer:B,font:Option<Font<'f>>,columns:u16,policy:ColorConflictPolicy)->Result<Self>{
-        if !matches!(columns,32|40|42|51){return Err(Error::InvalidInput);}
+        if !matches!(columns,21|32|40|42|51){return Err(Error::InvalidInput);}
         let mode=buffer.mode();if columns==42&&mode!=Mode::Pmode4{return Err(Error::InvalidInput);}let(w,h)=mode.pixels();
         let(width,height,fw,fh,rows)=if let Some(f)=&font{
             if !cfg!(feature="bitmap")||mode==Mode::Vdg{return Err(Error::Unsupported);}
@@ -37,7 +37,7 @@ impl<'f,B:VideoMemory> TextRenderer<'f,B>{
         let memory=buffer.memory_mut()?;if memory.len()<mode.bytes(){return Err(Error::BufferTooSmall);}
         let blank=if font.is_none(){0x60}else if mode.pia_bits()==0{0x80}else{0};
         for b in &mut memory[..mode.bytes()]{unsafe{write_volatile(b,blank);}}
-        Ok(Self{buffer,font,size:Size::new(columns,rows),cell_width:width,cell_height:height,font_width:fw,font_height:fh,cursor:None,policy,palette:AnsiPalette::default(),closed:false})
+        Ok(Self{buffer,font,size:Size::new(columns,rows),cell_width:width,cell_height:height,origin_x:if columns==21{(w-columns*width)/2}else{0},font_width:fw,font_height:fh,cursor:None,policy,palette:AnsiPalette::default(),closed:false})
     }
 
 #[doc = "PT: Operação `mode`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `mode`; arguments and return follow the signature under the type contract in the library guide."]
@@ -60,9 +60,9 @@ pub fn set_palette(&mut self,p:AnsiPalette)->Result<()>{
     fn toggle(&mut self,p:Position)->Result<()>{
         if self.font.is_none(){let repeat=self.mode().text_repeats();let memory=self.buffer.memory_mut()?;if memory.len()<512*repeat{return Err(Error::BufferTooSmall);}
             for y in 0..repeat{let o=(p.row as usize*repeat+y)*32+p.column as usize;unsafe{let b=memory.as_mut_ptr().add(o);write_volatile(b,read_volatile(b)^0x40);}}return Ok(());}
-        fn toggle<M:VideoMode>(memory:&mut[u8],p:Position,cw:u16,ch:u16)->Result<()>{let mut s=Surface::<M>::from_bytes(memory)?;for x in p.column*cw..(p.column+1)*cw{s.toggle_pixel(x,(p.row+1)*ch-1)?;}Ok(())}
+        fn toggle<M:VideoMode>(memory:&mut[u8],p:Position,cw:u16,ch:u16,origin:u16)->Result<()>{let mut s=Surface::<M>::from_bytes(memory)?;for x in origin+p.column*cw..origin+(p.column+1)*cw{s.toggle_pixel(x,(p.row+1)*ch-1)?;}Ok(())}
         let mode=self.mode();let memory=self.buffer.memory_mut()?;
-        dispatch!(mode,toggle(memory,p,self.cell_width,self.cell_height))
+        dispatch!(mode,toggle(memory,p,self.cell_width,self.cell_height,self.origin_x))
     }
     fn hide(&mut self)->Result<()>{if let Some(p)=self.cursor.take(){self.toggle(p)?;}Ok(())}
 }
@@ -80,28 +80,28 @@ impl<B:VideoMemory> CellRenderer for TextRenderer<'_,B>{
         if self.font.is_none(){let repeats=self.mode().text_repeats();let memory=self.buffer.memory_mut()?;if memory.len()<512*repeats{return Err(Error::BufferTooSmall);}
             let code=(cell.glyph.to_ascii_uppercase()&63)|if cell.style.inverse(){0}else{0x40};
             for y in 0..repeats{unsafe{write_volatile(memory.as_mut_ptr().add((p.row as usize*repeats+y)*32+p.column as usize),code);}}return Ok(());}
-        fn paint<M:VideoMode>(memory:&mut[u8],font:&Font<'_>,p:Position,c:Cell,cw:u16,ch:u16,palette:AnsiPalette,policy:ColorConflictPolicy)->Result<()>{
+        fn paint<M:VideoMode>(memory:&mut[u8],font:&Font<'_>,p:Position,c:Cell,cw:u16,ch:u16,origin:u16,palette:AnsiPalette,policy:ColorConflictPolicy)->Result<()>{
             let mut surface=Surface::<M>::from_bytes(memory)?;
             let(fg,bg)=if c.style.inverse(){(c.style.background(),c.style.foreground())}else{(c.style.foreground(),c.style.background())};
             let colors=if M::KIND==0{palette.monochrome}else if M::KIND==1{palette.indexed}else{palette.semigraphics};
             for y in 0..ch{let row=(y as u32*font.height()as u32/ch as u32)as u8;let bits=font.row(c.glyph,row);
                 for x in 0..cw{let column=(x as u32*font.width()as u32/cw as u32)as u8;
                     let on=bits&(0x80>>column)!=0 || c.style.underline()&&row==font.height()-1 || c.style.bold()&&column!=0&&bits&(0x80>>(column-1))!=0;
-                    surface.write_pixel(p.column*cw+x,p.row*ch+y,M::Color::from_code(colors[if on{fg}else{bg}as usize]),policy)?;
+                    surface.write_pixel(origin+p.column*cw+x,p.row*ch+y,M::Color::from_code(colors[if on{fg}else{bg}as usize]),policy)?;
                 }
             }Ok(())
         }
         let mode=self.mode();let memory=self.buffer.memory_mut()?;let font=self.font.as_ref().unwrap();
-        dispatch!(mode,paint(memory,font,p,cell,self.cell_width,self.cell_height,self.palette,self.policy))
+        dispatch!(mode,paint(memory,font,p,cell,self.cell_width,self.cell_height,self.origin_x,self.palette,self.policy))
     }
     fn copy_cells(&mut self,from:Position,size:Size,to:Position)->Result<()>{
         if self.closed{return Err(Error::Closed);}if !self.valid(from,size)||!self.valid(to,size){return Err(Error::InvalidInput);}self.hide()?;
         if self.font.is_none(){let repeat=self.mode().text_repeats();let rows=size.rows as usize*repeat;let memory=self.buffer.memory_mut()?;if memory.len()<512*repeat{return Err(Error::BufferTooSmall);}
             for j in 0..rows{let y=if to.row>from.row{rows-1-j}else{j};for i in 0..size.columns as usize{let x=if to.column>from.column{size.columns as usize-1-i}else{i};unsafe{let b=read_volatile(memory.as_ptr().add((from.row as usize*repeat+y)*32+from.column as usize+x));write_volatile(memory.as_mut_ptr().add((to.row as usize*repeat+y)*32+to.column as usize+x),b);}}}return Ok(());}
-        fn copy<M:VideoMode>(memory:&mut[u8],from:Position,size:Size,to:Position,cw:u16,ch:u16,policy:ColorConflictPolicy)->Result<()>{
-            let mut surface=Surface::<M>::from_bytes(memory)?;surface.copy_within((from.column*cw,from.row*ch),(size.columns*cw,size.rows*ch),(to.column*cw,to.row*ch),policy)?;Ok(())}
+        fn copy<M:VideoMode>(memory:&mut[u8],from:Position,size:Size,to:Position,cw:u16,ch:u16,origin:u16,policy:ColorConflictPolicy)->Result<()>{
+            let mut surface=Surface::<M>::from_bytes(memory)?;surface.copy_within((origin+from.column*cw,from.row*ch),(size.columns*cw,size.rows*ch),(origin+to.column*cw,to.row*ch),policy)?;Ok(())}
         let mode=self.mode();let memory=self.buffer.memory_mut()?;
-        dispatch!(mode,copy(memory,from,size,to,self.cell_width,self.cell_height,self.policy))
+        dispatch!(mode,copy(memory,from,size,to,self.cell_width,self.cell_height,self.origin_x,self.policy))
     }
     fn cursor(&mut self,p:Option<Position>)->Result<()>{if self.closed{return Err(Error::Closed);}if p.is_some_and(|p|p.column>=self.size.columns||p.row>=self.size.rows){return Err(Error::InvalidInput);}self.hide()?;if let Some(p)=p{self.toggle(p)?;self.cursor=Some(p);}Ok(())}
     fn close(&mut self)->Result<()>{if self.closed{return Ok(());}let hidden=self.hide();self.closed=true;let close=self.buffer.close().map_err(Error::from);hidden.and(close)}

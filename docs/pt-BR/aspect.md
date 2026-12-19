@@ -23,6 +23,6 @@ Um quadrado lógico de 32×32 em PMODE 3 ocupa aproximadamente 16×32 pixels nat
 
 Fontes bitmap são desenhadas com a mesma escala lógica nos dois eixos. O zoom automático é o maior entre `ceil(256/WIDTH)` e `ceil(192/HEIGHT)`. Um zoom explícito menor é rejeitado. A baixa resolução ainda impõe quantização; a correção não cria detalhes ausentes no hardware.
 
-O console tipado exige dimensões de célula nativas inteiras e valida se o número de colunas cabe. Por exemplo, PMODE 3 com fonte 4×8 forma 32×12 células corrigidas, enquanto PMODE 4 com 5×8 forma 51×24. Fontes SG 2×6 nos SG8/12/24 formam 32×8 células corrigidas. SG4 não oferece 32 colunas bitmap corrigidas com esses presets; use glifos nativos ou outro layout gráfico.
+O console tipado exige dimensões de célula nativas inteiras e valida se o número de colunas cabe. Por exemplo, PMODE 3 com fonte 4×8 forma 32×12 células corrigidas, enquanto PMODE 4 com 5×8 forma 51×24. Fontes SG 2×6 nos SG8/12/24 formam 32×8 células corrigidas. SG4 oferece um console bitmap corrigido de 21×5 com o preset 2×6; 32 colunas não cabem.
 
 Glifos nativos VDG não passam por redimensionamento: permanecem 32×16. Fontes editáveis mantêm suas dimensões; substituir as métricas requer reconstruir o renderizador. Isso protege tanto o buffer quanto a limpeza do cursor.

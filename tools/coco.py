@@ -227,6 +227,12 @@ class CoCo:
                 raise RunnerError("missing disk11.rom")
             args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"),
                      "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r'+self.input_text]
+        elif self.kind == "hdbdos-floppy":
+            if not self.firmware_rom or not self.firmware_rom.is_file():
+                raise RunnerError("HDB-DOS floppy requires its firmware ROM")
+            args += ["-cart", "rsdos", "-cart-rom", str(self.firmware_rom),
+                     "-load-fd0", str(self.artifact),
+                     "-type", 'DRIVE OFF\rDRIVE 0\rDIR\rRUN"TEST"\r'+self.input_text]
         elif self.kind == "hdbdos":
             if not self.firmware_rom or not self.firmware_rom.is_file():
                 raise RunnerError("HDB-DOS requires its pinned IDE firmware ROM")

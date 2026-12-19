@@ -335,19 +335,33 @@ fn bitmap_styles_work_in_every_renderable_mode_and_all_pmode4_columns(){
     let raw=d.memory().unwrap();let(w,h)=M::MODE.pixels();let zoom=((256+w-1)/w).max((192+h-1)/h);
     let cw=width as usize*zoom as usize*w as usize/256;let ch=height as usize*zoom as usize*h as usize/192;
     for y in 0..ch{for x in 0..w as usize{
-     let source_y=y*height as usize/ch;let inside=x>=(columns as usize-1)*cw&&x<columns as usize*cw;
-     let column=if inside{(x-(columns as usize-1)*cw)*width as usize/cw}else{255};
+     let origin=if columns==21{(w as usize-columns as usize*cw)/2}else{0};
+     let source_y=y*height as usize/ch;let inside=x>=origin+(columns as usize-1)*cw&&x<origin+columns as usize*cw;
+     let column=if inside{(x-origin-(columns as usize-1)*cw)*width as usize/cw}else{255};
      let expected=inside&&((source_y+1<height as usize&&(column==0||flags&1!=0&&column==1))||flags&2!=0&&source_y+1==height as usize);
      let code=if M::KIND==0{(raw[y*(w as usize/8)+x/8]>>(7-x%8))&1}
        else if M::KIND==1{(raw[y*(w as usize/4)+x/4]>>((3-x%4)*2))&3}
+       else if M::KIND==2{(raw[(y/2)*32+x/2]>>(3-((y%2)*2+x%2)))&1}
        else{(raw[y*32+x/2]>>if x%2==0{3}else{2})&1};
      assert_eq!(code!=0,expected,"{:?} cols={columns} flags={flags} x={x} y={y}",M::MODE);
     }}
     let oracle=raw.to_vec();
+    d.cursor(Some(Position::new(columns-1,0))).unwrap();d.cursor(None).unwrap();
+    assert_eq!(d.memory().unwrap(),oracle,"cursor restore {:?} cols={columns}",M::MODE);
+    let origin=if columns==21{(w as usize-columns as usize*cw)/2}else{0};
+    let mut copied=oracle.clone();
+    Surface::<M>::from_bytes(&mut copied).unwrap().copy_within(
+        ((origin+(columns as usize-1)*cw)as u16,0),(cw as u16,ch as u16),(origin as u16,ch as u16),ColorConflictPolicy::RecolorGroup).unwrap();
+    d.copy_cells(Position::new(columns-1,0),Size::new(1,1),Position::new(0,1)).unwrap();
+    assert_eq!(d.memory().unwrap(),copied,"cell copy {:?} cols={columns}",M::MODE);
     let mut dynamic_bytes=vec![0;M::BUFFER_BYTES];
     let mut dynamic=Framebuffer::bitmap(M::MODE,&mut dynamic_bytes,Font::new(&glyph,0xe3,width,height).unwrap(),columns,ColorConflictPolicy::RecolorGroup).unwrap();
     dynamic.draw_cell(Position::new(columns-1,0),Cell::new(0xe3,style)).unwrap();
     assert_eq!(dynamic.memory().unwrap(),oracle);
+    dynamic.cursor(Some(Position::new(columns-1,0))).unwrap();dynamic.cursor(None).unwrap();
+    assert_eq!(dynamic.memory().unwrap(),oracle);
+    dynamic.copy_cells(Position::new(columns-1,0),Size::new(1,1),Position::new(0,1)).unwrap();
+    assert_eq!(dynamic.memory().unwrap(),copied);
    }
    assert_eq!((bytes[0],bytes[M::BUFFER_BYTES+1]),(0x6d,0xa7));
   }
@@ -355,4 +369,6 @@ fn bitmap_styles_work_in_every_renderable_mode_and_all_pmode4_columns(){
  check::<Pmode0>(4,8,32);check::<Pmode1>(4,8,32);check::<Pmode2>(4,8,32);check::<Pmode3>(4,8,32);
  for(width,columns)in [(8,32),(6,40),(6,42),(5,51)]{check::<Pmode4>(width,8,columns);}
  check::<Sg8>(2,6,32);check::<Sg12>(2,6,32);check::<Sg24>(2,6,32);
+ check::<Pmode0>(4,8,21);check::<Pmode1>(4,8,21);check::<Pmode2>(4,8,21);check::<Pmode3>(4,8,21);check::<Pmode4>(8,8,21);
+ check::<Sg4>(2,6,21);check::<Sg8>(2,6,21);check::<Sg12>(2,6,21);check::<Sg24>(2,6,21);
 }

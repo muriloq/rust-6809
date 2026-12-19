@@ -291,3 +291,138 @@ pub static FONT_8X12: [u8; 2688] = resize::<2688>(8, 12);
 
 #[doc = "PT: Interface pública `FONT_4X12`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `FONT_4X12`; see the module contract and bilingual reference."]
 pub static FONT_4X12: [u8; 2688] = resize::<2688>(4, 12);
+
+/// PT: Fonte original mínima 3×3, ASCII 32–95, maiúsculas; não contém acentos.
+/// EN: Original minimal 3×3 font, ASCII 32–95, uppercase; no accents.
+/// Add at least one blank column/row between cells. Very small glyphs sacrifice
+/// detail: digit 0 and letter O intentionally share a shape. Unsupported
+/// punctuation uses `?`; lowercase callers should uppercase their text first.
+#[cfg(feature="fonts")]
+pub static FONT_3X3_UPPER:[u8;192]=tiny_upper();
+#[cfg(feature="fonts")]
+const fn tiny_upper()->[u8;192]{
+    // Three-bit rows, designed directly on the 3×3 grid, never resampled.
+    let letters:[[u8;3];26]=[
+        [2,7,5],[6,7,6],[3,4,3],[6,5,6],[7,6,7],[7,6,4],
+        [3,5,7],[5,7,5],[7,2,7],[1,5,7],[5,6,5],[4,4,7],
+        [7,7,5],[6,5,5],[7,5,7],[7,7,4],[7,5,3],[6,7,5],
+        [3,2,6],[7,2,2],[5,5,7],[5,5,2],[5,7,7],[5,2,5],
+        [5,2,2],[6,2,3],
+    ];
+    let digits:[[u8;3];10]=[[7,5,7],[2,6,2],[6,2,3],[7,3,7],[5,7,1],
+        [3,2,6],[4,7,7],[7,1,1],[7,7,7],[7,7,1]];
+    let mut bytes=[0;192];let mut c=32;
+    while c<96{
+        let rows=match c{
+            32=>[0,0,0],33=>[2,0,2],44=>[0,2,4],45=>[0,7,0],
+            46=>[0,0,2],47=>[1,2,4],58=>[2,0,2],61=>[7,0,7],
+            48..=57=>digits[c-48],65..=90=>letters[c-65],_=>[6,2,2],
+        };
+        let mut y=0;while y<3{bytes[(c-32)*3+y]=rows[y]<<5;y+=1;}c+=1;
+    }bytes
+}
+
+/// PT: Fonte original 3×5, ASCII 32–95, maiúsculas; margens externas ao bitmap.
+/// EN: Original 3×5 uppercase font, ASCII 32–95; margins are outside the bitmap.
+/// Trim empty side columns for proportional layout; space has no ink and needs
+/// an explicit advance. Lowercase and accents are intentionally not included.
+#[cfg(feature="fonts")]
+pub static FONT_3X5_UPPER:[u8;320]=small_upper();
+#[cfg(feature="fonts")]
+const fn small_upper()->[u8;320]{
+ let letters:[[u8;5];26]=[
+  [2,5,7,5,5],[6,5,6,5,6],[3,4,4,4,3],[6,5,5,5,6],
+  [7,4,6,4,7],[7,4,6,4,4],[3,4,5,5,3],[5,5,7,5,5],
+  [2,2,2,2,2],[1,1,1,5,2],[5,5,6,5,5],[4,4,4,4,7],
+  [5,7,7,5,5],[5,7,7,7,5],[2,5,5,5,2],[6,5,6,4,4],
+  [2,5,5,3,1],[6,5,6,5,5],[3,4,2,1,6],[7,2,2,2,2],
+  [5,5,5,5,7],[5,5,5,5,2],[5,5,7,7,5],[5,5,2,5,5],
+  [5,5,2,2,2],[7,1,2,4,7],
+ ];
+ let digits:[[u8;5];10]=[
+  [7,5,5,5,7],[2,6,2,2,7],[6,1,2,4,7],[6,1,2,1,6],[5,5,7,1,1],
+  [7,4,6,1,6],[3,4,7,5,7],[7,1,2,2,2],[7,5,7,5,7],[7,5,7,1,6],
+ ];
+ let mut out=[0;320];let mut c=32;
+ while c<96{
+  let rows=match c{
+   32=>[0,0,0,0,0],33=>[2,2,2,0,2],44=>[0,0,0,2,4],
+   45=>[0,0,7,0,0],46=>[0,0,0,0,2],47=>[1,1,2,4,4],
+   58=>[0,2,0,2,0],61=>[0,7,0,7,0],
+   48..=57=>digits[c-48],65..=90=>letters[c-65],_=>[6,1,2,0,2],
+  };
+  let mut y=0;while y<5{out[(c-32)*5+y]=rows[y]<<5;y+=1;}c+=1;
+ }out
+}
+
+/// PT: Fonte original monoespaçada 5×5, ASCII 32–95, somente maiúsculas.
+/// EN: Original monospaced 5×5 uppercase font, ASCII 32–95.
+/// The bitmap is five columns wide even for narrow punctuation and spaces.
+/// Add blank margins outside that cell; no lowercase or accented glyphs.
+#[cfg(feature="fonts")]
+pub static FONT_5X5_UPPER:[u8;320]=square_upper();
+#[cfg(feature="fonts")]
+const fn square_upper()->[u8;320]{
+ let letters:[[u8;5];26]=[
+  [14,17,31,17,17],[30,17,30,17,30],[15,16,16,16,15],[30,17,17,17,30],
+  [31,16,30,16,31],[31,16,30,16,16],[15,16,19,17,15],[17,17,31,17,17],
+  [14,4,4,4,14],[7,2,2,18,12],[17,18,28,18,17],[16,16,16,16,31],
+  [17,27,21,17,17],[17,25,21,19,17],[14,17,17,17,14],[30,17,30,16,16],
+  [14,17,21,18,13],[30,17,30,18,17],[15,16,14,1,30],[31,4,4,4,4],
+  [17,17,17,17,14],[17,17,17,10,4],[17,17,21,27,17],[17,10,4,10,17],
+  [17,10,4,4,4],[31,2,4,8,31],
+ ];
+ let digits:[[u8;5];10]=[
+  [14,19,21,25,14],[4,12,4,4,14],[30,1,14,16,31],[30,1,14,1,30],
+  [18,18,31,2,2],[31,16,30,1,30],[15,16,30,17,14],[31,2,4,8,8],
+  [14,17,14,17,14],[14,17,15,1,30],
+ ];
+ let mut out=[0;320];let mut c=32;
+ while c<96{
+  let rows=match c{
+   32=>[0;5],33=>[4,4,4,0,4],44=>[0,0,0,4,8],45=>[0,0,31,0,0],
+   46=>[0,0,0,0,4],47=>[1,2,4,8,16],58=>[0,4,0,4,0],61=>[0,31,0,31,0],
+   48..=57=>digits[c-48],65..=90=>letters[c-65],_=>[14,1,6,0,4],
+  };
+  let mut y=0;while y<5{out[(c-32)*5+y]=rows[y]<<3;y+=1;}c+=1;
+ }out
+}
+
+/// PT: Fonte monoespaçada estreita 3×8, com minúsculas e acentos pt-BR Latin-1.
+/// EN: Narrow monospaced 3×8 font with lowercase and Latin-1 pt-BR accents.
+/// Uses four-pixel cells including one blank margin, supporting even origins.
+/// Unavailable punctuation/extended symbols use `?`; U+00A0 is blank.
+#[cfg(feature="fonts")]
+pub static FONT_3X8:[u8;1792]=narrow_latin1();
+#[cfg(feature="fonts")]
+const fn narrow_latin1()->[u8;1792]{
+ let lower:[[u8;5];26]=[
+  [0,6,1,7,7],[4,4,6,5,6],[0,3,4,4,3],[1,1,3,5,3],
+  [0,2,5,6,3],[1,2,7,2,2],[0,3,5,3,6],[4,4,6,5,5],
+  [2,0,2,2,2],[1,0,1,5,2],[4,5,6,5,5],[6,2,2,2,7],
+  [0,5,7,7,5],[0,6,5,5,5],[0,2,5,5,2],[0,6,5,6,4],
+  [0,3,5,3,1],[0,6,5,4,4],[0,3,6,1,6],[2,7,2,2,1],
+  [0,5,5,5,3],[0,5,5,5,2],[0,5,7,7,2],[0,5,2,2,5],
+  [0,5,5,3,6],[0,7,1,2,7],
+ ];
+ let mut out=[0;1792];let mut code=32;
+ while code<128{
+  let mut y=0;while y<5{
+   out[(code-32)*8+2+y]=if code>=97&&code<=122{lower[code-97][y]<<5}else{
+    let source=if code<=95{code}else{63};FONT_3X5_UPPER[(source-32)*5+y]
+   };y+=1;
+  }
+  if code==95{out[(code-32)*8+7]=0xe0;}
+  code+=1;
+ }
+ while code<256{
+  if code!=160{
+   let (base,mark)=accented(code as u8);let dest=(code-32)*8;let source=(base as usize-32)*8;
+   let mut y=0;while y<8{out[dest+y]=out[source+y];y+=1;}
+   if mark==6{out[dest+7]=0x40;}else if mark!=0{
+    let(top,next)=match mark{1=>(0x80,0x40),2=>(0x20,0x40),3=>(0x40,0xa0),4=>(0xa0,0x40),_=>(0xa0,0)};
+    out[dest]=top;out[dest+1]=next;if base==b'i'{out[dest+2]=0;}
+   }
+  }code+=1;
+ }out
+}

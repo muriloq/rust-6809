@@ -34,3 +34,7 @@ Physical modes are independent of BASIC's 1536-byte pages. Drawing in RAM does n
 - [Disk-backed storage and caching](swap.md).
 
 - [Release alpha: installation, support and qualification](release.md).
+
+- [HDB-DOS graphics tour](graphics-tour.md): nine modes, readable fonts, square dots and stationary pages.
+
+- [Circle and four fonts](circle-fonts.md): green PMODE 4, four fonts together and a radius-77 circle.
