@@ -18,6 +18,10 @@ fn main(){
   asm.arg("-DTINY_ADVENTURE_MUSIC");
   println!("cargo:rerun-if-changed=src/music_ebdt.inc");
   println!("cargo:rerun-if-changed=src/music_score.inc");
+  if env::var_os("CARGO_FEATURE_MUSIC_FULL").is_some(){
+   asm.arg("-DTINY_EBDT_FULL");
+   println!("cargo:rerun-if-changed=src/music_full.inc");
+  }
  }
  assert!(asm.arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("r").arg(out.join("libtiny_entry.a")).arg(out.join("display.o")).status().unwrap().success());

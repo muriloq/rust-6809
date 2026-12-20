@@ -122,7 +122,7 @@ def check_loading_transition(trace, transition, footer):
 
 
 def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
-        language: str = "en", terminal: bool = False):
+        language: str = "en", terminal: bool = False, full_score: bool = False):
     labels = symbols(build / "game/program.map")
     output.mkdir(parents=True, exist_ok=True)
     disk = output / "test.dsk"
@@ -239,6 +239,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             check_loading_transition(trace, transition, footer)
         if "tiny_music_dac_write" in labels:
             writes = []
+            early_audio = "tiny_music_pre_scene" in labels
             # Sample several consecutive updates in a visible scene, well
             # away from the footer where the polling mixer is suspended.
             remote.until(labels["tiny_wobble_scan_done"])
@@ -246,26 +247,186 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             assert remote.read(0xff01, 1)[0] & 8 == 0 and remote.read(0xff03, 1)[0] & 8 == 0, (
                 "PIA 0 is not routing the internal DAC"
             )
-            for _ in range(24):
+            if "tiny_ebdt_pcm_base" in labels:
+                # The opening percussion enters before the first pitched
+                # note. Observe a nonzero sample without forcing a hit.
+                for _ in range(20):
+                    remote.until(labels["tiny_music_dac_write"])
+                    pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
+                    if pcm_base != labels["tiny_ebdt_silencio"] + 128:
+                        position = remote.read(0x283d, 1)[0]
+                        expected = remote.read(pcm_base - 128 + position - 1, 1)[0]
+                        assert expected and remote.registers()["a"] & 0xfc == expected
+                        assert all(
+                            remote.read(labels[f"tiny_music_step_{v}"] + 1, 2) == b"\0\0"
+                            for v in "abc"
+                        ), "opening DAC output was not isolated percussion"
+                        break
+                    remote.until(labels["tiny_wobble_scan_done"])
+                else:
+                    raise AssertionError("no PCM hit in the opening fields")
+            for _ in range(60):
+                if early_audio:
+                    remote.until(labels["tiny_music_scene"])
                 remote.until(labels["tiny_music_dac_write"])
+                if any(remote.read(labels[f"tiny_music_step_{voice}"] + 1, 2) != b"\0\0"
+                       for voice in "abc"):
+                    break
+                remote.until(labels["tiny_wobble_scan_done"])
+            else:
+                raise AssertionError("no audible note within one second")
+            for index in range(24):
+                if index:
+                    remote.until(labels["tiny_music_dac_write"])
                 if writes:
                     assert remote.read(0xff20, 1)[0] & 0xfc == writes[-1][1] & 0xfc
-                writes.append((ticks(remote), remote.registers()["a"]))
+                registers = remote.registers()
+                assert registers["cc"] & 0x50 == 0x50, "IRQ or FIRQ enabled in polling mixer"
+                writes.append((ticks(remote), registers["a"]))
             assert len({value for _, value in writes}) > 1, "DAC output did not oscillate"
             intervals = [((b - a) & 0xffffffff) for (a, _), (b, _) in zip(writes, writes[1:])]
             assert all(abs(interval - 4 * 912) <= 128 for interval in intervals), intervals
-            score, end = labels["tiny_music_score"], labels["tiny_music_end"]
-            cursor = int.from_bytes(remote.read(0x2832, 2), "big")
-            assert score < cursor <= end and (cursor - score) % 3 == 0
-            assert remote.command("Z2,2832,2") == "OK"
-            iterations = (end - score) // 3 + 1
-            for _ in range(iterations):
-                assert remote.command("c") == "S05"
-                expected = score + 3 if cursor == end else cursor + 3
+            if "tiny_ebdt_footer_write" in labels:
+                for _ in range(4):
+                    remote.until(labels["tiny_music_dac_write"])
+                scene_end = ticks(remote)
+                phase = [
+                    int.from_bytes(remote.read(labels[f"tiny_music_phase_{v}"] + 1, 2), "big")
+                    for v in "abc"
+                ]
+                step = [
+                    int.from_bytes(remote.read(labels[f"tiny_music_step_{v}"] + 1, 2), "big")
+                    for v in "abc"
+                ]
+                triangle = remote.read(labels["tiny_ebdt_triangle"], 256)
+                pcm = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
+                pcm_position = remote.read(0x283d, 1)[0]
+                footer_times = []
+                for index in range(6):
+                    remote.until(labels["tiny_ebdt_footer_write"])
+                    state = remote.registers()
+                    assert state["cc"] & 0x50 == 0x50
+                    assert state["a"] == remote.read(state["x"] + 1, 1)[0]
+                    periods = 9 + 2 * index
+                    tone = sum(
+                        triangle[(((p + periods * s) & 0xffff) >> 8) ^ 128]
+                        for p, s in zip(phase, step)
+                    )
+                    percussion = remote.read(pcm - 128 + min(255, pcm_position + periods - 1), 1)[0]
+                    assert state["a"] & 0xfc == tone + percussion, (
+                        index, state["a"], tone, percussion, phase, step, pcm_position,
+                        hex(state["x"]), hex(labels["tiny_ebdt_footer"]), ticks(remote) - scene_end,
+                        remote.read(labels["tiny_ebdt_footer"], 6).hex(),
+                    )
+                    footer_times.append(ticks(remote))
+                first_gap = (footer_times[0] - scene_end) & 0xffffffff
+                assert abs(first_gap - 9 * 4 * 912) <= 2 * 912 + 128, first_gap
+                for first, second in zip(footer_times, footer_times[1:]):
+                    assert (second - first) & 0xffffffff == 8 * 912, footer_times
+                if early_audio:
+                    remote.until(labels["tiny_music_pre_scene"])
+                    early_times = []
+                    for _ in range(8):
+                        remote.until(labels["tiny_music_dac_write"])
+                        early_times.append(ticks(remote))
+                    remote.until(labels["tiny_music_scene"])
+                    remote.until(labels["tiny_music_dac_write"])
+                    spans = [footer_times[-1], *early_times, ticks(remote)]
+                    gaps = [(b - a) & 0xffffffff for a, b in zip(spans, spans[1:])]
+                    assert max(gaps) < 50 * 912, gaps
+                    assert all(abs(delta - 4 * 912) <= 128 for delta in gaps[1:-1]), gaps
+                    print(f"Eight early DAC updates, longest hold {max(gaps) / 14_318.18:.2f} ms", flush=True)
+                else:
+                    remote.until(labels["tiny_music_dac_write"])
+                    gap = (ticks(remote) - footer_times[-1]) & 0xffffffff
+                    assert gap < 100 * 912, gap
+                    print(f"Six footer DAC updates, then {gap / 14_318.18:.2f} ms until the scene", flush=True)
+            if "tiny_ebdt_song_loop" in labels:
+                if "tiny_ebdt_triangle" in labels:
+                    triangle = remote.read(labels["tiny_ebdt_triangle"], 256)
+                    previous = None
+                    gaps = 0
+                    field_gaps = window_gaps = 0
+                    observed = []
+                    for _ in range(660):
+                        remote.until(labels["tiny_music_dac_write"])
+                        now = ticks(remote)
+                        phases = [
+                            int.from_bytes(remote.read(labels[f"tiny_music_phase_{v}"] + 1, 2), "big")
+                            for v in "abc"
+                        ]
+                        steps = [
+                            int.from_bytes(remote.read(labels[f"tiny_music_step_{v}"] + 1, 2), "big")
+                            for v in "abc"
+                        ]
+                        tones = sum(triangle[(phase >> 8) ^ 128] for phase in phases)
+                        pcm_end = remote.read(0x283d, 1)[0]
+                        pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
+                        pcm = remote.read(pcm_base - 128 + max(0, pcm_end - 1), 1)[0]
+                        assert remote.registers()["a"] & 0xfc == tones + pcm
+                        if previous is not None:
+                            then, old_phases, old_steps = previous
+                            elapsed = (now - then) & 0xffffffff
+                            if elapsed > 4 * 912 + 128:
+                                observed.append((elapsed, old_steps, steps))
+                                if early_audio:
+                                    field_boundary = elapsed > 24 * 912
+                                    if field_boundary:
+                                        # The previous field has generated 19
+                                        # slots beyond the last scene DAC write.
+                                        # Its parity still controls the gap here.
+                                        parity = remote.read(labels["tiny_wobble_delay"], 1)[0] & 1
+                                        slots = 19 + 8 + parity + 1
+                                    else:
+                                        slots = 3
+                                    assert abs(elapsed - slots * 4 * 912) <= 4 * 912, (elapsed, slots)
+                                else:
+                                    slots = round(elapsed / (4 * 912))
+                                for phase, old_phase, step, old_step in zip(phases, old_phases, steps, old_steps):
+                                    if step and old_step:
+                                        assert phase == (old_phase + (slots - 1) * old_step + step) & 0xffff, (
+                                            elapsed, slots, phase, old_phase, step, old_step
+                                        )
+                                        gaps += 1
+                                        if early_audio:
+                                            if field_boundary:
+                                                field_gaps += 1
+                                            else:
+                                                window_gaps += 1
+                        previous = now, phases, steps
+                        enough_gaps = field_gaps and window_gaps if early_audio else gaps >= 2
+                        if enough_gaps:
+                            break
+                    assert gaps, ("no active tone checked across a raster gap", observed)
+                    if early_audio:
+                        assert field_gaps and window_gaps, observed
+                    print("Triangle/PCM DAC samples and phase across raster gaps verified", flush=True)
+                remaining = int.from_bytes(remote.read(0x283b, 2), "big")
+                assert 5900 < remaining < 6048, remaining
+                if full_score:
+                    start = ticks(remote)
+                    until("tiny_ebdt_song_loop")
+                    elapsed = (ticks(remote) - start) & 0xffffffff
+                    seconds = elapsed / 14_318_180
+                    assert 117 < seconds < 123, seconds
+                    remote.until(labels["tiny_wobble_scan_done"])
+                    remaining = int.from_bytes(remote.read(0x283b, 2), "big")
+                    assert remaining == 6047, remaining
+                    print(f"Complete EBDT score reached its loop after {seconds:.2f} s", flush=True)
+                print("Music DAC waveform and four-HS cadence verified", flush=True)
+            else:
+                score, end = labels["tiny_music_score"], labels["tiny_music_end"]
                 cursor = int.from_bytes(remote.read(0x2832, 2), "big")
-                assert cursor == expected, (cursor, expected)
-            assert remote.command("z2,2832,2") == "OK"
-            print("Mountain King DAC waveform, four-HS cadence and score loop verified", flush=True)
+                assert score < cursor <= end and (cursor - score) % 4 == 0
+                assert remote.command("Z2,2832,2") == "OK"
+                iterations = (end - score) // 4 + 1
+                for _ in range(iterations):
+                    assert remote.command("c") == "S05"
+                    expected = score + 4 if cursor == end else cursor + 4
+                    cursor = int.from_bytes(remote.read(0x2832, 2), "big")
+                    assert cursor == expected, (cursor, expected)
+                assert remote.command("z2,2832,2") == "OK"
+                print("Music DAC waveform, four-HS cadence and score loop verified", flush=True)
         press("1")
         until("tiny_game_waiting")
         crop, footer = verify("BEGINNING")
@@ -375,12 +536,13 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--language", choices=["en", "pt-BR"], default="en")
     parser.add_argument("--terminal", action="store_true", help="exit by Enter on the DROP ending")
+    parser.add_argument("--full-score", action="store_true", help="wait for the complete EBDT loop")
     parser.add_argument("--raster-trace", type=Path, help="capture with the patched XRoar selected by XROAR")
     args = parser.parse_args()
     build = args.build.resolve()
     output = (args.output or build / "xroar-console-smoke").resolve()
     trace = args.raster_trace.resolve() if args.raster_trace else None
-    run(build, args.assets.resolve(), output, trace, args.language, args.terminal)
+    run(build, args.assets.resolve(), output, trace, args.language, args.terminal, args.full_score)
 
 
 if __name__ == "__main__":

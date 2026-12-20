@@ -27,6 +27,9 @@ tiny_wobble_start:
  anda #7
  ora #$f0
  sta tiny_wobble_pm
+#ifdef TINY_EBDT_FULL
+ sta .Lpcm_reload_mode+1
+#endif
  lda #1
  sta tiny_wobble_active
 .Lstart_saved:
@@ -196,6 +199,21 @@ tiny_wobble_wait_fs:
  clr <$c4
  /* In both phases reach the same HS before entering the footer loop. */
  ldb tiny_wobble_delay
+#ifdef TINY_EBDT_FULL
+ tst music_on
+ beq tiny_wobble_wait_hs
+ pshs b
+ tst <$00
+ lbsr tiny_music_pre_scene
+ lbsr tiny_ebdt_between_windows
+ puls b
+ subb #36
+ /* The first remaining edge can already be latched when the
+  * mixer returns. Count it before the ordinary SYNC loop clears it. */
+.Learly_last_edge:
+ lda <$01
+ bpl .Learly_last_edge
+#endif
 tiny_wobble_wait_hs:
  tst <$00
  sync
@@ -246,7 +264,18 @@ tiny_wobble_wait_hs:
  lda <$00
  decb
  lbsr tiny_music_scene
+#ifdef TINY_EBDT_FULL
+ ldx #tiny_ebdt_footer-2
+.Lscene_music_tail:
+ lda <$01
+ bpl .Lscene_music_tail
+ lda <$00
+ decb
+ bne .Lscene_music_tail
+ lbra .Lpcm_footer
+#else
  bra .Lscene_wait
+#endif
 .Lscene_ack:
 #endif
  lda <$00
@@ -339,15 +368,146 @@ tiny_wobble_to_pmode:
  orcc #0
  nop
  stb <$22
+.Lfooter_done:
  lda tiny_wobble_sg
  sta <$22
  lbsr tiny_wobble_scan
 #ifdef TINY_ADVENTURE_MUSIC
+#ifdef TINY_EBDT_FULL
+ /* A key transition can hand control to the foreground for scrolling
+  * or a scene change. Leave that field's blanking time to the game. */
+ cmpb music_key
+ beq .Lmusic_normal_field
+ stb music_key
+ bra .Lmusic_after_frame
+.Lmusic_normal_field:
  pshs b
+ lbsr tiny_ebdt_skip
+#else
+ pshs b
+#endif
  lbsr tiny_music_frame
  puls b
+.Lmusic_after_frame:
 #endif
  puls u,y,x,dp,cc,pc
+
+#ifdef TINY_EBDT_FULL
+/* Keep the 13-cycle slot between LEAY/branch and the SG4 write.
+ * On one line of eight it writes a buffered sample, and on the
+ * previous line it advances the buffer pointer. */
+.macro pcm_line_start
+ sync
+ .rept 4
+ nop
+ .endr
+ sta <$22
+ tst <$00
+ leay -1,y
+.endm
+
+.macro pcm_padding
+ .rept 4
+ nop
+ .endr
+ orcc #0
+ nop
+.endm
+
+.macro pcm_plain next
+ pcm_line_start
+ orcc #0
+ pcm_padding
+ stb <$22
+ bra \next
+.endm
+
+.Lpcm_footer:
+ ldy #48
+ ldb tiny_wobble_pm
+ andb #$17
+ lda tiny_wobble_delay
+ bita #1
+ bne .Lpcm_advanced
+ lda tiny_wobble_pm
+ sync
+ tst <$00
+ .rept 15
+ nop
+ .endr
+ stb <$22
+ bra .Lpcm_line0
+.Lpcm_advanced:
+ lda tiny_wobble_pm
+ sync
+ tst <$00
+ .rept 15
+ nop
+ .endr
+ stb <$22
+ sync
+ sta <$c4
+ nop
+ nop
+ sta <$22
+ tst <$00
+ leay -1,y
+ orcc #0
+ pcm_padding
+ stb <$22
+ sync
+ sta <$c5
+ nop
+ nop
+ sta <$22
+ tst <$00
+ leay -1,y
+ orcc #0
+ pcm_padding
+ stb <$22
+ bra .Lpcm_line2
+.Lpcm_line0:
+ pcm_plain .Lpcm_line1
+.Lpcm_line1:
+ pcm_plain .Lpcm_line2
+.Lpcm_line2:
+ pcm_line_start
+ orcc #0
+ leax 1,x
+ .rept 4
+ nop
+ .endr
+ stb <$22
+ bra .Lpcm_line3
+.Lpcm_line3:
+ pcm_line_start
+ orcc #0
+ lda 1,x
+.globl tiny_ebdt_footer_write
+tiny_ebdt_footer_write:
+ sta <$20
+.Lpcm_reload_mode:
+ lda #$f0
+ nop
+ stb <$22
+ bra .Lpcm_line4
+.Lpcm_line4:
+ pcm_plain .Lpcm_line5
+.Lpcm_line5:
+ pcm_plain .Lpcm_line6
+.Lpcm_line6:
+ pcm_plain .Lpcm_line7
+.Lpcm_line7:
+ pcm_line_start
+ beq .Lpcm_last
+ pcm_padding
+ stb <$22
+ lbra .Lpcm_line0
+.Lpcm_last:
+ pcm_padding
+ stb <$22
+ lbra .Lfooter_done
+#endif
 
 /* 4 + (14 * 112) + 5 = 1577 cycles per call, excluding LBSR. */
 .Lcopy_row:
@@ -386,6 +546,9 @@ tiny_footer_queue:
  ldd 6,x
  std tiny_footer_sources+6
  lda #1
+#ifdef TINY_EBDT_FULL
+ sta music_copied
+#endif
  sta tiny_footer_pending
  rts
 

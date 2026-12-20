@@ -1,3 +1,4 @@
+#[cfg(not(feature="music-full"))]
 use csv::ReaderBuilder;
 use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
@@ -12,6 +13,7 @@ struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
 struct StoryEntry{tag:&'static str,image:u8,options:&'static[u8],offset:[u16;2],length:[u16;2]}
 include!("story_index.rs");
 
+#[cfg(not(feature="music-full"))]
 #[inline(never)]
 fn scene(portuguese:bool, tag: &str) -> Result<Option<Sentence>, &'static str> {
     let Some(entry)=STORY_INDEX.iter().find(|entry|entry.tag==tag)else{return Ok(None);};
@@ -49,6 +51,30 @@ fn scene(portuguese:bool, tag: &str) -> Result<Option<Sentence>, &'static str> {
     Ok(found)
 }
 
+
+
+#[cfg(feature="music-full")]
+include!("packed_index.rs");
+
+#[cfg(feature="music-full")]
+#[inline(never)]
+fn scene(portuguese:bool, tag:&str)->Result<Option<Sentence>, &'static str>{
+ let Some(index)=STORY_INDEX.iter().position(|scene|scene.tag==tag)else{return Ok(None);};
+ let (offset,length)=PACKED_STORY[portuguese as usize][index];
+ let mut file=fs::File::open("SCENES.DAT").map_err(|_|"Cannot open SCENES.DAT")?;
+ file.seek(SeekFrom::Start(offset as u64)).map_err(|_|"Cannot seek SCENES.DAT")?;
+ let mut block=vec![0;length as usize];
+ file.read_exact(&mut block).map_err(|_|"Cannot read SCENES.DAT block")?;
+ let health=i16::from_be_bytes([block[0],block[1]]);
+ let mut fields=core::str::from_utf8(&block[2..]).map_err(|_|"Invalid SCENES.DAT record")?.split('\0');
+ let text=fields.next().unwrap_or("").to_string();
+ let mut options=Vec::new();
+ while let Some(tag)=fields.next(){
+  let text=fields.next().ok_or("Invalid SCENES.DAT option")?;
+  options.push(Choice{tag:tag.to_string(),text:text.to_string()});
+ }
+ Ok(Some(Sentence{image:STORY_INDEX[index].image,text,health,options}))
+}
 
 
 unsafe extern "C"{
