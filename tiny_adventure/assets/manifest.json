@@ -1,0 +1,274 @@
+{
+  "status": "VERIFIED",
+  "count": 16,
+  "mode": "Wobblemode",
+  "width": 256,
+  "height": 192,
+  "stride": 32,
+  "framebuffer_bytes": 6144,
+  "originals_unchanged": true,
+  "framing": "Full image resized with Lanczos; no crop",
+  "converter": "/home/muriloq/ebdt/CoCo/abertura/gerar_wobblemode.py",
+  "converter_sha256": "f0ccd0d5dd6114ff0c1fc0c57c0d1d103ae643ad4293de0c2bb2a53727b79218",
+  "vdg_font_sha256": "326eecc503e7592f5e50be40e63a2462bb16e5319237abc2f1c93f4219e018d1",
+  "preview": "Linear-light average of two fields; not an emulator capture",
+  "verification": "Independent alpha/SG glyph-bit decoder agrees with every preview pixel; BIN payload equals RAW",
+  "images": [
+    {
+      "source": "scene_01.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "42664a6855542535559095a5ca0d02b25aeb1f9b9cccd8dfae00ac5074a51505",
+      "situation_record": 2,
+      "raw": "SC02-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "c9f57909684d6bbb939cc99cf9dd78032ecab991af24b0036d76229867853d22",
+      "preview": "SC02-WOBBLE.png",
+      "preview_sha256": "b43e527c6db1851818026ea283cd345d5351dd02ce21be54dbf0c2b2c8214208",
+      "decb": "SC02-WOBBLE.BIN",
+      "decb_sha256": "d07f34fe268f271f1b4fba142c1607c98825b6c210af8feb5646aaeac9a5c64e"
+    },
+    {
+      "source": "scene_02.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "954d46cce6b2bdbcf6b4cd6bcbc39d1c3ff13862b9f990e9ac32e121b686d06c",
+      "situation_record": 4,
+      "raw": "SC04-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "7f7fdc8d7cd462e59bc956bd73972d924bb9a5d206408e62b8a934cceb9b0b4f",
+      "preview": "SC04-WOBBLE.png",
+      "preview_sha256": "1618c42a5bdab9450325de0b7b9a5a091c12ad48a1e604273a458f0719860b3c",
+      "decb": "SC04-WOBBLE.BIN",
+      "decb_sha256": "222846adf70706a72bc3c7ab3ca561d9fb45b3f21ba450a2c8c3b00ca3b10730"
+    },
+    {
+      "source": "scene_03.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "e593b60e57f3d43d1f56d5ee7367e1973c19cb1b923a8f2c9967df484e3ac1e8",
+      "situation_record": 7,
+      "raw": "SC07-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "237929b662b09f803aa26f1fb91d658ca5235f470f690e2d8ad8193b10d942b3",
+      "preview": "SC07-WOBBLE.png",
+      "preview_sha256": "070efcc4119910123e3c444f5bb8848eb841836e52208645da2d0c732bcc7df9",
+      "decb": "SC07-WOBBLE.BIN",
+      "decb_sha256": "40d3c55b54a16cc6c6856a63472da2edf9f550ff473a0c18dfe80d757c7c3817"
+    },
+    {
+      "source": "scene_04.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "c9dcc15b93871446600e04beef9a91f65832459f659ec8cdc485038da431d018",
+      "situation_record": 8,
+      "raw": "SC08-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "901f44faf81de00a9a926eba003653cc5054abc42b4d6725ab679b98c9a9223c",
+      "preview": "SC08-WOBBLE.png",
+      "preview_sha256": "83b57ba7cb612a0dabfc03d2cf5fe042201f9bb0cde9badef3d07b6587b30d2b",
+      "decb": "SC08-WOBBLE.BIN",
+      "decb_sha256": "d6f86aee2d900b3461b66f749ca8c0df6d05d4ac68e4adb6ac9e919474f79eb6"
+    },
+    {
+      "source": "scene_05.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "d8539f1b8b444841825cb3f2efc62256758eaac39914fa35f709d58a11530115",
+      "situation_record": 10,
+      "raw": "SC10-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "3971da82f548d7cfba83c29c9741d0157797071dd92cf4762218b254fbf50860",
+      "preview": "SC10-WOBBLE.png",
+      "preview_sha256": "75ffb0d11ecf8174d89dbfa674d55b8852bd7ca93df8184ce3486945539719f0",
+      "decb": "SC10-WOBBLE.BIN",
+      "decb_sha256": "c34d98ee67201f91ea75a62ebed9204436a49c1e59a5964f1aaccc2e00604c3e"
+    },
+    {
+      "source": "scene_06.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "0480ec872bcc2d391c5ed3d35b0840a9922fdd348824fa2f6116780313cdc869",
+      "situation_record": 13,
+      "raw": "SC13-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "78522f2ac1c5562006b4d4a0ab6ce391fb61ceb337e4c9e9fd97691fb79603c4",
+      "preview": "SC13-WOBBLE.png",
+      "preview_sha256": "7da80dc67b0b424734b7954dcab45cc15370c38cb2704eae7e2364cb3314bff3",
+      "decb": "SC13-WOBBLE.BIN",
+      "decb_sha256": "daefdb8f503421872c06840e05a9e7c26a312ac99843823562e85563f60e02f6"
+    },
+    {
+      "source": "scene_07.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "64ff29ada389a82bb5f8b44892befb49c61ca53e44fb84464550108b8073bef4",
+      "situation_record": 14,
+      "raw": "SC14-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "b7b5175b0487747235e8fad24a9b2d139216f8fc7926d4af1d04e799f83a9d75",
+      "preview": "SC14-WOBBLE.png",
+      "preview_sha256": "253cd66cd9ec28bd186ba1a7a2e5a7a885111692685baf049703cf626de628b1",
+      "decb": "SC14-WOBBLE.BIN",
+      "decb_sha256": "8a4c60c563243110afbc2a8c220be9ecddaf570b92fbc46a5c813a6f04d4b779"
+    },
+    {
+      "source": "scene_08.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "360af6e45e45ce645556003ece26e5b0f561c4def5e1456c5c45299ac0d24eae",
+      "situation_record": 17,
+      "raw": "SC17-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "abfc86045103c98689b720026e1ec4e03ead0cca27af1c39edcb8a02b9eb6394",
+      "preview": "SC17-WOBBLE.png",
+      "preview_sha256": "b712855918497875826653963a515dd39cd005dd8b3cb206ac54016e155aa4f3",
+      "decb": "SC17-WOBBLE.BIN",
+      "decb_sha256": "a2257bf552169ed6cac68b20cb8f56c1170da3415f10ce6ea8388d1d32c6f259"
+    },
+    {
+      "source": "scene_09.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "6de0cce1ecc16c985d41b9d08003e0de5546c6a768e4fd9d09ccbe6d7a77bb0f",
+      "situation_record": 20,
+      "raw": "SC20-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "82820bc766160b6aa6d973d648e2c6709536115f02c5c79ee80ddafe3aff4e75",
+      "preview": "SC20-WOBBLE.png",
+      "preview_sha256": "0d390f73d8cd4b73edff4a16fd509611c470c6c50aaee91170b94d73a8ccbc71",
+      "decb": "SC20-WOBBLE.BIN",
+      "decb_sha256": "5e2cc59d0ae1b576d7144df75db8f30dd485b5313a2d784ec41c1e4cad5cd032"
+    },
+    {
+      "source": "scene_10.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "ada061679fc9badf948fe405c74074395de65789541d76e04ebc7a6b2eb73034",
+      "situation_record": 21,
+      "raw": "SC21-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "5376bc823e4ca855044be498ceaeae4acc926abe17fa7a83e1a43c1e9e4e399c",
+      "preview": "SC21-WOBBLE.png",
+      "preview_sha256": "911014e460106cd7ecffcd77a00de60d350f2db11b0cc43df379983ef857ef4d",
+      "decb": "SC21-WOBBLE.BIN",
+      "decb_sha256": "947498578c508f024682374a62273ef2e6ca49c516f80ba8f13849ddff7082e8"
+    },
+    {
+      "source": "scene_11.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "f7ba68df41026abbae3007414fbc6545de42484cefe78c4774af93a1e0124054",
+      "situation_record": 24,
+      "raw": "SC24-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "a88589a1fafefbfa9a9aae6f2d1450e2590bc0f11999c091ee7d4a8084baafdd",
+      "preview": "SC24-WOBBLE.png",
+      "preview_sha256": "8c28d0086eac4d409a754a37872a5973399f329a3469fe19f475e8fe5c316f4a",
+      "decb": "SC24-WOBBLE.BIN",
+      "decb_sha256": "608967497c13d5e1b11511e373d54cdef8483a5f050efc754054ce56f3db6507"
+    },
+    {
+      "source": "scene_12.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "3a8ed02fc9a5d692092737966e891a22282be00a047b4882dae222e7032193c5",
+      "situation_record": 26,
+      "raw": "SC26-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "242f387cd5c9b6a8a9c47bc71c9640aa787d8b5212d1171b29b5b04de5b3a901",
+      "preview": "SC26-WOBBLE.png",
+      "preview_sha256": "6c2c838dcff13a5722e02c49ad617a1ad60d45512839ecb6c924494984f1203b",
+      "decb": "SC26-WOBBLE.BIN",
+      "decb_sha256": "1dbc11148f09d07a84a69cb97ca9d7b54a1eb5ad6b7955877548a88199df5014"
+    },
+    {
+      "source": "scene_13.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "27b8d288c622f9740d729832718a1953b29f6dcc9a8fd3b218df34c89e70a39c",
+      "situation_record": 30,
+      "raw": "SC30-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "f2872127839fd8241a15cc5ccd2c3132041ee7e0960d6b7aa0be19abb7686c2f",
+      "preview": "SC30-WOBBLE.png",
+      "preview_sha256": "27f9095a463b8578c29bc0076003504e71db2c8e50305b4028964741459f354a",
+      "decb": "SC30-WOBBLE.BIN",
+      "decb_sha256": "6647d3728a4a5c99319ffad047675c5913344321fe9c14180c8fa55286ff3e6b"
+    },
+    {
+      "source": "scene_14.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "fe8aef659919bfa327092d31ffa4af7e5632ba018943ee6dc865ebf31977695c",
+      "situation_record": 33,
+      "raw": "SC33-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "32a5ef32a4167d17f7603348cce8d508625fcb9384d1667ef83f7360d0c8a94a",
+      "preview": "SC33-WOBBLE.png",
+      "preview_sha256": "5c7144131f6ed37752895bd464b9bb2039e974bef56e452c5ce15ddfe9dd4d82",
+      "decb": "SC33-WOBBLE.BIN",
+      "decb_sha256": "957dedae6806de96a3bc3eeea11dc7eb30459137495e54f6f94447661ddcb695"
+    },
+    {
+      "source": "scene_15.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "68a50f4bedc26737280374310832707b006c44035e2681167edf539daa323ab1",
+      "situation_record": 35,
+      "raw": "SC35-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "eac2f34b579abe1efd68338ef498b9cb1f1190554fb458d607d561a842feaa1c",
+      "preview": "SC35-WOBBLE.png",
+      "preview_sha256": "790de6dade07b1127857fbef3f5eb102ad5e91bb1924a86e920e177adb8e38c2",
+      "decb": "SC35-WOBBLE.BIN",
+      "decb_sha256": "da78e7a345d05b45ebdace2f53f4f51c6fccb3a68802fb2615a1e3c265ee58ac"
+    },
+    {
+      "source": "scene_16.png",
+      "source_size": [
+        592,
+        444
+      ],
+      "source_sha256": "9af3f41ad0aa9615f31ab4d0fb17c8f9eca88152802e4503501401b53d60ae6b",
+      "situation_record": 37,
+      "raw": "SC37-WOBBLE.raw",
+      "raw_bytes": 6144,
+      "raw_sha256": "e19d5edebbfacbd890fb7899e1daa08f23ac01f5c7394382548b26ff3fff305b",
+      "preview": "SC37-WOBBLE.png",
+      "preview_sha256": "a57a2c39b63842959aea7d6287cd7d6e6e1347559bda0af53d81be461b22e7fb",
+      "decb": "SC37-WOBBLE.BIN",
+      "decb_sha256": "26a5c9254d31526713b2633b2187890b12df049cc86b143e9cf3194f096c499c"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ class StoryIndexTests(unittest.TestCase):
             self.assertEqual(records(block), rows)
             self.assertEqual(entry['image'], image)
             self.assertEqual(entry['tag'], rows[0][1].strip())
+            self.assertEqual(entry['options'], [row[1].strip() for row in rows[1:] if row and row[0].strip() == 'OPTION'])
         return entries
 
     def test_both_real_stories(self):
@@ -37,6 +38,8 @@ class StoryIndexTests(unittest.TestCase):
             self.assertEqual(len(self.check_blocks(data)), 16)
         source, indexes = rust_index(english, portuguese)
         self.assertIn('STORY_INDEX', source)
+        self.assertIn('options:&[1]', source)
+        self.assertIn('options:&[255]', source)
         self.assertEqual(len(indexes), 2)
         self.assertNotEqual(indexes[0][2]['offset'], indexes[1][2]['offset'])
 

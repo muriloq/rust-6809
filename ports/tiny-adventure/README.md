@@ -6,8 +6,8 @@ This directory supplies the Rust port, pt-BR translation and raster driver.
 
 ## Português
 
-Jogo para **CoCo 1/2 NTSC com 64 KiB**, Disk BASIC ou HDB-DOS. A apresentação
-usa sempre uma tela mista; não há seleção de modo de vídeo:
+Jogo para **CoCo 1/2 NTSC com 64 KiB**, Disk BASIC ou HDB-DOS. A versão
+principal usa uma tela mista:
 
 | Região | Conteúdo |
 |---|---|
@@ -40,6 +40,74 @@ git clone https://github.com/emicastro/tiny_adventure
 python3 tools/build_tiny_adventure.py --images /path/to/SG24 --output build/tiny-adventure-release
 python3 tools/test_tiny_adventure.py --game build/tiny-adventure-release/game --probe build/tiny-adventure-release/probe --output build/tiny-adventure-check --storage hdbdos-floppy --publish
 ```
+
+### Variante Wobble Mode
+
+O jogo também pode ser compilado com `--display wobble`. A arte ocupa os 144
+scanlines superiores no buffer SG24 a partir de `$0E00`. O rodapé de 48
+scanlines continua sendo o console gráfico PMODE 4 existente: 40 colunas,
+fonte 5×7 e quatro linhas. A interface não usa células de texto do VDG.
+
+O driver `wobble.S` mantém a temporização do raster PMODE e limita a troca SAM
+V2 à região superior, alternando a fronteira entre HS 114 e 115 por campo;
+restaura V1=V2=0 antes do rodapé PMODE4, no scanline 144. O buffer do console
+fica em `$2000..$25FF`, separado do buffer de arte em `$0E00..$1FFF`. O raster
+pausa para I/O de disco e retoma após a troca de cena. O builder recorta as
+144 linhas inferiores de cada SG24 e escolhe DEFLATE por padrão para manter o
+disco dentro da capacidade do DECB.
+
+```sh
+python3 tools/build_tiny_adventure.py --display wobble --output build/tiny-adventure-wobble
+python3 tools/test_tiny_adventure_wobble.py --build build/tiny-adventure-wobble --images /path/to/SG24
+python3 tools/test_tiny_adventure_wobble_xroar.py --build build/tiny-adventure-wobble
+```
+
+O smoke host verifica as 16 imagens recortadas, hashes, containers e a
+presença do renderer PMODE4 de 40 colunas. O smoke XRoar confirma a área de
+arte de 144 linhas, o rodapé PMODE4, a saída e a volta ao Disk BASIC; `Q` é
+injetado no mailbox do jogo. A entrada pela matriz PIA e os pixels renderizados
+ainda precisam de validação visual/interativa. Não use a suíte da tela mista
+para esse layout.
+
+### Visualizador Wobblemode em tela inteira
+
+Para isolar o raster Wobblemode do console PMODE4, há um executável separado.
+Ele mostra os framebuffers Wobblemode completos de 256×192, sem texto ou
+rodapé sobreposto, e segue os links dos CSVs do jogo. **0–9** escolhe uma
+opção pela ordem do CSV; **Q/Esc/Break** retorna ao Disk BASIC. Como a imagem
+ocupa toda a tela, os textos das opções não são desenhados.
+
+Os assets estão copiados em `tiny_adventure/assets`: 16 arquivos `.raw` de
+6.144 bytes, previews, manifest e wrappers DECB `SCnn-WOBBLE.BIN`. O prefixo
+`SCnn` usa a mesma numeração de situação dos assets SG24. Eles usam a
+codificação Wobblemode real, não SG24. O driver segue o kernel de campo do
+apêndice A de `wobblemode-writeup-v7.pdf` e usa dois framebuffers em RAM sob a
+ROM BASIC: `$81E0..$99DF` e `$99E0..$B1DF`, com bases SAM `$8200` e `$9A00`.
+Manter os quadros acima de `$8000` preserva o programa e as strings do Disk
+BASIC em RAM baixa. Durante a leitura, o runtime mapeia a ROM e depois copia os
+dados para o quadro oculto com RAM novamente habilitada. V2 alterna após 70/71
+pulsos HS. A pilha temporária começa em `$7FE0` e cresce para baixo, abaixo do
+primeiro framebuffer e fora da janela de ROM. Ao pressionar Q, a pilha original
+é restaurada e a execução passa por `std_banked_resume`, que restaura a ROM e
+retorna ao BASIC. A tecla `u8` retorna em B conforme o ABI MC6809. O scan de
+soltura é independente do relógio de campo. Não há PMODE4 nem rotina de console
+nesse binário. O builder converte os tags/links dos CSVs em uma tabela estática
+e empacota os 16 frames em `WOBBLE.DAT`; o programa mantém um único arquivo
+aberto e usa `Seek` por índice de cena.
+O offset do arquivo é calculado em `u32` antes da multiplicação: `usize` tem
+16 bits neste alvo e o bundle de imagens passa de 64 KiB.
+
+```sh
+python3 tools/build_tiny_adventure.py --display wobble-viewer --output build/tiny-adventure-wobble-viewer
+python3 tools/test_tiny_adventure_wobble_viewer.py --build build/tiny-adventure-wobble-viewer
+python3 tools/test_tiny_adventure_wobble_viewer_xroar.py --build build/tiny-adventure-wobble-viewer
+```
+
+O smoke do host confere os 16 payloads contra os assets copiados. O smoke
+XRoar injeta `1,0,1,0,1`, confere SC02/SC04/SC08/SC10/SC14 e valida cada troca
+de base SAM no sincronismo de campo. Também verifica Q e a entrada na rotina
+que restaura o modo Disk BASIC. O emulador roda sem janela neste harness, então
+esse teste verifica RAM e fluxo de execução, não uma captura visual do raster.
 
 Omitir o clone se ele já existir. O builder usa o cache Cargo em `.tools/cargo`
 e a toolchain MC6809 fixada neste repositório. O Rust comum do sistema não gera

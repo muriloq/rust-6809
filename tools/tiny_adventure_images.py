@@ -38,18 +38,20 @@ def packbits_decode(data,capacity=RAW_BYTES):
  return bytes(out)
 
 def encode_image(raw,compression='rle'):
- if len(raw)!=RAW_BYTES:raise ValueError('Expected 4608 cropped pixels')
- if compression=='rle':packed=packbits_encode(raw);assert len(packed)<=RLE_MAX and packbits_decode(packed)==raw
+ if len(raw) not in (RAW_BYTES,6144):raise ValueError('Expected 4608 cropped or 6144 full-screen pixels')
+ rle_limit=len(raw)+(len(raw)+127)//128
+ deflate_limit=DEFLATE_MAX if len(raw)==RAW_BYTES else 6144
+ if compression=='rle':packed=packbits_encode(raw);assert len(packed)<=rle_limit and packbits_decode(packed,len(raw))==raw
  elif compression=='deflate':
   c=zlib.compressobj(9,zlib.DEFLATED,-15);packed=c.compress(raw)+c.flush()
-  if len(packed)>DEFLATE_MAX:raise ValueError('DEFLATE image exceeds staging capacity')
+  if len(packed)>deflate_limit:raise ValueError('DEFLATE image exceeds staging capacity')
  else:raise ValueError('Unknown image compression')
  return len(packed).to_bytes(2,'big')+packed
 
-def decode_image(data,compression):
+def decode_image(data,compression,capacity=RAW_BYTES):
  if len(data)<3:raise ValueError('Truncated image container')
- size=int.from_bytes(data[:2],'big');limit=RLE_MAX if compression=='rle'else DEFLATE_MAX
+ size=int.from_bytes(data[:2],'big');limit=capacity+(capacity+127)//128 if compression=='rle'else(DEFLATE_MAX if capacity==RAW_BYTES else 6144)
  if not 0<size<=limit or size!=len(data)-2:raise ValueError('Invalid image payload size')
- raw=packbits_decode(data[2:])if compression=='rle'else zlib.decompress(data[2:],-15)
- if len(raw)!=RAW_BYTES:raise ValueError('Wrong image dimensions')
+ raw=packbits_decode(data[2:],capacity)if compression=='rle'else zlib.decompress(data[2:],-15)
+ if len(raw)!=capacity:raise ValueError('Wrong image dimensions')
  return raw

@@ -8,6 +8,8 @@ edition = "2021"
 [features]
 default = []
 deflate = []
+wobble = []
+wobble-viewer = []
 
 [dependencies]
 csv = "1.1.6"
