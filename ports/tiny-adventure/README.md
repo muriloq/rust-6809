@@ -89,8 +89,8 @@ dados para o quadro oculto com RAM novamente habilitada. V2 alterna após 70/71
 pulsos HS. A pilha temporária começa em `$7FE0` e cresce para baixo, abaixo do
 primeiro framebuffer e fora da janela de ROM. Ao pressionar Q, a pilha original
 é restaurada e a execução passa por `std_banked_resume`, que restaura a ROM e
-retorna ao BASIC. A tecla `u8` retorna em B conforme o ABI MC6809. O scan de
-soltura é independente do relógio de campo. Não há PMODE4 nem rotina de console
+retorna ao BASIC. A tecla `u8` retorna em B conforme o ABI MC6809. A rotina mantém
+o Wobblemode ativo enquanto aguarda a soltura da tecla. Não há PMODE4 nem rotina de console
 nesse binário. O builder converte os tags/links dos CSVs em uma tabela estática
 e empacota os 16 frames em `WOBBLE.DAT`; o programa mantém um único arquivo
 aberto e usa `Seek` por índice de cena.
@@ -108,6 +108,43 @@ XRoar injeta `1,0,1,0,1`, confere SC02/SC04/SC08/SC10/SC14 e valida cada troca
 de base SAM no sincronismo de campo. Também verifica Q e a entrada na rotina
 que restaura o modo Disk BASIC. O emulador roda sem janela neste harness, então
 esse teste verifica RAM e fluxo de execução, não uma captura visual do raster.
+
+### Cenário Wobblemode com console PMODE4
+
+O modo `wobble-console` compõe as linhas 48–191 de cada imagem Wobblemode
+nas 144 linhas superiores. O rodapé PMODE4 usa 48 linhas e quatro linhas
+de texto de 40 colunas, em verde sobre fundo escuro. O SAM recebe uma base
+fixa em `$1000`. O cenário começa em `$0FE0`, o bitmap do rodapé em `$2200`
+e a pilha do jogo em `$37F0`, na RAM gráfica reservada por `PCLEAR 7`.
+O campo adiantado repete uma linha vazia na divisão para alinhar o texto
+dos dois campos. Durante a leitura de disco, o VDG exibe o cenário anterior
+em cores, em uma fase estática, com a mensagem nativa `LOADING...`. O driver
+prepara esse texto logo após o último rodapé PMODE4, antes de o VDG voltar
+a ler essa área em modo texto. A imagem
+nova passa por duas áreas temporárias: 1.792 bytes em `$2840` e 2.816 bytes no
+cache de texto reaproveitado. Depois da leitura, o VDG usa uma página preta
+durante a troca do rodapé nativo pelo bitmap, e o Wobblemode volta junto com
+o PMODE4 no primeiro campo do cenário novo.
+O disco guarda os 16 recortes em `WOBBLE.DAT` e a arte de título separada
+em `TITLE.DAT`. Durante a rolagem, o driver copia as quatro linhas de texto enquanto o VDG
+desenha a parte superior. O rodapé recebe uma janela completa a cada campo.
+O programa volta ao BASIC pelo CRT.
+
+```sh
+python3 tools/build_tiny_adventure.py --display wobble-console --output build/tiny-adventure-wobble-console
+python3 tools/test_tiny_adventure_wobble_console.py --build build/tiny-adventure-wobble-console
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/tiny-adventure-wobble-console
+```
+
+O smoke de host verifica os 16 frames e seus recortes. No XRoar, o smoke
+verifica a matriz PIA, a navegação, a rolagem, os pixels do rodapé em RAM
+e a execução da linha BASIC após o `EXEC`. Para verificar também o vídeo
+digital, aplique [xroar-tiny-adventure-raster.patch](../../patches/xroar-tiny-adventure-raster.patch)
+ao XRoar usado pelo teste, selecione esse binário em `XROAR` e passe
+`--raster-trace build/campos.bin`. Essa opção compara as duas fases do
+cenário e os 256×48 pixels do rodapé, inclusive em todos os campos durante
+as rolagens para baixo e para cima. A captura não simula a persistência
+nem a resposta de uma saída composta real.
 
 Omitir o clone se ele já existir. O builder usa o cache Cargo em `.tools/cargo`
 e a toolchain MC6809 fixada neste repositório. O Rust comum do sistema não gera

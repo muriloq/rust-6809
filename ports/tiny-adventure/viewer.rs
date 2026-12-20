@@ -7,7 +7,7 @@ const FIRST_TAG: &str = "BEGINNING";
 // below $8000 remain intact.
 const FRAME_A: *mut u8 = 0x81e0 as *mut u8;
 const FRAME_B: *mut u8 = 0x99e0 as *mut u8;
-struct StoryEntry { tag: &'static str, image: u8, options: &'static [u8] }
+struct StoryEntry { tag: &'static str, image: u8, options: &'static [u8], offset:[u16;2], length:[u16;2] }
 include!("story_index.rs");
 
 unsafe extern "C" {
@@ -19,7 +19,6 @@ unsafe extern "C" {
     fn tiny_wobble_select_frame_a();
     fn tiny_wobble_select_frame_b();
     fn tiny_wobble_tick() -> u8;
-    fn tiny_wobble_scan() -> u8;
 }
 
 fn key() -> u8 {
@@ -29,7 +28,7 @@ fn key() -> u8 {
         if value == 0 { continue; }
         // Consume one event per physical press. This keeps held digits from
         // racing through several CSV choices while the image remains visible.
-        while unsafe { tiny_wobble_scan() } != 0 {}
+        while tiny_game_poll_key() == value {}
         return value;
     }
 }
@@ -70,9 +69,15 @@ pub extern "C" fn tiny_game_run() {
         let next_tag = loop {
             match key() {
                 b'Q' | 3 | 27 => { unsafe { tiny_wobble_stop(); } return; }
+                13 if STORY_INDEX[tag_index].options.is_empty() => {
+                    unsafe { tiny_wobble_stop(); }
+                    return;
+                }
                 b @ b'0'..=b'9' => {
                     if let Some(&choice) = STORY_INDEX[tag_index].options.get((b - b'0') as usize) {
                         if choice != u8::MAX { break choice; }
+                        unsafe { tiny_wobble_stop(); }
+                        return;
                     }
                 }
                 _ => {}

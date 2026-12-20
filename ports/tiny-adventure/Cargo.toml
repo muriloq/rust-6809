@@ -10,6 +10,7 @@ default = []
 deflate = []
 wobble = []
 wobble-viewer = []
+wobble-console = []
 
 [dependencies]
 csv = "1.1.6"

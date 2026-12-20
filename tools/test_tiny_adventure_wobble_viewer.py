@@ -40,7 +40,7 @@ def run(build: Path, assets: Path):
     symbols = (build / "game/program.map").read_text(errors="replace")
     assert "STORY_INDEX[tag_index].options.get" in app and "b @ b'0'..=b'9'" in app
     assert "StoryEntry{tag:" in (build / "source/src/story_index.rs").read_text()
-    assert "tiny_wobble_start" in app and "tiny_wobble_tick" in app and "tiny_wobble_scan" in app
+    assert "tiny_wobble_start" in app and "tiny_wobble_tick" in app and "tiny_wobble_scan" in driver
     assert "tiny_wobble_io_begin" in app and "tiny_wobble_io_end" in app
     assert "FRAME_A: *mut u8 = 0x81e0" in app and "FRAME_B: *mut u8 = 0x99e0" in app
     assert "tiny_wobble_select_frame_a" in app and "tiny_wobble_select_frame_b" in app

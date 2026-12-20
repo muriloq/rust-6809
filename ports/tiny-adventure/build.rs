@@ -2,10 +2,15 @@ use std::{env,fs,path::PathBuf,process::Command};
 fn main(){
  let root=PathBuf::from(env::var_os("COCO_PROJECT_ROOT").expect("build with tools/build_tiny_adventure.py"));
  let out=PathBuf::from(env::var_os("OUT_DIR").unwrap());
- fs::write(out.join("entry.S"),".section .text.tiny_game_stack,\"ax\",@progbits\n.globl tiny_game_stack,tiny_game_returned,tiny_game_restored\n.extern std_banked_resume\ntiny_game_stack:\n sts tiny_game_saved_s\n lds #$7fe0\n jsr tiny_game_run\ntiny_game_returned:\n lds tiny_game_saved_s\ntiny_game_restored:\n jmp std_banked_resume\n.section .bss.tiny_stack,\"aw\",@nobits\n.globl tiny_game_saved_s\ntiny_game_saved_s: .space 2\n").unwrap();
+ let wobble_console=env::var_os("CARGO_FEATURE_WOBBLE_CONSOLE").is_some();
+ let game_stack=if wobble_console{0x37f0}else{0x7fe0};
+ // Rust main can live above the ROM boundary. Return to the CRT
+ // with RAM mapped so that the CRT can finish before enabling ROM.
+ let return_instruction=if wobble_console||env::var_os("CARGO_FEATURE_WOBBLE_VIEWER").is_some(){"rts"}else{"jmp std_banked_resume"};
+ fs::write(out.join("entry.S"),format!(".section .text.tiny_game_stack,\"ax\",@progbits\n.globl tiny_game_stack,tiny_game_returned,tiny_game_restored\n.extern std_banked_resume\ntiny_game_stack:\n sts tiny_game_saved_s\n lds #${game_stack:04x}\n jsr tiny_game_run\ntiny_game_returned:\n lds tiny_game_saved_s\ntiny_game_restored:\n {return_instruction}\n.section .bss.tiny_stack,\"aw\",@nobits\n.globl tiny_game_saved_s\ntiny_game_saved_s: .space 2\n")).unwrap();
  assert!(Command::new(root.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"]).arg(out.join("entry.S")).arg("-o").arg(out.join("entry.o")).status().unwrap().success());
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("rcs").arg(out.join("libtiny_entry.a")).arg(out.join("entry.o")).status().unwrap().success());
- let display=if env::var_os("CARGO_FEATURE_WOBBLE_VIEWER").is_some(){"wobble_viewer"}else if env::var_os("CARGO_FEATURE_WOBBLE").is_some(){"wobble"}else{"raster"};
+ let display=if env::var_os("CARGO_FEATURE_WOBBLE_CONSOLE").is_some(){"wobble_console"}else if env::var_os("CARGO_FEATURE_WOBBLE_VIEWER").is_some(){"wobble_viewer"}else if env::var_os("CARGO_FEATURE_WOBBLE").is_some(){"wobble"}else{"raster"};
  let driver=format!("src/{display}.S");
  assert!(Command::new(root.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"]).arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("r").arg(out.join("libtiny_entry.a")).arg(out.join("display.o")).status().unwrap().success());

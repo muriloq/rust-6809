@@ -40,6 +40,8 @@ class StoryIndexTests(unittest.TestCase):
         self.assertIn('STORY_INDEX', source)
         self.assertIn('options:&[1]', source)
         self.assertIn('options:&[255]', source)
+        self.assertIn('offset:[', source)
+        self.assertIn('length:[', source)
         self.assertEqual(len(indexes), 2)
         self.assertNotEqual(indexes[0][2]['offset'], indexes[1][2]['offset'])
 

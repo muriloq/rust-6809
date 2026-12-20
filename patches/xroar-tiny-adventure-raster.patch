@@ -1,0 +1,23 @@
+--- a/src/mc6847/mc6847.c
++++ b/src/mc6847/mc6847.c
+@@ -14,0 +15,2 @@
++#include <stdio.h>
++#include <stdlib.h>
+@@ -359,0 +362,17 @@
++	}
++	/* Local diagnostic: emit raw digital VDG pixels in field order. */
++	static FILE *trace;
++	static int trace_initialized;
++	if (!trace_initialized) {
++		const char *path = getenv("TINY_RASTER_TRACE");
++		if (path)
++			trace = fopen(path, "wb");
++		trace_initialized = 1;
++	}
++	if (trace && vdg->frame == 0 && vdg->scanline >= VDG_ACTIVE_AREA_START && vdg->scanline < VDG_ACTIVE_AREA_END) {
++		fputc(vdg->scanline - VDG_ACTIVE_AREA_START, trace);
++		fwrite(vdg->pixel_data + VDG_LEFT_BORDER_START, 1, VDG_tAVB, trace);
++		for (int i = 0; i < 32; ++i)
++			fputc(vdg->vram[i] & 255, trace);
++		if (vdg->scanline == VDG_ACTIVE_AREA_END - 1)
++			fflush(trace);

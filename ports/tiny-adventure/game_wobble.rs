@@ -10,7 +10,7 @@ struct Choice { tag: String, text: String }
 struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
 
 // The generated index contains UTF-8 byte ranges in the unchanged CSVs.
-struct StoryEntry{tag:&'static str,image:u8,offset:[u16;2],length:[u16;2]}
+struct StoryEntry{tag:&'static str,image:u8,options:&'static[u8],offset:[u16;2],length:[u16;2]}
 include!("story_index.rs");
 
 #[inline(never)]
