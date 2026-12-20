@@ -5,6 +5,10 @@ edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+default = []
+deflate = []
+
 [dependencies]
 csv = "1.1.6"
 coco-runtime = { path = "../../crates/coco-runtime", default-features = false }

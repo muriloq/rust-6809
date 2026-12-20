@@ -1,5 +1,5 @@
 use csv::ReaderBuilder;
-use std::{fs,io::Read};
+use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
 use core::sync::atomic::{compiler_fence,Ordering};
 use coco_graphics::font::FONT_5X7;
@@ -9,21 +9,30 @@ const FIRST_TAG: &str = "BEGINNING";
 struct Choice { tag: String, text: String }
 struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
 
-// CoCo: retain one scene at a time. Reopening the external CSV avoids keeping
-// its entire contents, a HashMap and a second copy of every string in RAM.
+// The generated index contains UTF-8 byte ranges in the unchanged CSVs.
+struct StoryEntry{tag:&'static str,image:u8,offset:[u16;2],length:[u16;2]}
+include!("story_index.rs");
+
 #[inline(never)]
-fn scene(filename: &str, tag: &str) -> Result<Option<Sentence>, &'static str> {
-    let file = fs::File::open(filename).map_err(|_|"Cannot open STORY.CSV")?;
-    let mut reader = ReaderBuilder::new().delimiter(b';').buffer_capacity(256).from_reader(file);
+fn scene(portuguese:bool, tag: &str) -> Result<Option<Sentence>, &'static str> {
+    let Some(entry)=STORY_INDEX.iter().find(|entry|entry.tag==tag)else{return Ok(None);};
+    let language=portuguese as usize;
+    let mut file = fs::File::open(if portuguese{"storypt.csv"}else{"story.csv"}).map_err(|_|"Cannot open STORY.CSV")?;
+    file.seek(SeekFrom::Start(entry.offset[language]as u64)).map_err(|_|"Cannot seek STORY.CSV")?;
+    let mut block=vec![0;entry.length[language]as usize];
+    file.read_exact(&mut block).map_err(|_|"Cannot read STORY.CSV block")?;
+    drop(file);
+    let mut reader = ReaderBuilder::new().delimiter(b';').has_headers(false).buffer_capacity(256)
+        .from_reader(block.as_slice());
     let mut found: Option<Sentence> = None;
-    for (index,row) in reader.records().enumerate() {
+    for row in reader.records() {
         let row = row.map_err(|_|"Invalid STORY.CSV record")?;
         let kind = row.get(0).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace());
         if kind == "SITUATION" {
             if found.is_some() { break; }
             if row.get(1).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()) == tag {
                 found = Some(Sentence {
-                    image:(index+2)as u8,
+                    image:entry.image,
                     text: row.get(2).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).to_string(),
                     health: row.get(3).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).parse().unwrap_or(0),
                     options: Vec::new(),
@@ -43,9 +52,9 @@ fn scene(filename: &str, tag: &str) -> Result<Option<Sentence>, &'static str> {
 
 
 
-unsafe extern "C"{fn tiny_inflate(packet:*const InflatePacket)->i16;fn tiny_game_stack();fn tiny_raster_start();fn tiny_raster_stop();fn tiny_raster_hold();fn tiny_raster_blank();fn tiny_footer_glyph(packet:*const u16);fn tiny_footer_pointers(rows:*const u16);}
+unsafe extern "C"{fn tiny_game_stack();fn tiny_raster_start();fn tiny_raster_stop();fn tiny_raster_hold();fn tiny_raster_blank();fn tiny_footer_glyph(packet:*const u16);fn tiny_footer_pointers(rows:*const u16);}
 #[repr(C)]
-struct InflatePacket{source:*const u8,size:u16,tail:*const u8,tail_size:u16,output:*mut u8,capacity:u16}
+struct ImagePacket{source:*const u8,size:u16,tail:*const u8,tail_size:u16,output:*mut u8,capacity:u16}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
 const PENDING:*mut u8=0x261c as*mut u8;
@@ -54,9 +63,13 @@ const fn placements()->[[u16;32];4]{
  let shifts=[0,6,4,2];let mut out=[[0;32];4];let mut phase=0;
  while phase<4{let mut bits=0;while bits<32{out[phase][bits]=((bits as u16)<<11)>>shifts[phase];bits+=1;}phase+=1;}out
 }
-// Each cropped image is an independent raw DEFLATE stream. Compressed bytes
-// stay here until the disk is closed and the text cache is ready.
-const IMAGE_HEAD:usize=1536;
+// Keep complete compressed images until the file is closed and text is ready.
+#[cfg(feature="deflate")]
+unsafe extern "C"{fn tiny_inflate(packet:*const ImagePacket)->i16;}
+#[cfg(not(feature="deflate"))]
+unsafe extern "C"{fn tiny_rle(packet:*const ImagePacket)->i16;}
+const IMAGE_HEAD:usize=if cfg!(feature="deflate"){1024}else{3072};
+const IMAGE_LIMIT:usize=if cfg!(feature="deflate"){2560}else{4644};
 static mut IMAGE_STAGE:[u8;IMAGE_HEAD]=[0;IMAGE_HEAD];
 static PLACEMENTS:[[u16;32];4]=placements();
 struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,running:bool,held:bool,next_image:u8,image_bytes:usize,image_tail:Vec<u8>}
@@ -64,7 +77,7 @@ impl Ui{
  fn open()->Self{
   unsafe{
    core::slice::from_raw_parts_mut(0x2600 as*mut u8,32).fill(0);
-   // Native SG4 blank: black in every cell, including DEFLATE redraws.
+   // Native SG4 blank: black in every cell, including image redraws.
    core::slice::from_raw_parts_mut(0x400 as*mut u8,512).fill(0x80);
    core::slice::from_raw_parts_mut(0x0e00 as*mut u8,6144).fill(0x80);
    core::slice::from_raw_parts_mut(0x2e00 as*mut u8,32).fill(0xa5);
@@ -77,12 +90,13 @@ impl Ui{
  }
  fn close(&mut self){unsafe{core::slice::from_raw_parts_mut(0x400 as*mut u8,512).fill(0x60);}if self.running||self.held{unsafe{tiny_raster_stop();}self.running=false;self.held=false;}}
  fn load_image(&mut self,image:u8)->Result<(),&'static str>{
-  let name=[b'S',b'C',b'0'+image/10,b'0'+image%10,b'.',b'S',b'G',b'Z'];
+  let extension=if cfg!(feature="deflate"){*b"SGZ"}else{*b"RLE"};
+  let name=[b'S',b'C',b'0'+image/10,b'0'+image%10,b'.',extension[0],extension[1],extension[2]];
   let name=unsafe{core::str::from_utf8_unchecked(&name)};
   let mut file=fs::File::open(name).map_err(|_|"Image file missing")?;
   let mut header=[0;2];file.read_exact(&mut header).map_err(|_|"Invalid image file")?;
   let size=u16::from_be_bytes(header)as usize;
-  if size==0||size>2560{return Err("Invalid image file");}
+  if size==0||size>IMAGE_LIMIT{return Err("Invalid image file");}
   let compressed=unsafe{core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(IMAGE_STAGE).cast::<u8>(),size.min(IMAGE_HEAD))};
   file.read_exact(compressed).map_err(|_|"Invalid image file")?;
   self.image_tail=vec![0;size.saturating_sub(IMAGE_HEAD)];
@@ -96,8 +110,11 @@ impl Ui{
    // now blank briefly while replacing the front buffer; never during I/O.
    unsafe{
     tiny_game_transition_ready();tiny_raster_blank();
-    let packet=InflatePacket{source:core::ptr::addr_of!(IMAGE_STAGE).cast::<u8>(),size:self.image_bytes.min(IMAGE_HEAD)as u16,tail:self.image_tail.as_ptr(),tail_size:self.image_tail.len()as u16,output:0x0e00 as*mut u8,capacity:4608};
-    let failed=tiny_inflate(&packet)!=0;write(0x2629 as*mut u8,failed as u8);
+    let packet=ImagePacket{source:core::ptr::addr_of!(IMAGE_STAGE).cast::<u8>(),size:self.image_bytes.min(IMAGE_HEAD)as u16,tail:self.image_tail.as_ptr(),tail_size:self.image_tail.len()as u16,output:0x0e00 as*mut u8,capacity:4608};
+    #[cfg(feature="deflate")]
+    let failed=tiny_inflate(&packet)!=0;
+    #[cfg(not(feature="deflate"))]
+    let failed=tiny_rle(&packet)!=0;write(0x2629 as*mut u8,failed as u8);
     if failed{core::slice::from_raw_parts_mut(0x0e00 as*mut u8,4608).fill(0x80);}
     write(0x261a as*mut u8,self.next_image);
    }
@@ -190,11 +207,11 @@ pub extern "C" fn tiny_game_run(){
  let mut ui=Ui::open();
  if ui.load_image(2).is_err(){ui.close();return;}
  let Some(portuguese)=ui.language()else{ui.close();return;};
- ui.portuguese=portuguese;let filename=if portuguese{"storypt.csv"}else{"story.csv"};
+ ui.portuguese=portuguese;
  let mut health=100;let mut current_tag=FIRST_TAG.to_string();
  'game:loop{
   ui.pause();report_tag(&current_tag);
-  let data=match scene(filename,&current_tag){Ok(Some(s))=>s,Ok(None)=>{ui.message(ui.label("Fim da história.","End of the story."));break;},Err(e)=>{ui.message(ui.label("Erro ao ler a história.",e));break;}};
+  let data=match scene(portuguese,&current_tag){Ok(Some(s))=>s,Ok(None)=>{ui.message(ui.label("Fim da história.","End of the story."));break;},Err(e)=>{ui.message(ui.label("Erro ao ler a história.",e));break;}};
   ui.scene(&data);
   if let Err(e)=ui.load_image(data.image){ui.message(ui.label("Erro ao ler a imagem.",e));break;}
   ui.render(0);

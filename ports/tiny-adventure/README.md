@@ -44,7 +44,8 @@ python3 tools/test_tiny_adventure.py --game build/tiny-adventure-release/game --
 Omitir o clone se ele já existir. O builder usa o cache Cargo em `.tools/cargo`
 e a toolchain MC6809 fixada neste repositório. O Rust comum do sistema não gera
 este alvo. O sysroot all-RAM usa heap de 4 KiB e panic compacto (status 101).
-O Rust usa Oz/fat LTO; o descompressor C usa Oz com a mesma LLVM 6809.
+O Rust usa Oz/fat LTO; o RLE é ASM nativo. O descompressor C opcional de
+DEFLATE usa Oz com a mesma LLVM 6809.
 Libm, quando compilado como dependência, usa O2.
 
 Monte `build/tiny-adventure-coco.dsk` no drive 0 e execute `RUN"TEST"`.
@@ -61,23 +62,37 @@ do registro `SITUATION` no CSV, contando o cabeçalho como registro 1:
 `SC30.BIN`, `SC33.BIN`, `SC35.BIN`, `SC37.BIN`.
 
 Por exemplo, BEGINNING usa SC02, ENTRY usa SC04 e DROP usa SC07. O builder
-extrai as linhas 48–191 de cada imagem e comprime cada recorte separadamente
-com DEFLATE puro (`zlib`, nível 9, `wbits=-15`). O arquivo `SCnn.SGZ` contém:
+extrai as linhas 48–191 de cada imagem e usa **RLE/PackBits por padrão**.
+O arquivo `SCnn.RLE` contém um tamanho comprimido de 16 bits big-endian,
+seguido do payload PackBits:
 
-| Bytes | Conteúdo |
+| Controle | Operação |
 |---|---|
-| 0–1 | Tamanho comprimido, inteiro de 16 bits big-endian |
-| 2 em diante | Stream DEFLATE, sem wrapper zlib/gzip |
+| 0–127 | Copia os próximos controle + 1 bytes |
+| 128 | Nenhuma operação |
+| 129–255 | Repete o próximo byte 257 − controle vezes |
 
-Cada stream produz exatamente 4.608 bytes. Os 16 payloads somam **28.598
-bytes**, contra 73.728 bytes sem compressão: economia de **61,21%**. Incluindo
-os cabeçalhos de dois bytes, são 28.630 bytes. O maior payload atual tem 2.421
-bytes; o loader aceita até 2.560. Os originais permanecem intactos. O builder
-confere a descompressão usando zlib e registra tamanhos e hashes em `images.json`.
+Cada stream produz exatamente 4.608 bytes. Os 16 payloads somam **56.022
+bytes**, contra 73.728 bytes sem compressão: economia de **24,0%**. Incluindo
+os cabeçalhos de dois bytes, são 56.054 bytes. O maior payload atual tem
+4.415 bytes; o loader aceita até 4.644, suficiente para qualquer recorte.
+Os originais permanecem intactos. O builder confere o roundtrip e registra
+formatos, tamanhos e hashes em `images.json`.
 
-O disco contém jogo, dois CSVs e as 16 imagens recortadas e comprimidas. A
-versão DEFLATE usa 42 de 68 grânulos do disquete de 35 trilhas; o arquivo DSK
-mantém o tamanho padrão de 161.536 bytes, com mais espaço livre internamente.
+O disco RLE contém jogo, dois CSVs e as 16 imagens, usando **53 de 68 grânulos**.
+O arquivo DSK mantém 161.280 bytes (35 trilhas, 18 setores de 256 bytes).
+DEFLATE continua disponível com `--compression deflate` no builder e a feature
+Cargo `deflate` no port. Essa opção gera `SCnn.SGZ`, com o mesmo cabeçalho de
+tamanho e streams DEFLATE puros (`wbits=-15`): 28.598 bytes de payload,
+28.630 com cabeçalhos, economia de 61,21% e 42 grânulos.
+
+```sh
+python3 tools/build_tiny_adventure.py --images /path/to/SG24 --output build/tiny-adventure-deflate --compression deflate
+python3 tools/hdbdos.py prepare --disk build/tiny-adventure-release/test.dsk --output build/tiny-adventure-miniide --volumes 4 --ide-base 0xff50
+```
+
+O segundo comando cria um arquivo `miniide.img` para IDE/HDB-DOS LBA; não grava
+um cartão físico. A validação IDE usa o dispositivo emulado do XRoar em `$FF50`.
 
 ### Memória, raster e entrada
 
@@ -147,27 +162,73 @@ A rotina é suspensa antes de ler CSVs ou imagens. Durante o acesso à ROM,
 a ilustração anterior permanece visível em SG24 estático, com um rodapé VDG
 nativo temporário “LOADING...”; a IRQ de tela mista não pode executar durante
 as rotinas de disquete da ROM. A nova imagem comprimida é carregada antes de alterar os pixels visíveis:
-1.536 bytes ficam em uma área estática e a cauda usa temporariamente o heap
-(até 885 bytes nos arquivos atuais). O cache de texto também está pronto
-antes da publicação. Somente depois de fechar o arquivo, a tela auxiliar em `$0400` é selecionada, com os 512 bytes em `$80`
-(semigráfico nativo com todos os blocos desligados: preto), e `inflate.c` descomprime diretamente na área de vídeo; ela própria
-serve como histórico LZ77, sem janela adicional de 32 KiB. A cauda comprimida
-é liberada antes de retomar a apresentação mista. Ao sair, a tela auxiliar
-volta ao espaço normal `$60` antes de retornar ao BASIC.
+3.072 bytes ficam em uma área estática e a cauda usa temporariamente o heap
+(até 1.343 bytes nos arquivos atuais). O cache de texto também está pronto
+antes da publicação. Depois de fechar o arquivo, a tela auxiliar em `$0400`
+é selecionada com os 512 bytes em `$80` (semigráfico preto), e `rle.S`
+descomprime diretamente na área de vídeo. A cauda é liberada antes de retomar
+a apresentação mista. Ao sair, a tela auxiliar volta aos espaços `$60` do BASIC.
 
-O descompressor não aloca: suas tabelas Huffman ficam na pilha. O código C
-cuida dos blocos e da validação; `inflate.S` implementa a leitura de bits e
-a busca Huffman com registradores nativos do 6809. Aceita blocos
-armazenados, Huffman fixo e Huffman dinâmico. Confere limites de entrada/saída,
-distâncias, árvores e tamanho final. Uma falha de descompressão durante o jogo
-mostra uma mensagem de erro, em vez de usar a imagem parcial. O teste nativo
-confirma que os 4.608 bytes da imagem anterior ficam intactos até o início
-dessa publicação. O heap permanece com 4 KiB.
+O decodificador RLE tem **139 bytes de código 6809**, sem alocação, tabelas ou
+janela auxiliar, com até 16 bytes de pilha incluindo o retorno. Aceita entrada
+em duas partes, valida os limites das duas entradas e da saída e exige o tamanho
+final exato; entradas truncadas ou dados extras que produziriam pixels são
+rejeitados. Uma falha mostra uma mensagem de erro. O heap permanece em 4 KiB.
+
+Na medição por ciclos do 6809 a 894.886 Hz, as 16 imagens levaram **198–293 ms**
+para descomprimir (média de 264 ms). Isso mede somente o codec. As duas primeiras
+trocas completas no IDE emulado levaram **6,19 e 7,09 s**, incluindo leitura,
+CSV e preparação do texto; no disquete emulado, 9,30 e 11,03 s. A rolagem ficou
+em 16,7–16,9 ms. Não são medições de um CompactFlash físico.
+
+DEFLATE é opcional e usa `inflate.c`/`inflate.S`, com tabelas Huffman na pilha e
+a própria saída como histórico LZ77. Aceita blocos armazenados, fixos e dinâmicos,
+com validações de limites, árvores, distâncias e tamanho final. Nesse perfil,
+a área estática é de 1.024 bytes e a cauda atual chega a 1.397 bytes.
 
 Não há chamadas à ROM, disco, alocador ou Rust dentro
 da IRQ. Ao sair, a IRQ anterior, os controles da PIA e o vídeo do BASIC são
 restaurados antes de remapear a ROM. PAL, CoCo 3 e OS-9 não estão qualificados
 para esta apresentação mista.
+
+### Índice do CSV com a std
+
+O builder gera `source/src/story_index.rs` e o relatório `story-index.json`.
+Cada uma das 16 entradas contém tag, número original da imagem e pares de
+posição/tamanho em bytes para inglês e português. Os CSVs no disco continuam
+intactos e **sem compressão**. A tabela é incorporada ao executável; não é
+necessário abrir outro arquivo de índice ou carregar a história inteira na RAM.
+
+A busca usa `std::fs::File::open`, `std::io::Seek::seek(SeekFrom::Start(...))` e
+`std::io::Read::read_exact`. Lê somente o bloco da situação e suas opções em
+um `Vec<u8>` temporário, depois passa esse trecho ao crate `csv` completo,
+com `has_headers(false)`. O maior bloco atual tem 450 bytes em inglês e
+413 em português. O arquivo é fechado e o bloco liberado após a interpretação,
+antes de carregar a imagem. A indexação é por bytes UTF-8, não por caracteres;
+aspas, CRLF e quebras de linha dentro de campos são respeitados pelo builder.
+
+**Depois de editar um CSV, gere novamente o disco:** os índices pertencem aos
+bytes exatos usados no build. O número da imagem continua sendo o registro
+SITUATION no arquivo original, mesmo lendo um trecho isolado. Uma tag ausente,
+como VAULT na história original, encerra a história sem varrer o CSV.
+
+Na comparação pelo mesmo IDE emulado, a busca/leitura/interpretação de CORPSE
+caiu de 11,39 para 6,46 s; STONE caiu de 11,72 para 6,39 s. A primeira situação
+subiu de 5,26 para 6,36 s. O ganho cresce ao evitar os registros anteriores;
+a construção e execução do parser CSV continuam custosas no 6809. Os tempos
+incluem abrir/fechar o arquivo e interpretar o CSV, mas não carregar a imagem
+nem desenhar o texto. As primeiras trocas completas ficaram em 7,28 e 8,29 s
+no IDE emulado, com rolagem de 16,7–16,9 ms. Esses valores substituem os tempos
+da versão RLE anterior citados acima.
+
+```sh
+python3 tools/test_tiny_adventure_index.py
+```
+
+O teste host confere os dois arquivos, UTF-8, CRLF, campos entre aspas com
+quebras de linha e arquivo sem newline final. O teste completo do jogo observa
+as chamadas reais de seek/read na interface da std, comparando a posição e o
+tamanho solicitado de todas as situações com um índice calculado separadamente.
 
 ### CSV e validação
 
@@ -202,12 +263,18 @@ links and health parsing are preserved, including the missing VAULT situation.
 
 Build/test with the commands above. Source images must use the SCnn.BIN names
 listed above, matching SITUATION record numbers. The builder preserves originals
-and stores scanlines 48–191 as independent raw-DEFLATE streams in SCnn.SGZ
-files. Each file starts with a two-byte big-endian compressed payload length;
-the decoded image is always 4,608 bytes. The 16 payloads total 28,598 bytes
-(61.21% less than raw pixels), or 28,630 bytes including those headers.
-The disk uses 42 of 68 granules; its standard DSK file size stays 161,536 bytes.
-Everything fits one standard 35-track disk. Run `RUN"TEST"` in drive 0.
+and stores scanlines 48–191 as independent **RLE/PackBits streams** in SCnn.RLE
+files by default. Each file starts with a two-byte big-endian payload length;
+the decoded image is always 4,608 bytes. PackBits controls 0–127 copy the next
+control + 1 bytes, 129–255 repeat the next byte 257 − control times, and 128 is
+a no-op. The 16 payloads total **56,022 bytes** (24.0% smaller), or 56,054 bytes
+including headers. The disk uses **53 of 68 granules**; its DSK size stays
+161,280 bytes. Run `RUN"TEST"` in drive 0.
+
+Use `--compression deflate` to build the optional raw-DEFLATE version, using
+SCnn.SGZ files with the same length prefix (28,598 payload bytes, 61.21% smaller,
+42 granules). The corresponding Cargo feature is `deflate`. The `hdbdos.py
+prepare` command above creates an IDE image without writing a physical card.
 
 An ASM VSYNC IRQ controls the mixed raster and scans the keyboard. Each of
 the 48 footer scanlines uses a masked-HS `SYNC` loop to keep AG off over the
@@ -221,19 +288,22 @@ the footer. It performs no allocation, wrapping, formatting or glyph rendering
 per scroll. An ASM glyph kernel and a 256-byte lookup table prepare the cache. The handler does not call firmware or Rust
 and preserves the compiler's virtual registers. Disk/CSV access pauses the
 raster while retaining the old illustration in static SG24 with a temporary
-native VDG “LOADING...” footer. The compressed image is staged before publication: 1,536 bytes in static RAM
-and the remaining bytes temporarily in the heap (up to 885 bytes for these
-images). After closing the file, with the text cache ready, the display is
-blanked to black using native SG4 bytes `$80` in the auxiliary `$0400`
-screen, and the C decoder inflates into video RAM. On exit, normal BASIC
-spaces (`$60`) are restored. That output buffer
-also supplies the LZ77 history; no separate 32 KiB window is needed. Huffman
-tables use the guarded application stack, with no decoder heap allocations.
-The compressed tail is freed before restarting the mixed raster. Stored,
-fixed-Huffman and dynamic-Huffman blocks are supported, with input/output,
-tree, distance and final-size checks. Rust uses Oz/fat LTO and the C helper
-uses Oz with the same LLVM 6809 toolchain. Native ASM implements the hot bit
-and Huffman-symbol loops, preserving the C ABI and compiler virtual registers.
+native VDG “LOADING...” footer. The compressed RLE image is staged before
+publication: 3,072 bytes in static RAM and the remainder temporarily in the heap
+(up to 1,343 bytes for these images). After closing the file, with the text cache
+ready, the display is blanked to black using SG4 bytes `$80` in the auxiliary
+`$0400` screen, and the decoder writes directly into video RAM. On exit, BASIC
+spaces (`$60`) are restored. The compressed tail is freed before restarting the
+mixed raster. The **139-byte native 6809 decoder** uses no heap or tables and
+at most 16 stack bytes including its return address. It validates both source
+fragments, output bounds and exact decoded length. Rust uses Oz/fat LTO.
+Optional DEFLATE uses the original bounded C/ASM decoder, Huffman tables on the
+stack, a 1,024-byte static input head and up to 1,397 heap bytes for these images.
+
+Production RLE decoding takes **198–293 ms** per image (264 ms average), measured
+in emulated 894,886 Hz CPU cycles. Complete first scene changes on emulated IDE
+take **6.19 and 7.09 seconds**, including file I/O, CSV and text preparation;
+emulated floppy takes 9.30 and 11.03 seconds. These are not physical CF timings.
 The previous IRQ trampoline, PIA settings and BASIC video are restored on exit.
 This display is not qualified for PAL, CoCo 3 or OS-9.
 
@@ -252,11 +322,55 @@ check exact glyph bits and that the old image survives disk reads unchanged;
 browser tests check the displayed pixels, loading view, black overscan
 borders and stability across eight frames.
 
-### DEFLATE validation / Validação DEFLATE
+### Indexed CSV using Rust std
+
+The builder emits `source/src/story_index.rs` and `story-index.json`. The
+16-entry table contains tags, original image record numbers and separate UTF-8
+byte offsets/lengths for both languages. It is linked into the executable;
+the external CSV files stay unchanged and **uncompressed**.
+
+Lookup uses `std::fs::File` and `std::io::{Seek, SeekFrom, Read}` to seek and
+read exactly one scene block, including its options, into a temporary `Vec<u8>`.
+The full `csv` crate parses that block with `has_headers(false)`. Maximum block
+sizes are 450 English bytes and 413 Portuguese bytes. The file and temporary
+block are released before loading the illustration. The builder handles quoted
+multiline fields, CRLF and UTF-8 byte positions. **Rebuild the disk after editing
+a CSV.** Missing tags such as VAULT do not trigger a sequential scan.
+
+On the same emulated IDE, CSV lookup/read/parse time for CORPSE fell from
+11.39 to 6.46 s, and STONE from 11.72 to 6.39 s. BEGINNING increased from 5.26
+to 6.36 s; CSV parser construction/execution remains expensive. These timings
+exclude image loading and text rendering. Complete first scene changes now
+take 7.28 and 8.29 s, superseding the previous RLE build timings above; scrolling
+remains 16.7–16.9 ms. Native game tests observe actual std-backed seek/read
+calls and verify their offsets and requested lengths for all scenes in both
+languages, alongside all image, footer, keyboard and restoration checks.
+
+### RLE validation / Validação RLE
 
 ```sh
-python3 tools/test_tiny_adventure_deflate.py --disk build/tiny-adventure-release/test.dsk --output build/deflate-host
-python3 tools/test_tiny_adventure_deflate_coco.py --build build/tiny-adventure-release/game --output build/deflate-coco
+python3 tools/test_tiny_adventure_rle.py --build build/tiny-adventure-release/game --output build/rle-codec
+python3 tools/test_tiny_adventure.py --game build/tiny-adventure-release/game --probe build/tiny-adventure-release/probe --output build/rle-ide --storage hdbdos
+```
+
+O teste do codec passou em 95 verificações host e 320 chamadas ao ASM real no
+CoCo emulado, incluindo as 16 imagens, limites entre fragmentos, dados inválidos,
+truncamentos e guardas de memória. O jogo completo passou em disquete e IDE
+HDB-DOS, nos dois idiomas. O teste do navegador verifica também a tela preta
+congelando apenas a CPU do emulador durante a publicação; o jogo não tem pausa
+artificial.
+
+The codec test passed 95 host checks and 320 calls to the actual 6809 ASM,
+covering real images, fragment boundaries, malformed/truncated data and guards.
+Full game routes passed under both HDB-DOS floppy and IDE in both languages.
+The browser test freezes only the emulator CPU to inspect the short black redraw;
+no artificial delay is added to the game.
+
+### Optional DEFLATE validation / Validação DEFLATE opcional
+
+```sh
+python3 tools/test_tiny_adventure_deflate.py --disk build/tiny-adventure-deflate/test.dsk --output build/deflate-host
+python3 tools/test_tiny_adventure_deflate_coco.py --build build/tiny-adventure-deflate/game --output build/deflate-coco
 ```
 
 O primeiro teste compara `inflate.c` com zlib, usando os 16 arquivos reais,

@@ -12,10 +12,13 @@ def run(build,out,inputs,required,story=None,storage='decb'):
  if story:
   files=read_files(disk);disk=disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()if n!='STORY.CSV']+[('STORY.CSV',1,0,story.read_bytes())]);assert read_files(disk)['STORY.CSV']['data']==story.read_bytes()
  (out/'demo.dsk').write_bytes(disk);(out/'test.dsk').write_bytes(prepare(disk));labels=symbols(build/'program.map');rom=None
- if storage=='hdbdos-floppy':
-  from hdbdos import firmware
-  rom=firmware(out/'firmware',base=0xff70)
- with CoCo(out/'test.dsk',out/'xroar.log',storage,pseudo_regs=True,input_text=inputs,firmware_rom=rom)as machine:
+ artifact=out/'test.dsk'
+ if storage in ['hdbdos-floppy','hdbdos']:
+  from hdbdos import firmware,ide_image
+  rom=firmware(out/'firmware',base=0xff50 if storage=='hdbdos'else 0xff70)
+  if storage=='hdbdos':
+   artifact=out/'miniide.img';artifact.write_bytes(ide_image({0:(out/'test.dsk').read_bytes()}))
+ with CoCo(artifact,out/'xroar.log',storage,pseudo_regs=True,input_text=inputs,firmware_rom=rom)as machine:
   r=machine.remote;r.sock.settimeout(90);release(r);r.until(labels['std_banked_start']);entry=r.registers();outch=int.from_bytes(r.read(0xa002,2),'big');r.breakpoint(outch);r.breakpoint(labels['std_banked_resume']);transcript=bytearray()
   for _ in range(50000):
    signal=r.command('c');regs=r.registers();assert signal=='S05'
@@ -33,7 +36,7 @@ def run(build,out,inputs,required,story=None,storage='decb'):
  report=dict(status='PASS',storage=storage,returned_to_basic=True,exit_status=0,output_characters=len(transcript),disk_sha256=hashlib.sha256(disk).hexdigest());(out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');print(out.name,'PASS',flush=True);return report
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--game',type=Path,required=True);p.add_argument('--probe',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--publish',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--game',type=Path,required=True);p.add_argument('--probe',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--storage',choices=['decb','hdbdos-floppy','hdbdos'],default='decb');p.add_argument('--publish',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  reports={};reports['csv']=run(a.probe.resolve(),out/'csv','',['CSV 1.4 OK'],storage=a.storage)
  from test_tiny_adventure_graphics import run as graphics
  routes=[('quit',[]),('pit',[('0','ENTRY'),('0','DROP')]),('vault',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('0','HAPPEN'),('2','STONE'),('0','CORPSE'),('0','VAULT')]),('left',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('0','LEFT')]),('bomb',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('1','EXAMINE'),('0','BOMB')]),('dagger',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('1','EXAMINE'),('1','DAGGER'),('0','REVIEW'),('0','HAPPEN'),('0','PUNCH'),('0','TACKLE'),('0','STONE'),('0','CORPSE'),('0','VAULT')])]

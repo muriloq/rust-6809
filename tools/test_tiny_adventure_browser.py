@@ -48,16 +48,19 @@ def main():
     canvas.screenshot(path=str(out/'loading.png'));assert Image.open(out/'loading.png').convert('RGB').getpixel((73,337))==(0,31,0),'loading footer must also be dark green';break
    page.wait_for_timeout(40)
   else:raise AssertionError('preserved-picture loading state not observed')
-  # Phase 3 is selected only after switching to the native blank screen.
+  # RLE redraw is shorter than screenshot capture. Pause only the emulated
+  # CPU (host Pause key) during phase 3; VDG keeps refreshing the blank screen.
   end=time.monotonic()+30
   while time.monotonic()<end:
-   state=ram()
-   if state[0x2600]==3 and state[0x261d]==0:
+   phase=page.evaluate('()=>{Module.ccall("write_snapshot","number",["string"],["probe.ram"]);const r=Module.FS.readFile("probe.ram");return [r[0x2600],r[0x261d]];}')
+   if phase==[3,0]:
+    page.keyboard.press('Pause');page.wait_for_timeout(100);state=ram()
+    assert state[0x2600]==3 and state[0x261d]==0,'CPU pause missed redraw phase'
     assert state[0x400:0x600]==b'\x80'*512
-    page.wait_for_timeout(100);canvas.screenshot(path=str(out/'redraw-black.png'));im=Image.open(out/'redraw-black.png').convert('RGB')
+    canvas.screenshot(path=str(out/'redraw-black.png'));im=Image.open(out/'redraw-black.png').convert('RGB')
     assert max(max(pixel)for pixel in im.crop((8,8,632,472)).getdata())<=20,'redraw blank must be black'
-    break
-   page.wait_for_timeout(30)
+    page.keyboard.press('Pause');break
+   page.wait_for_timeout(10)
   else:raise AssertionError('black redraw phase not observed')
   wait_frame('ENTRY',0,'entry')
   borders=[]
