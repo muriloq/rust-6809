@@ -58,6 +58,8 @@ unsafe extern "C"{
  fn tiny_footer_glyph(packet:*const u16);
  fn tiny_footer_queue(rows:*const u16);
 }
+#[cfg(feature="music")]
+unsafe extern "C"{fn tiny_music_start();}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
 // Disk BASIC reserves $0E00..$3EFF for graphics with PCLEAR 7 / CLEAR
@@ -240,6 +242,8 @@ pub extern "C" fn tiny_game_run(){
  if ui.load_image(None).is_err(){ui.close();return;}
  let Some(portuguese)=ui.language()else{ui.close();return;};
  ui.portuguese=portuguese;
+ #[cfg(feature="music")]
+ unsafe{tiny_music_start();}
  let mut health=100;let mut current_tag=FIRST_TAG.to_string();
  'game:loop{
   ui.hold_for_io();

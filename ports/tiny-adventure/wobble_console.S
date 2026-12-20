@@ -12,6 +12,9 @@ tiny_wobble_start:
  tfr a,dp
  tst tiny_wobble_active
  bne .Lstart_saved
+#ifdef TINY_ADVENTURE_MUSIC
+ clr music_on
+#endif
  lda <$01
  sta tiny_wobble_saved_ca
  lda <$03
@@ -60,6 +63,9 @@ tiny_wobble_start:
  ora #1
  sta <$01
  lda <$00
+#ifdef TINY_ADVENTURE_MUSIC
+ lbsr tiny_music_resume
+#endif
  puls dp,cc,pc
 
 /* The last tick has finished the PMODE4 scanlines and restored the
@@ -75,6 +81,9 @@ tiny_wobble_hold:
  anda #$fe
  sta <$01
  lda <$00
+#ifdef TINY_ADVENTURE_MUSIC
+ lbsr tiny_music_pause
+#endif
  ldx #$2200
  ldd #$8080
 .Lloading_clear:
@@ -137,6 +146,9 @@ tiny_wobble_blank:
 
 tiny_wobble_stop:
  pshs cc,dp,x
+#ifdef TINY_ADVENTURE_MUSIC
+ lbsr tiny_music_stop
+#endif
  orcc #$50
  lda #$ff
  tfr a,dp
@@ -199,6 +211,7 @@ tiny_wobble_wait_hs:
  decb
 .Lscene_count:
  tst tiny_footer_pending
+.Lscene_branch:
  beq .Lscene_wait
  /* The copy runs while the VDG fetches only the scene. Start on a
   * fresh HS and resume the raster count 112 scanlines later. */
@@ -225,6 +238,17 @@ tiny_wobble_wait_hs:
  lbsr .Lcopy_row
  clr tiny_footer_pending
  puls b
+#ifdef TINY_ADVENTURE_MUSIC
+ bra .Lscene_ack
+.Lmusic_dispatch:
+ /* Account for the phase-setting edge, still pending. The first
+  * sample group starts on the next edge regardless of phase. */
+ lda <$00
+ decb
+ lbsr tiny_music_scene
+ bra .Lscene_wait
+.Lscene_ack:
+#endif
  lda <$00
 .Lscene_wait:
  lda <$01
@@ -318,6 +342,11 @@ tiny_wobble_to_pmode:
  lda tiny_wobble_sg
  sta <$22
  lbsr tiny_wobble_scan
+#ifdef TINY_ADVENTURE_MUSIC
+ pshs b
+ lbsr tiny_music_frame
+ puls b
+#endif
  puls u,y,x,dp,cc,pc
 
 /* 4 + (14 * 112) + 5 = 1577 cycles per call, excluding LBSR. */
@@ -495,3 +524,7 @@ tiny_wobble_sg: .space 1
 tiny_wobble_pm: .space 1
 tiny_footer_pending: .space 1
 tiny_footer_sources: .space 8
+
+#ifdef TINY_ADVENTURE_MUSIC
+#include "music_ebdt.inc"
+#endif

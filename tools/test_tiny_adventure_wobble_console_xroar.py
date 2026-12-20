@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from coco import CoCo  # noqa: E402
 from smoke import symbols  # noqa: E402
 from std_disk_gate import prepare, release  # noqa: E402
-from bench_measure import monitor  # noqa: E402
+from bench_measure import monitor, ticks  # noqa: E402
 from ebdt_disk import read_files  # noqa: E402
 from test_tiny_adventure_graphics import expected_footer, scenes_from_csv, text_rows  # noqa: E402
 
@@ -237,6 +237,35 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             for _ in range(4):
                 remote.until(labels["tiny_wobble_scan_done"])
             check_loading_transition(trace, transition, footer)
+        if "tiny_music_dac_write" in labels:
+            writes = []
+            # Sample several consecutive updates in a visible scene, well
+            # away from the footer where the polling mixer is suspended.
+            remote.until(labels["tiny_wobble_scan_done"])
+            assert remote.read(0xff23, 1)[0] & 8, "sound mux is disabled"
+            assert remote.read(0xff01, 1)[0] & 8 == 0 and remote.read(0xff03, 1)[0] & 8 == 0, (
+                "PIA 0 is not routing the internal DAC"
+            )
+            for _ in range(24):
+                remote.until(labels["tiny_music_dac_write"])
+                if writes:
+                    assert remote.read(0xff20, 1)[0] & 0xfc == writes[-1][1] & 0xfc
+                writes.append((ticks(remote), remote.registers()["a"]))
+            assert len({value for _, value in writes}) > 1, "DAC output did not oscillate"
+            intervals = [((b - a) & 0xffffffff) for (a, _), (b, _) in zip(writes, writes[1:])]
+            assert all(abs(interval - 4 * 912) <= 128 for interval in intervals), intervals
+            score, end = labels["tiny_music_score"], labels["tiny_music_end"]
+            cursor = int.from_bytes(remote.read(0x2832, 2), "big")
+            assert score < cursor <= end and (cursor - score) % 3 == 0
+            assert remote.command("Z2,2832,2") == "OK"
+            iterations = (end - score) // 3 + 1
+            for _ in range(iterations):
+                assert remote.command("c") == "S05"
+                expected = score + 3 if cursor == end else cursor + 3
+                cursor = int.from_bytes(remote.read(0x2832, 2), "big")
+                assert cursor == expected, (cursor, expected)
+            assert remote.command("z2,2832,2") == "OK"
+            print("Mountain King DAC waveform, four-HS cadence and score loop verified", flush=True)
         press("1")
         until("tiny_game_waiting")
         crop, footer = verify("BEGINNING")

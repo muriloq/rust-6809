@@ -12,7 +12,14 @@ fn main(){
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("rcs").arg(out.join("libtiny_entry.a")).arg(out.join("entry.o")).status().unwrap().success());
  let display=if env::var_os("CARGO_FEATURE_WOBBLE_CONSOLE").is_some(){"wobble_console"}else if env::var_os("CARGO_FEATURE_WOBBLE_VIEWER").is_some(){"wobble_viewer"}else if env::var_os("CARGO_FEATURE_WOBBLE").is_some(){"wobble"}else{"raster"};
  let driver=format!("src/{display}.S");
- assert!(Command::new(root.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"]).arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());
+ let mut asm=Command::new(root.join("tools/mc6809-decb-clang"));
+ asm.args(["-mcpu=mc6809","-c"]);
+ if env::var_os("CARGO_FEATURE_MUSIC").is_some(){
+  asm.arg("-DTINY_ADVENTURE_MUSIC");
+  println!("cargo:rerun-if-changed=src/music_ebdt.inc");
+  println!("cargo:rerun-if-changed=src/music_score.inc");
+ }
+ assert!(asm.arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("r").arg(out.join("libtiny_entry.a")).arg(out.join("display.o")).status().unwrap().success());
  if env::var_os("CARGO_FEATURE_DEFLATE").is_some(){
  assert!(Command::new(root.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-Oz","-ffunction-sections","-fdata-sections","-c","src/inflate.c","-o"]).arg(out.join("inflate.o")).status().unwrap().success());

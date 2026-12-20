@@ -130,6 +130,12 @@ em `TITLE.DAT`. Durante a rolagem, o driver copia as quatro linhas de texto enqu
 desenha a parte superior. O rodapé recebe uma janela completa a cada campo.
 O programa volta ao BASIC pelo CRT.
 
+Para tocar *In the Hall of the Mountain King* durante o jogo, acrescente
+`--music` ao comando de build. O DAC interno toca uma adaptação do arranjo
+Vortex no mixer CoCo do EBDT. A partitura pausa durante as leituras de disco.
+[Arranjo, build e licença](music/README.md).
+
+
 ```sh
 python3 tools/build_tiny_adventure.py --display wobble-console --output build/tiny-adventure-wobble-console
 python3 tools/test_tiny_adventure_wobble_console.py --build build/tiny-adventure-wobble-console
