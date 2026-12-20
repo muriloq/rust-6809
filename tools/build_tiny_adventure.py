@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build Tiny Adventure and a full-csv compatibility probe with reproducible 16-bit adaptations."""
-import argparse,csv,hashlib,json,os,shutil,subprocess,sys
+import argparse,csv,hashlib,json,os,shutil,subprocess,sys,zlib
 from pathlib import Path
 from ebdt_disk import disk_image,read_files
 ROOT=Path(__file__).resolve().parents[1]
@@ -8,11 +8,14 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def run(argv,log):
  with log.open('w')as out:subprocess.run([str(x)for x in argv],cwd=ROOT,env=dict(os.environ,COCO_PROJECT_ROOT=str(ROOT)),stdout=out,stderr=subprocess.STDOUT,check=True)
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--source',type=Path,default=ROOT/'tiny_adventure');p.add_argument('--output',type=Path,default=ROOT/'build/tiny-adventure-release');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-tiny-adventure4-min/sysroot');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);up=a.source.resolve();assert(up/'story.csv').is_file(),'clone https://github.com/emicastro/tiny_adventure first'
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--source',type=Path,default=ROOT/'tiny_adventure');p.add_argument('--images',type=Path,default=Path('/mnt/c/Users/mqueiroz/OneDrive - NVIDIA Corporation/Área de Trabalho/rust-tiny-adventure/SG24'));p.add_argument('--output',type=Path,default=ROOT/'build/tiny-adventure-release');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-tiny-adventure4-min/sysroot');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);up=a.source.resolve();assert(up/'story.csv').is_file(),'clone https://github.com/emicastro/tiny_adventure first'
  port=ROOT/'ports/tiny-adventure';project=out/'source';(project/'src').mkdir(parents=True);(project/'csv_probe/src').mkdir(parents=True)
  for src,dst in [('Cargo.toml','Cargo.toml'),('Cargo.lock','Cargo.lock'),('game.rs','src/main.rs'),('Cargo.probe.toml','csv_probe/Cargo.toml'),('Cargo.probe.lock','csv_probe/Cargo.lock'),('csv_probe.rs','csv_probe/src/main.rs')]:shutil.copyfile(port/src,project/dst)
  manifest=project/'Cargo.toml';manifest.write_text(manifest.read_text().replace('../../crates/',str(ROOT/'crates')+'/'))
  shutil.copyfile(port/'build.rs',project/'build.rs')
+ shutil.copyfile(port/'raster.S',project/'src/raster.S')
+ shutil.copyfile(port/'inflate.c',project/'src/inflate.c')
+ shutil.copyfile(port/'inflate.S',project/'src/inflate.S')
  shutil.copyfile(up/'story.csv',project/'story.csv')
  shutil.copyfile(port/'story.pt-BR.csv',project/'story.pt-BR.csv')
  english=list(csv.reader((project/'story.csv').open(encoding='utf-8'),delimiter=';'));portuguese=list(csv.reader((project/'story.pt-BR.csv').open(encoding='utf-8'),delimiter=';'))
@@ -48,15 +51,21 @@ def main():
  sysroot=a.sysroot.resolve();meta=sysroot.parent/'build.json'
  if not meta.exists():run([sys.executable,'tools/build_std.py','--heap-bytes','4096','--minimal-panic','--output',sysroot.parent],out/'std-build.log')
  config=json.loads(meta.read_text());assert config['heap_bytes']==4096 and config['banked'] and config.get('minimal_panic'),'requires 4 KiB heap all-RAM std sysroot'
- for name,manifest in [('game',project/'Cargo.toml'),('sg24',project/'Cargo.toml'),('probe',project/'csv_probe/Cargo.toml')]:run([sys.executable,'tools/cargo_std.py','--manifest-path',manifest,'--release','--sysroot',sysroot,'--output',out/name,*(['--console-buffer']if name!='probe'else[]),*(['--features','sg24']if name=='sg24'else[])],out/(name+'-build.log'))
+ for name,manifest in [('game',project/'Cargo.toml'),('probe',project/'csv_probe/Cargo.toml')]:run([sys.executable,'tools/cargo_std.py','--manifest-path',manifest,'--release','--sysroot',sysroot,'--output',out/name,*(['--console-buffer']if name!='probe'else[])],out/(name+'-build.log'))
  stories=[('STORY.CSV',1,0,(project/'story.csv').read_bytes()),('STORYPT.CSV',1,0,(project/'story.pt-BR.csv').read_bytes())]
- combined=[];bank=None
- for mode,filename in [('game','PM4'),('sg24','SG24')]:
-  disk=out/mode/'test.dsk';files=read_files(disk.read_bytes());disk.write_bytes(disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+stories))
-  if bank is None:bank=files['BANK.BIN']['data']
-  else:assert bank==files['BANK.BIN']['data']
-  combined.extend([(filename+'.DAT',1,0,files['PROGRAM.DAT']['data']),(filename+'.BAS',0,255,files['TEST.BAS']['data'].replace(b'PROGRAM.DAT',(filename+'.DAT').encode()))])
- menu=b'10 CLS:PRINT "TINY ADVENTURE":PRINT\r20 PRINT "1 - PMODE 4 / 40":PRINT "2 - SG24":PRINT "Q - BASIC"\r30 A$=INKEY$:IF A$="" THEN 30\r40 IF A$="1" THEN RUN"PM4"\r50 IF A$="2" THEN RUN"SG24"\r60 IF A$="Q" THEN END\r70 GOTO 30\r'
- (out/'test.dsk').write_bytes(disk_image([('TEST.BAS',0,255,menu),('BANK.BIN',2,0,bank)]+combined+stories))
- report=dict(status='BUILT',source_repository='https://github.com/emicastro/tiny_adventure',story_sha256=sha(up/'story.csv'),portuguese_story_sha256=sha(port/'story.pt-BR.csv'),languages=['pt-BR','en'],csv_version='1.4.0',serde_core_version='1.0.230',heap_bytes=4096,csv_buffer_bytes=256,display=['PMODE4/40','SG24/15 uppercase'],keyboard='firmware polling with immediate single-key choices',colors='black on light green',storage='one scene at a time, external STORY.CSV',optimization='Oz + fat LTO (libm O2)',panic='status 101, no formatted diagnostics',game_disk_sha256=sha(out/'test.dsk'),pmode4_disk_sha256=sha(out/'game/test.dsk'),sg24_disk_sha256=sha(out/'sg24/test.dsk'),probe_disk_sha256=sha(out/'probe/test.dsk'),source_sha256={str(f.relative_to(port)):sha(f)for f in port.iterdir()if f.is_file()});(out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n');print(out/'test.dsk')
+ pictures=[];image_records=[]
+ for number,row in enumerate(english,1):
+  if row[0].strip()!='SITUATION':continue
+  source=a.images.resolve()/f'SC{number:02}.BIN';raw=source.read_bytes()
+  assert len(raw)==6154 and raw[:5]==b'\0\x18\0\x0e\0','expected SG24 DECB image: '+str(source)
+  pixels=raw[5:-5];assert all(b&128 and (b>>2)&3==b&3 for b in pixels),'noncanonical SG24 image'
+  crop=pixels[48*32:];assert len(crop)==4608
+  compressor=zlib.compressobj(9,zlib.DEFLATED,-15);packed=compressor.compress(crop)+compressor.flush();assert len(packed)<=2560 and zlib.decompress(packed,-15)==crop
+  data=len(packed).to_bytes(2,'big')+packed
+  name=f'SC{number:02}.SGZ';pictures.append((name,1,0,data));image_records.append(dict(compression='raw-deflate',container='u16be compressed length + raw stream',compressed_bytes=len(packed),stored_bytes=len(data),compressed_sha256=hashlib.sha256(data).hexdigest(),uncompressed_bytes=len(crop),tag=row[1].strip(),record=number,source=source.name,disk=name,source_y=48,lines=144,sha256=hashlib.sha256(crop).hexdigest()))
+ assert len(image_records)==16
+ disk=out/'game/test.dsk';files=read_files(disk.read_bytes());image=disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+stories+pictures);disk.write_bytes(image);shutil.copyfile(disk,out/'test.dsk');(out/'images.json').write_text(json.dumps(image_records,indent=2)+'\n')
+ decoded=read_files(image)
+ for name,_,_,data in pictures:assert decoded[name]['data']==data
+ report=dict(status='BUILT',source_repository='https://github.com/emicastro/tiny_adventure',story_sha256=sha(up/'story.csv'),portuguese_story_sha256=sha(port/'story.pt-BR.csv'),languages=['pt-BR','en'],csv_version='1.4.0',serde_core_version='1.0.230',heap_bytes=4096,csv_buffer_bytes=256,display='144 SG24 lines + 48 PMODE4/40 lines',images=image_records,keyboard='IRQ matrix scanning; immediate choices, arrows and paged scrolling',colors='green text on dark green (PMODE4 CSS0)',storage='one scene at a time; external CSV and 16 cropped raw-DEFLATE SG24 images',compression=dict(format='raw-deflate',container_header_bytes=2,raw_bytes=4608*len(image_records),compressed_bytes=sum(r['compressed_bytes']for r in image_records),stored_bytes=sum(r['stored_bytes']for r in image_records)),image_staging_static_bytes=1536,image_staging_heap_bytes=max(max(0,r['compressed_bytes']-1536)for r in image_records),image_staging_reserved_console_bytes=0,transition='old SG24 illustration and native VDG loading footer; clear only after disk close and text rendering',raster_sync='FS rising; masked HS SYNC; per-scanline AG blanking over footer borders',borders='black on all four sides; dark green text background',redraw_background='black native SG4 at 0x0400; BASIC spaces restored on exit',optimization='Oz + fat LTO (libm O2)',panic='status 101, no formatted diagnostics',game_disk_sha256=sha(out/'test.dsk'),probe_disk_sha256=sha(out/'probe/test.dsk'),source_sha256={str(f.relative_to(port)):sha(f)for f in port.iterdir()if f.is_file()});(out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n');print(out/'test.dsk')
 if __name__=='__main__':main()

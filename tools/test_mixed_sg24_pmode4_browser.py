@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-def verify_capture(path,raw):
+def verify_capture(path,raw,artifact_text=False):
  im=Image.open(path).convert('RGB');assert im.size==(640,480),'unexpected browser canvas scale'
  # Default CoCo US canvas: 256x192 active pixels at 2x, origin (64,48).
  # Check one center sample for EVERY SG24 pixel, then EVERY PMODE4 pixel.
@@ -16,8 +16,17 @@ def verify_capture(path,raw):
    assert actual==bool(b&bit),('actual SG24 raster mismatch',x,y)
  for y in range(144,192):
   for x in range(256):
-   actual=im.getpixel((64+x*2+1,48+y*2+1))[1]>100
-   assert actual==bool(raw[y*32+x//8]&(128>>(x&7))),('actual PMODE4 raster mismatch',x,y)
+   rgb=im.getpixel((64+x*2+1,48+y*2+1));on=bool(raw[y*32+x//8]&(128>>(x&7)))
+   if artifact_text:
+    # CSS1 white-on-black retains NTSC cross-colour fringes in this decoder.
+    # Every lit pixel must remain lit; dark pixels beyond the two-pixel
+    # horizontal filter support must be exactly black. Ignore overscan edges.
+    if 4<=x<252:
+     if on:assert max(rgb)>240,('PMODE4 lit pixel missing',x,y)
+     elif not any(raw[y*32+i//8]&(128>>(i&7))for i in range(max(0,x-2),min(256,x+3))):
+      assert rgb==(0,0,0),('PMODE4 background not black',x,y,rgb)
+   else:
+    assert (rgb[1]>100)==on,('actual PMODE4 raster mismatch',x,y)
  return dict(split_line=144,sg24_pixels=64*144,pmode4_pixels=256*48)
 
 def main():

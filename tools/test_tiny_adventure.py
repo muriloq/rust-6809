@@ -36,15 +36,18 @@ def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--game',type=Path,required=True);p.add_argument('--probe',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--publish',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  reports={};reports['csv']=run(a.probe.resolve(),out/'csv','',['CSV 1.4 OK'],storage=a.storage)
  from test_tiny_adventure_graphics import run as graphics
- routes=[('quit',[]),('pit',[('0','ENTRY'),('0','DROP')]),('vault',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('0','HAPPEN'),('2','STONE'),('0','CORPSE'),('0','VAULT')])]
- builds=[('pmode4',a.game.resolve())];sg24=a.game.resolve().parent/'sg24';combined=a.game.resolve().parent/'test.dsk'
- if sg24.is_dir():builds.append(('sg24',sg24))
- for mode,build in builds:
-  for language in ['en','pt-BR']:
-   for name,route in routes:
-    key=mode+'-'+language+'-'+name
-    reports[key]=graphics(build,out/key,route,a.storage,language,mode,combined if combined.exists()else None)
+ routes=[('quit',[]),('pit',[('0','ENTRY'),('0','DROP')]),('vault',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('0','HAPPEN'),('2','STONE'),('0','CORPSE'),('0','VAULT')]),('left',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('0','LEFT')]),('bomb',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('1','EXAMINE'),('0','BOMB')]),('dagger',[('0','ENTRY'),('1','BACKPACK'),('0','LIGHT'),('1','RIGHT'),('1','EXAMINE'),('1','DAGGER'),('0','REVIEW'),('0','HAPPEN'),('0','PUNCH'),('0','TACKLE'),('0','STONE'),('0','CORPSE'),('0','VAULT')])]
+ combined=a.game.resolve().parent/'test.dsk'
+ for language in ['en','pt-BR']:
+  for name,route in routes:
+   key=language+'-'+name
+   reports[key]=graphics(a.game.resolve(),out/key,route,a.storage,language)
+ from test_tiny_adventure_graphics import scenes_from_csv
+ expected=set(scenes_from_csv(read_files((a.game/'test.dsk').read_bytes())['STORY.CSV']['data']))
+ for language in ['en','pt-BR']:
+  covered={event['tag']for name,report in reports.items()if name.startswith(language+'-')for event in report['events']}
+  assert expected<=covered,('unvisited situations',language,expected-covered)
  (out/'summary.json').write_text(json.dumps(dict(status='PASS',checks=reports),indent=2)+'\n')
  if a.publish:
-  shutil.copyfile(combined if combined.exists()else out/'pmode4-pt-BR-vault/demo.dsk',ROOT/'build/tiny-adventure-coco.dsk');shutil.copyfile(out/'csv/demo.dsk',ROOT/'build/csv-compat-coco.dsk')
+  shutil.copyfile(combined if combined.exists()else out/'pt-BR-vault/demo.dsk',ROOT/'build/tiny-adventure-coco.dsk');shutil.copyfile(out/'csv/demo.dsk',ROOT/'build/csv-compat-coco.dsk')
 if __name__=='__main__':main()
