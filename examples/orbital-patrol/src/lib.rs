@@ -1,0 +1,33 @@
+#![no_std]
+
+#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
+mod game;
+#[cfg(any(test, target_arch = "mc6809"))]
+mod scores;
+
+#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+mod coco;
+#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+mod blit;
+#[cfg(all(target_arch = "mc6809", feature = "scores-io"))]
+mod storage;
+
+#[cfg(target_arch = "mc6809")]
+#[unsafe(no_mangle)]
+pub extern "C" fn coco_main() -> u16 {
+    #[cfg(feature = "scores-io")]
+    {
+        storage::run();
+        0
+    }
+    #[cfg(not(feature = "scores-io"))]
+    {
+        if coco::run().is_ok() { 0 } else { 1 }
+    }
+}
+
+#[cfg(target_arch = "mc6809")]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    loop { core::hint::spin_loop(); }
+}

@@ -105,8 +105,8 @@ def symbols(path):
     return result
 
 
-def pack_disk(binary, output, loader=None):
-    validate_decb(Path(binary).read_bytes())
+def pack_disk(binary, output, loader=None, *, minimum=0x3f00):
+    validate_decb(Path(binary).read_bytes(),minimum=minimum)
     files = [("TEST.BIN", 2, 0, Path(binary).read_bytes()),
              ("TEST.BAS", 0, 255,
               loader if loader is not None else b'10 CLEAR 200,&H3DEF\r20 LOADM "TEST.BIN"\r30 EXEC\r40 POKE &H3E10,66\r')]

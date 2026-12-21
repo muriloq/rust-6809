@@ -7,11 +7,11 @@ from ebdt_disk import disk_image,read_files
 PROFILE='hdbdos-64k'
 MAXIMUM=0xfe00
 
-def layout(console=False):
-    base=0x3f00 if console else 0x2700
+def layout(console=False, *, graphics=False):
+    base=0x4d00 if graphics else 0x3f00 if console else 0x2700
     return dict(profile=PROFILE,rom_mapped_during_application=False,returns_to_basic=True,
                 load_address=base,direct_page_address=base,direct_page_register=base>>8,text_start=base+256,application_end=MAXIMUM,
-                code_data_bss_heap_budget=MAXIMUM-base-256,stack_top_limit=0x3eff if console else 0x23ef,
+                code_data_bss_heap_budget=MAXIMUM-base-256,stack_top_limit=0x43ff if graphics else 0x3eff if console else 0x23ef,
                 console_buffers=console,interrupts='IRQ/FIRQ masked',
                 scope='64 KiB machine mapping; firmware workspace, screen, stack, loader and hardware remain reserved')
 
@@ -25,8 +25,8 @@ def stage_gate(folder, *, packed=False):
     return gate
 
 
-def package(binary,disk,console=False):
-    config=layout(console);start=config['load_address'];raw=Path(binary).read_bytes()
+def package(binary,disk,console=False, *, graphics=False):
+    config=layout(console,graphics=graphics);start=config['load_address'];raw=Path(binary).read_bytes()
     validate_decb(raw,minimum=start,maximum=MAXIMUM)
     size=int.from_bytes(raw[1:3],'big')
     if len(raw)!=size+10 or int.from_bytes(raw[3:5],'big')!=start:
@@ -34,7 +34,8 @@ def package(binary,disk,console=False):
     payload=raw[5:5+size];entry=int.from_bytes(raw[-2:],'big');padded=payload+bytes((-len(payload))%256)
     if start+len(padded)>MAXIMUM:raise ValueError('padded payload exceeds all-RAM application region')
     gate=stage_gate(Path(disk).parent)
-    launcher=('10 PCLEAR '+('7'if console else'1')+'\r20 CLEAR 200,&H'+('3EFF'if console else'23EF')+'\r30 LOADM "BANK.BIN"\r40 OPEN "R",#1,"PROGRAM.DAT",256\r50 FIELD #1,255 AS A$,1 AS B$\r60 FOR I=1 TO '+str(len(padded)//256)+'\r70 GET #1,I\r80 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r90 POKE &H26F2,&H'+format(start>>8,'X')+'+I-1:POKE &H26F3,0\r100 EXEC &H2500\r110 NEXT I:CLOSE #1\r120 EXEC &H'+format(entry,'X')+'\r130 POKE &H3E10,66\r').encode()
+    pages=8 if graphics else 7 if console else 1
+    launcher=(f"10 PCLEAR {pages}\r20 CLEAR 200,&H{config['stack_top_limit']:X}"+'\r30 LOADM "BANK.BIN"\r40 OPEN "R",#1,"PROGRAM.DAT",256\r50 FIELD #1,255 AS A$,1 AS B$\r60 FOR I=1 TO '+str(len(padded)//256)+'\r70 GET #1,I\r80 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r90 POKE &H26F2,&H'+format(start>>8,'X')+'+I-1:POKE &H26F3,0\r100 EXEC &H2500\r110 NEXT I:CLOSE #1\r120 EXEC &H'+format(entry,'X')+'\r130 POKE &H3E10,66\r').encode()
     files=[('PROGRAM.DAT',1,0,padded),('BANK.BIN',2,0,gate),('TEST.BAS',0,255,launcher)]
     image=disk_image(files);decoded=read_files(image)
     for name,kind,flag,data in files:
@@ -58,8 +59,8 @@ def native(out):
         objects.append(obj)
     return objects
 
-def usage(mapfile,console=False):
-    result=layout(console)
+def usage(mapfile,console=False, *, graphics=False):
+    result=layout(console,graphics=graphics)
     for line in Path(mapfile).read_text().splitlines():
         parts=line.split()
         if '__bss_end' in parts and len(parts)>=5:
