@@ -35,6 +35,9 @@ tiny_music_start:
  sta probe_border_mode
 #ifdef TINY_SCANLINE_MUSIC
  clr probe_phrase_ready
+ lda probe_dac_low
+ ora #124
+ sta probe_lead_dac
 #endif
  lda $ff23
  anda #$3f
@@ -148,8 +151,6 @@ probe_phrase_next_field:
  stx probe_phrase_cursor
  std probe_phrase_current
  tfr d,x
- lda 382,x
- sta probe_lead_dac
  leax 128,x
  stx probe_phrase_scroll
  leax 2*probe_after_copy-128,x
@@ -319,6 +320,10 @@ tiny_probe_scene_write:
 .Lprobe_footer_last:
  probe_footer_dac .Lprobe_reload_last
  stb <$22
+#ifdef TINY_SCANLINE_MUSIC
+ lda -2,x
+ sta probe_lead_dac
+#endif
  lbra .Lfooter_done
 
 .section .bss.tiny_wobble_probe,"aw",@nobits

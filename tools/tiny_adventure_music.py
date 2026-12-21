@@ -233,11 +233,7 @@ def scanline_tone(waveform):
 
 
 def scanline_phrase(repo: Path, midi_path: Path, waveform):
-    """Render the first theme phrase to one DAC byte per visible scanline.
-
-    Reuse one block per chord. Oscillators start at phase zero each field, so
-    the block bank fits alongside the game and narrated opening on one disk.
-    """
+    """Render the first phrase's lead line at an audible pitch on a small speaker."""
     source = run_path(str(repo / "CoCo/port/midi_sg24.py"))
     frames, cues = bowed_voice_frames(midi_path.read_bytes(), source, add_snare=True)
     # The first snare is half a beat into the phrase, and subsequent cues
@@ -245,36 +241,46 @@ def scanline_phrase(repo: Path, midi_path: Path, waveform):
     half_beat = (cues[1] - cues[0] + 1) // 2
     first, end = cues[0] - half_beat, cues[8] - half_beat
     table = (triangle_wave if waveform == "triangle" else violin_wave)()
-    pitches = {
-        step: round(step * source["SAMPLE_RATE"] / SCANLINE_HZ)
-        for frame in frames[first:end] for step in frame[:3] if step
-    }
-    chords = [frames[first + field * 5 // 6][:3] for field in range(math.ceil((end - first) * 6 / 5))]
-    sequence, blocks = [], {}
-    for _, group in groupby(chords):
-        run = list(group)
-        chord = run[0]
-        if chord not in blocks:
-            # Center the mix within the unsigned six-bit DAC range.
-            steps = [pitches[step] for step in chord if step]
-            headroom = (252 - 64 * len(steps)) // 8 * 4
-            samples = bytes(
-                headroom + sum(table[128 ^ ((step * line >> 8) & 255)] for step in steps)
-                for line in range(192)
-            )
-            blocks[chord] = len(blocks), samples
-        sequence.append((len(run), blocks[chord][0]))
+    notes = [max(frames[first + field * 5 // 6][:3]) for field in range(math.ceil((end - first) * 6 / 5))]
+    offsets, periods, bank = {}, {}, bytearray()
+    for note in dict.fromkeys(notes):
+        if note:
+            # The MIDI starts in the bass register. Moving the lead three
+            # octaves up brings its fundamentals into the speaker's range.
+            frequency = note * source["SAMPLE_RATE"] * 8 / 65536
+            period = round(SCANLINE_HZ / frequency)
+            cycle = bytes(60 + 2 * table[128 ^ (sample * 256 // period)] for sample in range(period))
+        else:
+            cycle = bytes([124])
+        offsets[note] = len(bank)
+        periods[note] = cycle
+        length = len(cycle) + 191
+        bank.extend((cycle * math.ceil(length / len(cycle)))[:length])
 
-    lines = [*scanline_copy_program(lambda line: line * 2, skip_final_source_step=True), "probe_phrase_sequence:"]
-    for fields, block in sequence:
-        lines.extend((f".byte {fields}", f".word probe_phrase_chord_{block}"))
+    windows = []
+    last_note, last_sample, phase = None, 124, 0
+    for note in notes:
+        cycle = periods[note]
+        if note != last_note:
+            phase = min(range(len(cycle)), key=lambda index: abs(cycle[index] - last_sample))
+        windows.append(offsets[note] + phase)
+        last_sample = cycle[(phase + 191) % len(cycle)]
+        # The DAC holds the last level during blanking. Continue with the
+        # next sample in the period, preserving phase across visible fields.
+        phase = (phase + 192) % len(cycle)
+        last_note = note
+    sequence = [(len(list(run)), offset) for offset, run in groupby(windows)]
+    lines = [
+        *scanline_copy_program(lambda line: line * 2, skip_final_source_step=True),
+        "probe_phrase_sequence:",
+    ]
+    for fields, offset in sequence:
+        lines.extend((f".byte {fields}", f".word probe_tone_samples+{2 * offset}"))
     lines.extend((".byte 0", "probe_tone_samples:"))
-    for index, samples in blocks.values():
-        lines.append(f"probe_phrase_chord_{index}:")
-        for offset in range(0, len(samples), 8):
-            lines.append(".byte " + ",".join(f"{sample},0" for sample in samples[offset:offset + 8]))
+    for offset in range(0, len(bank), 8):
+        lines.append(".byte " + ",".join(f"{sample},0" for sample in bank[offset:offset + 8]))
     lines.extend(("probe_tone_end:", ""))
-    return [samples for _, samples in blocks.values()], sequence, "\n".join(lines)
+    return bytes(bank), sequence, "\n".join(lines)
 
 
 def compile_ebdt_score(repo: Path, midi_path: Path, *, add_snare: bool, waveform="bowed-string"):

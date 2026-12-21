@@ -58,16 +58,17 @@ also emits a two-second `scanline-tone.wav` with the same DAC levels at a
 uniform sample rate for comparing the timbres without the field gaps.
 
 For music in the scanline experiment, build the first theme phrase as a
-premixed loop. It plays approximately 3.5 seconds of the triangle-wave
-arrangement, with a DAC write on each of the 192 visible scanlines. This mode
-omits the snare and reuses one block per chord. The full-score triangle disk
-above retains the complete track and PCM percussion at the four-scanline rate.
+3.5-second loop. It takes the highest active note, moves it three octaves
+above the source bass register, and preserves oscillator phase across
+successive visible fields. The DAC holds its previous level through blanking.
+The full-score triangle disk above retains the original register, harmony
+and PCM percussion at the four-scanline rate.
 
 ```sh
 python3 tools/build_tiny_adventure.py --scanline-music --waveform triangle \
-  --output build/goblin-triangle-1scanline-music
+  --output build/goblin-triangle-1scanline-melody
 ```
 
 The music build emits a `scanline-phrase.wav` preview. The XRoar check verifies
-the chord sequence through the loop, sample timing and raster pixels during
-scrolling, and a return to BASIC.
+the note and phase sequence through the loop, the sample timing and raster
+pixels during scrolling, and the return to BASIC.

@@ -195,14 +195,21 @@ def main():
     (project / "src/story_index.rs").write_text(index_source)
     (project / "src/packed_index.rs").write_text(packed_index)
     if args.scanline_music:
-        blocks, sequence, assembly = scanline_phrase(args.ebdt_music.resolve(), args.midi, args.waveform)
+        samples, sequence, assembly = scanline_phrase(args.ebdt_music.resolve(), args.midi, args.waveform)
         (project / "src/scanline_phrase.inc").write_text(assembly)
-        (out / "scanline-phrase.bin").write_bytes(b"".join(blocks))
+        (out / "scanline-phrase.bin").write_bytes(samples)
         (out / "scanline-phrase.json").write_text(json.dumps(sequence) + "\n")
         phrase = bytearray()
-        for fields, index in sequence:
-            field = blocks[index] + bytes([blocks[index][-1]]) * 70
-            phrase.extend(field * fields)
+        advanced = False
+        previous = 124
+        for fields, offset in sequence:
+            for _ in range(fields):
+                field = samples[offset:offset + 192]
+                if not advanced:
+                    field = bytes([previous]) + field[:-1]
+                previous = field[-1]
+                phrase.extend(field + bytes([previous]) * 70)
+                advanced = not advanced
         write_scanline_wav(out / "scanline-phrase.wav", bytes(phrase))
     elif args.scanline_tone:
         samples, assembly = scanline_tone(args.waveform)
