@@ -24,11 +24,9 @@ and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 
 - Arrow keys or H/J/K/L: pan horizontally or vertically. With wrap off,
   each of the two long sentences stays on its own row. The other rows stay in place.
-- **Home** (CLEAR on the CoCo) or **B**: go to the start of the long sentence.
-  **End** or **E**: go to its end. On XRoar, use `-kbd-bind End=pre:e` for the
-  PC End key, which has no key of its own on the CoCo keyboard.
-- **Shift+Up** and **Shift+Down**: move by the full height of the text window,
-  clamped at the start or end.
+- **Shift+Arrow**: move by the window's full width or height in that direction.
+  Horizontal paging applies with wrap off. On Disk BASIC, holding a key repeats
+  it after a short delay, with a brief click for each key event.
 - W: toggle word wrapping. The top source line/column remains the anchor, and
   switching wrap off restores the previous horizontal offset.
 - C: cycle contrasting foreground/background and the available color sets.
@@ -37,9 +35,8 @@ and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 
 The fixed header shows `W:ON/OFF`. The bordered viewport includes the original
 long sentence, the Kowalsky sentence, and examples of reverse video, solid
-underline and dashed underline. The original three-line ASCII box is a
-`TextLine::verbatim` block, so wrapping never splits it. It scrolls as document
-content; the native-pixel outer frame and its header stay fixed.
+underline and dashed underline. Graphical modes draw the fixed frame with
+`coco-graphics`. The native VDG uses text characters for the frame.
 
 Glyphs have at least one native background pixel on the right. Below each
 glyph are **one blank pixel, one decoration pixel, and one final blank pixel**.
@@ -134,19 +131,21 @@ the new menu and VSYNC integration tests do not claim all OS-9 graphics devices.
 
 ## Português
 
-As setas ou H/J/K/L movem a janela sem apagar o texto. Home (CLEAR ou B)
-vai ao começo da frase, e End (E no CoCo) vai ao fim. Shift+↑ e Shift+↓
-movem uma página. Com o wrap desligado, as duas frases longas permanecem em
-linhas separadas dentro do retângulo. W alterna a quebra por
-palavras, preservando a referência da linha original; desligar W restaura o
+As setas ou H/J/K/L movem a janela sem apagar o texto. Shift com qualquer
+seta avança uma página na direção escolhida. No Disk BASIC, segurar uma tecla
+ativa a repetição e cada evento toca um clique curto. Com o wrap desligado,
+as duas frases longas permanecem em linhas separadas dentro do retângulo.
+W alterna a quebra por palavras, preservando a referência da linha original.
+Desligar W restaura o
 panning horizontal anterior. C recolore toda a área ativa, inclusive margens e
 sobras abaixo da última linha, sem redesenhar fontes. S troca a fonte mantendo
 cores e W. Q/Esc volta ao menu.
 
 A janela gráfica ocupa quase toda a altura e toda a largura ativa. O texto fica
 centralizado na grade disponível. O indicador e a moldura não participam do
-word wrap. O pequeno desenho ASCII é um bloco literal e mantém suas três linhas.
-A frase longa inteira continua disponível pelas setas, inclusive após W.
+word wrap. Nos modos gráficos, a moldura é desenhada pela biblioteca gráfica.
+O VDG nativo usa caracteres de texto. A frase longa inteira continua disponível
+pelas setas, inclusive após W.
 
 A fonte 3×5 usa somente maiúsculas, com acentos pt-BR; a 5×7 permite minúsculas e
 negrito. Há um pixel nativo vazio à direita dos glifos. Abaixo deles ficam um

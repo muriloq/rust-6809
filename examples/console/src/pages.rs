@@ -1,27 +1,7 @@
 //! Two reserved SAM pages. Render into the hidden page and flip during FS.
 use coco_video::{ColorSet, DisplayConfig, Error, Mode, Result, VideoMemory};
 use coco_video::hdb::{HdbDisplay, Machine, VideoState};
-use core::ptr::{read_volatile, write_volatile};
-
-pub(super) fn wait_for_blank() -> bool {
-    // This 64 KiB menu runs with IRQ/FIRQ masked. Select the falling FS
-    // edge so the new SAM base is ready before the rising-edge reload.
-    unsafe {
-        let control = read_volatile(0xff03 as *const u8);
-        write_volatile(0xff03 as *mut u8, (control & 0x3c) | 4);
-        let _ = read_volatile(0xff02 as *const u8);
-        let mut edge = false;
-        for _ in 0..8192u16 {
-            if read_volatile(0xff03 as *const u8) & 0x80 != 0 {
-                edge = true;
-                break;
-            }
-        }
-        let _ = read_volatile(0xff02 as *const u8);
-        write_volatile(0xff03 as *mut u8, control);
-        edge
-    }
-}
+use super::wait_for_blank;
 
 pub(super) struct Pages {
     front: HdbDisplay<'static>,

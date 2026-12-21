@@ -8,9 +8,9 @@ LINES=[
  ('Inverso: À noite, ação, café.',4),('Inverso e tracejado: ABC abc Çç',12),
  ('Esta é uma linha longa, preservada inteira: use as setas para percorrer o texto e W para reorganizar as palavras. Nenhuma parte escondida é descartada quando mudamos a janela.',0),
  ('À noite, vovô Kowalsky vê o ímã cair perto dos botões do pinguim queixoso, põe açúcar, água e chá de tâmaras, e dá um pé de alface ao jabuti feliz.',0),
- ('',0),('Setas: navegação horizontal e vertical.',0),('Home/End: início e fim da frase.',0),
- ('Shift + seta: rolagem por página.',0),('W: quebra de palavras. C: cores.',0),
- ('S: próxima fonte. Q: menu.',0),('+-+',0),('| |',0),('+-+',0)]
+ ('',0),('Setas: navegação horizontal e vertical.',0),('Shift + setas: movem uma página.',0),
+ ('Segure uma tecla para repetir.',0),('W: quebra de palavras. C: cores.',0),
+ ('S: próxima fonte. Q: menu.',0)]
 PAN_LINES={7,8}
 
 def geometry(mode,pitch,nominal):
@@ -59,10 +59,7 @@ class View:
   elif key in (94,75):self.pan(0,-1)
   elif key in (10,74):self.pan(0,1)
   elif key in (95,91):self.pan(0,(-1 if key==95 else 1)*self.g["rows"])
-  elif key in (12,66,69):
-   span_rows=[i for i,span in enumerate(self.spans()) if span[2]==7]
-   self.y=min(span_rows[-1 if key==69 else 0],max(0,len(self.spans())-self.g["rows"]))
-   self.x=max(0,len(LINES[7][0])-self.g["columns"]) if key==69 and not self.wrap else 0
+  elif key in (21,93):self.pan((-1 if key==21 else 1)*self.g["columns"],0)
   elif key==87:self.toggle()
 def palette(mode,phase):
  if mode=='pmode3':f=(3+(phase>>1))&3;b=(f+1)&3
@@ -111,8 +108,9 @@ def expected(mode,pitch,nominal,view,phase,font):
   out=bytearray([32|(0 if phase&1 else 64)])*512
   for y in range(1,15):
    for x in range(32):
-    mask=(12 if y==1 else 0)|(3 if y in (3,14)else 0)|(10 if x==0 else 0)|(5 if x==31 else 0)
-    if mask:out[y*32+x]=128|(mask^15 if phase&1==0 else mask)
+    edge=x in (0,31)
+    char=('+' if edge else '-') if y in (1,3,14) else '!' if edge else ''
+    if char:out[y*32+x]=(ord(char)&63)|(0 if phase&1 else 64)
   for x,ch in enumerate('W:ON 'if view.wrap else'W:OFF'):out[2*32+13+x]=(ord(ch)&63)|(0 if phase&1 else 64)
   for y,row in enumerate(view.grid()):
    for x,(code,flags)in enumerate(row):

@@ -10,7 +10,7 @@ from console_window_oracle import GEOMETRY,LINES,View,geometry,expected
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--publish',action='store_true');p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--firmware-rom',type=Path);p.add_argument('--options',default='1,2,3,4,5,6,7,8,9,10');a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
- meta=json.loads((build/'manifest.json').read_text());disk=build/'console-viewer.dsk';files=read_files(disk.read_bytes());modes={m['mode']:m for m in meta['modes']};reports=[];timings=[]
+ meta=json.loads((build/'manifest.json').read_text());disk=build/'console-viewer.dsk';files=read_files(disk.read_bytes());modes={m['mode']:m for m in meta['modes']};reports=[];timings=[];keyboard={}
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  control=meta['memory']['control'];mailbox=meta['memory']['diagnostics'];base_font=meta['memory']['font'];stack_bottom=meta['memory']['stack_bottom']
  for option in map(int,a.options.split(',')):
@@ -23,7 +23,7 @@ def main():
     view=View(geometry(state['mode'],state['width'],state['columns']),carry)
     return state,labels,entry,ret,view
    def screen_page():return ((r.registers()['sam']>>3)&0x7f)*512
-   def frame(labels,state,view,event):
+   def frame(labels,state,view,event,release=True):
     r.until(labels['coco_viewer_begin'])
     old_page=screen_page()
     mode=state['mode']
@@ -42,7 +42,8 @@ def main():
      assert r.read(old_page, len(old_front)) == old_front, 'drawing touched visible bytes before the swap'
     (out/'timings.json').write_text(json.dumps(timings,indent=2)+'\n')
     check(state,view)
-    r.until(labels['coco_basic_poll']);settle(labels)
+    r.until(labels['coco_basic_poll'])
+    if release:settle(labels)
    def check(state,view):
     mode,pitch,columns=state['mode'],state['width'],state['columns'];font=files[f'F{pitch}.BIN']['data'][5:-5]if pitch else b''
     assert r.read(stack_bottom,32)==b'\xa5'*32,'stack overwrote font/cache guard'
@@ -63,19 +64,35 @@ def main():
     raise AssertionError('keyboard release was not observed')
    def key(labels,value,returns=False,ret=None,entry=None):
     monitor(r,f'input key {value} 1')
-    # Shift+Down is read directly from the CoCo keyboard matrix when the
-    # ROM poll returns no ASCII. The caller settles the key after the frame.
-    if value==91:return
-    for _ in range(64):
-     end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end)
-     if r.registers()['b']==value:break
-     r.until(labels['coco_basic_poll'])
-    else:raise AssertionError(('key not received',value,r.registers()))
+    r.until(labels['coco_viewer_click'])
     monitor(r,'input reset')
     if returns:
      r.until(ret);assert r.registers()['s']==entry['s']+2 and r.registers()['x']==0
      assert r.read(entry['basic_start'],len(entry['basic_program']))==entry['basic_program'],'BASIC program overwritten'
      assert r.read(0x10c,3)==entry['irq'],'IRQ vector not restored';assert r.read(0xff03,1)[0]&0x3f==entry['pia'],'PIA control not restored';assert r.registers()['cc']&0x50==entry['cc']&0x50,'interrupt masks not restored'
+   def click_pulse(labels):
+    entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
+    ports=(0xff01,0xff03,0xff21,0xff23)
+    before=[r.read(port,1)[0]&0x3f for port in ports]
+    samples=[]
+    r.breakpoint(ret)
+    assert r.command('Z2,ff20,1')=='OK'
+    try:
+     for _ in range(8):
+      assert r.command('c').startswith(('S05','T05'))
+      if r.registers()['pc']==ret:break
+      if r.read(0xff21,1)[0]&4 and r.read(0xff23,1)[0]&8:
+       samples.append((r.read(0xff20,1)[0]>>2,ticks(r)))
+     else:raise AssertionError('keyboard click did not return')
+    finally:
+     assert r.command('z2,ff20,1')=='OK'
+     r.breakpoint(ret,False)
+    high=next(at for value,at in samples if value==43)
+    low=next(at for value,at in samples if value==21)
+    assert [r.read(port,1)[0]&0x3f for port in ports]==before,'click left the audio mux enabled'
+    duration=delta_cycles(high,low)
+    assert 200<duration<4000,duration
+    return duration
    count=2 if option==1 else 4 if 2<=option<=5 else 2
    for size_number in range(count):
     state,labels,entry,ret,view=enter(index);frame(labels,state,view,'initial')
@@ -87,13 +104,27 @@ def main():
      if (view.x,view.y)!=before:frame(labels,state,view,'pan')
      else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
     if option==3 and size_number==0 and not view.wrap:
-     # The reported case is PMODE 4/40, with wrap off. Exercise both
-     # ends, intermediate horizontal motion and a full page in each direction.
-     for code,event in [(69,'end'),(72,'pan_from_end'),(76,'pan_to_end'),(12,'home'),
-                        (72,'left_at_start'),(91,'page_down'),(95,'page_up')]:
+     # Physical Shift+Right/Left and Shift+Down/Up use both viewport dimensions.
+     for code,event in [(93,'page_right'),(93,'page_right'),(21,'page_left'),
+                        (21,'page_left'),(72,'left_at_start'),(91,'page_down'),(95,'page_up')]:
       before=(view.x,view.y);key(labels,code);view.key(code)
       if (view.x,view.y)!=before:frame(labels,state,view,event)
       else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
+     # Time repetition with a key that has no document action. Compare
+     # rendered frames separately so repaint time is outside the timing check.
+     monitor(r,'input key 65 1')
+     presses=[]
+     for press in range(3):
+      r.until(labels['coco_viewer_click']);presses.append(ticks(r))
+      if press==0:keyboard['click_half_pulse_cycles']=click_pulse(labels)
+     initial,period=(delta_cycles(start,end)for start,end in zip(presses,presses[1:]))
+     assert 250000<initial<400000 and 45000<period<80000,(initial,period)
+     keyboard.update(initial_repeat_cycles=initial,repeat_period_cycles=period)
+     monitor(r,'input reset');r.until(labels['coco_basic_poll']);settle(labels)
+     monitor(r,'input key 9 1')
+     for press in range(3):
+      r.until(labels['coco_viewer_click']);view.key(9)
+      frame(labels,state,view,'held_right',release=press==2)
     key(labels,87);view.toggle();frame(labels,state,view,'wrap_on'if view.wrap else'wrap_off')
     if option==3 and size_number==0 and view.wrap:
      for code,event in [(95,'wrapped_page_up'),(91,'wrapped_page_down'),(95,'wrapped_page_up')]:
@@ -113,7 +144,7 @@ def main():
     else:key(labels,81,True,ret,entry)
    assert r.read(control,2)==bytes([0,phase]);assert r.command(f'Z2,{control+6:x},1')=='OK';assert r.command('c')=='S05'and r.read(control+6,1)==b'Z','menu did not resume'
   reports.append(dict(option=option,status='PASS',sizes=case));print('Option',option,case[-1]['mode'],'pixels, frame, W, C, S, IRQ restore PASS',flush=True)
- report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[7][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
+ report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,keyboard=keyboard,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[7][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
  (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');meta['status']='PASS';meta['verification']=str(out/'summary.json');(build/'manifest.json').write_text(json.dumps(meta,indent=2)+'\n')
  if a.publish:
   assert len(reports)==10

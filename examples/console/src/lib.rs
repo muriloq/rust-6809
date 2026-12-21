@@ -54,20 +54,21 @@ impl ConsoleText for pages::Pages {
  fn buffered(&self)->bool{true}
  fn present(&mut self)->Result<()>{Ok(pages::Pages::present(self)?)}
 }
-struct NativeWindow<B:coco_console::native::TextMemory>{inner:coco_console::native::NativeVdgRenderer<B>,phase:u8}
+struct NativeWindow<B:coco_console::native::TextMemory>{inner:coco_console::native::NativeVdgRenderer<B>}
 impl<B:ConsoleText> WindowDisplay for NativeWindow<B>{
  fn page(&self)->usize{self.inner.buffer().page()}
  fn buffered(&self)->bool{self.inner.buffer().buffered()}
  fn present(&mut self)->Result<()>{self.inner.buffer_mut().present()}
  fn theme(&mut self,phase:u8,recolor:bool)->Result<()>{
-  self.phase=phase;
   if recolor{self.inner.set_reverse_video(phase&1!=0)}else{self.inner.use_page_reverse_state(phase&1!=0)}
  }
  fn clear_all(&mut self)->Result<()>{self.inner.fill(Cell::BLANK)}
  fn frame(&mut self,wrap:bool)->Result<()>{
   for y in 1..15{for x in 0..32{
-   let mut mask=0;if y==1{mask|=12;}if y==14||y==3{mask|=3;}if x==0{mask|=10;}if x==31{mask|=5;}
-   if mask!=0{let bits=if self.phase&1==0{mask^15}else{mask};self.inner.write_raw_cell(Position::new(x,y),0x80|bits)?;}
+   let edge=x==0||x==31;
+   // VDG alphanumeric has no vertical bar, so use its exclamation glyph.
+   let glyph=match(y,edge){(1|3|14,true)=>b'+',(1|3|14,false)=>b'-',(_,true)=>b'!',_=>continue};
+   self.inner.draw_cell(Position::new(x,y),Cell::new(glyph,Style::DEFAULT))?;
   }}
   self.status(wrap)
  }
@@ -127,6 +128,28 @@ fn wait_frame(enabled:bool){
  if enabled{let first=coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get());for _ in 0..2048{if coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get())!=first{break;}}}
  #[cfg(not(target_os="decb"))]let _=enabled;
 }
+#[cfg(target_os="decb")]
+fn wait_for_blank() -> bool {
+    // Select the falling FS edge so a new SAM base is ready before the
+    // rising-edge reload. The banked menu runs with IRQ/FIRQ masked.
+    use core::ptr::{read_volatile, write_volatile};
+    unsafe {
+        let control = read_volatile(0xff03 as *const u8);
+        write_volatile(0xff03 as *mut u8, (control & 0x3c) | 4);
+        let _ = read_volatile(0xff02 as *const u8);
+        let mut edge = false;
+        for _ in 0..8192u16 {
+            if read_volatile(0xff03 as *const u8) & 0x80 != 0 {
+                edge = true;
+                break;
+            }
+        }
+        let _ = read_volatile(0xff02 as *const u8);
+        write_volatile(0xff03 as *mut u8, control);
+        edge
+    }
+}
+
 #[cfg(all(any(feature="menu",feature="compiled40"),target_os="decb"))]
 unsafe extern "C"{fn coco_viewer_begin();fn coco_viewer_end();fn coco_viewer_ready();}
 fn marker(which:u8){
@@ -144,8 +167,7 @@ fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,drawn:u16,sync:b
  #[cfg(not(target_os="decb"))]let _=(view,display,drawn,sync);
 }
 const fn attrs(flags:u8)->Style{let mut s=Style::DEFAULT;s.set_bold(flags&1!=0);s.set_underline(flags&2!=0);s.set_dashed_underline(flags&8!=0);s.set_inverse(flags&4!=0);s}
-const LONG_LINE: u16 = 7;
-static LINES:[TextLine<'static>;18]=[
+static LINES:[TextLine<'static>;15]=[
   TextLine::stationary("Olá, Crustáceos!",attrs(0)),
   TextLine::stationary("Minúsculas: ação, café, português.",attrs(0)),
   TextLine::stationary("Negrito: ÁÉÍÓÚ ãõç",attrs(1)),
@@ -157,13 +179,10 @@ static LINES:[TextLine<'static>;18]=[
   TextLine::new("À noite, vovô Kowalsky vê o ímã cair perto dos botões do pinguim queixoso, põe açúcar, água e chá de tâmaras, e dá um pé de alface ao jabuti feliz.",attrs(0)),
   TextLine::stationary("",attrs(0)),
   TextLine::stationary("Setas: navegação horizontal e vertical.",attrs(0)),
-  TextLine::stationary("Home/End: início e fim da frase.",attrs(0)),
-  TextLine::stationary("Shift + seta: rolagem por página.",attrs(0)),
+  TextLine::stationary("Shift + setas: movem uma página.",attrs(0)),
+  TextLine::stationary("Segure uma tecla para repetir.",attrs(0)),
   TextLine::stationary("W: quebra de palavras. C: cores.",attrs(0)),
   TextLine::stationary("S: próxima fonte. Q: menu.",attrs(0)),
-  TextLine::verbatim("+-+",attrs(0)),
-  TextLine::verbatim("| |",attrs(0)),
-  TextLine::verbatim("+-+",attrs(0)),
 ];
 #[derive(Clone, Copy)]
 struct PageCache {
@@ -215,8 +234,10 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
   marker(2);let before=view.position();match keyboard.read_key()?{
    Key::Up|Key::Char(b'k'|b'K')=>view.pan(0,-1),Key::Down|Key::Char(b'j'|b'J')=>view.pan(0,1),
    Key::Left|Key::Char(b'h'|b'H')=>view.pan(-4,0),Key::Right|Key::Char(b'l'|b'L')=>view.pan(4,0),
-   Key::Home|Key::Char(b'b'|b'B')=>view.seek_line(LONG_LINE,false),
-   Key::End|Key::Char(b'e'|b'E')=>view.seek_line(LONG_LINE,true),
+   #[cfg(target_os="decb")]
+   Key::Char(keys::PAGE_LEFT)=>view.pan(-(view.size().columns as i16),0),
+   #[cfg(target_os="decb")]
+   Key::Char(keys::PAGE_RIGHT)=>view.pan(view.size().columns as i16,0),
    Key::PageUp=>view.pan(0,-(view.size().rows as i16)),
    Key::PageDown=>view.pan(0,view.size().rows as i16),
    Key::Char(b'w'|b'W')=>{view.set_word_wrap(!view.word_wrap());dirty=true;},
@@ -267,12 +288,12 @@ pub extern "C" fn coco_main()->u16{
    #[cfg(feature="compiled40")]let renderer=renderer.with_compiled_fonts(&compiled_regular::FONT,Some(&compiled_bold::FONT))?;renderer}
   };
    #[cfg(all(not(feature="bitmap"),not(feature="paged-menu")))]
-  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{core::slice::from_raw_parts_mut(0x400 as*mut u8,512)})?,phase:0};
+  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{core::slice::from_raw_parts_mut(0x400 as*mut u8,512)})?};
   #[cfg(all(not(feature="bitmap"),feature="paged-menu"))]
-  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{pages::Pages::claim(coco_video::Mode::Vdg)}?)?,phase:0};
+  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{pages::Pages::claim(coco_video::Mode::Vdg)}?)?};
   let cache=unsafe{core::slice::from_raw_parts_mut(CACHE as*mut u8,if cfg!(feature="paged-menu"){3520}else{1760})};
   let phase=if cfg!(feature="menu"){unsafe{core::ptr::read_volatile((CONTROL+1) as*const u8)}}else{0};let wrap=cfg!(feature="menu")&&unsafe{core::ptr::read_volatile((CONTROL+4) as*const u8)!=0};
-  let(action,phase,wrap)=viewer(display,keys::ConsoleInput::new(&mut firmware),KeyEncoding::ColorBasic,cache,phase,wrap,sync)?;
+  let(action,phase,wrap)=viewer(display,keys::ConsoleInput::new(&mut firmware,sync),KeyEncoding::ColorBasic,cache,phase,wrap,sync)?;
   drop(hook);
   unsafe{core::ptr::write_volatile((CONTROL+0) as*mut u8,action);core::ptr::write_volatile((CONTROL+1) as*mut u8,phase);core::ptr::write_volatile((CONTROL+4) as*mut u8,wrap as u8);}Ok(())
  })();
@@ -284,7 +305,7 @@ pub extern "C" fn coco_main()->u16{
   let display={use coco_graphics::VideoMode;let video=unsafe{coco_video::os9::Os9Display::open(output,Mode::MODE,level,coco_video::DisplayConfig::default())}?;let(pitch,columns)=layout();{let renderer=coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?;
    #[cfg(feature="compiled40")]let renderer=renderer.with_compiled_fonts(&compiled_regular::FONT,Some(&compiled_bold::FONT))?;renderer}};
   #[cfg(not(feature="bitmap"))]
-  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{Os9TextScreen::claim(output,level)}?)?,phase:0};
+  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{Os9TextScreen::claim(output,level)}?)?};
   static mut CACHE:[u8;1760]=[0;1760];let input=OpenOptions::new().read(true).write(true).open(device)?;
   viewer(display,unsafe{Os9Input::claim(input)}?,KeyEncoding::Os9,unsafe{&mut*core::ptr::addr_of_mut!(CACHE)},0,false,false)?;Ok(())
  })();

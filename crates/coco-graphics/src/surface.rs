@@ -78,6 +78,21 @@ impl<'a,M:VideoMode> Surface<'a,M>{
         let c=color.code();let b=if M::KIND==0{if c==0{0}else{255}}else if M::KIND==1{c*0x55}else if c&8==0{0x80}else{0x8f|((c&7)<<4)};
         crate::kernels::fill(self.memory,b);
     }
+    /// Draw a one-pixel outline in native coordinates. The bounds must be
+    /// entirely inside the surface. Empty rectangles do nothing.
+    pub fn outline(&mut self,x:u16,y:u16,width:u16,height:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{
+        if width==0||height==0{return Ok(());}
+        if x>=M::WIDTH||y>=M::HEIGHT||width>M::WIDTH-x||height>M::HEIGHT-y{return Err(Error::InvalidInput);}
+        let right=x+width-1;let bottom=y+height-1;
+        self.span(x,y,width,color,policy)?;
+        if height>1{self.span(x,bottom,width,color,policy)?;}
+        for row in y+1..bottom{
+            self.write_pixel(x,row,color,policy)?;
+            if width>1{self.write_pixel(right,row,color,policy)?;}
+        }
+        Ok(())
+    }
+
     /// PT: Preenche intervalo horizontal nativo [x,x+width). EN: Fill a native horizontal span.
     pub fn span(&mut self,x:u16,y:u16,width:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{
         if y>=M::HEIGHT||x>M::WIDTH||width>M::WIDTH-x{return Err(Error::InvalidInput);}
