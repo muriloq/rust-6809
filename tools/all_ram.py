@@ -15,10 +15,11 @@ def layout(console=False):
                 console_buffers=console,interrupts='IRQ/FIRQ masked',
                 scope='64 KiB machine mapping; firmware workspace, screen, stack, loader and hardware remain reserved')
 
-def stage_gate(folder):
+def stage_gate(folder, *, packed=False):
     folder=Path(folder)
     subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
-                    '-T'+str(ROOT/'runtime/decb-bank-stage.ld'),str(ROOT/'runtime/std_bank_stage.S'),'-o',str(folder/'bank.bin')],check=True,capture_output=True)
+                    '-T'+str(ROOT/'runtime/decb-bank-stage.ld'),
+                    *(['-DCOCO_PACKED_STAGE'] if packed else []),str(ROOT/'runtime/std_bank_stage.S'),'-o',str(folder/'bank.bin')],check=True,capture_output=True)
     gate=(folder/'bank.bin').read_bytes()
     validate_decb(gate,minimum=0x2500,maximum=0x2600)
     return gate

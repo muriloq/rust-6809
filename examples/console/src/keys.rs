@@ -99,7 +99,8 @@ impl Input for ConsoleInput<'_> {
         let physical = matrix_key();
         let byte = match (physical, self.held) {
             (Some(key), Some((previous, byte))) if key == previous => {
-                if self.delay != 0 { return Ok(None); }
+                // CLEAR is the CoCo equivalent of Tab. Change focus once per press.
+                if self.delay != 0 || byte == 12 { return Ok(None); }
                 self.delay = REPEAT_DELAY;
                 Some(byte)
             }

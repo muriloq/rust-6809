@@ -27,6 +27,10 @@ and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 - **Shift+Arrow**: move by the window's full width or height in that direction.
   Horizontal paging applies with wrap off. On Disk BASIC, holding a key repeats
   it after a short delay, with a brief click for each key event.
+- **Tab** switches between the window and the outer console. The window border
+  is solid when focused and dashed when the outer console has focus. The outer
+  console pans the whole body under the fixed first line. When focus returns
+  to the window, it is centered again. The two scroll positions are retained.
 - W: toggle word wrapping. The top source line/column remains the anchor, and
   switching wrap off restores the previous horizontal offset.
 - C: cycle contrasting foreground/background and the available color sets.
@@ -69,10 +73,13 @@ aliases are updated too. On Windows:
 L:\home\muriloq\rust-6809\build\rust-coco-console-window.dsk
 ```
 
-In [XRoar Online](https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos&-no-vo-scale-60hz),
+In [XRoar Online with Tab mapped](https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos&-no-vo-scale-60hz&-kbd-bind=Tab%3Dpre%3Aclear),
 insert it into floppy Drive 1 (BASIC drive 0), then `RUN "DEMO"`. Eject and
 reselect the file after rebuilding: the browser imports its own disk copy.
-Click the emulator display before using the keyboard. If an XRoar joystick
+Click the emulator display before using the keyboard. On the CoCo, press
+**CLEAR** to switch focus. XRoar normally maps the PC Tab and Right to the same
+CoCo key. The URL above binds Tab to CLEAR. For desktop XRoar, use
+`-kbd-bind Tab=pre:clear`. If an XRoar joystick
 port is mapped to **Keyboard: Cursors**, unmap it so the cursor keys can reach
 the CoCo keyboard. Horizontal paging applies with `W:OFF`; vertical paging
 has an effect only when the document extends beyond the window.
@@ -109,13 +116,16 @@ font layouts, colors, attributes, bottom margins and IRQ enabled.
 
 C transforms **every physical framebuffer byte** through a native palette
 lookup, including unused margins and partial bottom rows. Glyphs stay cached;
-no font drawing is required for a color change. Native VDG inversion also
-inverts semigraphics border masks while preserving their ink code.
+a prepared page can be recolored without redrawing its glyphs. The native VDG
+uses its hardware inverse attribute for text and the border.
 
 Each video page keeps its own glyph and style cache. Drawing goes only to the
 hidden page. A horizontal pan with the same vertical position skips stationary
 rows, and other updates redraw only changed cell rectangles. A full repaint is
 needed the first time each page is used. Color changes remap a prepared page.
+For outer-console scrolling, the menu keeps a 6 KiB snapshot of the undisplaced
+frame. It can copy the fixed header and the visible part of the body directly to
+the hidden page while the source text stays in place.
 
 The menu uses the 64 KiB returning loader. During the demo, IRQ/FIRQ are
 masked, and the PIA's falling FS edge triggers the swap before the SAM reloads
@@ -124,6 +134,8 @@ hidden page is being painted. BASIC's ROM, stack and video are restored on
 return. The menu is for CoCo 1/2 with 64 KiB even when using native VDG text.
 
 Rust uses Oz + fat LTO, one codegen unit and panic=abort. The demo allocates no heap.
+The bank loader expands the viewer records into RAM as it reads them. The packed
+records keep all ten options on one standard 35-track Disk BASIC image.
 
 ## Memory / Memória
 
@@ -159,8 +171,10 @@ cores e W. Q/Esc volta ao menu.
 
 A moldura ocupa cerca de um terço da área ativa, com aproximadamente dois terços
 da largura e metade da altura. No PMODE 4/40, cabem 28 colunas por 9 linhas dentro
-da moldura. As setas e a quebra por palavras atuam apenas nessa área. O indicador
-de wrap e os exemplos de estilo ficam fora da janela. Os modos gráficos desenham
+da moldura. Com o foco nela, as setas rolam o texto dentro da janela. **Tab**
+(**CLEAR** no CoCo) muda o foco. Quando o console externo está ativo, as setas
+rolam tudo abaixo da primeira linha e a moldura fica tracejada. Outro Tab
+recentraliza a janela e restaura a borda sólida. Os modos gráficos desenham
 a moldura pela biblioteca gráfica. O VDG nativo usa caracteres de texto.
 
 A fonte 3×5 usa somente maiúsculas, com acentos pt-BR; a 5×7 permite minúsculas e

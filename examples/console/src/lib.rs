@@ -29,11 +29,19 @@ const CONTROL: usize = 0x64f0;
 #[cfg(not(feature="paged-menu"))]
 const CONTROL: usize = 0x37f0;
 
+#[cfg(feature="paged-menu")]
+static mut OUTER_FRAME:[u8;6144]=[0;6144];
+
+
 trait WindowDisplay:Display{
  fn theme(&mut self,phase:u8,recolor:bool)->Result<()>;
  fn clear_all(&mut self)->Result<()>;
  fn window(&self)->Window;
  fn frame(&mut self,window:Window,wrap:bool)->Result<()>;
+ fn border(&mut self,window:Window,focused:bool)->Result<()>;
+ fn save_frame(&self,scratch:&mut[u8])->Result<()>;
+ fn move_body(&mut self,position:Position,phase:u8,source:Option<&[u8]>)->Result<()>;
+ fn body_size(&self)->Size;
  fn status(&mut self,wrap:bool)->Result<()>;
  fn metrics(&self, origin:Position)->(u8,u8,u8,u8);
  fn blank_is_background(&self)->bool;
@@ -66,17 +74,32 @@ impl<B:ConsoleText> WindowDisplay for NativeWindow<B>{
  fn clear_all(&mut self)->Result<()>{self.inner.fill(Cell::BLANK)}
  fn window(&self)->Window{Window::centered(self.size(),20,6)}
  fn frame(&mut self,window:Window,wrap:bool)->Result<()>{
+  draw_samples(self,1..window.origin.row-1,window.origin.row+window.size.rows+1..16)?;
+  self.status(wrap)
+ }
+ fn border(&mut self,window:Window,focused:bool)->Result<()>{
   let left=window.origin.column-1;
   let top=window.origin.row-1;
   let right=left+window.size.columns+1;
   let bottom=top+window.size.rows+1;
-  draw_samples(self,1..top,bottom+1..16)?;
   for y in top..=bottom{for x in left..=right{
    let edge=x==left||x==right;
-   let glyph=if y==top||y==bottom{if edge{b'+'}else{b'-'}}else if edge{b'!'}else{continue};
+   let glyph=if y==top||y==bottom{
+    if edge{b'+'}else if focused||(x-left)&1==0{b'-'}else{b' '}
+   }else if edge{
+    if focused||(y-top)&1==0{b'!'}else{b' '}
+   }else{continue};
    self.draw_cell(Position::new(x,y),Cell::new(glyph,Style::DEFAULT))?;
   }}
-  self.status(wrap)
+  Ok(())
+ }
+ fn body_size(&self)->Size{Size::new(32,15)}
+ fn save_frame(&self,scratch:&mut[u8])->Result<()>{scratch[..512].copy_from_slice(&self.inner.memory()?[..512]);Ok(())}
+ fn move_body(&mut self,position:Position,phase:u8,source:Option<&[u8]>)->Result<()>{
+  let bytes=self.inner.buffer_mut().bytes_mut()?;
+  let fill=if phase&1==0{0x60}else{0x20};
+  move_body(&mut bytes[..512],source,32,32,position,fill);
+  Ok(())
  }
  fn status(&mut self,wrap:bool)->Result<()>{let label=if wrap{b"W:ON "}else{b"W:OFF"};for(i,&glyph)in label.iter().enumerate(){self.inner.draw_cell(Position::new(13+i as u16,0),Cell::new(glyph,Style::DEFAULT))?;}Ok(())}
  fn metrics(&self, origin:Position)->(u8,u8,u8,u8){(origin.column as u8,origin.row as u8,8,12)}
@@ -123,11 +146,22 @@ impl<M:coco_graphics::VideoMode,B:ConsoleVideo> WindowDisplay for coco_console::
  }
  fn frame(&mut self,window:Window,wrap:bool)->Result<()>{
   let g=self.geometry();
-  let header_end=g.header_y+5*if M::HEIGHT==64&&M::KIND==3{2}else{g.scale_y as u16};
+  let header_end=self.header_end();
   let first=if g.y<header_end{1}else{0};
   draw_samples(self,first..window.origin.row,window.origin.row+window.size.rows+1..g.rows)?;
-  self.cell_border(window.origin,window.size)?;
   self.draw_status(wrap)
+ }
+ fn border(&mut self,window:Window,focused:bool)->Result<()>{self.focus_border(window.origin,window.size,focused)}
+ fn body_size(&self)->Size{
+  Size::new((M::BUFFER_BYTES/M::HEIGHT as usize) as u16,M::HEIGHT-self.header_end())
+ }
+ fn save_frame(&self,scratch:&mut[u8])->Result<()>{scratch[..M::BUFFER_BYTES].copy_from_slice(&self.memory()?[..M::BUFFER_BYTES]);Ok(())}
+ fn move_body(&mut self,position:Position,_:u8,source:Option<&[u8]>)->Result<()>{
+  let stride=M::BUFFER_BYTES/M::HEIGHT as usize;
+  let start=self.header_end() as usize*stride;
+  let fill=self.background_byte();
+  move_body(&mut self.video_mut().memory_mut()?[..M::BUFFER_BYTES],source,start,stride,position,fill);
+  Ok(())
  }
  fn status(&mut self,wrap:bool)->Result<()>{self.update_status(wrap)}
  fn blank_is_background(&self)->bool{self.blank_is_background()}
@@ -171,14 +205,14 @@ fn marker(which:u8){
  unsafe{match which{0=>coco_viewer_begin(),1=>coco_viewer_end(),_=>coco_viewer_ready()}}
  #[cfg(not(all(any(feature="menu",feature="compiled40"),target_os="decb")))]let _=which;
 }
-fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,drawn:u16,sync:bool){
+fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,drawn:u16,sync:bool,focused:bool,outer:Position){
  #[cfg(target_os="decb")]
  unsafe{
   let(x,y,cw,ch)=display.metrics(window.origin);let s=view.size();let p=view.position();let rows=view.rows();
-  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8];
+  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8,focused as u8,outer.column as u8,outer.row as u8];
   for(i,&v)in info.iter().enumerate(){core::ptr::write_volatile((MAILBOX+i)as*mut u8,v);}
  }
- #[cfg(not(target_os="decb"))]let _=(view,display,window,drawn,sync);
+ #[cfg(not(target_os="decb"))]let _=(view,display,window,drawn,sync,focused,outer);
 }
 const fn attrs(flags:u8)->Style{let mut s=Style::DEFAULT;s.set_bold(flags&1!=0);s.set_underline(flags&2!=0);s.set_dashed_underline(flags&8!=0);s.set_inverse(flags&4!=0);s}
 static SAMPLES:[(&[u8],Style);7]=[
@@ -225,16 +259,44 @@ impl<B:Display> Display for WindowCells<'_,B>{
  fn cursor(&mut self,_:Option<Position>)->Result<()>{Ok(())}
 }
 
+/// Move whole packed bytes so no pixels cross a row boundary. The caller
+/// excludes the fixed header before passing the body.
+fn move_body(bytes:&mut[u8],source:Option<&[u8]>,header:usize,stride:usize,position:Position,fill:u8){
+ let left=position.column as usize;
+ let up=position.row as usize*stride;
+ let length=bytes.len();
+ let remain=length-header-up;
+ if let Some(source)=source{
+  bytes[..header].copy_from_slice(&source[..header]);
+  for (dst,src) in bytes[header..header+remain].chunks_exact_mut(stride)
+      .zip(source[header+up..length].chunks_exact(stride)){
+   dst[..stride-left].copy_from_slice(&src[left..]);
+   dst[stride-left..].fill(fill);
+  }
+ }else{
+  bytes.copy_within(header+up..,header);
+  if left!=0{
+   for row in bytes[header..header+remain].chunks_exact_mut(stride){
+    row.copy_within(left..,0);
+    row[stride-left..].fill(fill);
+   }
+  }
+ }
+ bytes[header+remain..].fill(fill);
+}
+
 #[derive(Clone, Copy)]
 struct PageCache {
  phase: u8,
  wrap: bool,
  ready: bool,
+ focused: bool,
+ shifted: bool,
  position: Position,
  styles: [LineState; 24],
 }
 impl PageCache {
- const EMPTY: Self = Self { phase: 0, wrap: false, ready: false, position: Position::new(0,0), styles: [LineState::EMPTY; 24] };
+ const EMPTY: Self = Self { phase: 0, wrap: false, ready: false, focused: false, shifted: false, position: Position::new(0,0), styles: [LineState::EMPTY; 24] };
 }
 fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,cache:&mut[u8],mut phase:u8,wrap:bool,sync:bool)->Result<(u8,u8,bool)>{
  let window=display.window();
@@ -243,6 +305,15 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
  let mut pages=[PageCache::EMPTY;2];
  let mut keyboard=Keyboard::with_encoding(input,encoding);
  let mut dirty=true;
+ let mut focused=true;
+ #[cfg(feature="paged-menu")]
+ let mut scratch=Some(unsafe{&mut *core::ptr::addr_of_mut!(OUTER_FRAME)}.as_mut_slice());
+ #[cfg(not(feature="paged-menu"))]
+ let mut scratch:Option<&mut[u8]>=None;
+ let mut saved=false;
+ let mut outer=Position::default();
+ let body=display.body_size();
+ let line_height=if body.rows==15{1}else{display.metrics(window.origin).3 as u16};
  let action;
  loop{
   if dirty{
@@ -251,45 +322,78 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
    let cells=&mut cache[index*1760..(index+1)*1760];
    if !display.buffered(){wait_frame(sync);}
    marker(0);
-   if !page.ready{
-    display.theme(phase,false)?;
-    display.clear_all()?;
-    if display.blank_is_background(){view.reset_cache_after_clear(cells,&mut page.styles)?;}
-    display.frame(window,view.word_wrap())?;
+   let shifted=!focused&&outer!=Position::default();
+   let drawn=if !focused&&saved{
+    display.move_body(outer,phase,scratch.as_deref())?;
+    page.ready=false;
+    0
    }else{
-    if page.phase!=phase{
-     // The hidden page can be one palette behind the last rendered page.
-     display.theme(page.phase,false)?;
-     display.theme(phase,true)?;
+    if page.shifted{page.ready=false;}
+    if !page.ready{
+     display.theme(phase,false)?;
+     display.clear_all()?;
+     if display.blank_is_background(){view.reset_cache_after_clear(cells,&mut page.styles)?;}
+     display.frame(window,view.word_wrap())?;
+    }else{
+     if page.phase!=phase{
+      // The hidden page can be one palette behind the last rendered page.
+      display.theme(page.phase,false)?;
+      display.theme(phase,true)?;
+     }
+     if page.wrap!=view.word_wrap(){display.status(view.word_wrap())?;}
     }
-    if page.wrap!=view.word_wrap(){display.status(view.word_wrap())?;}
-   }
-   let position=view.position();
-   let mut target=WindowCells{display:&mut display,window};
-   let drawn=if page.ready&&page.wrap==view.word_wrap()&&page.position.row==position.row{
-    if page.position.column==position.column{0}else{view.draw_horizontal(&mut target,cells,&mut page.styles)?}
-   }else{view.draw(&mut target,cells,&mut page.styles)?};
-   page.ready=true;page.phase=phase;page.wrap=view.word_wrap();page.position=position;
+    if !page.ready||page.focused!=focused{display.border(window,focused)?;}
+    let position=view.position();
+    let mut target=WindowCells{display:&mut display,window};
+    let drawn=if page.ready&&page.wrap==view.word_wrap()&&page.position.row==position.row{
+     if page.position.column==position.column{0}else{view.draw_horizontal(&mut target,cells,&mut page.styles)?}
+    }else{view.draw(&mut target,cells,&mut page.styles)?};
+    if !focused{
+     if let Some(frame)=scratch.as_deref_mut(){display.save_frame(frame)?;saved=true;}
+     if shifted{display.move_body(outer,phase,None)?;}
+    }
+    page.ready=true;page.phase=phase;page.wrap=view.word_wrap();page.position=position;
+    page.focused=focused;
+    drawn
+   };
+   page.shifted=shifted;
    display.present()?;
-   report(&view,&display,window,drawn,sync||display.buffered());marker(1);
+   report(&view,&display,window,drawn,sync||display.buffered(),focused,outer);marker(1);
    dirty=false;
   }
-  marker(2);let before=view.position();match keyboard.read_key()?{
-   Key::Up|Key::Char(b'k'|b'K')=>view.pan(0,-1),Key::Down|Key::Char(b'j'|b'J')=>view.pan(0,1),
-   Key::Left|Key::Char(b'h'|b'H')=>view.pan(-4,0),Key::Right|Key::Char(b'l'|b'L')=>view.pan(4,0),
+  marker(2);
+  let key=keyboard.read_key()?;
+  let page_size=if focused{view.size()}else{Size::new(body.columns/2,body.rows/2)};
+  let horizontal=if focused{4}else{1};
+  let vertical=if focused{1}else{line_height as i16};
+  let (dx,dy)=match key{
+   Key::Up|Key::Char(b'k'|b'K')=>(0,-vertical),Key::Down|Key::Char(b'j'|b'J')=>(0,vertical),
+   Key::Left|Key::Char(b'h'|b'H')=>(-horizontal,0),Key::Right|Key::Char(b'l'|b'L')=>(horizontal,0),
    #[cfg(target_os="decb")]
-   Key::Char(keys::PAGE_LEFT)=>view.pan(-(view.size().columns as i16),0),
+   Key::Char(keys::PAGE_LEFT)=>(-(page_size.columns as i16),0),
    #[cfg(target_os="decb")]
-   Key::Char(keys::PAGE_RIGHT)=>view.pan(view.size().columns as i16,0),
-   Key::PageUp=>view.pan(0,-(view.size().rows as i16)),
-   Key::PageDown=>view.pan(0,view.size().rows as i16),
-   Key::Char(b'w'|b'W')=>{view.set_word_wrap(!view.word_wrap());dirty=true;},
-   Key::Char(b'c'|b'C')=>{phase=phase.wrapping_add(1);dirty=true;},
+   Key::Char(keys::PAGE_RIGHT)=>(page_size.columns as i16,0),
+   Key::PageUp=>(0,-(page_size.rows as i16)),
+   Key::PageDown=>(0,page_size.rows as i16),
+   Key::Tab|Key::Home=>{focused=!focused;saved=false;dirty=true;(0,0)},
+   Key::Char(b'w'|b'W')=>{view.set_word_wrap(!view.word_wrap());saved=false;dirty=true;(0,0)},
+   Key::Char(b'c'|b'C')=>{phase=phase.wrapping_add(1);saved=false;dirty=true;(0,0)},
    #[cfg(target_os="decb")]
    Key::Char(b's'|b'S')=>{action=1;break;},
-   Key::Escape|Key::Char(b'q'|b'Q')=>{action=0;break;},_=>()
+   Key::Escape|Key::Char(b'q'|b'Q')=>{action=0;break;},_=>(0,0)
+  };
+  if dx!=0||dy!=0{
+   if focused{
+    let before=view.position();
+    view.pan(dx,dy);
+    dirty|=view.position()!=before;
+   }else{
+    let before=outer;
+    outer.column=(outer.column as i16+dx).clamp(0,body.columns as i16/2) as u16;
+    outer.row=(outer.row as i16+dy).clamp(0,body.rows as i16/2) as u16;
+    dirty|=outer!=before;
+   }
   }
-  dirty|=before!=view.position();
  }
  keyboard.close()?;display.close()?;Ok((action,phase,view.word_wrap()))
 }

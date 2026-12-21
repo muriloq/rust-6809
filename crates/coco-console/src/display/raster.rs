@@ -96,16 +96,43 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   drop(surface);self.label(wrap,0)
  }
  /// Draw a one-pixel outline immediately outside a rectangle of text cells.
- pub fn cell_border(&mut self,origin:Position,size:Size)->Result<()>{
+ pub fn cell_border(&mut self,origin:Position,size:Size)->Result<()>{self.focus_border(origin,size,true)}
+ /// Use a solid or dashed outline, replacing any previous stroke in place.
+ pub fn focus_border(&mut self,origin:Position,size:Size,solid:bool)->Result<()>{
   let g=self.geometry;
   if origin.column>=g.columns||origin.row>=g.rows||size.columns>g.columns-origin.column||size.rows>g.rows-origin.row{
    return Err(Error::InvalidInput);
   }
   let x=g.x+origin.column*g.cell_width;let y=g.y+origin.row*g.cell_height;
   if x==0||y==0{return Err(Error::InvalidInput);}
+  let width=size.columns*g.cell_width+2;let height=size.rows*g.cell_height+2;
   let ink=M::Color::from_code(self.foreground);
+  let background=M::Color::from_code(self.background);
   let mut surface=Surface::<M>::from_bytes(self.buffer.memory_mut()?)?;
-  Ok(surface.outline(x-1,y-1,size.columns*g.cell_width+2,size.rows*g.cell_height+2,ink,ColorConflictPolicy::RecolorGroup)?)
+  let policy=ColorConflictPolicy::RecolorGroup;
+  if solid{return Ok(surface.outline(x-1,y-1,width,height,ink,policy)?);}
+  for start in (0..width).step_by(4){
+   let color=if start&4==0{ink}else{background};
+   surface.span(x-1+start,y-1,4.min(width-start),color,policy)?;
+   surface.span(x-1+start,y+height-2,4.min(width-start),color,policy)?;
+  }
+  for offset in 1..height-1{
+   let color=if offset&4==0{ink}else{background};
+   surface.write_pixel(x-1,y-1+offset,color,policy)?;
+   surface.write_pixel(x+width-2,y-1+offset,color,policy)?;
+  }
+  Ok(())
+ }
+ /// Native scanline count occupied by the fixed header.
+ pub fn header_end(&self)->u16{
+  let g=self.geometry;
+  g.header_y+5*if M::HEIGHT==64&&M::KIND==3{2}else{g.scale_y as u16}
+ }
+ /// Encoded background byte for an empty scanline.
+ pub fn background_byte(&self)->u8{
+  let color=self.background;
+  if M::KIND==3{if color==0{0x80}else{0x8f|((color&7)<<4)}}
+  else if M::KIND==1{color*85}else if color==0{0}else{255}
  }
  /// Draw a one-pixel border immediately around all scrolling cells.
  pub fn viewport_border(&mut self)->Result<()>{self.cell_border(Position::new(0,0),self.size())}

@@ -12,7 +12,7 @@ LINES=[
 
 def geometry(mode,pitch,nominal):
  if mode=='native':
-  return dict(columns=20,rows=6,x=6,y=5,cw=8,ch=12,grid_columns=32,grid_rows=16,ox=6,oy=5)
+  return dict(columns=20,rows=6,x=6,y=5,cw=8,ch=12,grid_columns=32,grid_rows=16,ox=6,oy=5,stride=32,body_rows=15,scroll_line=1)
  w,h,_,_,_=GEOMETRY[mode];sx,sy=(3,4)if mode=='sg8'else(1,2)if mode=='sg12'else(1,256//w)
  fw,fh=(3,8)if pitch==4 else(5,7)
  cw=pitch if sx==1 else fw*sx+1;ch=fh*sy+3
@@ -24,7 +24,9 @@ def geometry(mode,pitch,nominal):
  rows=min(grid_rows,max(1,(h//2-2)//ch))
  ox,oy=(grid_columns-columns)//2,(grid_rows-rows)//2
  return dict(columns=columns,rows=rows,x=gx+ox*cw,y=gy+oy*ch,cw=cw,ch=ch,sx=sx,sy=sy,fw=fw,fh=fh,
-             gx=gx,gy=gy,grid_columns=grid_columns,grid_rows=grid_rows,ox=ox,oy=oy)
+             gx=gx,gy=gy,grid_columns=grid_columns,grid_rows=grid_rows,ox=ox,oy=oy,
+             stride=w//(8 if GEOMETRY[mode][2]==0 else 4 if GEOMETRY[mode][2]==1 else 2),
+             body_rows=h-(3+5*(2 if mode=='sg8' else sy)),scroll_line=ch)
 
 def sample_rows(g,native):
  top,bottom=g['oy'],g['oy']+g['rows']
@@ -51,7 +53,7 @@ def word_lines(text,width):
  if line:result.append(line)
  return result
 class View:
- def __init__(self,g,wrap=False):self.g=g;self.x=0;self.y=0;self.old_x=0;self.wrap=wrap
+ def __init__(self,g,wrap=False):self.g=g;self.x=0;self.y=0;self.old_x=0;self.wrap=wrap;self.focused=True;self.outer_x=0;self.outer_y=0
  def spans(self):
   out=[]
   for line,(text,flags)in enumerate(LINES):
@@ -75,14 +77,34 @@ class View:
    for x,ch in enumerate(shown[:g['columns']]):row[left+x]=(ord(ch),flags)
    grid.append(row)
   return grid
+ def state(self):
+  return self.x,self.y,self.focused,self.outer_x,self.outer_y
  def key(self,key):
-  if key in (8,72):self.pan(-4,0)
-  elif key in (9,76):self.pan(4,0)
-  elif key in (94,75):self.pan(0,-1)
-  elif key in (10,74):self.pan(0,1)
-  elif key in (95,91):self.pan(0,(-1 if key==95 else 1)*self.g["rows"])
-  elif key in (21,93):self.pan((-1 if key==21 else 1)*self.g["columns"],0)
-  elif key==87:self.toggle()
+  if key==12:self.focused=not self.focused;return
+  if key==87:self.toggle();return
+  width=self.g['columns'] if self.focused else self.g['stride']//2
+  height=self.g['rows'] if self.focused else self.g['body_rows']//2
+  horizontal=4 if self.focused else 1
+  vertical=1 if self.focused else self.g['scroll_line']
+  dx,dy={
+   8:(-horizontal,0),72:(-horizontal,0),9:(horizontal,0),76:(horizontal,0),
+   94:(0,-vertical),75:(0,-vertical),10:(0,vertical),74:(0,vertical),
+   95:(0,-height),91:(0,height),21:(-width,0),93:(width,0),
+  }.get(key,(0,0))
+  if self.focused:self.pan(dx,dy)
+  else:
+   self.outer_x=max(0,min(width,self.outer_x+dx));self.outer_y=max(0,min(height,self.outer_y+dy))
+def moved_body(frame,g,blank,view):
+ if view.focused:return bytes(frame)
+ stride=g['stride']
+ header=len(frame)-g['body_rows']*stride
+ x,y=view.outer_x,view.outer_y
+ lines=[frame[:header]]
+ for row in range(y,g['body_rows']):
+  at=header+row*stride
+  lines.append(frame[at+x:at+stride]+bytes([blank])*x)
+ lines.append(bytes([blank])*(y*stride))
+ return b''.join(lines)
 def palette(mode,phase):
  if mode=='pmode3':f=(3+(phase>>1))&3;b=(f+1)&3
  elif mode in ('sg8','sg12','sg24'):f,b=8|((phase>>1)&7),0
@@ -90,7 +112,7 @@ def palette(mode,phase):
  return (b,f)if phase&1 else(f,b)
 def fold(code):return code-32 if 97<=code<=122 or 224<=code<=246 or 248<=code<=254 else code
 @lru_cache(maxsize=128)
-def ink_plane(mode,pitch,nominal,x,y,wrap,font):
+def ink_plane(mode,pitch,nominal,x,y,wrap,font,focused):
  g=geometry(mode,pitch,nominal);view=View(g,wrap);view.x=x;view.y=y;w,h,kind,_,_=GEOMETRY[mode];stride=w//(8 if kind==0 else 4 if kind==1 else 2);ink=bytearray(stride*h)
  def dot(px,py,toggle=False):
   group=(8 if kind==0 else 4 if kind==1 else 2)
@@ -101,8 +123,10 @@ def ink_plane(mode,pitch,nominal,x,y,wrap,font):
   for py in range(y,y+h):
    for px in range(x,x+w):dot(px,py)
  left=g['x']-1;right=g['x']+g['columns']*g['cw'];top=g['y']-1;bottom=g['y']+g['rows']*g['ch']
- rect(left,top,right-left+1,1);rect(left,bottom,right-left+1,1)
- rect(left,top+1,1,bottom-top-1);rect(right,top+1,1,bottom-top-1)
+ for x in range(left,right+1):
+  if focused or (x-left)&4==0:dot(x,top);dot(x,bottom)
+ for y in range(top+1,bottom):
+  if focused or (y-top)&4==0:dot(left,y);dot(right,y)
  header={'W':[160,160,224,224,160],'O':[64,160,160,160,64],'N':[160,224,224,224,160],'F':[224,128,192,128,128],':':[0,64,0,64,0],' ':[0]*5};label='W:ON 'if wrap else'W:OFF';hp=3*g['sx']+1;hx=(w-hp*5)//2;hy=2 if mode=='sg8' else g['sy']
  for c,ch in enumerate(label):
   for gy,bits in enumerate(header[ch]):
@@ -133,16 +157,19 @@ def expected(mode,pitch,nominal,view,phase,font):
   for y in range(top,bottom+1):
    for x in range(left,right+1):
     edge=x in (left,right)
-    char=('+' if edge else '-') if y in (top,bottom)else '!' if edge else ''
+    if y in (top,bottom):char='+' if edge else '-' if view.focused or (x-left)%2==0 else ' '
+    else:char=('!' if view.focused or (y-top)%2==0 else ' ') if edge else ''
     if char:out[y*32+x]=(ord(char)&63)|(0 if phase&1 else 64)
   for x,ch in enumerate('W:ON 'if view.wrap else'W:OFF'):out[13+x]=(ord(ch)&63)|(0 if phase&1 else 64)
   cells=sample_rows(g,True)
   cells.extend((x+g['x'],y+g['y'],code,flags)for y,row in enumerate(view.grid())for x,(code,flags)in enumerate(row))
   for x,y,code,flags in cells:
    ch=''.join(c for c in unicodedata.normalize('NFD',chr(code))if not unicodedata.combining(c)).upper();out[y*32+x]=(ord(ch[0])&63)|(0 if bool(phase&1)^bool(flags&4) else 64)
-  return bytes(out)
- ink=ink_plane(mode,pitch,nominal,view.x,view.y,view.wrap,font);fg,bg=palette(mode,phase);kind=GEOMETRY[mode][2]
+  return moved_body(bytes(out),g,0x20 if phase&1 else 0x60,view)
+ ink=ink_plane(mode,pitch,nominal,view.x,view.y,view.wrap,font,view.focused);fg,bg=palette(mode,phase);kind=GEOMETRY[mode][2]
  if kind<2:
-  f=fg*(255 if kind==0 else 85);b=bg*(255 if kind==0 else 85);return bytes((f&i)|(b&(255^i))for i in ink)
+  f=fg*(255 if kind==0 else 85);b=bg*(255 if kind==0 else 85)
+  return moved_body(bytes((f&i)|(b&(255^i))for i in ink),view.g,b,view)
  attr=128|(((fg|bg)&7)<<4)
- return bytes(attr|bits if(bits:=((i if fg else 0)|((15^i)if bg else 0)))else 128 for i in ink)
+ return moved_body(bytes(attr|bits if(bits:=((i if fg else 0)|((15^i)if bg else 0)))else 128 for i in ink),
+                   view.g,attr|15 if bg else 128,view)
