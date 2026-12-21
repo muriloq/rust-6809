@@ -13,15 +13,18 @@ Press **2** to return to BASIC.
 
 ## Build and verify
 
+The default release is `build/goblin/goblin.dsk`. Both Goblin smoke tests
+use `build/goblin` by default.
+
 From the repository root, with the pinned MC6809 toolchain, LWASM, FFmpeg,
 and the adjacent EBDT checkout available:
 
 ```sh
-python3 tools/build_tiny_adventure.py --output build/goblin
+python3 tools/build_tiny_adventure.py
 python3 tools/test_tiny_adventure_index.py
-python3 tools/test_tiny_adventure_wobble_console.py --build build/goblin
+python3 tools/test_tiny_adventure_wobble_console.py
 python3 tools/build_goblin_disk2_fixture.py build/goblin/goblin.dsk build/goblin/disk2-test.dsk
-python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
+python3 tools/test_tiny_adventure_wobble_console_xroar.py \
   --language pt-BR --disk2-fixture build/goblin/disk2-test.dsk
 ```
 

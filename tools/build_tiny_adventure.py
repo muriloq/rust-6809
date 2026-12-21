@@ -205,10 +205,10 @@ def main():
                        boot_track=boot_file.read_bytes())
     game_disk = out / "goblin.dsk"
     game_disk.write_bytes(image)
-    disk.write_bytes(image)
     decoded = read_files(image)
     for name, _, _, data in pictures:
         assert decoded[name]["data"] == data
+    disk.unlink()  # Keep only the packaged Goblin release disk.
     (out / "images.json").write_text(json.dumps(image_records, indent=2) + "\n")
     report = dict(
         status="BUILT", narration=opening, music="In the Hall of the Mountain King",
