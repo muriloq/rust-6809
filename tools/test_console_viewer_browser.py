@@ -17,6 +17,7 @@ def main():
                         help='EBDT web-emulators directory containing coco/xroar-wasm.html')
     parser.add_argument('--chromium', type=Path, help='optional existing Chromium executable')
     parser.add_argument('--screenshot', type=Path, help='save the canvas if the test fails')
+    parser.add_argument('--option', type=int, choices=[3,7], default=3)
     args = parser.parse_args()
     disk, emulator = args.disk.resolve(), args.emulator.resolve()
     url = 'http://127.0.0.1/coco/xroar-wasm.html?machine=cocous&cart=rsdos&-ram=64&-kbd-bind=Tab%3Dpre%3Aclear'
@@ -54,25 +55,25 @@ def main():
                 canvas.screenshot(path=args.screenshot)
             raise
         page.wait_for_timeout(500)
-        page.evaluate('(option) => queue_basic(option)', '3\r')
+        page.evaluate('(option) => queue_basic(option)', f'{args.option}\r')
 
         # Read the console diagnostic block from a snapshot without injecting
         # guest input or modifying guest RAM.
         read_console = """() => {
             Module.ccall("write_snapshot", "number", ["string"], ["console-probe.ram"]);
-            return Array.from(Module.FS.readFile("console-probe.ram").slice(0x4c00, 0x4c16));
+            return Array.from(Module.FS.readFile("console-probe.ram").slice(0x4c00, 0x4c17));
         }"""
-        view = View(geometry('pmode4', 6, 40))
+        view = View(geometry('pmode3',4,32) if args.option==7 else geometry('pmode4',6,40))
         observed = []
 
         def check(key, timeout=15000):
             expected = [int(view.wrap), view.x, view.y >> 8, view.y & 255]
-            focus = [int(view.focused), view.outer_x, view.outer_y]
+            focus = [int(view.focused), view.outer_x, view.outer_y, int(view.outer_wrap)]
             predicate = f"""expected => {{
                 const info = ({read_console})();
                 return info.slice(0, 6).join() === '86,73,69,87,{view.g["columns"]},{view.g["rows"]}' &&
                        expected.every((byte, i) => byte === info[10 + i]) &&
-                       info.slice(19, 22).join() === "{','.join(map(str, focus))}";
+                       info.slice(19, 23).join() === "{','.join(map(str, focus))}";
             }}"""
             try:
                 page.wait_for_function(predicate, arg=expected, polling=50, timeout=timeout)
@@ -82,12 +83,12 @@ def main():
                 actual = bytes(page.evaluate(read_console)).hex()
                 raise AssertionError(f'{key}: expected wrap/x/y {expected}, diagnostics {actual}') from error
             observed.append(dict(key=key, wrap=view.wrap, x=view.x, y=view.y, focused=view.focused,
-                                 outer_x=view.outer_x, outer_y=view.outer_y))
+                                 outer_x=view.outer_x, outer_y=view.outer_y, outer_wrap=view.outer_wrap))
 
         check('initial', timeout=45000)
         for key, code in [
             ('ArrowRight', 9), ('Shift+ArrowRight', 93), ('Shift+ArrowLeft', 21),
-            ('Tab', 12), ('ArrowRight', 9), ('ArrowDown', 10), ('Tab', 12),
+            ('Tab', 12), ('w', 87), ('ArrowRight', 9), ('ArrowDown', 10), ('Tab', 12),
             ('w', 87), ('Shift+ArrowDown', 91), ('Shift+ArrowUp', 95),
         ]:
             modifier, _, direction = key.rpartition('+')

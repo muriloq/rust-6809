@@ -14,13 +14,13 @@ def main():
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  control=meta['memory']['control'];mailbox=meta['memory']['diagnostics'];base_font=meta['memory']['font'];stack_bottom=meta['memory']['stack_bottom']
  for option in map(int,a.options.split(',')):
-  index=option-1 if option<=6 else(option-6)*2+5;phase=0;carry=False;case=[]
+  index=option-1 if option<=6 else(option-6)*2+5;phase=0;carry=False;outer_wrap=False;case=[]
   with CoCo(disk,out/f'option-{option}.log',a.storage,pseudo_regs=True,input_text=str(option)+'\r',firmware_rom=a.firmware_rom)as machine:
    r=machine.remote;r.sock.settimeout(90)
    def enter(index):
     state=meta['sizes'][index];labels=symbols(Path(modes[state['mode']]['path'])/'program.map');r.until(labels['coco_main']);entry=r.registers();entry['irq']=r.read(0x10c,3);entry['pia']=r.read(0xff03,1)[0]&0x3f;r.write(stack_bottom,b'\xa5'*32)
     start=int.from_bytes(r.read(0x19,2),'big');end=int.from_bytes(r.read(0x1b,2),'big');assert meta['memory']['basic_minimum']<=start<end<0x4c00;entry['basic_start']=start;entry['basic_program']=r.read(start,end-start);ret=int.from_bytes(r.read(entry['s'],2),'big')
-    view=View(geometry(state['mode'],state['width'],state['columns']),carry)
+    view=View(geometry(state['mode'],state['width'],state['columns']),carry);view.outer_wrap=outer_wrap
     return state,labels,entry,ret,view
    def screen_page():return ((r.registers()['sam']>>3)&0x7f)*512
    def frame(labels,state,view,event,release=True):
@@ -31,12 +31,12 @@ def main():
     old_front=r.read(old_page,size)
     start=ticks(r);r.until(labels['coco_viewer_end']);end=ticks(r)
     assert r.registers()['sam']&0x1800==0,'timing requires fixed slow SAM rate'
-    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(mailbox,22);g=view.g
+    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(mailbox,23);g=view.g
     assert info[:4]==b'VIEW';assert tuple(info[4:10])==(g['columns'],g['rows'],g['cw'],g['ch'],g['x'],g['y']),(state,info.hex(),g)
     assert bool(info[10])==view.wrap and info[11]==view.x and int.from_bytes(info[12:14],'big')==view.y,(state,info.hex(),view.x,view.y,view.wrap)
     assert int.from_bytes(info[14:16],'big')==len(view.spans()),('visual rows',state,info.hex(),len(view.spans()))
     assert info[18]==1,'VSYNC swap was not used'
-    assert tuple(info[19:22])==(view.focused,view.outer_x,view.outer_y),(event,info.hex(),view.state())
+    assert tuple(info[19:23])==(view.focused,view.outer_x,view.outer_y,view.outer_wrap),(event,info.hex(),view.state())
     timings.append(dict(mode=state['mode'],pitch=state['width'],nominal_columns=state['columns'],event=event,cycles=cpu,drawn_cells=int.from_bytes(info[16:18],'big'),visible_cells=g['columns']*g['rows'],swap_synchronized=True,visible_page=screen_page()))
     if old_page is not None:
      assert screen_page() != old_page, 'completed frame was not presented on the other page'
@@ -126,11 +126,18 @@ def main():
      for press in range(3):
       r.until(labels['coco_viewer_click']);view.key(9)
       frame(labels,state,view,'held_right',release=press==2)
-    if option in (1,3,10) and size_number==0:
-     for code,event in [(12,'focus_outer'),(9,'outer_right'),(74,'outer_down'),
+    if option==7 or (option in (1,3,10) and size_number==0):
+     original_wrap=view.wrap
+     expected_outer_wrap=not view.outer_wrap
+     for code,event in [(12,'focus_outer'),(87,'outer_wrap'),(9,'outer_right'),(74,'outer_down'),
                         (12,'focus_window'),(9,'window_right'),(12,'focus_outer_again'),
                         (8,'outer_left'),(94,'outer_up'),(12,'focus_window_again')]:
-      key(labels,code);view.key(code);frame(labels,state,view,event)
+      key(labels,code);view.key(code)
+      # The inner document may already be wrapped on a subsequent font.
+      if event=='window_right' and view.wrap:
+       r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
+      else:frame(labels,state,view,event)
+     assert view.wrap==original_wrap and view.outer_wrap==expected_outer_wrap
     key(labels,87);view.toggle();frame(labels,state,view,'wrap_on'if view.wrap else'wrap_off')
     if option==3 and size_number==0 and view.wrap:
      for code,event in [(95,'wrapped_page_up'),(91,'wrapped_page_down'),(95,'wrapped_page_up')]:
@@ -145,7 +152,7 @@ def main():
     image=check(state,view);(out/f'option-{option}-size-{size_number}.bin').write_bytes(image);case.append(dict(**state,phase=phase,geometry=view.g))
     if size_number+1<count:
      if not view.wrap:key(labels,87);view.toggle();frame(labels,state,view,'wrap_before_size')
-     key(labels,83,True,ret,entry);assert r.read(control,2)==bytes([1,phase]);assert r.read(control+4,1)==b'\x01';carry=True
+     key(labels,83,True,ret,entry);assert r.read(control,2)==bytes([1,phase]);assert r.read(control+4,2)==bytes([1,view.outer_wrap]);carry=True;outer_wrap=view.outer_wrap
      index=1 if index==0 else(index+1 if index<4 else 1)if index<=4 else 11-index if index<=6 else 15-index if index<=8 else 19-index if index<=10 else 23-index if index<=12 else 27-index
     else:key(labels,81,True,ret,entry)
    assert r.read(control,2)==bytes([0,phase]);assert r.command(f'Z2,{control+6:x},1')=='OK';assert r.command('c')=='S05'and r.read(control+6,1)==b'Z','menu did not resume'

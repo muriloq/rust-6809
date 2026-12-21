@@ -37,7 +37,7 @@ trait WindowDisplay:Display{
  fn theme(&mut self,phase:u8,recolor:bool)->Result<()>;
  fn clear_all(&mut self)->Result<()>;
  fn window(&self)->Window;
- fn frame(&mut self,window:Window,wrap:bool)->Result<()>;
+ fn frame(&mut self,window:Window,wrap:bool,outer_wrap:bool)->Result<()>;
  fn border(&mut self,window:Window,focused:bool)->Result<()>;
  fn save_frame(&self,scratch:&mut[u8])->Result<()>;
  fn move_body(&mut self,position:Position,phase:u8,source:Option<&[u8]>)->Result<()>;
@@ -73,8 +73,8 @@ impl<B:ConsoleText> WindowDisplay for NativeWindow<B>{
  }
  fn clear_all(&mut self)->Result<()>{self.inner.fill(Cell::BLANK)}
  fn window(&self)->Window{Window::centered(self.size(),20,6)}
- fn frame(&mut self,window:Window,wrap:bool)->Result<()>{
-  draw_samples(self,1..window.origin.row-1,window.origin.row+window.size.rows+1..16)?;
+ fn frame(&mut self,window:Window,wrap:bool,outer_wrap:bool)->Result<()>{
+  draw_samples(self,1..window.origin.row-1,window.origin.row+window.size.rows+1..16,outer_wrap)?;
   self.status(wrap)
  }
  fn border(&mut self,window:Window,focused:bool)->Result<()>{
@@ -144,11 +144,11 @@ impl<M:coco_graphics::VideoMode,B:ConsoleVideo> WindowDisplay for coco_console::
   let g=self.geometry();
   Window::centered(self.size(),(M::WIDTH*2/3-2)/g.cell_width,(M::HEIGHT/2-2)/g.cell_height)
  }
- fn frame(&mut self,window:Window,wrap:bool)->Result<()>{
+ fn frame(&mut self,window:Window,wrap:bool,outer_wrap:bool)->Result<()>{
   let g=self.geometry();
   let header_end=self.header_end();
   let first=if g.y<header_end{1}else{0};
-  draw_samples(self,first..window.origin.row,window.origin.row+window.size.rows+1..g.rows)?;
+  draw_samples(self,first..window.origin.row,window.origin.row+window.size.rows+1..g.rows,outer_wrap)?;
   self.draw_status(wrap)
  }
  fn border(&mut self,window:Window,focused:bool)->Result<()>{self.focus_border(window.origin,window.size,focused)}
@@ -205,14 +205,14 @@ fn marker(which:u8){
  unsafe{match which{0=>coco_viewer_begin(),1=>coco_viewer_end(),_=>coco_viewer_ready()}}
  #[cfg(not(all(any(feature="menu",feature="compiled40"),target_os="decb")))]let _=which;
 }
-fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,drawn:u16,sync:bool,focused:bool,outer:Position){
+fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,drawn:u16,sync:bool,focused:bool,outer:Position,outer_wrap:bool){
  #[cfg(target_os="decb")]
  unsafe{
   let(x,y,cw,ch)=display.metrics(window.origin);let s=view.size();let p=view.position();let rows=view.rows();
-  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8,focused as u8,outer.column as u8,outer.row as u8];
+  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8,focused as u8,outer.column as u8,outer.row as u8,outer_wrap as u8];
   for(i,&v)in info.iter().enumerate(){core::ptr::write_volatile((MAILBOX+i)as*mut u8,v);}
  }
- #[cfg(not(target_os="decb"))]let _=(view,display,window,drawn,sync,focused,outer);
+ #[cfg(not(target_os="decb"))]let _=(view,display,window,drawn,sync,focused,outer,outer_wrap);
 }
 const fn attrs(flags:u8)->Style{let mut s=Style::DEFAULT;s.set_bold(flags&1!=0);s.set_underline(flags&2!=0);s.set_dashed_underline(flags&8!=0);s.set_inverse(flags&4!=0);s}
 static SAMPLES:[(&[u8],Style);7]=[
@@ -229,13 +229,24 @@ static LINES:[TextLine<'static>;2]=[
  TextLine::new("À noite, vovô Kowalsky vê o ímã cair perto dos botões do pinguim queixoso, põe açúcar, água e chá de tâmaras, e dá um pé de alface ao jabuti feliz.",Style::DEFAULT),
 ];
 
-fn draw_samples(display:&mut impl Display,top:core::ops::Range<u16>,bottom:core::ops::Range<u16>)->Result<()>{
- let columns=display.size().columns;
- for ((text,style),y) in SAMPLES.into_iter().zip(top.chain(bottom)){
-  let width=text.len().min(columns as usize) as u16;
-  let left=(columns-width)/2;
-  for (offset,&ch) in text[..width as usize].iter().enumerate(){
-   display.draw_cell(Position::new(left+offset as u16,y),Cell::new(ch,style))?;
+fn draw_samples(display:&mut impl Display,top:core::ops::Range<u16>,bottom:core::ops::Range<u16>,wrap:bool)->Result<()>{
+ let columns=display.size().columns as usize;
+ let mut samples=SAMPLES.into_iter();
+ let mut pending:Option<(&[u8],Style)>=None;
+ for row in top.chain(bottom){
+  let Some((text,style))=pending.take().or_else(||samples.next())else{break;};
+  let mut end=text.len().min(columns);
+  if wrap&&end<text.len(){
+   if text[end]!=b' '{
+    if let Some(space)=text[..end].iter().rposition(|&ch|ch==b' ').filter(|&at|at!=0){end=space;}
+   }
+   let tail=&text[end..];
+   let start=tail.iter().position(|&ch|ch!=b' ').unwrap_or(tail.len());
+   if start<tail.len(){pending=Some((&tail[start..],style));}
+  }
+  let left=(columns-end)/2;
+  for (offset,&ch) in text[..end].iter().enumerate(){
+   display.draw_cell(Position::new((left+offset) as u16,row),Cell::new(ch,style))?;
   }
  }
  Ok(())
@@ -289,6 +300,7 @@ fn move_body(bytes:&mut[u8],source:Option<&[u8]>,header:usize,stride:usize,posit
 struct PageCache {
  phase: u8,
  wrap: bool,
+ outer_wrap: bool,
  ready: bool,
  focused: bool,
  shifted: bool,
@@ -296,9 +308,9 @@ struct PageCache {
  styles: [LineState; 24],
 }
 impl PageCache {
- const EMPTY: Self = Self { phase: 0, wrap: false, ready: false, focused: false, shifted: false, position: Position::new(0,0), styles: [LineState::EMPTY; 24] };
+ const EMPTY: Self = Self { phase: 0, wrap: false, outer_wrap: false, ready: false, focused: false, shifted: false, position: Position::new(0,0), styles: [LineState::EMPTY; 24] };
 }
-fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,cache:&mut[u8],mut phase:u8,wrap:bool,sync:bool)->Result<(u8,u8,bool)>{
+fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,cache:&mut[u8],mut phase:u8,wrap:bool,mut outer_wrap:bool,sync:bool)->Result<(u8,u8,bool,bool)>{
  let window=display.window();
  let mut view=DocumentView::new(&LINES,window.size)?;
  view.set_word_wrap(wrap);
@@ -323,24 +335,26 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
    if !display.buffered(){wait_frame(sync);}
    marker(0);
    let shifted=!focused&&outer!=Position::default();
+   let header_wrap=if focused{view.word_wrap()}else{outer_wrap};
    let drawn=if !focused&&saved{
     display.move_body(outer,phase,scratch.as_deref())?;
     page.ready=false;
     0
    }else{
-    if page.shifted{page.ready=false;}
+    if page.shifted||page.outer_wrap!=outer_wrap{page.ready=false;}
     if !page.ready{
      display.theme(phase,false)?;
      display.clear_all()?;
      if display.blank_is_background(){view.reset_cache_after_clear(cells,&mut page.styles)?;}
-     display.frame(window,view.word_wrap())?;
+     display.frame(window,header_wrap,outer_wrap)?;
     }else{
      if page.phase!=phase{
       // The hidden page can be one palette behind the last rendered page.
       display.theme(page.phase,false)?;
       display.theme(phase,true)?;
      }
-     if page.wrap!=view.word_wrap(){display.status(view.word_wrap())?;}
+     let previous_header=if page.focused{page.wrap}else{page.outer_wrap};
+     if previous_header!=header_wrap{display.status(header_wrap)?;}
     }
     if !page.ready||page.focused!=focused{display.border(window,focused)?;}
     let position=view.position();
@@ -353,12 +367,12 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
      if shifted{display.move_body(outer,phase,None)?;}
     }
     page.ready=true;page.phase=phase;page.wrap=view.word_wrap();page.position=position;
-    page.focused=focused;
+    page.focused=focused;page.outer_wrap=outer_wrap;
     drawn
    };
    page.shifted=shifted;
    display.present()?;
-   report(&view,&display,window,drawn,sync||display.buffered(),focused,outer);marker(1);
+   report(&view,&display,window,drawn,sync||display.buffered(),focused,outer,outer_wrap);marker(1);
    dirty=false;
   }
   marker(2);
@@ -376,7 +390,10 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
    Key::PageUp=>(0,-(page_size.rows as i16)),
    Key::PageDown=>(0,page_size.rows as i16),
    Key::Tab|Key::Home=>{focused=!focused;saved=false;dirty=true;(0,0)},
-   Key::Char(b'w'|b'W')=>{view.set_word_wrap(!view.word_wrap());saved=false;dirty=true;(0,0)},
+   Key::Char(b'w'|b'W')=>{
+    if focused{view.set_word_wrap(!view.word_wrap());}else{outer_wrap=!outer_wrap;}
+    saved=false;dirty=true;(0,0)
+   },
    Key::Char(b'c'|b'C')=>{phase=phase.wrapping_add(1);saved=false;dirty=true;(0,0)},
    #[cfg(target_os="decb")]
    Key::Char(b's'|b'S')=>{action=1;break;},
@@ -395,7 +412,7 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
    }
   }
  }
- keyboard.close()?;display.close()?;Ok((action,phase,view.word_wrap()))
+ keyboard.close()?;display.close()?;Ok((action,phase,view.word_wrap(),outer_wrap))
 }
 #[cfg(feature="bitmap")]mod selected_font{include!(concat!(env!("OUT_DIR"),"/font.rs"));}
 #[cfg(feature="bitmap")]
@@ -440,9 +457,10 @@ pub extern "C" fn coco_main()->u16{
   let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{pages::Pages::claim(coco_video::Mode::Vdg)}?)?};
   let cache=unsafe{core::slice::from_raw_parts_mut(CACHE as*mut u8,if cfg!(feature="paged-menu"){3520}else{1760})};
   let phase=if cfg!(feature="menu"){unsafe{core::ptr::read_volatile((CONTROL+1) as*const u8)}}else{0};let wrap=cfg!(feature="menu")&&unsafe{core::ptr::read_volatile((CONTROL+4) as*const u8)!=0};
-  let(action,phase,wrap)=viewer(display,keys::ConsoleInput::new(&mut firmware,sync),KeyEncoding::ColorBasic,cache,phase,wrap,sync)?;
+  let outer_wrap=cfg!(feature="menu")&&unsafe{core::ptr::read_volatile((CONTROL+5) as*const u8)!=0};
+  let(action,phase,wrap,outer_wrap)=viewer(display,keys::ConsoleInput::new(&mut firmware,sync),KeyEncoding::ColorBasic,cache,phase,wrap,outer_wrap,sync)?;
   drop(hook);
-  unsafe{core::ptr::write_volatile((CONTROL+0) as*mut u8,action);core::ptr::write_volatile((CONTROL+1) as*mut u8,phase);core::ptr::write_volatile((CONTROL+4) as*mut u8,wrap as u8);}Ok(())
+  unsafe{core::ptr::write_volatile((CONTROL+0) as*mut u8,action);core::ptr::write_volatile((CONTROL+1) as*mut u8,phase);core::ptr::write_volatile((CONTROL+4) as*mut u8,wrap as u8);core::ptr::write_volatile((CONTROL+5) as*mut u8,outer_wrap as u8);}Ok(())
  })();
  #[cfg(target_os="os9")]
  let result=(||->Result<()>{
@@ -454,7 +472,7 @@ pub extern "C" fn coco_main()->u16{
   #[cfg(not(feature="bitmap"))]
   let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{Os9TextScreen::claim(output,level)}?)?};
   static mut CACHE:[u8;1760]=[0;1760];let input=OpenOptions::new().read(true).write(true).open(device)?;
-  viewer(display,unsafe{Os9Input::claim(input)}?,KeyEncoding::Os9,unsafe{&mut*core::ptr::addr_of_mut!(CACHE)},0,false,false)?;Ok(())
+  viewer(display,unsafe{Os9Input::claim(input)}?,KeyEncoding::Os9,unsafe{&mut*core::ptr::addr_of_mut!(CACHE)},0,false,false,false)?;Ok(())
  })();
  #[cfg(not(any(target_os="decb",target_os="os9")))]let result:Result<()>=Err(coco_console::Error::Unsupported);
  if result.is_ok(){0}else{1}

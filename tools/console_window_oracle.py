@@ -28,7 +28,7 @@ def geometry(mode,pitch,nominal):
              stride=w//(8 if GEOMETRY[mode][2]==0 else 4 if GEOMETRY[mode][2]==1 else 2),
              body_rows=h-(3+5*(2 if mode=='sg8' else sy)),scroll_line=ch)
 
-def sample_rows(g,native):
+def sample_rows(g,native,wrap):
  top,bottom=g['oy'],g['oy']+g['rows']
  if native:rows=[*range(1,top-1),*range(bottom+1,g['grid_rows'])]
  else:
@@ -36,7 +36,9 @@ def sample_rows(g,native):
   first=int(g['gy']<3+5*sy)
   rows=[*range(first,top),*range(bottom+1,g['grid_rows'])]
  out=[]
- for y,(text,flags) in zip(rows,SAMPLES):
+ spans=((part,flags) for text,flags in SAMPLES
+        for part in (word_lines(text,g['grid_columns']) if wrap else [text]))
+ for y,(text,flags) in zip(rows,spans):
   text=text[:g['grid_columns']]
   left=(g['grid_columns']-len(text))//2
   out.extend((left+x,y,ord(ch),flags)for x,ch in enumerate(text))
@@ -53,7 +55,7 @@ def word_lines(text,width):
  if line:result.append(line)
  return result
 class View:
- def __init__(self,g,wrap=False):self.g=g;self.x=0;self.y=0;self.old_x=0;self.wrap=wrap;self.focused=True;self.outer_x=0;self.outer_y=0
+ def __init__(self,g,wrap=False):self.g=g;self.x=0;self.y=0;self.old_x=0;self.wrap=wrap;self.focused=True;self.outer_x=0;self.outer_y=0;self.outer_wrap=False
  def spans(self):
   out=[]
   for line,(text,flags)in enumerate(LINES):
@@ -78,10 +80,13 @@ class View:
    grid.append(row)
   return grid
  def state(self):
-  return self.x,self.y,self.focused,self.outer_x,self.outer_y
+  return self.x,self.y,self.focused,self.outer_x,self.outer_y,self.outer_wrap
  def key(self,key):
   if key==12:self.focused=not self.focused;return
-  if key==87:self.toggle();return
+  if key==87:
+   if self.focused:self.toggle()
+   else:self.outer_wrap=not self.outer_wrap
+   return
   width=self.g['columns'] if self.focused else self.g['stride']//2
   height=self.g['rows'] if self.focused else self.g['body_rows']//2
   horizontal=4 if self.focused else 1
@@ -112,7 +117,7 @@ def palette(mode,phase):
  return (b,f)if phase&1 else(f,b)
 def fold(code):return code-32 if 97<=code<=122 or 224<=code<=246 or 248<=code<=254 else code
 @lru_cache(maxsize=128)
-def ink_plane(mode,pitch,nominal,x,y,wrap,font,focused):
+def ink_plane(mode,pitch,nominal,x,y,wrap,font,focused,outer_wrap):
  g=geometry(mode,pitch,nominal);view=View(g,wrap);view.x=x;view.y=y;w,h,kind,_,_=GEOMETRY[mode];stride=w//(8 if kind==0 else 4 if kind==1 else 2);ink=bytearray(stride*h)
  def dot(px,py,toggle=False):
   group=(8 if kind==0 else 4 if kind==1 else 2)
@@ -127,12 +132,12 @@ def ink_plane(mode,pitch,nominal,x,y,wrap,font,focused):
   if focused or (x-left)&4==0:dot(x,top);dot(x,bottom)
  for y in range(top+1,bottom):
   if focused or (y-top)&4==0:dot(left,y);dot(right,y)
- header={'W':[160,160,224,224,160],'O':[64,160,160,160,64],'N':[160,224,224,224,160],'F':[224,128,192,128,128],':':[0,64,0,64,0],' ':[0]*5};label='W:ON 'if wrap else'W:OFF';hp=3*g['sx']+1;hx=(w-hp*5)//2;hy=2 if mode=='sg8' else g['sy']
+ header={'W':[160,160,224,224,160],'O':[64,160,160,160,64],'N':[160,224,224,224,160],'F':[224,128,192,128,128],':':[0,64,0,64,0],' ':[0]*5};label='W:ON 'if (wrap if focused else outer_wrap)else'W:OFF';hp=3*g['sx']+1;hx=(w-hp*5)//2;hy=2 if mode=='sg8' else g['sy']
  for c,ch in enumerate(label):
   for gy,bits in enumerate(header[ch]):
    for gx in range(3):
     if bits&(128>>gx):rect(hx+c*hp+gx*g['sx'],3+gy*hy,g['sx'],hy)
- cells=sample_rows(g,False)
+ cells=sample_rows(g,False,outer_wrap)
  cells.extend((x+g['ox'],y+g['oy'],code,flags)for y,row in enumerate(view.grid())for x,(code,flags)in enumerate(row))
  for col,row,code,flags in cells:
   if g['fw']==3:code=fold(code)
@@ -160,13 +165,13 @@ def expected(mode,pitch,nominal,view,phase,font):
     if y in (top,bottom):char='+' if edge else '-' if view.focused or (x-left)%2==0 else ' '
     else:char=('!' if view.focused or (y-top)%2==0 else ' ') if edge else ''
     if char:out[y*32+x]=(ord(char)&63)|(0 if phase&1 else 64)
-  for x,ch in enumerate('W:ON 'if view.wrap else'W:OFF'):out[13+x]=(ord(ch)&63)|(0 if phase&1 else 64)
-  cells=sample_rows(g,True)
+  for x,ch in enumerate('W:ON 'if (view.wrap if view.focused else view.outer_wrap)else'W:OFF'):out[13+x]=(ord(ch)&63)|(0 if phase&1 else 64)
+  cells=sample_rows(g,True,view.outer_wrap)
   cells.extend((x+g['x'],y+g['y'],code,flags)for y,row in enumerate(view.grid())for x,(code,flags)in enumerate(row))
   for x,y,code,flags in cells:
    ch=''.join(c for c in unicodedata.normalize('NFD',chr(code))if not unicodedata.combining(c)).upper();out[y*32+x]=(ord(ch[0])&63)|(0 if bool(phase&1)^bool(flags&4) else 64)
   return moved_body(bytes(out),g,0x20 if phase&1 else 0x60,view)
- ink=ink_plane(mode,pitch,nominal,view.x,view.y,view.wrap,font,view.focused);fg,bg=palette(mode,phase);kind=GEOMETRY[mode][2]
+ ink=ink_plane(mode,pitch,nominal,view.x,view.y,view.wrap,font,view.focused,view.outer_wrap);fg,bg=palette(mode,phase);kind=GEOMETRY[mode][2]
  if kind<2:
   f=fg*(255 if kind==0 else 85);b=bg*(255 if kind==0 else 85)
   return moved_body(bytes((f&i)|(b&(255^i))for i in ink),view.g,b,view)

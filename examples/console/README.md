@@ -31,8 +31,10 @@ and transliterates unsupported Portuguese letters. Graphical modes keep accents.
   is solid when focused and dashed when the outer console has focus. The outer
   console pans the whole body under the fixed first line. When focus returns
   to the window, it is centered again. The two scroll positions are retained.
-- W: toggle word wrapping. The top source line/column remains the anchor, and
-  switching wrap off restores the previous horizontal offset.
+- W: toggle word wrapping for the focused area. The first line shows that
+  area's setting. Inside the window, wrap preserves the top source position,
+  and switching it off restores the previous horizontal offset. Outside the
+  window, W reflows the surrounding examples across the available text rows.
 - C: cycle contrasting foreground/background and the available color sets.
 - S: load the next font layout, retaining the palette and W state.
 - Q or Esc: return to the menu. Menu 0 returns to BASIC.
@@ -81,8 +83,8 @@ Click the emulator display before using the keyboard. On the CoCo, press
 CoCo key. The URL above binds Tab to CLEAR. For desktop XRoar, use
 `-kbd-bind Tab=pre:clear`. If an XRoar joystick
 port is mapped to **Keyboard: Cursors**, unmap it so the cursor keys can reach
-the CoCo keyboard. Horizontal paging applies with `W:OFF`; vertical paging
-has an effect only when the document extends beyond the window.
+the CoCo keyboard. Inside the window, horizontal paging applies with `W:OFF`.
+Vertical paging has an effect when the text extends beyond the window.
 
 Extended SG8/12/24 require a CoCo 1/2 VDG; CoCo 3 compatibility does not provide
 these extended modes. HDB-DOS on floppy hardware can require `DRIVE OFF` and `DRIVE 0` first.
@@ -164,8 +166,10 @@ As setas ou H/J/K/L movem a janela sem apagar o texto. Shift com qualquer
 seta avança uma página na direção escolhida. No Disk BASIC, segurar uma tecla
 ativa a repetição e cada evento toca um clique curto. Com o wrap desligado,
 as duas frases longas permanecem em linhas separadas dentro do retângulo.
-W alterna a quebra por palavras, preservando a referência da linha original.
-Desligar W restaura a posição horizontal anterior. C recolore toda a área ativa, inclusive margens e
+W alterna a quebra por palavras na área com foco. Na janela, preserva a
+referência da linha original e restaura a posição horizontal ao desligar.
+No console externo, reorganiza os exemplos nas linhas disponíveis. A primeira
+linha mostra a configuração de wrap da área ativa. C recolore toda a área ativa, inclusive margens e
 sobras abaixo da última linha, sem redesenhar fontes. S troca a fonte mantendo
 cores e W. Q/Esc volta ao menu.
 
