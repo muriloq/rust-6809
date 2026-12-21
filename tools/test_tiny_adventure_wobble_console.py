@@ -18,12 +18,18 @@ def run(build: Path, assets: Path):
     assert manifest["compression"]["format"] == "raw-wobblemode"
     assert manifest["compression"]["container_header_bytes"] == 0
     assert manifest["image_staging_reserved_console_bytes"] == 1792
-    assert (assets / "title-goblin-king-console-wobblemode.BIN").read_bytes()[5+48*32:-5] == read_files((build / "test.dsk").read_bytes())["TITLE.DAT"]["data"]
-    disk = read_files((build / "test.dsk").read_bytes())
+    disk_path = build / "goblin.dsk"
+    if not disk_path.is_file():
+        disk_path = build / "test.dsk"
+    disk = read_files(disk_path.read_bytes())
+    title = disk["TITLE.DAT"]["data"]
+    if "VOICE.BIN" in disk:
+        title = title[5:-5]
+    assert title == (assets / "title-goblin-king-console-wobblemode.BIN").read_bytes()[5+48*32:-5]
     bundle = disk["WOBBLE.DAT"]["data"]
     upstream = json.loads((assets / "manifest.json").read_text())
     assert upstream["status"] == "VERIFIED" and upstream["count"] == 16
-    assert len(manifest["images"]) == 16
+    assert len(manifest["images"]) == len(manifest["story_index"][0])
     for index, row in enumerate(manifest["images"]):
         source = (assets / row["source"]).read_bytes()[5:-5]
         crop = source[48 * 32:]
@@ -46,7 +52,7 @@ def run(build: Path, assets: Path):
     for symbol in ("tiny_wobble_tick", "tiny_wobble_scan_done", "tiny_wobble_stop", "tiny_footer_glyph"):
         assert symbol in symbols, f"missing linked symbol {symbol}"
     assert "Wobblemode upper scene with PMODE4 40-column" in manifest["colors"]
-    print("Tiny Adventure Wobblemode/PMODE4 host smoke: PASS (16 source crops and split buffers)")
+    print(f"Tiny Adventure Wobblemode/PMODE4 host smoke: PASS ({len(manifest['images'])} source crops and split buffers)")
 
 
 def main():

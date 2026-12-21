@@ -29,10 +29,17 @@ tiny_wobble_start:
  sta tiny_wobble_pm
 #ifdef TINY_EBDT_FULL
  sta .Lpcm_reload_mode+1
+ sta .Lpcm_reload_last_mode+1
 #endif
  lda #1
  sta tiny_wobble_active
+#ifdef TINY_OPENING_VOICE
+ sta tiny_title_row_pending
+#endif
 .Lstart_saved:
+#ifdef TINY_EBDT_FULL
+ lbsr tiny_music_resume
+#endif
  lda #38
  sta tiny_wobble_delay
  /* FS falling marks the end of visible video. Program the split
@@ -45,6 +52,23 @@ tiny_wobble_start:
  lda <$03
  bpl .Lstart_fs
  lda <$02
+#ifdef TINY_OPENING_VOICE
+ tst tiny_title_row_pending
+ beq .Ltitle_row_ready
+ clr tiny_title_row_pending
+ /* The last row of the blank $0E00 page shares the first row
+  * of the title. Install the staged row after visible video ends. */
+ pshs x
+ ldx #$2840
+ .set title_byte, 0
+ .rept 16
+ ldd title_byte,x
+ std $0fe0+title_byte
+ .set title_byte, title_byte+2
+ .endr
+ puls x
+.Ltitle_row_ready:
+#endif
  /* SAM base $1000: the preceding physical row starts at $0FE0. */
  clr <$c6
  clr <$c8
@@ -66,7 +90,7 @@ tiny_wobble_start:
  ora #1
  sta <$01
  lda <$00
-#ifdef TINY_ADVENTURE_MUSIC
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL)
  lbsr tiny_music_resume
 #endif
  puls dp,cc,pc
@@ -84,7 +108,7 @@ tiny_wobble_hold:
  anda #$fe
  sta <$01
  lda <$00
-#ifdef TINY_ADVENTURE_MUSIC
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL)
  lbsr tiny_music_pause
 #endif
  ldx #$2200
@@ -115,6 +139,9 @@ tiny_wobble_hold:
  leax -383,x
  decb
  bne .Lloading_char
+#ifdef TINY_EBDT_FULL
+ lbsr tiny_music_pause
+#endif
  puls u,y,x,dp,cc,pc
 .Lloading_text:
  .byte $0c,$0f,$01,$04,$09,$0e,$07,$2e,$2e,$2e
@@ -231,11 +258,16 @@ tiny_wobble_wait_hs:
  tst tiny_footer_pending
 .Lscene_branch:
  beq .Lscene_wait
+ /* Discard the pending phase-setting edge before choosing a copy
+  * path, so that neither path can accidentally discard the next HS. */
+ lda <$00
+#ifdef TINY_EBDT_FULL
+ tst music_on
+ lbne .Lcopy_with_audio
+#endif
  /* The copy runs while the VDG fetches only the scene. Start on a
   * fresh HS and resume the raster count 112 scanlines later. */
- /* The phase-setting HS is already pending. Discard it, then
-  * account for the fresh HS and the 112 scanlines used by the copy. */
- lda <$00
+ /* Account for the fresh HS and the 112 scanlines used by the copy. */
  subb #114
  pshs b
  ldx tiny_footer_sources
@@ -257,7 +289,11 @@ tiny_wobble_wait_hs:
  clr tiny_footer_pending
  puls b
 #ifdef TINY_ADVENTURE_MUSIC
+#ifdef TINY_EBDT_FULL
  bra .Lscene_ack
+#else
+ bra .Lscene_ack
+#endif
 .Lmusic_dispatch:
  /* Account for the phase-setting edge, still pending. The first
   * sample group starts on the next edge regardless of phase. */
@@ -379,9 +415,19 @@ tiny_wobble_to_pmode:
  cmpb music_key
  beq .Lmusic_normal_field
  stb music_key
+ clr music_copied
  bra .Lmusic_after_frame
 .Lmusic_normal_field:
  pshs b
+ tst music_on
+ beq .Lmusic_skip
+ tst music_copied
+ bne .Lmusic_skip
+ tstb
+ bne .Lmusic_skip
+ lbsr tiny_music_blank
+.Lmusic_skip:
+ lda #6
  lbsr tiny_ebdt_skip
 #else
  pshs b
@@ -394,7 +440,7 @@ tiny_wobble_to_pmode:
 
 #ifdef TINY_EBDT_FULL
 /* Keep the 13-cycle slot between LEAY/branch and the SG4 write.
- * On one line of eight it writes a buffered sample, and on the
+ * On one line of four it writes a buffered sample, and on the
  * previous line it advances the buffer pointer. */
 .macro pcm_line_start
  sync
@@ -481,7 +527,7 @@ tiny_wobble_to_pmode:
  bra .Lpcm_line3
 .Lpcm_line3:
  pcm_line_start
- orcc #0
+ beq .Lpcm_last
  lda 1,x
 .globl tiny_ebdt_footer_write
 tiny_ebdt_footer_write:
@@ -490,23 +536,44 @@ tiny_ebdt_footer_write:
  lda #$f0
  nop
  stb <$22
- bra .Lpcm_line4
-.Lpcm_line4:
- pcm_plain .Lpcm_line5
-.Lpcm_line5:
- pcm_plain .Lpcm_line6
-.Lpcm_line6:
- pcm_plain .Lpcm_line7
-.Lpcm_line7:
- pcm_line_start
- beq .Lpcm_last
- pcm_padding
- stb <$22
  lbra .Lpcm_line0
 .Lpcm_last:
- pcm_padding
+ lda 1,x
+.globl tiny_ebdt_footer_last_write
+tiny_ebdt_footer_last_write:
+ sta <$20
+.Lpcm_reload_last_mode:
+ lda #$f0
+ nop
  stb <$22
  lbra .Lfooter_done
+#endif
+
+#ifdef TINY_EBDT_FULL
+.Lcopy_with_audio:
+ subb #129
+ pshs b
+ ldx tiny_footer_sources
+ ldu #$2260
+ bsr .Lcopy_audio_row
+ leau 96,u
+ ldx tiny_footer_sources+2
+ bsr .Lcopy_audio_row
+ leau 96,u
+ ldx tiny_footer_sources+4
+ bsr .Lcopy_audio_row
+ leau 96,u
+ ldx tiny_footer_sources+6
+ bsr .Lcopy_audio_row
+ clr tiny_footer_pending
+ puls b
+ lbra .Lscene_wait
+.Lcopy_audio_row:
+ lda <$01
+ bpl .Lcopy_audio_row
+ lda <$00
+ lbsr .Lcopy_row
+ lbra tiny_ebdt_scroll_row_audio
 #endif
 
 /* 4 + (14 * 112) + 5 = 1577 cycles per call, excluding LBSR. */
@@ -683,6 +750,9 @@ tiny_wobble_saved_ca: .space 1
 tiny_wobble_saved_cb: .space 1
 tiny_wobble_saved_pia: .space 1
 tiny_wobble_active: .space 1
+#ifdef TINY_OPENING_VOICE
+tiny_title_row_pending: .space 1
+#endif
 tiny_wobble_sg: .space 1
 tiny_wobble_pm: .space 1
 tiny_footer_pending: .space 1

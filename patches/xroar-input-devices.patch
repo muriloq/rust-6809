@@ -23,17 +23,18 @@
  		buttons |= 1;
 --- a/src/gdb.c
 +++ b/src/gdb.c
-@@ -79,6 +79,9 @@
+@@ -79,6 +79,10 @@
  #include "gdb.h"
  #include "logging.h"
  #include "machine.h"
 +#include "keyboard.h"
++#include "vdrive.h"
 +extern void coco_input_axis(unsigned,unsigned,unsigned);
 +extern void coco_input_buttons(unsigned);
  #include "mc6809/hd6309.h"
  #include "mc6809/mc6809.h"
  #include "mc6883.h"
-@@ -973,6 +976,26 @@
+@@ -973,6 +977,34 @@
  	*reply = '\0';
  	if (0 == strcmp(cmd, "cycles")) {
  		sprintf(reply, "%zu cycles %s\n", (size_t) event_current_tick, args);
@@ -57,6 +58,14 @@
 +   if(!ki)sprintf(reply,"error: no keyboard\n");
 +   else if(down)keyboard_unicode_press(ki,key);else keyboard_unicode_release(ki,key);
 +  }else sprintf(reply,"error: input command\n");
++	} else if (0 == strcmp(cmd, "disk0")) {
++		if (*args) {
++			xroar_insert_disk_file(0, args);
++			if (!vdrive_disk_in_drive(xroar.vdrive_interface, 0))
++				sprintf(reply, "error: disk could not be mounted\n");
++		} else {
++			sprintf(reply, "error: disk image path required\n");
++		}
  	} else if (0 == strcmp(cmd, "trace")) {
  		logging.trace_cpu = atoi(args);
  	} else {

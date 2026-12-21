@@ -1,0 +1,12 @@
+Another Tiny Pixel Font (monospace, 3x5)
+Author: Alassë Eärfalas
+Source: https://alasseearfalas.itch.io/another-tiny-pixel-font-mono-3x5
+Download: original, pixel-accurate file, upload 19404247 (not _caps or _large).
+
+The author releases the font as CC0, as stated on its download page:
+"The license on this is CC0, so take it and do whatever you want with it. :)"
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+
+The CoCo bitmap conversion preserves the original pixel outlines. The PT-BR
+variant adds two accent rows and Portuguese diacritics; those additions are
+also dedicated under CC0-1.0. Original ASCII glyph bodies remain unchanged.

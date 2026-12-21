@@ -13,11 +13,22 @@ def granule_offset(granule):
  if track>=17:track+=1
  return offset(track,1+(granule&1)*9)
 
-def disk_image(files):
+def disk_image(files, *, boot_track=None):
  image=bytearray(b'\xff'*(TRACKS*SECTORS*SECTOR_SIZE));fat=offset(17,2);directory=offset(17,3);next_granule=0
+ capacity=68
+ if boot_track is not None:
+  if not boot_track.startswith(b'OS') or len(boot_track)>2*GRANULE_SIZE:
+   raise ValueError('invalid Disk BASIC boot track')
+  capacity-=2
+  boot=boot_track.ljust(2*GRANULE_SIZE,b'\0')
+  files=[*files,('BOOT.SYS',1,0,boot)]
  for index,(filename,kind,ascii_flag,data) in enumerate(files):
   name,extension=filename.upper().split('.');assert 1<=len(name)<=8 and len(extension)<=3 and data
-  count=(len(data)+GRANULE_SIZE-1)//GRANULE_SIZE;assert next_granule+count<=68
+  if boot_track is not None and index==len(files)-1:
+   next_granule=capacity
+   capacity=68
+  count=(len(data)+GRANULE_SIZE-1)//GRANULE_SIZE
+  if next_granule+count>capacity:raise ValueError('disk files exceed available granules')
   first=next_granule
   for part in range(count):
    granule=next_granule;next_granule+=1;chunk=data[part*GRANULE_SIZE:(part+1)*GRANULE_SIZE];start=granule_offset(granule)

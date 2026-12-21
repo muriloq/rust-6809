@@ -14,6 +14,13 @@
 .set music_low,    $2839
 .set music_length, $283a
 
+.macro music_hs
+.Laudio_hs\@:
+ lda <$01
+ bpl .Laudio_hs\@
+ lda <$00
+.endm
+
 .globl tiny_music_start
 tiny_music_start:
  pshs x,y,u
@@ -28,6 +35,9 @@ tiny_music_start:
  clr music_pcm_pos
  clr music_copied
  clr music_key
+ clr music_faded
+ lda music_low
+ sta $ff20
  ldd #tiny_ebdt_silencio+128
  std tiny_ebdt_pcm_base+1
 #else
@@ -35,6 +45,10 @@ tiny_music_start:
  sta music_lfsr
 #endif
  clr music_noise
+ ldd #0
+ std tiny_music_phase_a+1
+ std tiny_music_phase_b+1
+ std tiny_music_phase_c+1
  lda #1
  sta music_on
  // Redirect the ordinary no-copy branch only once the game is playing.
@@ -59,21 +73,71 @@ tiny_music_resume:
  lda music_sound
  ora #8
  sta $ff23
+#ifdef TINY_EBDT_FULL
+ tst music_faded
+ beq .Lmusic_idle
+ clr music_faded
+ lda <$00
+ ldb #1
+.Lfade_in:
+ lbsr .Lfade_step
+ incb
+ cmpb #9
+ blo .Lfade_in
+#endif
 .Lmusic_idle:
  rts
 
 tiny_music_pause:
  tst music_on
  beq .Lmusic_idle
+#ifdef TINY_EBDT_FULL
+ lda <$20
+ anda #$fc
+ sta music_fade_level
+ lda #1
+ sta music_faded
+ lda <$00
+ ldb #7
+.Lfade_out:
+ lbsr .Lfade_step
+ decb
+ bpl .Lfade_out
+#endif
  lda music_sound
  anda #$f7
  sta $ff23
  rts
 
+#ifdef TINY_EBDT_FULL
+// Fade the held sample over 32 HS. Keep the DAC control bits and
+// leave the score and oscillators untouched during disk service.
+.Lfade_step:
+ pshs b
+ .rept 4
+ music_hs
+ .endr
+ lda music_fade_level
+ mul
+ .rept 3
+ lsra
+ rorb
+ .endr
+ andb #$fc
+ orb music_low
+.globl tiny_music_fade_write
+tiny_music_fade_write:
+ stb <$20
+ puls b,pc
+#endif
+
+.globl tiny_music_stop
 tiny_music_stop:
  tst music_on
  beq .Lmusic_idle
  clr music_on
+ lda #.Lscene_wait-.Lscene_branch-2
+ sta .Lscene_branch+1
  lda music_dac
  sta $ff20
  lda music_sound
@@ -144,13 +208,6 @@ tiny_music_frame:
  sta music_clock
  rts
 
-.macro music_hs
-.Laudio_hs\@:
- lda <$01
- bpl .Laudio_hs\@
- lda <$00
-.endm
-
 // B is the number of HS pulses before the split. Consume four per
 // group and return with the remainder, leaving the final lines to
 // the original driver. A new sample always lands on the fourth HS.
@@ -162,6 +219,9 @@ tiny_music_pre_scene:
  bra .Lmusic_group
 #endif
 tiny_music_scene:
+#ifdef TINY_EBDT_FAST
+ lbra tiny_music_fast_scene
+#endif
  tst music_on
  beq .Lmusic_end
 #ifdef TINY_EBDT_FULL
@@ -263,8 +323,8 @@ tiny_music_dac_write:
 #endif
  bhs .Lmusic_group
 #ifdef TINY_EBDT_FULL
- cmpy #0
- beq .Lmusic_end
+ cmpy #1
+ bne .Lmusic_end
  lbra tiny_ebdt_prepare_footer
 #endif
 .Lmusic_end:

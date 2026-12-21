@@ -13,6 +13,8 @@ wobble-viewer = []
 wobble-console = []
 music = ["wobble-console"]
 music-full = ["music"]
+opening-voice = ["music-full"]
+music-fast = ["music-full"]
 
 [dependencies]
 csv = "1.1.6"

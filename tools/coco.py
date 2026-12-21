@@ -179,7 +179,7 @@ class Remote:
 
 
 class CoCo:
-    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text="", firmware_rom=None, ide_base=0xff50, startup_poll=0.05):
+    def __init__(self, artifact, log, kind="decb", attach_delay=0, pseudo_regs=False, input_text="", firmware_rom=None, ide_base=0xff50, startup_poll=0.05, decb_autorun=False):
         self.artifact = Path(artifact).resolve()
         self.log = Path(log)
         self.kind = kind
@@ -187,6 +187,7 @@ class CoCo:
         self.startup_poll = startup_poll
         self.pseudo_regs = pseudo_regs
         self.input_text = input_text
+        self.decb_autorun = decb_autorun
         self.firmware_rom = Path(firmware_rom).resolve() if firmware_rom else None
         self.ide_base = ide_base
         self.remote = None
@@ -225,8 +226,11 @@ class CoCo:
         if self.kind == "decb":
             if not (roms / "disk11.rom").is_file():
                 raise RunnerError("missing disk11.rom")
-            args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom"),
-                     "-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r'+self.input_text]
+            args += ["-cart", "rsdos", "-cart-rom", str(roms / "disk11.rom")]
+            if self.decb_autorun:
+                args += ["-run", str(self.artifact)]
+            else:
+                args += ["-load-fd0", str(self.artifact), "-type", 'RUN"TEST"\r'+self.input_text]
         elif self.kind == "hdbdos-floppy":
             if not self.firmware_rom or not self.firmware_rom.is_file():
                 raise RunnerError("HDB-DOS floppy requires its firmware ROM")

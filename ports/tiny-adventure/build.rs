@@ -14,12 +14,18 @@ fn main(){
  let driver=format!("src/{display}.S");
  let mut asm=Command::new(root.join("tools/mc6809-decb-clang"));
  asm.args(["-mcpu=mc6809","-c"]);
+ if env::var_os("CARGO_FEATURE_OPENING_VOICE").is_some(){
+  asm.arg("-DTINY_OPENING_VOICE");
+ }
  if env::var_os("CARGO_FEATURE_MUSIC").is_some(){
   asm.arg("-DTINY_ADVENTURE_MUSIC");
   println!("cargo:rerun-if-changed=src/music_ebdt.inc");
   println!("cargo:rerun-if-changed=src/music_score.inc");
   if env::var_os("CARGO_FEATURE_MUSIC_FULL").is_some(){
    asm.arg("-DTINY_EBDT_FULL");
+   if env::var_os("CARGO_FEATURE_MUSIC_FAST").is_some(){
+    asm.arg("-DTINY_EBDT_FAST");
+   }
    println!("cargo:rerun-if-changed=src/music_full.inc");
   }
  }

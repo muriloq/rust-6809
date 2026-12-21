@@ -36,3 +36,6 @@ SITUATION; STONE; You pick up a stone from the ground and throw it directly at t
 OPTION; CORPSE; Examine the corpse to see if it has anything useful;
 SITUATION; CORPSE; The goblin was carrying a small satchel with things he had recently stolen. You manage to get hold of a healing potion and some rags that can be used as bandages (Survival +20); twenty
 OPTION; VAULT; Collect everything and continue towards the depths;
+SITUATION; VAULT; It looks like the cave is actually the entrance to a dungeon. The walls and floor are covered with stone bricks. A staircase leads down to the lower level.; 0
+OPTION; DISK2; Insert Disk 2;
+OPTION; BASIC; Return to BASIC;

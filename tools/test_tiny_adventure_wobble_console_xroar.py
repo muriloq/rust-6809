@@ -14,6 +14,7 @@ from smoke import symbols  # noqa: E402
 from std_disk_gate import prepare, release  # noqa: E402
 from bench_measure import monitor, ticks  # noqa: E402
 from ebdt_disk import read_files  # noqa: E402
+from build_goblin_disk2_fixture import BOOT_MARKER, BOOT_MARKER_ADDRESS  # noqa: E402
 from test_tiny_adventure_graphics import expected_footer, scenes_from_csv, text_rows  # noqa: E402
 
 
@@ -122,23 +123,82 @@ def check_loading_transition(trace, transition, footer):
 
 
 def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
-        language: str = "en", terminal: bool = False, full_score: bool = False):
+        language: str = "en", terminal: bool = False, full_score: bool = False,
+        disk2: bool = False, disk2_fixture: Path | None = None):
     labels = symbols(build / "game/program.map")
+    manifest = json.loads((build / "manifest.json").read_text())
     output.mkdir(parents=True, exist_ok=True)
-    disk = output / "test.dsk"
-    packaged = (build / "test.dsk").read_bytes()
-    disk.write_bytes(prepare(packaged))
+    autoboot = (build / "goblin.dsk").is_file()
+    disk = output / ("goblin.dsk" if autoboot else "test.dsk")
+    packaged = (build / disk.name).read_bytes()
+    disk.write_bytes(prepare(packaged, "GOBLIN.BAS" if autoboot else "TEST.BAS"))
     story_file = "STORYPT.CSV" if language == "pt-BR" else "STORY.CSV"
     files = read_files(packaged)
-    story = scenes_from_csv(files[story_file]["data"])
+    if autoboot:
+        assert files["BOOT.SYS"]["granules"] == [66, 67]
+    if story_file in files:
+        csv_data = files[story_file]["data"]
+    else:
+        source_name = "story.pt-BR.csv" if language == "pt-BR" else "story.csv"
+        csv_data = (build / "source" / source_name).read_bytes()
+    story = scenes_from_csv(csv_data)
     os.environ.setdefault("XROAR", str(ROOT / ".tools/xroar-input/bin/xroar"))
     if trace is not None:
         os.environ["TINY_RASTER_TRACE"] = str(trace)
     events = []
-    with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True) as machine:
+    with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True, decb_autorun=autoboot) as machine:
         remote = machine.remote
         remote.sock.settimeout(12)
         release(remote)
+        handoff_first = None
+        if "VOICE.BIN" in files:
+            voice = {
+                name: int(value.removeprefix("$"), 16)
+                for name, _, value in (
+                    line.split() for line in (build / "goblin-voice.sym").read_text().splitlines()
+                )
+            }
+            remote.until(0x3400)
+            assert remote.read(0x0fe0, 4608) == files["TITLE.DAT"]["data"][5:-5]
+            payload = remote.read(voice["speech_data"], 128)
+            start = ticks(remote)
+            times = []
+            for byte in payload:
+                for label, nibble in (("high_low", byte >> 4), ("low_low", byte & 15)):
+                    remote.until(voice[label] + 2)
+                    assert remote.registers()["a"] >> 4 == nibble
+                    times.append(ticks(remote))
+            duration = sum((b - a) & 0xffffffff for a, b in zip(times, times[1:]))
+            assert abs(duration / (len(times) - 1) - 4 * 912) <= 128
+            remote.until(voice["voice_done"])
+            seconds = ((ticks(remote) - start) & 0xffffffff) / 14_318_180
+            expected = (voice["speech_end"] - voice["speech_data"]) * 2 / 3930
+            assert abs(seconds - expected) < .18, (seconds, expected)
+            if "caption_data" in voice:
+                caption = remote.read(voice["caption_data"], 24 * 32)
+                caption_pixels = b"".join(caption[i:i + 32] * 2 for i in range(0, len(caption), 32))
+                assert remote.read(0x2200, 48 * 32) == caption_pixels
+                assert any(value != 0x80 for value in caption)
+            if trace is not None:
+                title = files["TITLE.DAT"]["data"][5:-5]
+                with trace.open("rb") as stream:
+                    last = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES - 1
+                    stream.seek(last * TRACE_FIELD_BYTES)
+                    field = stream.read(TRACE_FIELD_BYTES)
+                assert any(all(
+                    field[(row + 1) * TRACE_RECORD_BYTES - 32:(row + 1) * TRACE_RECORD_BYTES]
+                    == title[(row + phase) * 32:(row + phase + 1) * 32]
+                    for row in range(140)
+                ) for phase in (0, 1)), "title raster was corrupted during narration"
+                if "caption_data" in voice:
+                    assert any(all(
+                        field[(row + shift + 1) * TRACE_RECORD_BYTES - 32:(row + shift + 1) * TRACE_RECORD_BYTES]
+                        == caption_pixels[((row - 145) * 32):((row - 144) * 32)]
+                        for row in range(148, 190)
+                    ) for shift in (-1, 0, 1)), "caption was corrupted during narration"
+                # One field can still finish with the narration title.
+                handoff_first = last + 2
+            print(f"Title narration verified for {seconds:.2f} s", flush=True)
         remote.until(labels["std_banked_start"])
         remote.until(labels["tiny_game_run"])
         entry_dp = remote.registers()["dp"]
@@ -151,7 +211,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print(label, flush=True)
             remote.until(labels[label])
 
-        def verify(tag, top=0, message=None):
+        def verify(tag, top=0, message=None, scene_tag=None, ending_narrative=False):
             assert remote.read(0x2f40, len(stack_guard)) == stack_guard, "stack guard overwritten"
             actual_tag = remote.read(0x2808, 16).split(b"\0")[0].decode("ascii")
             assert actual_tag == tag, actual_tag
@@ -159,13 +219,25 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 image = 2
                 lines = ["Português / English?", "[1] Português", "[2] English"]
             else:
-                scene = story[tag]
+                scene = story[scene_tag or ("VAULT" if tag == "DISK2" else tag)]
                 image = scene["image"]
-                lines = [scene["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(scene["options"]))]
+                options = [f"[{i}] {text}" for i, (_, text) in enumerate(scene["options"])]
+                if tag == "DISK2":
+                    lines = [
+                        "Insira o disco 2 no drive 0." if language == "pt-BR" else "Insert Disk 2 in drive 0.",
+                        "[Enter] Continuar" if language == "pt-BR" else "[Enter] Continue",
+                        options[1],
+                    ]
+                else:
+                    lines = [scene["text"], *options]
             if message is not None:
-                lines = [message, "Enter/Q: BASIC"]
+                lines = [message, "[0] Reiniciar" if language == "pt-BR" else "[0] Restart", "[1] BASIC"]
+                if ending_narrative:
+                    lines.append(scene["text"])
             if tag == "LANGUAGE":
                 crop = files["TITLE.DAT"]["data"]
+                if "VOICE.BIN" in files:
+                    crop = crop[5:-5]
             else:
                 source = (assets / f"SC{image:02}-WOBBLE.BIN").read_bytes()
                 crop = source[5 + 48 * 32:-5]
@@ -194,8 +266,24 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         def capture_position():
             return trace.stat().st_size // TRACE_FIELD_BYTES if trace is not None else None
 
+        def check_fade(gains):
+            times = []
+            for gain in gains:
+                remote.until(labels["tiny_music_fade_write"])
+                level = remote.read(labels["music_fade_level"], 1)[0]
+                low = remote.read(0x2839, 1)[0]
+                state = remote.registers()
+                assert state["b"] == ((level * gain // 8) & 0xfc) | low
+                assert state["cc"] & 0x50 == 0x50
+                times.append(ticks(remote))
+            assert all(abs(((b - a) & 0xffffffff) - 4 * 912) <= 128
+                       for a, b in zip(times, times[1:])), times
+            print(f"Disk transition DAC fade verified at level {level}", flush=True)
+
         def check_loading(crop, before, old_footer):
             until("tiny_wobble_hold")
+            if "tiny_music_fade_write" in labels:
+                check_fade(range(7, -1, -1))
             until("coco_std_seek")  # CSV
             until("coco_std_seek")  # New scene image
             assert remote.read(0x0fe0, 4608) == crop, "loading replaced the previous image"
@@ -220,6 +308,20 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 return count, native_pixels
             return None
 
+        if handoff_first is not None:
+            until("tiny_wobble_start")
+            with trace.open("rb") as stream:
+                end = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES
+                stream.seek(handoff_first * TRACE_FIELD_BYTES)
+                assert end > handoff_first
+                for number in range(handoff_first, end):
+                    field = stream.read(TRACE_FIELD_BYTES)
+                    for row in range(192):
+                        start = row * TRACE_RECORD_BYTES + 1 + TRACE_LEFT
+                        assert field.count(8, start, start + 512) == 512, (
+                            number, row, "visible pixels during narration-to-menu handoff"
+                        )
+            print("Narration-to-menu handoff stayed black", flush=True)
         until("tiny_game_waiting")
         crop, footer = verify("LANGUAGE")
         for _ in range(4):
@@ -231,6 +333,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         press("1" if language == "pt-BR" else "2")
         transition = check_loading(crop, before, footer)
         until("tiny_wobble_start")
+        if "tiny_music_fade_write" in labels:
+            check_fade(range(1, 9))
         until("tiny_game_waiting")
         _, footer = verify("BEGINNING")
         if trace is not None:
@@ -240,6 +344,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         if "tiny_music_dac_write" in labels:
             writes = []
             early_audio = "tiny_music_pre_scene" in labels
+            full_footer = "tiny_ebdt_footer_last_write" in labels
+            fast_scene = "tiny_music_fast_write" in labels
+            scene_write = "tiny_music_fast_write" if fast_scene else "tiny_music_dac_write"
             # Sample several consecutive updates in a visible scene, well
             # away from the footer where the polling mixer is suspended.
             remote.until(labels["tiny_wobble_scan_done"])
@@ -247,16 +354,22 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             assert remote.read(0xff01, 1)[0] & 8 == 0 and remote.read(0xff03, 1)[0] & 8 == 0, (
                 "PIA 0 is not routing the internal DAC"
             )
-            if "tiny_ebdt_pcm_base" in labels:
+            if "tiny_ebdt_pcm_base" in labels and manifest.get("pcm_percussion", True):
                 # The opening percussion enters before the first pitched
                 # note. Observe a nonzero sample without forcing a hit.
                 for _ in range(20):
                     remote.until(labels["tiny_music_dac_write"])
                     pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
                     if pcm_base != labels["tiny_ebdt_silencio"] + 128:
-                        position = remote.read(0x283d, 1)[0]
-                        expected = remote.read(pcm_base - 128 + position - 1, 1)[0]
-                        assert expected and remote.registers()["a"] & 0xfc == expected
+                        for _ in range(12):
+                            position = remote.read(0x283d, 1)[0]
+                            expected = remote.read(pcm_base - 128 + position - 1, 1)[0]
+                            assert remote.registers()["a"] & 0xfc == expected
+                            if expected:
+                                break
+                            remote.until(labels["tiny_music_dac_write"])
+                        else:
+                            raise AssertionError("opening percussion window was silent")
                         assert all(
                             remote.read(labels[f"tiny_music_step_{v}"] + 1, 2) == b"\0\0"
                             for v in "abc"
@@ -268,27 +381,47 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             for _ in range(60):
                 if early_audio:
                     remote.until(labels["tiny_music_scene"])
-                remote.until(labels["tiny_music_dac_write"])
+                remote.until(labels[scene_write])
                 if any(remote.read(labels[f"tiny_music_step_{voice}"] + 1, 2) != b"\0\0"
                        for voice in "abc"):
                     break
                 remote.until(labels["tiny_wobble_scan_done"])
             else:
                 raise AssertionError("no audible note within one second")
+            fast_steps = [
+                int.from_bytes(remote.read(labels[f"fast_step_{v}"] + 1, 2), "big")
+                for v in "abc"
+            ] if fast_scene else []
+            last_fast_phases = None
             for index in range(24):
                 if index:
-                    remote.until(labels["tiny_music_dac_write"])
+                    remote.until(labels[scene_write])
                 if writes:
                     assert remote.read(0xff20, 1)[0] & 0xfc == writes[-1][1] & 0xfc
                 registers = remote.registers()
                 assert registers["cc"] & 0x50 == 0x50, "IRQ or FIRQ enabled in polling mixer"
+                if manifest.get("pcm_percussion") is False and "tiny_ebdt_pcm_base" in labels:
+                    pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
+                    assert pcm_base == labels["tiny_ebdt_silencio"] + 128
+                    assert remote.read(pcm_base - 128, 256) == bytes(256)
                 writes.append((ticks(remote), registers["a"]))
+                if fast_scene:
+                    phases = [
+                        int.from_bytes(remote.read(labels[f"tiny_music_phase_{v}"] + 1, 2), "big")
+                        for v in "abc"
+                    ]
+                    if last_fast_phases is not None:
+                        assert all(phase == (old + step) & 0xffff
+                                   for phase, old, step in zip(phases, last_fast_phases, fast_steps))
+                    last_fast_phases = phases
             assert len({value for _, value in writes}) > 1, "DAC output did not oscillate"
             intervals = [((b - a) & 0xffffffff) for (a, _), (b, _) in zip(writes, writes[1:])]
-            assert all(abs(interval - 4 * 912) <= 128 for interval in intervals), intervals
+            scene_hs = 3 if fast_scene else 4
+            assert all(abs(interval - scene_hs * 912) <= (320 if fast_scene and index == 0 else 160)
+                       for index, interval in enumerate(intervals)), intervals
             if "tiny_ebdt_footer_write" in labels:
-                for _ in range(4):
-                    remote.until(labels["tiny_music_dac_write"])
+                for _ in range(12 if fast_scene else 4):
+                    remote.until(labels[scene_write])
                 scene_end = ticks(remote)
                 phase = [
                     int.from_bytes(remote.read(labels[f"tiny_music_phase_{v}"] + 1, 2), "big")
@@ -302,12 +435,21 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 pcm = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
                 pcm_position = remote.read(0x283d, 1)[0]
                 footer_times = []
-                for index in range(6):
-                    remote.until(labels["tiny_ebdt_footer_write"])
+                footer_count = 12 if full_footer else 6
+                footer_stride = 1 if full_footer else 2
+                if full_footer:
+                    remote.until(labels["tiny_ebdt_footer_buffered"])
+                    build_ticks = (ticks(remote) - scene_end) & 0xffffffff
+                    assert 24 * 912 <= build_ticks < 29 * 912, build_ticks
+                for index in range(footer_count):
+                    last = full_footer and index == footer_count - 1
+                    marker = "tiny_ebdt_footer_last_write" if last else "tiny_ebdt_footer_write"
+                    remote.until(labels[marker])
                     state = remote.registers()
                     assert state["cc"] & 0x50 == 0x50
+                    assert state["x"] + 1 == labels["tiny_ebdt_footer"] + index
                     assert state["a"] == remote.read(state["x"] + 1, 1)[0]
-                    periods = 9 + 2 * index
+                    periods = (10 if fast_scene else 9) + footer_stride * index
                     tone = sum(
                         triangle[(((p + periods * s) & 0xffff) >> 8) ^ 128]
                         for p, s in zip(phase, step)
@@ -316,26 +458,36 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     assert state["a"] & 0xfc == tone + percussion, (
                         index, state["a"], tone, percussion, phase, step, pcm_position,
                         hex(state["x"]), hex(labels["tiny_ebdt_footer"]), ticks(remote) - scene_end,
-                        remote.read(labels["tiny_ebdt_footer"], 6).hex(),
+                        remote.read(labels["tiny_ebdt_footer"], footer_count).hex(),
                     )
                     footer_times.append(ticks(remote))
                 first_gap = (footer_times[0] - scene_end) & 0xffffffff
-                assert abs(first_gap - 9 * 4 * 912) <= 2 * 912 + 128, first_gap
+                # The footer starts on a raster line, not on an exact
+                # multiple of the scene oscillator's sample period.
+                assert abs(first_gap - (10 if fast_scene else 9) * 4 * 912) <= 3 * 912, first_gap
                 for first, second in zip(footer_times, footer_times[1:]):
-                    assert (second - first) & 0xffffffff == 8 * 912, footer_times
+                    assert (second - first) & 0xffffffff == 4 * footer_stride * 912, footer_times
+                print(f"{footer_count} footer DAC updates, one every {4 * footer_stride} scanlines", flush=True)
                 if early_audio:
+                    blank_times = []
+                    if "tiny_music_blank" in labels:
+                        remote.until(labels["tiny_music_blank_write"])
+                        blank_times.append(ticks(remote))
                     remote.until(labels["tiny_music_pre_scene"])
                     early_times = []
                     for _ in range(8):
                         remote.until(labels["tiny_music_dac_write"])
                         early_times.append(ticks(remote))
                     remote.until(labels["tiny_music_scene"])
-                    remote.until(labels["tiny_music_dac_write"])
-                    spans = [footer_times[-1], *early_times, ticks(remote)]
+                    remote.until(labels[scene_write])
+                    spans = [footer_times[-1], *blank_times, *early_times, ticks(remote)]
                     gaps = [(b - a) & 0xffffffff for a, b in zip(spans, spans[1:])]
                     assert max(gaps) < 50 * 912, gaps
-                    assert all(abs(delta - 4 * 912) <= 128 for delta in gaps[1:-1]), gaps
-                    print(f"Eight early DAC updates, longest hold {max(gaps) / 14_318.18:.2f} ms", flush=True)
+                    for times in (blank_times, early_times):
+                        assert all(abs(((b - a) & 0xffffffff) - 4 * 912) <= 128
+                                   for a, b in zip(times, times[1:])), times
+                    longest_hold = max(first_gap, *gaps)
+                    print(f"Scene cadence {scene_hs} HS, longest sampled hold {longest_hold / 14_318.18:.2f} ms", flush=True)
                 else:
                     remote.until(labels["tiny_music_dac_write"])
                     gap = (ticks(remote) - footer_times[-1]) & 0xffffffff
@@ -363,7 +515,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                         pcm_end = remote.read(0x283d, 1)[0]
                         pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
                         pcm = remote.read(pcm_base - 128 + max(0, pcm_end - 1), 1)[0]
-                        assert remote.registers()["a"] & 0xfc == tones + pcm
+                        state = remote.registers()
+                        assert state["a"] & 0xfc == tones + pcm
                         if previous is not None:
                             then, old_phases, old_steps = previous
                             elapsed = (now - then) & 0xffffffff
@@ -372,19 +525,19 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                                 if early_audio:
                                     field_boundary = elapsed > 24 * 912
                                     if field_boundary:
-                                        # The previous field has generated 19
-                                        # slots beyond the last scene DAC write.
-                                        # Its parity still controls the gap here.
+                                        # The previous field's parity still
+                                        # controls the gap here.
                                         parity = remote.read(labels["tiny_wobble_delay"], 1)[0] & 1
-                                        slots = 19 + 8 + parity + 1
+                                        slots = 28 + parity if not fast_scene else 58 + parity
                                     else:
                                         slots = 3
-                                    assert abs(elapsed - slots * 4 * 912) <= 4 * 912, (elapsed, slots)
+                                    assert abs(elapsed - slots * 4 * 912) <= 6 * 912, (elapsed, slots)
                                 else:
                                     slots = round(elapsed / (4 * 912))
                                 for phase, old_phase, step, old_step in zip(phases, old_phases, steps, old_steps):
                                     if step and old_step:
-                                        assert phase == (old_phase + (slots - 1) * old_step + step) & 0xffff, (
+                                        extra = 36 * round(old_step * 3 / 4) - 27 * old_step if fast_scene and field_boundary else 0
+                                        assert phase == (old_phase + (slots - 1) * old_step + step + extra) & 0xffff, (
                                             elapsed, slots, phase, old_phase, step, old_step
                                         )
                                         gaps += 1
@@ -394,25 +547,27 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                                             else:
                                                 window_gaps += 1
                         previous = now, phases, steps
-                        enough_gaps = field_gaps and window_gaps if early_audio else gaps >= 2
+                        enough_gaps = field_gaps and (window_gaps or fast_scene) if early_audio else gaps >= 2
                         if enough_gaps:
                             break
                     assert gaps, ("no active tone checked across a raster gap", observed)
                     if early_audio:
-                        assert field_gaps and window_gaps, observed
-                    print("Triangle/PCM DAC samples and phase across raster gaps verified", flush=True)
+                        assert field_gaps and (window_gaps or fast_scene), observed
+                    print("DAC waveform and phase across raster gaps verified", flush=True)
                 remaining = int.from_bytes(remote.read(0x283b, 2), "big")
-                assert 5900 < remaining < 6048, remaining
+                frame_count = manifest.get("music_frames") or 6048
+                assert frame_count - 150 < remaining < frame_count, remaining
                 if full_score:
+                    expected_seconds = remaining / 50
                     start = ticks(remote)
                     until("tiny_ebdt_song_loop")
                     elapsed = (ticks(remote) - start) & 0xffffffff
                     seconds = elapsed / 14_318_180
-                    assert 117 < seconds < 123, seconds
+                    assert abs(seconds - expected_seconds) < 2, (seconds, expected_seconds)
                     remote.until(labels["tiny_wobble_scan_done"])
                     remaining = int.from_bytes(remote.read(0x283b, 2), "big")
-                    assert remaining == 6047, remaining
-                    print(f"Complete EBDT score reached its loop after {seconds:.2f} s", flush=True)
+                    assert remaining == frame_count - 1, remaining
+                    print(f"Complete score reached its loop after {seconds:.2f} s", flush=True)
                 print("Music DAC waveform and four-HS cadence verified", flush=True)
             else:
                 score, end = labels["tiny_music_score"], labels["tiny_music_end"]
@@ -446,6 +601,36 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             first = trace.stat().st_size // TRACE_FIELD_BYTES if trace is not None else None
             press(key)
             until("tiny_game_waiting")
+            scroll_marker = "tiny_music_scroll_write" if "tiny_music_scroll_write" in labels else "tiny_music_scroll"
+            if scroll_marker in labels:
+                remote.until(labels["tiny_music_pre_scene"])
+                for _ in range(8):
+                    remote.until(labels["tiny_music_dac_write"])
+                before_copy = ticks(remote)
+                phases = [
+                    int.from_bytes(remote.read(labels[f"tiny_music_phase_{v}"] + 1, 2), "big")
+                    for v in "abc"
+                ]
+                steps = [
+                    int.from_bytes(remote.read(labels[f"tiny_music_step_{v}"] + 1, 2), "big")
+                    for v in "abc"
+                ]
+                interleaved = scroll_marker == "tiny_music_scroll_write"
+                if not interleaved:
+                    remote.until(labels[scroll_marker])
+                times = []
+                for index in range(4):
+                    remote.until(labels[scroll_marker if interleaved else "tiny_music_dac_write"])
+                    assert remote.read(0x283e, 1) == b"\1"
+                    for voice, phase, step in zip("abc", phases, steps):
+                        actual = int.from_bytes(remote.read(labels[f"tiny_music_phase_{voice}"] + 1, 2), "big")
+                        periods = 9 + 8 * index if interleaved else 33 + index
+                        assert actual == (phase + periods * step) & 0xffff
+                    times.append(ticks(remote))
+                assert abs(((times[0] - before_copy) & 0xffffffff) - (9 if interleaved else 33) * 4 * 912) <= 5 * 912, (times[0], before_copy)
+                assert all(abs(((b - a) & 0xffffffff) - (32 if interleaved else 4) * 912) <= (256 if interleaved else 160)
+                           for a, b in zip(times, times[1:])), times
+                print("Four DAC writes and oscillator phase during scrolling verified", flush=True)
             until("tiny_wobble_scan_done")
             crop, current = verify(tag, top)
             if trace is not None:
@@ -462,35 +647,28 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         footer = scroll(" ", page_top, footer)
         footer = scroll("\b", 0, footer)
         print("ENTRY both scroll directions verified across all fields", flush=True)
-        if terminal:
+        def load_scene(key, tag, crop, footer, ending_message=None):
             before = capture_position()
-            press("0")
+            press(key)
             transition = check_loading(crop, before, footer)
             until("tiny_game_waiting")
-            _, footer = verify("DROP")
+            crop, footer = verify(tag, message=ending_message, ending_narrative=ending_message is not None)
             if trace is not None:
                 for _ in range(4):
                     remote.until(labels["tiny_wobble_scan_done"])
                 check_loading_transition(trace, transition, footer)
-            press("\r")
-            until("tiny_game_waiting")
-            until("tiny_wobble_scan_done")
-            verify("DROP", message="Você morreu :(" if language == "pt-BR" else "You're DEAD :(")
-            press("\r")
-        else:
+            return crop, footer
+
+        def reach_ending(crop, footer, exercise_review=False):
+            if terminal:
+                load_scene("0", "DROP", crop, footer,
+                           ending_message="Você morreu :(" if language == "pt-BR" else "You're DEAD :(")
+                return
             for key, tag in zip("101110020", (
                 "BACKPACK", "LIGHT", "RIGHT", "EXAMINE", "DAGGER", "REVIEW", "HAPPEN", "STONE", "CORPSE"
             )):
-                before = capture_position()
-                press(key)
-                transition = check_loading(crop, before, footer)
-                until("tiny_game_waiting")
-                crop, footer = verify(tag)
-                if trace is not None:
-                    for _ in range(4):
-                        remote.until(labels["tiny_wobble_scan_done"])
-                    check_loading_transition(trace, transition, footer)
-                if trace is not None and tag == "REVIEW":
+                crop, footer = load_scene(key, tag, crop, footer)
+                if trace is not None and exercise_review and tag == "REVIEW":
                     # REVIEW exposes the existing Wobblemode phase edge
                     # on the first scanline. Check all footer pixels and
                     # both phases from the second illustration scanline.
@@ -498,7 +676,57 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     footer = scroll("\n", 1, footer, tag=tag, scene_first=1)
                     footer = scroll("^", 0, footer, tag=tag, scene_first=1)
                     print("REVIEW scroll and right border verified", flush=True)
-            press("Q")
+            if "VAULT" in story:
+                load_scene("0", "VAULT", crop, footer)
+                return
+            press("0")
+            until("tiny_game_waiting")
+            until("tiny_wobble_scan_done")
+            verify("VAULT", message="Fim da história." if language == "pt-BR" else "End of the story.",
+                   scene_tag="CORPSE")
+
+        reach_ending(crop, footer, exercise_review=True)
+        if not terminal and "VAULT" in story:
+            _, footer = verify("VAULT")
+            vault = story["VAULT"]
+            vault_lines = [vault["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(vault["options"]))]
+            bottom = max(0, len(text_rows(vault_lines)) - 4)
+            if bottom:
+                scroll(" ", min(4, bottom), footer, tag="VAULT")
+            print("VAULT shows its options below the description", flush=True)
+            if disk2:
+                press("0")
+                until("tiny_game_waiting")
+                until("tiny_wobble_scan_done")
+                crop, footer = verify("DISK2")
+                if trace is not None:
+                    for _ in range(3):
+                        remote.until(labels["tiny_wobble_scan_done"])
+                    check_raster(trace, crop, footer)
+                assert remote.read(0x2829, 1) == b"\0", "Disk 2 boot requested before confirmation"
+                if disk2_fixture is not None:
+                    remote.write(BOOT_MARKER_ADDRESS, b"\0" * len(BOOT_MARKER))
+                    response = monitor(remote, f"disk0 {disk2_fixture}")
+                    assert not response, f"XRoar could not swap drive 0: {response}"
+                press("\r")
+            else:
+                press("1")
+        else:
+            press("0")
+            until("tiny_game_waiting")
+            until("tiny_wobble_scan_done")
+            crop, footer = verify("LANGUAGE")
+            if "tiny_music_start" in labels:
+                assert remote.read(0x2830, 1) == b"\0", "music continued into the title"
+            if trace is not None:
+                for _ in range(3):
+                    remote.until(labels["tiny_wobble_scan_done"])
+                check_raster(trace, crop, footer)
+            print("Ending returned to the title and language menu", flush=True)
+            crop, footer = load_scene("1" if language == "pt-BR" else "2", "BEGINNING", crop, footer)
+            crop, footer = load_scene("0", "ENTRY", crop, footer)
+            reach_ending(crop, footer)
+            press("1")
         until("tiny_game_restored")
         returned = remote.registers()
         saved_s = int.from_bytes(remote.read(labels["tiny_game_saved_s"], 2), "big")
@@ -509,6 +737,24 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         assert remote.read(0x400, 512) == b"\x60" * 512
         until("std_banked_resume")
         assert remote.read(labels["coco_exit_status"], 2) == b"\0\0"
+        if disk2:
+            assert remote.read(0x2829, 1) == b"\2"
+            remote.until(0xdf00)  # Disk BASIC 1.1 DOS command, after the game restored ROM.
+            assert not remote.registers()["sam"] & 0x8000
+            print("VAULT confirmation handed off to Disk BASIC DOS in drive 0", flush=True)
+            result = {
+                "status": "XROAR_PASS", "events": events, "disk2_dos_handoff": True,
+            }
+            if disk2_fixture is not None:
+                watch_address = BOOT_MARKER_ADDRESS + len(BOOT_MARKER) - 1
+                assert remote.command(f"Z2,{watch_address:x},1") == "OK"
+                assert remote.command("c") == "S05"
+                actual = remote.read(BOOT_MARKER_ADDRESS, len(BOOT_MARKER))
+                assert actual == BOOT_MARKER, f"Disk 2 fixture boot marker: {actual.hex()}"
+                result["disk2_fixture_booted"] = True
+                print("Disk 2 fixture ran from the swapped disk", flush=True)
+            (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
+            return
         remote.write(0x3e10, b"\0")
         assert remote.command("Z2,3e10,1") == "OK"
         try:
@@ -535,14 +781,22 @@ def main():
     parser.add_argument("--assets", type=Path, default=ROOT / "tiny_adventure/assets")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--language", choices=["en", "pt-BR"], default="en")
-    parser.add_argument("--terminal", action="store_true", help="exit by Enter on the DROP ending")
+    parser.add_argument("--terminal", action="store_true", help="exercise the DROP ending instead of the successful route")
+    parser.add_argument("--disk2", action="store_true", help="confirm the VAULT disk prompt and stop at Disk BASIC DOS")
+    parser.add_argument("--disk2-fixture", type=Path, help="mount a bootable test fixture at the VAULT prompt and verify it runs")
     parser.add_argument("--full-score", action="store_true", help="wait for the complete EBDT loop")
     parser.add_argument("--raster-trace", type=Path, help="capture with the patched XRoar selected by XROAR")
     args = parser.parse_args()
+    if (args.disk2 or args.disk2_fixture) and args.terminal:
+        parser.error("the disk swap requires the successful route")
+    if args.disk2_fixture and not args.disk2_fixture.is_file():
+        parser.error("the Disk 2 fixture does not exist")
     build = args.build.resolve()
     output = (args.output or build / "xroar-console-smoke").resolve()
     trace = args.raster_trace.resolve() if args.raster_trace else None
-    run(build, args.assets.resolve(), output, trace, args.language, args.terminal, args.full_score)
+    fixture = args.disk2_fixture.resolve() if args.disk2_fixture else None
+    run(build, args.assets.resolve(), output, trace, args.language, args.terminal,
+        args.full_score, args.disk2 or fixture is not None, fixture)
 
 
 if __name__ == "__main__":

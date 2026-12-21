@@ -162,6 +162,22 @@ Libm, quando compilado como dependência, usa O2.
 Monte `build/tiny-adventure-coco.dsk` no drive 0 e execute `RUN"TEST"`.
 Windows: `L:\home\muriloq\rust-6809\build\tiny-adventure-coco.dsk`.
 
+### Teste de troca para o Disco 2 em VAULT
+
+Use um build atual que contenha o `goblin.dsk` inicializável. O disco de teste
+carrega um programa BASIC que grava uma assinatura depois de exibir a mensagem.
+
+```sh
+python3 tools/setup_input_devices.py
+disk1=build/tiny-adventure-goblin-disk1-current
+fixture=build/tiny-adventure-goblin-disk2-test/goblin-disk2-test.dsk
+python3 tools/build_goblin_disk2_fixture.py "$disk1/goblin.dsk" "$fixture"
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build "$disk1" --disk2-fixture "$fixture"
+```
+
+No XRoar interativo, selecione `0` em `VAULT`, monte o disco de teste no
+drive 0 e pressione Enter. A mensagem esperada é `GOBLIN - DISK 2 SWAP TEST`.
+
 ### Imagens e associação às situações
 
 `--images` aponta para a pasta com os arquivos SG24 DECB completos de 6.144

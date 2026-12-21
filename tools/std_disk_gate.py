@@ -4,14 +4,15 @@ READY=0x17f0
 GO=0x17f1
 PREFIX=b'3 POKE &H17F1,0\r4 POKE &H17F0,90\r5 IF PEEK(&H17F1)<>165 THEN 4\r'
 
-def prepare(image):
+def prepare(image, entry='TEST.BAS'):
     files=read_files(image)
-    basic=files['TEST.BAS']
+    boot=files.pop('BOOT.SYS',None)
+    basic=files[entry]
     if basic['ascii']!=255 or not basic['data'].startswith(b'10 '):raise ValueError('expected ASCII test launcher starting at line 10')
-    output=disk_image([(name,f['type'],f['ascii'],PREFIX+f['data'] if name=='TEST.BAS' else f['data']) for name,f in files.items()])
+    output=disk_image([(name,f['type'],f['ascii'],PREFIX+f['data'] if name==entry else f['data']) for name,f in files.items()],boot_track=boot['data'] if boot else None)
     decoded=read_files(output)
     for name,f in files.items():
-        wanted=PREFIX+f['data'] if name=='TEST.BAS' else f['data']
+        wanted=PREFIX+f['data'] if name==entry else f['data']
         if decoded[name]['data']!=wanted:raise ValueError('startup gate changed disk payload')
     return output
 

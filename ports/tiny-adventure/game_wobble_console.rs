@@ -5,6 +5,8 @@ use core::ptr::{read_volatile as read,write_volatile as write};
 use coco_graphics::font::FONT_5X7;
 
 const FIRST_TAG: &str = "BEGINNING";
+// Shared with GOBLIN.BAS. 2 requests a Disk BASIC boot after exit.
+const BOOT_REQUEST: *mut u8 = 0x2829 as *mut u8;
 
 struct Choice { tag: String, text: String }
 struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
@@ -85,7 +87,7 @@ unsafe extern "C"{
  fn tiny_footer_queue(rows:*const u16);
 }
 #[cfg(feature="music")]
-unsafe extern "C"{fn tiny_music_start();}
+unsafe extern "C"{fn tiny_music_start();fn tiny_music_stop();}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
 // Disk BASIC reserves $0E00..$3EFF for graphics with PCLEAR 7 / CLEAR
@@ -119,8 +121,11 @@ static PLACEMENTS:[[u16;32];4]=placements();
 struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,running:bool,blanked:bool}
 impl Ui{
  fn open()->Self{
+  // The narrated loader shows a black page ending at $1000.
+  // Leave its last row black until the first field sync.
+  let reserved=if cfg!(feature="opening-voice"){32}else{0};
   unsafe{
-   core::slice::from_raw_parts_mut(FRAME,4608+32+1536).fill(0);
+   core::slice::from_raw_parts_mut(FRAME.add(reserved),4608+32+1536-reserved).fill(0);
   }
   Self{raster:Vec::new(),row_count:0,top:0,painted:false,portuguese:false,running:false,blanked:false}
  }
@@ -142,6 +147,15 @@ impl Ui{
    file.seek(SeekFrom::Start(offset as u64)).map_err(|_|"Cannot seek WOBBLE.DAT")?;
    file
   }else{
+   #[cfg(feature="opening-voice")]
+   {
+    let mut file=fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?;
+    let mut header=[0;5];
+    file.read_exact(&mut header).map_err(|_|"Cannot read title header")?;
+    if header!=[0,0x12,0,0x0f,0xe0]{return Err("Invalid title header");}
+    file
+   }
+   #[cfg(not(feature="opening-voice"))]
    fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?
   };
   unsafe {
@@ -149,7 +163,8 @@ impl Ui{
    file.read_exact(core::slice::from_raw_parts_mut(IMAGE_LOW,IMAGE_LOW_BYTES)).map_err(|_|"Cannot read image")?;
    file.read_exact(core::slice::from_raw_parts_mut(upper,IMAGE_HIGH_BYTES)).map_err(|_|"Cannot read image")?;
    drop(file);
-   core::ptr::copy_nonoverlapping(IMAGE_LOW,FRAME,IMAGE_LOW_BYTES);
+   let reserved=if cfg!(feature="opening-voice")&&image.is_none()&&!self.running{32}else{0};
+   core::ptr::copy_nonoverlapping(IMAGE_LOW.add(reserved),FRAME.add(reserved),IMAGE_LOW_BYTES-reserved);
    core::ptr::copy_nonoverlapping(upper,FRAME.add(IMAGE_LOW_BYTES),IMAGE_HIGH_BYTES);
   }
   Ok(())
@@ -237,9 +252,41 @@ impl Ui{
   report_tag("LANGUAGE");self.body(&["Português / English?","[1] Português","[2] English"]);
   loop{match key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
  }
- fn message(&mut self,text:&str){
-  self.body(&[text,self.label("Enter/Q: BASIC","Enter/Q: BASIC")]);
-  loop{match key(){13|b'Q'|3|27=>break,_=>{}}}
+ fn ending_menu(&mut self,text:&str,narrative:Option<&str>)->bool{
+  let lines=[text,self.label("[0] Reiniciar","[0] Restart"),"[1] BASIC",narrative.unwrap_or("")];
+  self.body(&lines);
+  loop{match key(){
+   b'0'=>return true,
+   b'1'|b'Q'|3|27=>return false,
+   94=>self.scroll(-1),
+   10=>self.scroll(1),
+   9|b' '=>self.scroll(HEIGHT as i16),
+   8=>self.scroll(-(HEIGHT as i16)),
+   _=>{}
+  }}
+ }
+ fn vault(&mut self,data:&Sentence){
+  self.scene(data);
+  self.render(0);
+  loop{match key(){
+   b'0'=>break,
+   b'1'|b'Q'|3|27=>return,
+   94=>self.scroll(-1),
+   10=>self.scroll(1),
+   9|b' '=>self.scroll(HEIGHT as i16),
+   8=>self.scroll(-(HEIGHT as i16)),
+   _=>{}
+  }}
+  self.hold_for_io();
+  report_tag("DISK2");
+  let basic=format!("[1] {}",data.options[1].text);
+  self.body(&[self.label("Insira o disco 2 no drive 0.","Insert Disk 2 in drive 0."),
+              self.label("[Enter] Continuar","[Enter] Continue"),basic.as_str()]);
+  loop{match key(){
+   13=>{unsafe{write(BOOT_REQUEST,2);}return;},
+   b'1'|b'Q'|3|27=>return,
+   _=>{}
+  }}
  }
 }
 #[unsafe(no_mangle)]
@@ -262,37 +309,55 @@ fn key()->u8{
  }
 }
 fn report_tag(tag:&str){for i in 0..16{unsafe{write((0x2808+i)as*mut u8,tag.as_bytes().get(i).copied().unwrap_or(0));}}}
-#[unsafe(no_mangle)]
-pub extern "C" fn tiny_game_run(){
- let mut ui=Ui::open();
- if ui.load_image(None).is_err(){ui.close();return;}
- let Some(portuguese)=ui.language()else{ui.close();return;};
- ui.portuguese=portuguese;
+#[inline(never)]
+fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>{
  #[cfg(feature="music")]
  unsafe{tiny_music_start();}
  let mut health=100;let mut current_tag=FIRST_TAG.to_string();
- 'game:loop{
+ loop{
   ui.hold_for_io();
   ui.pause();report_tag(&current_tag);
-  let data=match scene(portuguese,&current_tag){Ok(Some(s))=>s,Ok(None)=>{ui.message(ui.label("Fim da história.","End of the story."));break;},Err(e)=>{ui.message(ui.label("Erro ao ler a história.",e));break;}};
-  if let Err(e)=ui.load_image(Some(data.image)){ui.message(ui.label("Erro ao ler a imagem.",e));break;}
+  let data=match scene(portuguese,&current_tag){
+   Ok(Some(s))=>s,
+   Ok(None)=>return Some((ui.label("Fim da história.","End of the story."),None)),
+   Err(e)=>return Some((ui.label("Erro ao ler a história.",e),None)),
+  };
+  if let Err(e)=ui.load_image(Some(data.image)){return Some((ui.label("Erro ao ler a imagem.",e),None));}
+  if current_tag=="VAULT"{ui.vault(&data);return None;}
+  if data.options.is_empty(){
+   let message=if health+data.health<=0{ui.label("Você morreu :(","You're DEAD :(")}
+               else{ui.label("Fim da história.","End of the story.")};
+   return Some((message,Some(data.text)));
+  }
   ui.scene(&data);
   ui.render(0);
   loop{match key(){
-   b'Q'|3|27=>break 'game,
+   b'Q'|3|27=>return None,
    94=>ui.scroll(-1),
    10=>ui.scroll(1),
    9|b' '=>ui.scroll(HEIGHT as i16),
    8=>ui.scroll(-(HEIGHT as i16)),
    b @ b'0'..=b'9'=>{if let Some(option)=data.options.get((b-b'0')as usize){ui.hold_for_io();current_tag=option.tag.clone();health+=data.health;break;}},
-   13 if data.options.is_empty()=>{
-    health+=data.health;
-    if health<=0{ui.message(ui.label("Você morreu :(","You're DEAD :("));}
-    break 'game;
-   },
    _=>{}
   }}
-  if health<=0{ui.message(ui.label("Você morreu :(","You're DEAD :("));break;}
+  if health<=0{return Some((ui.label("Você morreu :(","You're DEAD :("),None));}
+ }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tiny_game_run(){
+ unsafe{write(BOOT_REQUEST,0);}
+ let mut ui=Ui::open();
+ loop{
+  ui.pause();
+  if ui.load_image(None).is_err(){break;}
+  let Some(portuguese)=ui.language()else{break;};
+  ui.portuguese=portuguese;
+  let Some((message,narrative))=play_story(&mut ui,portuguese)else{break;};
+  if !ui.ending_menu(message,narrative.as_deref()){break;}
+  ui.hold_for_io();
+  #[cfg(feature="music")]
+  unsafe{tiny_music_stop();}
  }
  ui.close();
 }

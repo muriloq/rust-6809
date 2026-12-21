@@ -36,3 +36,6 @@ SITUATION; STONE; Você pega uma pedra do chão e a arremessa diretamente no gob
 OPTION; CORPSE; Examine o corpo para procurar algo útil;
 SITUATION; CORPSE; O goblin carregava uma pequena bolsa com coisas roubadas recentemente. Você encontra uma poção de cura e alguns trapos que podem servir como ataduras (Sobrevivência +20).; twenty
 OPTION; VAULT; Pegue tudo e continue rumo às profundezas;
+SITUATION; VAULT; Parece que a caverna é, na verdade, a entrada de uma masmorra. As paredes e o piso estão cobertos de tijolos de pedra. Há uma escada que desce ao nível inferior.; 0
+OPTION; DISK2; Inserir disco 2;
+OPTION; BASIC; Voltar ao BASIC;
