@@ -1,5 +1,3 @@
-#[cfg(not(feature="music-full"))]
-use csv::ReaderBuilder;
 use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
 use coco_graphics::font::FONT_5X7;
@@ -12,53 +10,12 @@ struct Choice { tag: String, text: String }
 struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
 
 // The generated index contains UTF-8 byte ranges in the unchanged CSVs.
+#[allow(dead_code)] // The generated index also records the original CSV ranges.
 struct StoryEntry{tag:&'static str,image:u8,options:&'static[u8],offset:[u16;2],length:[u16;2]}
 include!("story_index.rs");
 
-#[cfg(not(feature="music-full"))]
-#[inline(never)]
-fn scene(portuguese:bool, tag: &str) -> Result<Option<Sentence>, &'static str> {
-    let Some(entry)=STORY_INDEX.iter().find(|entry|entry.tag==tag)else{return Ok(None);};
-    let language=portuguese as usize;
-    let mut file = fs::File::open(if portuguese{"storypt.csv"}else{"story.csv"}).map_err(|_|"Cannot open STORY.CSV")?;
-    file.seek(SeekFrom::Start(entry.offset[language]as u64)).map_err(|_|"Cannot seek STORY.CSV")?;
-    let mut block=vec![0;entry.length[language]as usize];
-    file.read_exact(&mut block).map_err(|_|"Cannot read STORY.CSV block")?;
-    drop(file);
-    let mut reader = ReaderBuilder::new().delimiter(b';').has_headers(false).buffer_capacity(256)
-        .from_reader(block.as_slice());
-    let mut found: Option<Sentence> = None;
-    for row in reader.records() {
-        let row = row.map_err(|_|"Invalid STORY.CSV record")?;
-        let kind = row.get(0).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace());
-        if kind == "SITUATION" {
-            if found.is_some() { break; }
-            if row.get(1).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()) == tag {
-                found = Some(Sentence {
-                    image:entry.image,
-                    text: row.get(2).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).to_string(),
-                    health: row.get(3).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).parse().unwrap_or(0),
-                    options: Vec::new(),
-                });
-            }
-        } else if kind == "OPTION" {
-            if let Some(ref mut sentence) = found {
-                sentence.options.push(Choice {
-                    tag: row.get(1).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).to_string(),
-                    text: row.get(2).unwrap_or("").trim_matches(|c:char|c.is_ascii_whitespace()).to_string(),
-                });
-            }
-        }
-    }
-    Ok(found)
-}
-
-
-
-#[cfg(feature="music-full")]
 include!("packed_index.rs");
 
-#[cfg(feature="music-full")]
 #[inline(never)]
 fn scene(portuguese:bool, tag:&str)->Result<Option<Sentence>, &'static str>{
  let Some(index)=STORY_INDEX.iter().position(|scene|scene.tag==tag)else{return Ok(None);};
@@ -94,7 +51,6 @@ unsafe extern "C"{
  fn tiny_footer_glyph(packet:*const u16);
  fn tiny_footer_queue(rows:*const u16);
 }
-#[cfg(feature="music")]
 unsafe extern "C"{fn tiny_music_start();fn tiny_music_stop();}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
@@ -132,7 +88,7 @@ impl Ui{
  fn open()->Self{
   // The narrated loader shows a black page ending at $1000.
   // Leave its last row black until the first field sync.
-  let reserved=if cfg!(feature="opening-voice"){32}else{0};
+  let reserved=32;
   unsafe{
    core::slice::from_raw_parts_mut(FRAME.add(reserved),4608+32+1536-reserved).fill(0);
   }
@@ -156,16 +112,11 @@ impl Ui{
    file.seek(SeekFrom::Start(offset as u64)).map_err(|_|"Cannot seek WOBBLE.DAT")?;
    file
   }else{
-   #[cfg(feature="opening-voice")]
-   {
-    let mut file=fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?;
-    let mut header=[0;5];
-    file.read_exact(&mut header).map_err(|_|"Cannot read title header")?;
-    if header!=[0,0x12,0,0x0f,0xe0]{return Err("Invalid title header");}
-    file
-   }
-   #[cfg(not(feature="opening-voice"))]
-   fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?
+   let mut file=fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?;
+   let mut header=[0;5];
+   file.read_exact(&mut header).map_err(|_|"Cannot read title header")?;
+   if header!=[0,0x12,0,0x0f,0xe0]{return Err("Invalid title header");}
+   file
   };
   // SAFETY: The raster has not started or is held by hold_for_io. Neither
   // staging region overlaps the visible image. The text cache is inactive.
@@ -174,7 +125,7 @@ impl Ui{
    file.read_exact(core::slice::from_raw_parts_mut(IMAGE_LOW,IMAGE_LOW_BYTES)).map_err(|_|"Cannot read image")?;
    file.read_exact(core::slice::from_raw_parts_mut(upper,IMAGE_HIGH_BYTES)).map_err(|_|"Cannot read image")?;
    drop(file);
-   let reserved=if cfg!(feature="opening-voice")&&image.is_none()&&!self.running{32}else{0};
+   let reserved=if image.is_none()&&!self.running{32}else{0};
    core::ptr::copy_nonoverlapping(IMAGE_LOW.add(reserved),FRAME.add(reserved),IMAGE_LOW_BYTES-reserved);
    core::ptr::copy_nonoverlapping(upper,FRAME.add(IMAGE_LOW_BYTES),IMAGE_HIGH_BYTES);
   }
@@ -343,7 +294,6 @@ fn key()->u8{
 fn report_tag(tag:&str){for i in 0..16{unsafe{write((0x2808+i)as*mut u8,tag.as_bytes().get(i).copied().unwrap_or(0));}}}
 #[inline(never)]
 fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>{
- #[cfg(feature="music")]
  unsafe{tiny_music_start();}
  let mut health=100;let mut current_tag=FIRST_TAG.to_string();
  loop{
@@ -392,7 +342,6 @@ pub extern "C" fn tiny_game_run(){
   let Some((message,narrative))=play_story(&mut ui,portuguese)else{break;};
   if !ui.ending_menu(message,narrative.as_deref()){break;}
   ui.hold_for_io();
-  #[cfg(feature="music")]
   unsafe{tiny_music_stop();}
  }
  ui.close();

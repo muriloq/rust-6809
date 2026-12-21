@@ -1,54 +1,13 @@
-"""Pack the supplied single-pattern Vortex text for the EBDT-derived mixer."""
+"""Pack the supplied MIDI score for Goblin’s EBDT-derived mixer."""
 
 import math
-import re
 from collections import Counter, defaultdict
 from itertools import groupby
 from runpy import run_path
 from pathlib import Path
-import sys
 
 # Four NTSC horizontal periods, 57 CPU clocks each, per DAC update.
 SAMPLE_HZ = 14_318_180 / (16 * 57 * 4)
-
-
-def compile_score(path: Path) -> str:
-    header, pattern = path.read_text().split("[Pattern0]\n")
-    if not {"Speed=6", "PlayOrder=L0"} <= set(header.splitlines()):
-        raise ValueError("expected a speed-6, single-pattern loop")
-    rows = [line.split("|")[2:] for line in pattern.splitlines() if line]
-    if len(rows) != 32 or any(len(row) != 3 for row in rows):
-        raise ValueError("expected three channels and 32 rows")
-
-    pitches = [0]
-    events = []
-    for index, row in enumerate(rows):
-        event = []
-        for column, channel in enumerate(row):
-            note, sample, effect = channel.split()
-            if effect != "...." or (index % 2 and (note, sample) != ("---", "....")):
-                raise ValueError(f"unsupported channel event: {channel}")
-            if (note, sample) == ("---", "3...") and column == 2:
-                event.append(255)  # EBDT LFSR percussion
-            elif (note, sample) == ("---", "...."):
-                event.append(0)
-            elif re.fullmatch(r"[A-G][#-][0-7]", note) and sample in ("1...", "2..."):
-                semitone = "C D EF G A B".index(note[0]) + (note[1] == "#")
-                # Scientific pitch notation, with C-4 as middle C.
-                midi = 12 + 12 * int(note[2]) + semitone
-                step = round(65536 * 440 * 2 ** ((midi - 69) / 12) / SAMPLE_HZ)
-                if step not in pitches:
-                    pitches.append(step)
-                event.append(2 * pitches.index(step))
-            else:
-                raise ValueError(f"unsupported channel event: {channel}")
-        if index % 2 == 0:
-            events.append(".byte " + ",".join(map(str, [12, *event])))
-
-    return "\n".join([
-        "tiny_music_pitch:", ".short " + ",".join(map(str, pitches)),
-        "tiny_music_score:", *events, "tiny_music_end:", "",
-    ])
 
 
 def pack_voice(data: bytes) -> bytes:
@@ -177,11 +136,11 @@ def violin_wave():
     return period[128:] + period[:128]
 
 
-def compile_ebdt_score(repo: Path, *, fast: bool = False, midi_path: Path | None = None) -> str:
+def compile_ebdt_score(repo: Path, midi_path: Path) -> str:
     """Pack every 50 Hz MIDI frame using EBDT's own CoCo transcription."""
     source = run_path(str(repo / "CoCo/port/midi_sg24.py"))
-    midi = (midi_path or repo / "music/Em_Busca_dos_Tesouros_2019.mid").read_bytes()
-    frames = bowed_voice_frames(midi, source) if midi_path else list(source["midi_frames"](midi, percussion_pcm=True))
+    midi = midi_path.read_bytes()
+    frames = bowed_voice_frames(midi, source)
     if not 0 < len(frames) <= 65535:
         raise ValueError("EBDT score does not fit the frame counter")
     steps = sorted({step for frame in frames for step in frame[:3]})
@@ -189,8 +148,6 @@ def compile_ebdt_score(repo: Path, *, fast: bool = False, midi_path: Path | None
         raise ValueError("EBDT score does not fit the pitch table")
     indices = {step: index for index, step in enumerate(steps)}
     pitch = [round(step * source["SAMPLE_RATE"] / SAMPLE_HZ) for step in steps]
-    if fast:
-        pitch = [value for step in pitch for value in (step, round(step * 3 / 4))]
     output = [
         f".set tiny_ebdt_frame_count, {len(frames)}",
         "tiny_music_pitch:",
@@ -203,21 +160,9 @@ def compile_ebdt_score(repo: Path, *, fast: bool = False, midi_path: Path | None
         output.append(f"tiny_ebdt_voice_{voice}:")
         for at in range(0, len(packed), 24):
             output.append(".byte " + ",".join(map(str, packed[at:at + 24])))
-    if midi_path:
-        # The mixer keeps the same raster timings with all PCM pointers
-        # resolving to one zero-filled table.
-        output.extend((".set tiny_ebdt_no_percussion, 1", "tiny_ebdt_fechado:", "tiny_ebdt_aberto:"))
-        tables = {"silencio": bytes(256 + 27), "triangle": violin_wave()}
-    else:
-        sys.path.insert(0, str(repo))
-        try:
-            audio = run_path(str(repo / "CoCo/port/musica_avaliacao.py"))
-        finally:
-            sys.path.pop(0)
-        tables = {"triangle": audio["waveform_tables"]()["triangular"]}
-        positions = [round(i * source["SAMPLE_RATE"] / SAMPLE_HZ) for i in range(256 + 27)]
-        for name, samples in audio["percussion_samples"]().items():
-            tables[name] = bytes(samples[i] if i < len(samples) else 0 for i in positions)
+    # Preserve the raster timing with every PCM pointer on one zero table.
+    output.extend((".set tiny_ebdt_no_percussion, 1", "tiny_ebdt_fechado:", "tiny_ebdt_aberto:"))
+    tables = {"silencio": bytes(256 + 27), "triangle": violin_wave()}
     for name, data in tables.items():
         output.append(f"tiny_ebdt_{name}:")
         for at in range(0, len(data), 24):

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the Wobblemode/PMODE4 game in XRoar and verify the contiguous video region."""
 import argparse
+import csv
+import io
+import textwrap
 import json
 import os
 import sys
@@ -15,7 +18,29 @@ from std_disk_gate import prepare, release  # noqa: E402
 from bench_measure import monitor, ticks  # noqa: E402
 from ebdt_disk import read_files  # noqa: E402
 from build_goblin_disk2_fixture import BOOT_MARKER, BOOT_MARKER_ADDRESS  # noqa: E402
-from test_tiny_adventure_graphics import expected_footer, scenes_from_csv, text_rows  # noqa: E402
+
+def scenes_from_csv(data):
+ result={};current=None
+ for number,row in enumerate(csv.reader(io.StringIO(data.decode('utf8')),delimiter=';'),1):
+  if row[0].strip()=='SITUATION':
+   current=row[1].strip();result[current]=dict(image=number,text=row[2].strip(),options=[])
+  elif row[0].strip()=='OPTION':result[current]['options'].append((row[1].strip(),row[2].strip()))
+ return result
+
+def text_rows(lines):
+ result=[]
+ for line in lines:result.extend(textwrap.wrap(' '.join(line.split()),40,break_on_hyphens=False)or[''])
+ return result
+
+def expected_footer(font,lines,top):
+ rows=text_rows(lines);top=min(top,max(0,len(rows)-4));out=bytearray(1536)
+ for line,text in enumerate(rows[top:top+4]):
+  for column,char in enumerate(text):
+   for y,bits in enumerate(font[(ord(char)-32)*7:(ord(char)-31)*7]):
+    for x in range(5):
+     if bits&(128>>x):px=8+column*6+x;py=4+line*10+y;out[py*32+px//8]|=128>>(px&7)
+ return bytes(out)
+
 
 
 TRACE_LEFT = 120
