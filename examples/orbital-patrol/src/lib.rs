@@ -9,6 +9,8 @@ mod scores;
 mod coco;
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod blit;
+#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+mod audio;
 #[cfg(all(target_arch = "mc6809", feature = "scores-io"))]
 mod storage;
 

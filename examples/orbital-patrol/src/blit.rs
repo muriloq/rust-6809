@@ -16,11 +16,11 @@ unsafe extern "C" {
 }
 
 pub struct Cache {
-    tags: [[u8; 4]; 2],
+    tags: [u8; 4],
 }
 
 impl Cache {
-    pub const fn new() -> Self { Self { tags: [[255;4];2] } }
+    pub const fn new() -> Self { Self { tags: [255;4] } }
 
     #[inline(never)]
     pub fn draw(&mut self,memory:&mut[u8],frame:&Frame<'_,Pmode3>,at:Point,slot:usize,tag:u8) {
@@ -41,11 +41,11 @@ impl Cache {
         let source=if phase==0 {
             native
         } else {
-            // Six disjoint 288-byte slots in $4400..$4abf. The BASIC stack
+            // Four disjoint 288-byte slots in $4400..$487f. The BASIC stack
             // ends at $43ff, and game code starts above $4c00.
-            let phase_index=usize::from(phase);
-            let cached=0x4400+(slot as u16*3+u16::from(phase-1))*288;
-            if self.tags[slot][phase_index]!=tag {
+            let key=tag*4+phase;
+            let cached=0x4400+slot as u16*288;
+            if self.tags[slot]!=key {
                 let [d0,d1]=cached.to_be_bytes();
                 let [s0,s1]=native.to_be_bytes();
                 let packet=[d0,d1,s0,s1,stride,rows];
@@ -58,7 +58,7 @@ impl Cache {
                         _=>sprite_cache_3(packet.as_ptr()),
                     }
                 }
-                self.tags[slot][phase_index]=tag;
+                self.tags[slot]=key;
             }
             cached
         };

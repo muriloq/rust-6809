@@ -11,6 +11,7 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let source = out.join("patrol_blit.S");
     let object = out.join("patrol_blit.o");
+    let audio = out.join("patrol_audio.o");
     let archive = out.join("libpatrol_blit.a");
     assert!(Command::new("python3").current_dir(&repo).args([
         "-c",
@@ -18,9 +19,12 @@ fn main() {
     ]).arg(&source).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(source).arg("-o").arg(&object).status().unwrap().success());
+    assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
+        .arg(here.join("src/audio.S")).arg("-o").arg(&audio).status().unwrap().success());
     assert!(Command::new(repo.join(".sources/mc6809/bin/llvm-ar")).arg("rcs")
-        .arg(archive).arg(object).status().unwrap().success());
+        .arg(archive).arg(object).arg(audio).status().unwrap().success());
     println!("cargo:rustc-link-search=native={}",out.display());
     println!("cargo:rustc-link-lib=static=patrol_blit");
     println!("cargo:rerun-if-changed=../../tools/sprite_experiment_codegen.py");
+    println!("cargo:rerun-if-changed=src/audio.S");
 }

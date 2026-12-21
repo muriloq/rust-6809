@@ -14,6 +14,8 @@ from std_disk_gate import prepare, release
 
 ROOT = Path(__file__).resolve().parents[1]
 TITLE, WAVE, REFILL, INITIALS, OVER = range(5)
+SHIP_Y = 136
+BAR_ROW = 182
 
 
 def key(remote, value, on=1):
@@ -32,7 +34,7 @@ class Session:
 
     def presented(self):
         self.remote.until(self.labels['orbital_presented'])
-        return self.remote.read(0x4c00,23)
+        return self.remote.read(0x4c00,31)
 
     def step(self):
         self.remote.until(self.labels['orbital_drawing'])
@@ -87,7 +89,9 @@ def main():
         game = Session(remote,labels)
         frame = game.presented()
         assert frame[0] == TITLE
-        (args.output/'title.pmode3').write_bytes(remote.read(front(remote),6144))
+        title = remote.read(front(remote),6144)
+        assert 0x55 in title[17*32:33*32], 'missing double-scale yellow title'
+        (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
         assert game.pulse(13)[0] == WAVE
         x = remote.read(0x4c03,1)[0]
@@ -95,25 +99,30 @@ def main():
         # a phantom Break on the CoCo keyboard matrix.
         key(remote,90)
         key(remote,32)
+        remote.until(labels['orbital_pcm_burst'])
+        pcm = remote.read(remote.registers()['x'],49)
+        assert max(pcm) <= 63 and pcm[-1] == 0 and min(pcm[:-1]) > 0
         frame = game.step()
-        assert frame[3] == x-2 and frame[7],frame.hex()
-        ship_pose=(frame[20]>>3)&3
+        assert frame[3] == x-1 and frame[7]==1 and frame[24]==2,frame.hex()
+        assert frame[29]&1 and frame[30]&1,frame.hex()
+        ship_pose=frame[23]
+        assert ship_pose == 2,frame.hex()
         ship=(ROOT/f'examples/sprites/generated/invaders/defender-{ship_pose+1}.pmode3').read_bytes()
         video=remote.read(front(remote),6144)
         for y in range(32):
             for x in range(16):
                 screen_x=frame[3]+x
-                value=video[(160+y)*32+screen_x//4]>>(6-2*(screen_x&3))&3
+                value=video[(SHIP_Y+y)*32+screen_x//4]>>(6-2*(screen_x&3))&3
                 expected=ship[y//2*4+x//4]>>(6-2*(x&3))&3
                 assert value==expected,(frame[3],x,y,value,expected)
         key(remote,120)
         opposed = game.step()
-        assert opposed[3] == frame[3]
+        assert opposed[3] == frame[3] and opposed[7]==1 and not(opposed[29]&1)
         monitor(remote,'input reset')
         # XRoar's physical CoCo arrows use the same byte values as BASIC.
-        assert game.pulse(8)[3] == frame[3]-2
+        assert game.pulse(8)[3] == frame[3]-1
         assert game.pulse(9)[3] == frame[3]
-        assert game.pulse(120)[3] == frame[3]+2
+        assert game.pulse(120)[3] == frame[3]+1
         active = front(remote)
         before = remote.read(active,6144)
         assert remote.command(f'Z2,{active:x},1800') == 'OK'
@@ -124,7 +133,7 @@ def main():
         assert remote.read(active,6144) == before and front(remote) != active
         old_front = front(remote)
         game.remote.until(labels['orbital_drawing'])
-        prepared = remote.read(0x4c00,23)
+        prepared = remote.read(0x4c00,31)
         present = labels['<coco_video::hdb::DoubleBuffer>::present']
         remote.until(present)
         assert remote.command('Z3,ff03,1') == 'OK'
@@ -139,37 +148,53 @@ def main():
         remote.command('z3,ff03,1')
         remote.until(present)
         remote.write(poll,original)
-        assert front(remote) == old_front and remote.read(0x4c00,23) == prepared
+        assert front(remote) == old_front and remote.read(0x4c00,31) == prepared
         frame = game.presented()
         assert front(remote) != old_front and frame == prepared
         intervals = []
+        notes = set()
         previous = ticks(remote)
         for _ in range(24):
             frame = game.track(frame)
             now = ticks(remote)
             intervals.append(delta_cycles(previous,now))
             previous = now
+            if frame[30]&8: notes.add(frame[25])
+            if frame[4]: break
         for _ in range(300):
+            if frame[4]: break
             frame = game.track(frame)
-            if frame[0] == REFILL:
-                break
-        assert frame[0] == REFILL and frame[4]>0,frame.hex()
-        energy = frame[1]
+            if frame[30]&8: notes.add(frame[25])
+        assert frame[4]==1 and frame[1]==100 and frame[30]&2,frame.hex()
         monitor(remote,'input reset')
+        escaped = False
+        for _ in range(300):
+            frame = game.step()
+            if frame[30]&8: notes.add(frame[25])
+            if frame[30]&4: escaped = True
+            if frame[0] == REFILL: break
+        assert frame[0] == REFILL and frame[4]==1 and escaped and len(notes)>=3,frame.hex()
+        energy = frame[1]
+        assert energy == 95,frame.hex()
         refill = game.step()
         assert refill[1] > energy
-        bar_byte = remote.read(front(remote)+150*32+4,1)[0]
+        bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
         assert bar_byte == 0x55,hex(bar_byte)
         (args.output/'refill.pmode3').write_bytes(remote.read(front(remote),6144))
-        progress += ['movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
-                     'VSYNC timeout retries the same state','yellow expanding refill']
+        progress += ['yellow title','formation launch','one projectile and firing frame',
+                     'movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
+                     'VSYNC timeout retries the same state','three DAC effects and rising notes',
+                     'destroying scores without damage, escaping damages','yellow expanding refill']
         print('first wave and yellow refill verified',flush=True)
         frame = game.wait(WAVE)
-        # Put the player on its last five energy points. A real shot and
-        # sprite collision must still cause defeat and qualify the score.
+        assert int.from_bytes(frame[27:29],'big') == 3
+        frame = game.step()
+        assert frame[24] == 3
+        # Put the player on its last five energy points, then let the
+        # next formation escape. The first wave's score still qualifies.
         remote.write(int.from_bytes(frame[18:20],'big'),b'\x05')
         for _ in range(400):
-            frame = game.track(frame)
+            frame = game.step()
             if frame[0] == INITIALS:
                 break
         monitor(remote,'input reset')
