@@ -90,9 +90,10 @@ COMMAND=r'''
 '''
 
 
-def patch(source):
- result={}
- p='src/gdb.c';text=(source/p).read_text();old=text
+def patch(source, input_changes=None):
+ result=dict(input_changes or {})
+ p='src/gdb.c'
+ old,text=result.get(p, ((source/p).read_text(),)*2)
  anchor='struct gdb_interface_private {'
  assert text.count(anchor)==1;text=text.replace(anchor,OBSERVER+'\n'+anchor)
  anchor='\tgip->machine = m;';assert text.count(anchor)==1
@@ -110,9 +111,14 @@ def patch(source):
 
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--source',type=Path,default=Path('~/xroar/src').expanduser());p.add_argument('--jobs',type=int,default=4);args=p.parse_args()
- changes=patch(args.source)
- out=ROOT/'build/xroar-stack';src=out/'source';build=out/'build';prefix=ROOT/'.tools/xroar-stack'
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--source',type=Path,default=Path('~/xroar/src').expanduser());p.add_argument('--jobs',type=int,default=4);p.add_argument('--with-input',action='store_true',help='also enable deterministic keyboard and drive swapping');args=p.parse_args()
+ input_changes = None
+ if args.with_input:
+  from setup_input_devices import patch as input_patch
+  input_changes = input_patch(args.source)
+ changes=patch(args.source, input_changes)
+ name = 'xroar-stack-input' if args.with_input else 'xroar-stack'
+ out=ROOT/'build'/name;src=out/'source';build=out/'build';prefix=ROOT/'.tools'/name
  digest=hashlib.sha256(''.join(after for _,after in changes.values()).encode()).hexdigest()
  binary=prefix/'bin/xroar';stamp=out/'fingerprint'
  if binary.exists() and stamp.exists() and stamp.read_text()==digest:print(binary);return
@@ -121,12 +127,13 @@ def main():
  for name,(before,after) in changes.items():
   (src/name).write_text(after)
   diff.extend(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile='a/'+name,tofile='b/'+name))
- (ROOT/'patches/xroar-stack-profiler.patch').write_text(''.join(diff))
+ patch_file = (out if args.with_input else ROOT/'patches')/'xroar-stack-profiler.patch'
+ patch_file.write_text(''.join(diff))
  build.mkdir(exist_ok=True)
  with (out/'build.log').open('w') as log:
   for cmd in [[str(src/'configure'),'--prefix='+str(prefix),'--enable-gdb-target','--without-gtk2','--without-gtk3','--without-alsa','--without-pulse'],['make','-j'+str(args.jobs)],['make','install']]:subprocess.run(cmd,cwd=build,stdout=log,stderr=log,check=True)
  stamp.write_text(digest)
- (out/'manifest.json').write_text(json.dumps(dict(source=str(args.source),source_changes_sha256=digest,patch_sha256=hashlib.sha256((ROOT/'patches/xroar-stack-profiler.patch').read_bytes()).hexdigest(),binary=str(binary),binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()),indent=2)+'\n')
+ (out/'manifest.json').write_text(json.dumps(dict(source=str(args.source),source_changes_sha256=digest,patch_sha256=hashlib.sha256(patch_file.read_bytes()).hexdigest(),binary=str(binary),binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()),indent=2)+'\n')
  print(binary)
 
 

@@ -7,6 +7,7 @@ import textwrap
 import json
 import os
 import sys
+import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ from coco import CoCo  # noqa: E402
 from smoke import symbols  # noqa: E402
 from std_disk_gate import prepare, release  # noqa: E402
 from bench_measure import monitor, ticks  # noqa: E402
-from ebdt_disk import read_files  # noqa: E402
+from ebdt_disk import disk_image, read_files  # noqa: E402
 from build_goblin_disk2_fixture import BOOT_MARKER, BOOT_MARKER_ADDRESS  # noqa: E402
 
 def scenes_from_csv(data):
@@ -220,20 +221,63 @@ def verify_remaining_snare_cues(remote, labels, frame_count, hold, opening_cues)
     return opening_cues + cues
 
 
+def start_resource_probe(remote, labels, map_path, heap_bytes):
+    # Check the linked allocator's indexed stores before using its private
+    # layout. The retained MC6809 arena uses 16-byte allocation blocks and
+    # one u16 run entry per block before the four u16 counters.
+    heap = labels["std::alloc::HEAP"]
+    offset = heap_bytes + 2 * (heap_bytes // 16)
+    symbol = f"<coco_runtime::arena::Arena<{heap_bytes}, {heap_bytes // 16}>>::allocate"
+    rows = map_path.read_text().splitlines()
+    row = next(i for i, line in enumerate(rows) if line.rstrip().endswith(symbol))
+    start, _, size, _, section = rows[row - 1].split(maxsplit=4)
+    assert ":(.text." in section and int(start, 16) == int(rows[row].split()[0], 16)
+    opcodes = remote.read(int(start, 16), int(size, 16))
+    for at in range(offset, offset + 8, 2):
+        assert any(bytes([0xed, mode]) + at.to_bytes(2, "big") in opcodes for mode in (0x89, 0xa9, 0xc9)), (
+            "unknown target arena counter layout", hex(at))
+    address = heap + offset
+    assert remote.read(address, 8) == bytes(8), "heap metrics are not empty at game entry"
+    assert monitor(remote, "stack version") == "coco-stack-v1"
+    assert not monitor(remote, "stack start 2f60 37f0 -1 -1 -1")
+    return address
+
+
+def finish_resource_probe(remote, address, heap_bytes):
+    lo, hi, instructions, out_of_bounds = map(int, monitor(remote, "stack stop").split())
+    assert instructions and not out_of_bounds and 0x2f60 <= lo <= hi <= 0x37f0, (lo, hi, instructions, out_of_bounds)
+    live, peak, allocations, failures = struct.unpack(">4H", remote.read(address, 8))
+    assert live == failures == 0 and 0 < peak <= heap_bytes and allocations > 0, (live, peak, allocations, failures)
+    return dict(stack_top=0x37f0, stack_floor=0x2f60, stack_min=lo,
+                peak_stack_bytes=0x37f0 - lo, observed_instructions=instructions,
+                heap_capacity_bytes=heap_bytes, peak_heap_bytes=peak,
+                allocations=allocations, allocation_failures=failures)
+
+
 def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         language: str = "en", terminal: bool = False, full_score: bool = False,
-        disk2: bool = False, disk2_fixture: Path | None = None):
-    labels = symbols(build / "game/program.map")
+        disk2: bool = False, disk2_fixture: Path | None = None, resources: bool = False, story_fault: str | None = None):
+    map_path = build / "game/program.map"
+    labels = symbols(map_path)
     manifest = json.loads((build / "manifest.json").read_text())
     output.mkdir(parents=True, exist_ok=True)
     autoboot = (build / "goblin.dsk").is_file()
     disk = output / ("goblin.dsk" if autoboot else "test.dsk")
     packaged = (build / disk.name).read_bytes()
-    disk.write_bytes(prepare(packaged, "GOBLIN.BAS" if autoboot else "TEST.BAS"))
+
     story_file = "STORYPT.CSV" if language == "pt-BR" else "STORY.CSV"
     files = read_files(packaged)
     if autoboot:
         assert files["BOOT.SYS"]["granules"] == [66, 67]
+    if story_fault:
+        boot = files.pop("BOOT.SYS")
+        if story_fault == "missing":
+            del files["SCENES.DAT"]
+        else:
+            files["SCENES.DAT"]["data"] = files["SCENES.DAT"]["data"][:1]
+        packaged = disk_image([(name, f["type"], f["ascii"], f["data"]) for name, f in files.items()],
+                              boot_track=boot["data"])
+    disk.write_bytes(prepare(packaged, "GOBLIN.BAS" if autoboot else "TEST.BAS"))
     if story_file in files:
         csv_data = files[story_file]["data"]
     else:
@@ -245,6 +289,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         os.environ["TINY_RASTER_TRACE"] = str(trace)
     events = []
     snare_verified = []
+    resource_report = {}
     with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True, decb_autorun=autoboot) as machine:
         remote = machine.remote
         remote.sock.settimeout(12)
@@ -301,6 +346,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         remote.until(labels["std_banked_start"])
         remote.until(labels["tiny_game_run"])
         entry_dp = remote.registers()["dp"]
+        if resources:
+            heap_counters = start_resource_probe(remote, labels, map_path, manifest["heap_bytes"])
         stack_guard = bytes(range(32))
         remote.write(0x2f40, stack_guard)
         pia = remote.read(0xff22, 1)
@@ -361,6 +408,34 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     tag = remote.read(0x2808, 16).split(b"\0")[0].decode("ascii")
                     assert tag == held_tag, (key, tag)
             monitor(remote, "input reset")
+
+        def check_restore():
+            until("tiny_game_restored")
+            returned = remote.registers()
+            saved_s = int.from_bytes(remote.read(labels["tiny_game_saved_s"], 2), "big")
+            assert returned["s"] == saved_s
+            assert returned["dp"] == entry_dp
+            actual_pia = remote.read(0xff22, 1)[0]
+            assert actual_pia & 0xf8 == pia[0] & 0xf8, (hex(actual_pia), pia.hex())
+            assert remote.read(0x400, 512) == b"\x60" * 512
+            until("std_banked_resume")
+            assert remote.read(labels["coco_exit_status"], 2) == b"\0\0"
+
+        def check_basic_continued():
+            remote.write(0x3e10, b"\0")
+            assert remote.command("Z2,3e10,1") == "OK"
+            try:
+                assert remote.command("c") == "S05"
+            except TimeoutError as error:
+                remote.sock.sendall(b"\x03")
+                remote.response()
+                raise AssertionError(
+                    f"BASIC did not resume: {remote.registers()}, "
+                    f"text={remote.read(0x400, 160).hex()}"
+                ) from error
+            assert remote.read(0x3e10, 1) == b"B", "BASIC did not execute the line after EXEC"
+            assert remote.command("z2,3e10,1") == "OK"
+            assert not remote.registers()["sam"] & 0x8000, "ROM still disabled"
 
         def capture_position():
             return trace.stat().st_size // TRACE_FIELD_BYTES if trace is not None else None
@@ -430,6 +505,22 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print("LANGUAGE both raster fields and borders verified", flush=True)
         before = capture_position()
         press("1" if language == "pt-BR" else "2")
+        if story_fault:
+            until("tiny_game_waiting")
+            assert remote.read(0x2f40, len(stack_guard)) == stack_guard
+            assert remote.read(0x2808, 9) == b"BEGINNING"
+            assert remote.read(0x0fe0, 4608) == crop
+            message = ("Cannot open SCENES.DAT" if story_fault == "missing"
+                       else "Cannot read SCENES.DAT block")
+            expected = expected_footer(font, [message, "[0] Restart", "[1] BASIC"], 0)
+            assert remote.read(0x2200, 1536) == expected[32:] + bytes(32)
+            press("1")
+            check_restore()
+            check_basic_continued()
+            result = dict(status="XROAR_PASS", story_fault=story_fault, message=message, restored_basic=True)
+            (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
+            print(f"Goblin returned to BASIC after {story_fault} SCENES.DAT", flush=True)
+            return
         transition = check_loading(crop, before, footer)
         until("tiny_wobble_start")
         if "tiny_music_fade_write" in labels:
@@ -809,16 +900,12 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             crop, footer = load_scene("0", "ENTRY", crop, footer)
             reach_ending(crop, footer)
             press("1")
-        until("tiny_game_restored")
-        returned = remote.registers()
-        saved_s = int.from_bytes(remote.read(labels["tiny_game_saved_s"], 2), "big")
-        assert returned["s"] == saved_s
-        assert returned["dp"] == entry_dp
-        actual_pia = remote.read(0xff22, 1)[0]
-        assert actual_pia & 0xf8 == pia[0] & 0xf8, (hex(actual_pia), pia.hex())
-        assert remote.read(0x400, 512) == b"\x60" * 512
-        until("std_banked_resume")
-        assert remote.read(labels["coco_exit_status"], 2) == b"\0\0"
+        if resources:
+            until("tiny_game_returned")
+            resource_report = finish_resource_probe(remote, heap_counters, manifest["heap_bytes"])
+            print(f"Peak Rust heap and game stack: {resource_report['peak_heap_bytes']} and "
+                  f"{resource_report['peak_stack_bytes']} bytes", flush=True)
+        check_restore()
         if disk2:
             assert remote.read(0x2829, 1) == b"\2"
             remote.until(0xdf00)  # Disk BASIC 1.1 DOS command, after the game restored ROM.
@@ -828,6 +915,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 "status": "XROAR_PASS", "events": events, "disk2_dos_handoff": True,
                 "snare_frames_verified": snare_verified,
             }
+            if resources:
+                result["resources"] = resource_report
             if disk2_fixture is not None:
                 watch_address = BOOT_MARKER_ADDRESS + len(BOOT_MARKER) - 1
                 assert remote.command(f"Z2,{watch_address:x},1") == "OK"
@@ -838,23 +927,12 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 print("Disk 2 fixture ran from the swapped disk", flush=True)
             (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
             return
-        remote.write(0x3e10, b"\0")
-        assert remote.command("Z2,3e10,1") == "OK"
-        try:
-            assert remote.command("c") == "S05"
-        except TimeoutError as error:
-            remote.sock.sendall(b"\x03")
-            remote.response()
-            raise AssertionError(
-                f"BASIC did not resume: {remote.registers()}, "
-                f"text={remote.read(0x400, 160).hex()}"
-            ) from error
-        assert remote.read(0x3e10, 1) == b"B", "BASIC did not execute the line after EXEC"
-        assert remote.command("z2,3e10,1") == "OK"
-        assert not remote.registers()["sam"] & 0x8000, "ROM still disabled"
+        check_basic_continued()
 
     result = dict(status="XROAR_PASS", events=events, footer_ram_verified=True, digital_raster_verified=trace is not None, restored_basic=True,
                   snare_frames_verified=snare_verified)
+    if resources:
+        result["resources"] = resource_report
     (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Tiny Adventure Wobblemode/PMODE4 XRoar smoke: PASS (navigation, glyph RAM, BASIC restore)")
 
@@ -870,7 +948,14 @@ def main():
     parser.add_argument("--disk2-fixture", type=Path, help="mount a bootable test fixture at the VAULT prompt and verify it runs")
     parser.add_argument("--full-score", action="store_true", help="wait for the complete EBDT loop")
     parser.add_argument("--raster-trace", type=Path, help="capture with the patched XRoar selected by XROAR")
+    parser.add_argument("--resources", action="store_true", help="measure heap and stack with the stack/input XRoar")
+    parser.add_argument("--story-fault", choices=["missing", "truncated"], help="damage SCENES.DAT in the test copy")
     args = parser.parse_args()
+    if args.story_fault and (args.language != "en" or args.terminal or args.full_score
+                             or args.disk2 or args.disk2_fixture or args.resources or args.raster_trace):
+        parser.error("the story fault check uses the English error menu and returns directly to BASIC")
+    if args.resources:
+        os.environ.setdefault("XROAR", str(ROOT / ".tools/xroar-stack-input/bin/xroar"))
     if (args.disk2 or args.disk2_fixture) and args.terminal:
         parser.error("the disk swap requires the successful route")
     if args.disk2_fixture and not args.disk2_fixture.is_file():
@@ -880,7 +965,7 @@ def main():
     trace = args.raster_trace.resolve() if args.raster_trace else None
     fixture = args.disk2_fixture.resolve() if args.disk2_fixture else None
     run(build, args.assets.resolve(), output, trace, args.language, args.terminal,
-        args.full_score, args.disk2 or fixture is not None, fixture)
+        args.full_score, args.disk2 or fixture is not None, fixture, args.resources, args.story_fault)
 
 
 if __name__ == "__main__":

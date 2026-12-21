@@ -25,6 +25,11 @@ partially reconfigured. The guard then denies framebuffer access. Call
 `close` to attempt alpha-mode restoration and release mappings. Reopen
 the display if cleanup succeeded. If `open` fails, cleanup is best effort.
 
+The console qualification also boots a private Level 1 image that rejects
+alternate bitmap palettes in the companion driver. It exercises a failed
+display open and a failed palette change on an open display. Both tests
+reopen the same console after cleanup.
+
 | Configuration | Presentation |
 |---|---|
 | Existing VDG driver | Text, SG4 and PMODE 3/4 where services exist |
