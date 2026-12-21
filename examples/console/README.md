@@ -1,20 +1,20 @@
 # Console window / Janela de console
 
 Interactive Disk BASIC / HDB-DOS demo for a 64 KiB CoCo 1/2. Run `RUN "DEMO"` from floppy drive 0.
-The scrolling document, its border and the fixed header are separate. Original UTF-8
-strings remain in the program; there is no 63-column text limit or destructive
-scrolling. Short lines are centered, and the text block is centered vertically
-when it fits. The graphical frame spans the active screen width and is centered.
+The two long Portuguese sentences scroll inside a centered rectangle that
+occupies approximately one third of the active screen. The width is about
+two thirds of the screen and the height is about half, rounded to whole text
+cells. With wrap off, each original sentence stays on its own row.
 
-| Menu | Mode / modo | S layouts | Visible columns × rows / colunas × linhas visíveis |
+| Menu | Mode / modo | S layouts | Window columns × rows / colunas × linhas da janela |
 |---|---|---|---|
-| 1 | Native VDG | Fixed hardware font; S opens PMODE 4 | 30×10 |
-| 2–5 | PMODE 4 | 32 / 40 / 42 / 51 font pitches | 31×17 / 40×17 / 42×17 / 51×16 |
-| 6 | PMODE 2 | 3×5 / 5×7 | 31×9 / 20×10 |
-| 7 | PMODE 3 | 3×5 / 5×7 | 31×9 / 20×10 |
-| 8 | SG12 | 3×5 / 5×7 | 15×3 / 10×4 |
-| 9 | SG24 | 3×5 / 5×7 | 15×4 / 10×5 |
-| 10 | SG8 | 3×5 / 5×7 | 6×1 / 3×1 |
+| 1 | Native VDG | Fixed hardware font; S opens PMODE 4 | 20×6 |
+| 2–5 | PMODE 4 | 32 / 40 / 42 / 51 font pitches | 21×9 / 28×9 / 28×9 / 42×8 |
+| 6 | PMODE 2 | 3×5 / 5×7 | 20×4 / 13×5 |
+| 7 | PMODE 3 | 3×5 / 5×7 | 20×4 / 13×5 |
+| 8 | SG12 | 3×5 / 5×7 | 10×2 / 6×2 |
+| 9 | SG24 | 3×5 / 5×7 | 10×2 / 6×3 |
+| 10 | SG8 | 3×5 / 5×7 | 4×1 / 2×1 |
 
 The 32/40/42/51 labels describe font layout families. The frame and its padding
 reduce the visible column count where necessary. PMODE 4 glyph origins are even.
@@ -23,7 +23,7 @@ The 3×5 family includes extra rows for Portuguese diacritics and cedillas;
 and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 
 - Arrow keys or H/J/K/L: pan horizontally or vertically. With wrap off,
-  each of the two long sentences stays on its own row. The other rows stay in place.
+  use horizontal panning for the ends of the sentences.
 - **Shift+Arrow**: move by the window's full width or height in that direction.
   Horizontal paging applies with wrap off. On Disk BASIC, holding a key repeats
   it after a short delay, with a brief click for each key event.
@@ -33,10 +33,9 @@ and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 - S: load the next font layout, retaining the palette and W state.
 - Q or Esc: return to the menu. Menu 0 returns to BASIC.
 
-The fixed header shows `W:ON/OFF`. The bordered viewport includes the original
-long sentence, the Kowalsky sentence, and examples of reverse video, solid
-underline and dashed underline. Graphical modes draw the fixed frame with
-`coco-graphics`. The native VDG uses text characters for the frame.
+The fixed header shows `W:ON/OFF`. The surrounding rows show the style samples
+where space permits. Graphical modes draw the frame with `coco-graphics`. The
+native VDG uses text characters for the frame.
 
 Glyphs have at least one native background pixel on the right. Below each
 glyph are **one blank pixel, one decoration pixel, and one final blank pixel**.
@@ -154,16 +153,15 @@ seta avança uma página na direção escolhida. No Disk BASIC, segurar uma tecl
 ativa a repetição e cada evento toca um clique curto. Com o wrap desligado,
 as duas frases longas permanecem em linhas separadas dentro do retângulo.
 W alterna a quebra por palavras, preservando a referência da linha original.
-Desligar W restaura o
-panning horizontal anterior. C recolore toda a área ativa, inclusive margens e
+Desligar W restaura a posição horizontal anterior. C recolore toda a área ativa, inclusive margens e
 sobras abaixo da última linha, sem redesenhar fontes. S troca a fonte mantendo
 cores e W. Q/Esc volta ao menu.
 
-A janela gráfica ocupa quase toda a altura e toda a largura ativa. O texto fica
-centralizado na grade disponível. O indicador e a moldura não participam do
-word wrap. Nos modos gráficos, a moldura é desenhada pela biblioteca gráfica.
-O VDG nativo usa caracteres de texto. A frase longa inteira continua disponível
-pelas setas, inclusive após W.
+A moldura ocupa cerca de um terço da área ativa, com aproximadamente dois terços
+da largura e metade da altura. No PMODE 4/40, cabem 28 colunas por 9 linhas dentro
+da moldura. As setas e a quebra por palavras atuam apenas nessa área. O indicador
+de wrap e os exemplos de estilo ficam fora da janela. Os modos gráficos desenham
+a moldura pela biblioteca gráfica. O VDG nativo usa caracteres de texto.
 
 A fonte 3×5 usa somente maiúsculas, com acentos pt-BR; a 5×7 permite minúsculas e
 negrito. Há um pixel nativo vazio à direita dos glifos. Abaixo deles ficam um

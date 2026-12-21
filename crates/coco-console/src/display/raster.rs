@@ -48,6 +48,11 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let decoration=if c.style.underline(){u16::MAX}else if c.style.dashed_underline(){let mut bits=0;for at in 0..6{if (x+at)&3!=3{bits|=0x8000>>at;}}bits}else{0};
   self.row(x,base+1,6,1,decoration,fg,bg)?;self.row(x,base+2,6,1,0,fg,bg)?;Ok(true)
  }
+ /// Center the grid vertically in the active picture.
+ pub fn center_grid(&mut self){
+  let g=&mut self.geometry;
+  g.y=(M::HEIGHT-g.rows*g.cell_height)/2;
+ }
  /// PT: Geometria em pixels nativos. EN: Geometry in native pixels.
  pub fn geometry(&self)->WindowGeometry{self.geometry}
  /// PT: Indica se o glifo de espaço equivale ao fundo limpo.
@@ -90,22 +95,31 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let separator=g.header_y+5*g.scale_y as u16+1;surface.span(g.frame_x,separator,g.frame_width,ink,ColorConflictPolicy::RecolorGroup)?;
   drop(surface);self.label(wrap,0)
  }
- /// Draw a one-pixel border immediately around the scrolling cells.
- pub fn viewport_border(&mut self)->Result<()>{
+ /// Draw a one-pixel outline immediately outside a rectangle of text cells.
+ pub fn cell_border(&mut self,origin:Position,size:Size)->Result<()>{
   let g=self.geometry;
+  if origin.column>=g.columns||origin.row>=g.rows||size.columns>g.columns-origin.column||size.rows>g.rows-origin.row{
+   return Err(Error::InvalidInput);
+  }
+  let x=g.x+origin.column*g.cell_width;let y=g.y+origin.row*g.cell_height;
+  if x==0||y==0{return Err(Error::InvalidInput);}
   let ink=M::Color::from_code(self.foreground);
   let mut surface=Surface::<M>::from_bytes(self.buffer.memory_mut()?)?;
-  Ok(surface.outline(g.x-1,g.y-1,g.columns*g.cell_width+2,g.rows*g.cell_height+2,ink,ColorConflictPolicy::RecolorGroup)?)
+  Ok(surface.outline(x-1,y-1,size.columns*g.cell_width+2,size.rows*g.cell_height+2,ink,ColorConflictPolicy::RecolorGroup)?)
  }
+ /// Draw a one-pixel border immediately around all scrolling cells.
+ pub fn viewport_border(&mut self)->Result<()>{self.cell_border(Position::new(0,0),self.size())}
+ /// Draw the fixed status header above the document.
+ pub fn draw_status(&mut self,wrap:bool)->Result<()>{self.label(wrap,0)}
  /// PT: Atualiza somente os dois caracteres variáveis do indicador.
  /// EN: Update only the two changing status characters.
  pub fn update_status(&mut self,wrap:bool)->Result<()>{self.label(wrap,3)}
  fn label(&mut self,wrap:bool,start:usize)->Result<()>{
-  let g=self.geometry;let label=if wrap{b"W:ON "}else{b"W:OFF"};let pitch=3*g.scale_x as u16+1;let x=(M::WIDTH-pitch*5)/2;
+  let g=self.geometry;let label=if wrap{b"W:ON "}else{b"W:OFF"};let pitch=3*g.scale_x as u16+1;let x=(M::WIDTH-pitch*5)/2;let sy=if M::HEIGHT==64&&M::KIND==3{2}else{g.scale_y as u16};
   for i in start..5{
    let rows=header(label[i]);
    for row in 0..5{let bits=expand(rows[row],3,g.scale_x,0);
-    self.row(x+i as u16*pitch,g.header_y+row as u16*g.scale_y as u16,pitch,g.scale_y as u16,bits,self.foreground,self.background)?;
+    self.row(x+i as u16*pitch,g.header_y+row as u16*sy,pitch,sy,bits,self.foreground,self.background)?;
    }
   }Ok(())
  }

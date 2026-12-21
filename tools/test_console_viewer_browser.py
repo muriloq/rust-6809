@@ -69,7 +69,7 @@ def main():
             expected = [int(view.wrap), view.x, view.y >> 8, view.y & 255]
             predicate = f"""expected => {{
                 const info = ({read_console})();
-                return info.slice(0, 5).join() === '86,73,69,87,40' &&
+                return info.slice(0, 6).join() === '86,73,69,87,{view.g["columns"]},{view.g["rows"]}' &&
                        expected.every((byte, i) => byte === info[10 + i]);
             }}"""
             try:

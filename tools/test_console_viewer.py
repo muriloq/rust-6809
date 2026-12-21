@@ -45,7 +45,7 @@ def main():
     r.until(labels['coco_basic_poll'])
     if release:settle(labels)
    def check(state,view):
-    mode,pitch,columns=state['mode'],state['width'],state['columns'];font=files[f'F{pitch}.BIN']['data'][5:-5]if pitch else b''
+    mode,pitch,columns=state['mode'],state['width'],state['columns'];font=files[f'F{min(pitch,6)}.BIN']['data'][5:-5]if pitch else b''
     assert r.read(stack_bottom,32)==b'\xa5'*32,'stack overwrote font/cache guard'
     if pitch:assert r.read(base_font,len(font))==font,'font cache overwritten'
     want=expected(mode,pitch,columns,view,phase,font);address=screen_page();actual=r.read(address,len(want))
@@ -144,7 +144,7 @@ def main():
     else:key(labels,81,True,ret,entry)
    assert r.read(control,2)==bytes([0,phase]);assert r.command(f'Z2,{control+6:x},1')=='OK';assert r.command('c')=='S05'and r.read(control+6,1)==b'Z','menu did not resume'
   reports.append(dict(option=option,status='PASS',sizes=case));print('Option',option,case[-1]['mode'],'pixels, frame, W, C, S, IRQ restore PASS',flush=True)
- report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,keyboard=keyboard,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[7][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
+ report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,keyboard=keyboard,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[0][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
  (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');meta['status']='PASS';meta['verification']=str(out/'summary.json');(build/'manifest.json').write_text(json.dumps(meta,indent=2)+'\n')
  if a.publish:
   assert len(reports)==10
