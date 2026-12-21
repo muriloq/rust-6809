@@ -1,4 +1,4 @@
-use crate::{Cell,CellRenderer,Error,Position,Result,Size};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size};
 use coco_graphics::{*,font::Font};
 use coco_video::{MemoryBuffer,VideoMemory};
 use core::ptr::{read_volatile,write_volatile};
@@ -72,6 +72,7 @@ macro_rules! dispatch{($m:expr,$f:ident($($args:expr),*))=>{match $m{
 }};}
 use dispatch;
 impl<B:VideoMemory> CellRenderer for TextRenderer<'_,B>{
+    fn capabilities(&self) -> ConsoleCapabilities { super::text_capabilities(self.font.as_ref()) }
     fn size(&self)->Size{self.size}
     fn draw_cell(&mut self,p:Position,cell:Cell)->Result<()>{
         if self.closed{return Err(Error::Closed);}if p.column>=self.size.columns||p.row>=self.size.rows{return Err(Error::InvalidInput);}

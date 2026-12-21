@@ -1,4 +1,4 @@
-use crate::{Cell,CellRenderer,Error,Position,Result,Size};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size};
 use coco_video::{Mode,MemoryBuffer,VideoMemory};
 use core::ptr::{read_volatile,write_volatile};
 /// PT: Glifos VDG em texto ou SG, sem kernels bitmap. EN: VDG glyphs in text/SG without bitmap kernels.
@@ -22,6 +22,7 @@ pub fn memory(&self)->Result<&[u8]>{Ok(self.buffer.memory()?)}
  fn valid(p:Position,s:Size)->bool{p.column<=32&&p.row<=16&&s.columns<=32-p.column&&s.rows<=16-p.row}
 }
 impl<B:VideoMemory>CellRenderer for NativeGlyphRenderer<B>{
+ fn capabilities(&self) -> ConsoleCapabilities { ConsoleCapabilities::NATIVE_GLYPHS }
  fn size(&self)->Size{Size::new(32,16)}
  fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
   if self.closed{return Err(Error::Closed);}if p.column>=32||p.row>=16{return Err(Error::InvalidInput);}self.hide()?;

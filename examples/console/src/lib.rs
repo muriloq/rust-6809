@@ -106,6 +106,7 @@ impl<B:ConsoleText> WindowDisplay for NativeWindow<B>{
  fn blank_is_background(&self)->bool{true}
 }
 impl<B:coco_console::native::TextMemory> Display for NativeWindow<B>{
+ fn capabilities(&self)->coco_console::ConsoleCapabilities{self.inner.capabilities()}
  fn size(&self)->Size{self.inner.size()}
  fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{self.inner.draw_cell(p,c)}
  fn copy_cells(&mut self,_:Position,_:Size,_:Position)->Result<()>{Err(coco_console::Error::Unsupported)}
@@ -209,7 +210,10 @@ fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,dr
  #[cfg(target_os="decb")]
  unsafe{
   let(x,y,cw,ch)=display.metrics(window.origin);let s=view.size();let p=view.position();let rows=view.rows();
-  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8,focused as u8,outer.column as u8,outer.row as u8,outer_wrap as u8];
+  let caps=display.capabilities();
+  let attributes=caps.lowercase as u8 | (caps.bold as u8)<<1 | (caps.underline as u8)<<2
+      | (caps.dashed_underline as u8)<<3 | (caps.inverse as u8)<<4;
+  let info=[b'V',b'I',b'E',b'W',s.columns as u8,s.rows as u8,cw,ch,x,y,view.word_wrap()as u8,p.column as u8,(p.row>>8)as u8,p.row as u8,(rows>>8)as u8,rows as u8,(drawn>>8)as u8,drawn as u8,sync as u8,focused as u8,outer.column as u8,outer.row as u8,outer_wrap as u8,attributes];
   for(i,&v)in info.iter().enumerate(){core::ptr::write_volatile((MAILBOX+i)as*mut u8,v);}
  }
  #[cfg(not(target_os="decb"))]let _=(view,display,window,drawn,sync,focused,outer,outer_wrap);
@@ -262,6 +266,7 @@ impl Window{
 }
 struct WindowCells<'a,B>{display:&'a mut B,window:Window}
 impl<B:Display> Display for WindowCells<'_,B>{
+ fn capabilities(&self)->coco_console::ConsoleCapabilities{self.display.capabilities()}
  fn size(&self)->Size{self.window.size}
  fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
   self.display.draw_cell(Position::new(self.window.origin.column+p.column,self.window.origin.row+p.row),c)

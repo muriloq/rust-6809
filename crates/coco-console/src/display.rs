@@ -1,5 +1,5 @@
 //! PT: Renderizadores de células. EN: Cell renderers.
-use crate::{Cell,CellRenderer,Error,Position,Result,Size};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size};
 #[cfg(feature="video")]mod bitmap;
 #[cfg(feature="video")]mod glyphs;
 #[cfg(feature="video")]pub use glyphs::NativeGlyphRenderer;
@@ -27,6 +27,10 @@ pub fn cells(&self) -> &[Cell] { self.cells }
 pub fn cursor_position(&self) -> Option<Position> { self.cursor }
 }
 impl CellRenderer for CellDisplay<'_> {
+    fn capabilities(&self) -> ConsoleCapabilities {
+        // A cell buffer preserves the original glyph and all style flags.
+        ConsoleCapabilities { lowercase: true, bold: true, underline: true, dashed_underline: true, inverse: true }
+    }
     fn size(&self) -> Size { self.size }
     fn draw_cell(&mut self, p: Position, cell: Cell) -> Result<()> {
         if p.column >= self.size.columns || p.row >= self.size.rows { return Err(Error::InvalidInput); }
@@ -45,6 +49,22 @@ impl CellRenderer for CellDisplay<'_> {
         Ok(())
     }
     fn cursor(&mut self, p: Option<Position>) -> Result<()> { self.cursor = p; Ok(()) }
+}
+
+#[cfg(feature="video")]
+fn text_capabilities(font: Option<&coco_graphics::font::Font<'_>>) -> ConsoleCapabilities {
+    if let Some(font) = font {
+        // These renderers draw a short stroke per cell for a dashed underline.
+        ConsoleCapabilities {
+            lowercase: font.supports_lowercase(),
+            bold: font.supports_bold(),
+            underline: true,
+            dashed_underline: font.ink_width() < font.width(),
+            inverse: true,
+        }
+    } else {
+        ConsoleCapabilities::NATIVE_GLYPHS
+    }
 }
 
 #[cfg(feature="video")]

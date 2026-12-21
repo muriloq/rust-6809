@@ -105,6 +105,11 @@ pub fn style(&self) -> Style { self.style }
 
 #[doc = "PT: Operação `display`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `display`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn display(&self) -> &B { &self.display }
+
+    /// PT: Atributos oferecidos pelo renderizador atual.
+    /// EN: The current renderer's effective attributes.
+    pub fn capabilities(&self) -> crate::ConsoleCapabilities { self.display.capabilities() }
+
     /// Mutating a font through this accessor requires `redraw()` afterward.
 
 #[doc = "PT: Operação `display_mut`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `display_mut`; arguments and return follow the signature under the type contract in the library guide."]

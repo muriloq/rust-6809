@@ -1,6 +1,6 @@
 //! PT: Renderizador bitmap tipado para código vinculado pequeno.
 //! EN: Typed bitmap renderer for a small linked image.
-use crate::{Cell,CellRenderer,Error,Position,Result,Size};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size};
 use coco_graphics::{*,font::Font};
 use coco_video::VideoMemory;
 use super::bitmap::AnsiPalette;
@@ -72,6 +72,7 @@ pub fn set_palette(&mut self,p:AnsiPalette)->Result<()>{
     fn hide(&mut self)->Result<()>{if let Some(p)=self.cursor.take(){self.toggle(p)?;}Ok(())}
 }
 impl<M:VideoMode,B:VideoMemory> CellRenderer for BitmapRenderer<'_,M,B>{
+    fn capabilities(&self) -> ConsoleCapabilities { super::text_capabilities(self.font.as_ref()) }
     fn size(&self)->Size{self.size}
     fn draw_cell(&mut self,p:Position,cell:Cell)->Result<()>{
         if self.closed{return Err(Error::Closed);}if p.column>=self.size.columns||p.row>=self.size.rows{return Err(Error::InvalidInput);}
@@ -166,7 +167,7 @@ impl<M:VideoMode,B:VideoMemory> CellRenderer for BitmapRenderer<'_,M,B>{
         if self.closed{return Err(Error::Closed);}
         if self.font.as_ref().is_some_and(|f|f.width()!=self.font_width||f.height()!=self.font_height){return Err(Error::InvalidInput);}
         self.hide()?;
-        if (M::KIND<2||M::KIND==3&&self.policy==ColorConflictPolicy::RecolorGroup)&&!cell.style.underline(){
+        if (M::KIND<2||M::KIND==3&&self.policy==ColorConflictPolicy::RecolorGroup)&&!cell.style.underline()&&!cell.style.dashed_underline(){
             if let Some(font)=&self.font{
                 // Fonts are editable: test the actual glyph, never assume
                 // that the space code has no ink. Inverse uses foreground.

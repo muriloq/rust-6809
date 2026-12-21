@@ -67,7 +67,7 @@ See the [complete viewer](../../examples/console/src/lib.rs), [native text](../.
 
 ## Bitmap text, pt-BR and 42 columns
 
-Every supplied bitmap font includes distinct lowercase and pt-BR accents, including `áàâãéêíóôõúüç` and uppercase forms. The SG 2×6 preset is deliberately coarse: low resolution can merge details, although it has actual accented glyphs rather than fallback `?`. All bitmap renderers apply bold (one-pixel horizontal dilation) and underline (last font row), individually or together. This covers 32-column PMODE 4, PMODE 0–3 and SG8/12/24 bitmap text where the font fits, plus PMODE 4 40/42/51 columns. SG4 supports a 21-column bitmap terminal with its aspect-corrected 2×6 preset; it cannot fit 32 columns. Native VDG glyph renderers, including native glyphs repeated in SG modes, keep their existing limitations.
+The terminal font presets include distinct lowercase and pt-BR accents, including `áàâãéêíóôõúüç` and uppercase forms. The SG 2×6 preset is deliberately coarse: low resolution can merge details, although it has actual accented glyphs rather than fallback `?`. The bitmap terminal renderers apply bold (one-pixel horizontal dilation) when the font advertises it, and underline on the last ink row. This covers 32-column PMODE 4, PMODE 0–3 and SG8/12/24 bitmap text where the font fits, plus PMODE 4 40/42/51 columns. SG4 supports a 21-column bitmap terminal with its aspect-corrected 2×6 preset; it cannot fit 32 columns. Native VDG glyph renderers, including native glyphs repeated in SG modes, keep their existing limitations.
 
 For PMODE 4, 40 and 42 columns both use six-pixel cells, leaving 16 or four unused pixels respectively; 32 uses eight-pixel cells and 51 uses five. The 42-column option is restricted to PMODE 4. At height eight these layouts have 24 rows; height twelve gives 16 rows. Every attribute is clipped to its own cell, including the final cell near the screen edge.
 
@@ -122,6 +122,32 @@ Unsupported lowercase is folded to Latin-1 uppercase at lookup, and bold is
 ignored when disabled. `glyph_rows` resolves the raw glyph/fallback once;
 renderers honor `ink_width`/`ink_height`. The demo enables lowercase and bold
 only on its 5×7 face. Its 3×5 face retains uppercase Portuguese diacritics.
+
+### Querying effective attributes
+
+Query `terminal.capabilities()` or call `CellRenderer::capabilities()` on a
+configured renderer. The result describes the selected renderer and font in
+its video mode. Custom renderers advertise no attributes by default.
+`CellDisplay` preserves the original glyph bytes and flags in its cells.
+
+```rust
+let caps = terminal.capabilities();
+if caps.bold {
+    terminal.write_str("\x1b[1mBold\x1b[22m")?;
+}
+```
+
+| Console demo renderer | Lowercase | Bold | Solid underline | Dashed underline | Inverse |
+|---|---|---|---|---|---|
+| Native VDG glyphs | No | No | No | No | Yes |
+| PMODE 2/3/4 or SG8/12/24 raster, compact face | No | No | Yes | Yes | Yes |
+| PMODE 2/3/4 or SG8/12/24 raster, 5×7 face | Yes | Yes | Yes | Yes | Yes |
+
+For `BitmapRenderer` and `TextRenderer` with a bitmap font, lowercase and bold
+use the configured font's flags. The compact terminal path needs a right font
+margin for dashed and solid underline to have distinct shapes. With native
+glyphs those renderers advertise only inverse. The raster renderer reserves a
+decoration scanline and implements its own dashed pattern.
 
 Solid and dashed underlines are distinct: `Style::set_underline(true)` selects
 solid and clears dashed; `set_dashed_underline(true)` selects dashed and clears

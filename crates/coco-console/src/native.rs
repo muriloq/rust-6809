@@ -1,5 +1,5 @@
 //! PT: Renderização VDG sem dependência gráfica. EN: VDG rendering without a graphics dependency.
-use crate::{Cell,CellRenderer,Error,Position,Result,Size};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size};
 use core::ptr::{read_volatile,write_volatile};
 /// PT: Aproxima Latin-1 no alfabeto maiúsculo do VDG nativo; não cria glifos.
 /// EN: Approximate Latin-1 using native VDG uppercase; does not synthesize glyphs.
@@ -54,6 +54,7 @@ impl<B:TextMemory> NativeVdgRenderer<B>{
     fn valid(p:Position,size:Size)->bool{p.column<=32&&p.row<=16&&size.columns<=32-p.column&&size.rows<=16-p.row}
 }
 impl<B:TextMemory> CellRenderer for NativeVdgRenderer<B>{
+    fn capabilities(&self) -> ConsoleCapabilities { ConsoleCapabilities::NATIVE_GLYPHS }
     fn size(&self)->Size{Size::new(32,16)}
     fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
         if self.closed{return Err(Error::Closed);}if p.column>=32||p.row>=16{return Err(Error::InvalidInput);}self.hide()?;

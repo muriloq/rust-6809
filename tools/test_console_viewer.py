@@ -31,12 +31,15 @@ def main():
     old_front=r.read(old_page,size)
     start=ticks(r);r.until(labels['coco_viewer_end']);end=ticks(r)
     assert r.registers()['sam']&0x1800==0,'timing requires fixed slow SAM rate'
-    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(mailbox,23);g=view.g
+    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(mailbox,24);g=view.g
     assert info[:4]==b'VIEW';assert tuple(info[4:10])==(g['columns'],g['rows'],g['cw'],g['ch'],g['x'],g['y']),(state,info.hex(),g)
     assert bool(info[10])==view.wrap and info[11]==view.x and int.from_bytes(info[12:14],'big')==view.y,(state,info.hex(),view.x,view.y,view.wrap)
     assert int.from_bytes(info[14:16],'big')==len(view.spans()),('visual rows',state,info.hex(),len(view.spans()))
     assert info[18]==1,'VSYNC swap was not used'
     assert tuple(info[19:23])==(view.focused,view.outer_x,view.outer_y,view.outer_wrap),(event,info.hex(),view.state())
+    lowercase_and_bold=3 if state['width']>=6 else 0
+    bitmap_attributes=12 if state['mode']!='native' else 0
+    assert info[23]==16|bitmap_attributes|lowercase_and_bold,(state,info.hex())
     timings.append(dict(mode=state['mode'],pitch=state['width'],nominal_columns=state['columns'],event=event,cycles=cpu,drawn_cells=int.from_bytes(info[16:18],'big'),visible_cells=g['columns']*g['rows'],swap_synchronized=True,visible_page=screen_page()))
     if old_page is not None:
      assert screen_page() != old_page, 'completed frame was not presented on the other page'

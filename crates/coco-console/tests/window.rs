@@ -32,6 +32,10 @@ mod raster{
    let font=||Font::new(&data,b'A',width,height).unwrap().with_capabilities(width==5,width==5);
    let mut render=RasterRenderer::<M,_>::new(MemoryBuffer::new(M::MODE,&mut actual).unwrap(),font(),pitch,columns).unwrap();
    let(fg,bg)=if flags&8==0{(if M::KIND==3{10}else{1},0)}else{(0,if M::KIND==3{10}else{1})};render.set_text_colors(M::Color::from_code(fg),M::Color::from_code(bg)).unwrap();render.clear_screen().unwrap();
+   let capabilities=render.capabilities();
+   assert_eq!(capabilities.lowercase,width==5);
+   assert_eq!(capabilities.bold,width==5);
+   assert!(capabilities.underline&&capabilities.dashed_underline&&capabilities.inverse);
    let g=render.geometry();assert_eq!(g.scale_x as u16*(256/M::WIDTH),g.scale_y as u16*(192/M::HEIGHT));assert!(g.x>g.frame_x&&g.y>g.frame_y);assert_eq!(g.frame_x*2+g.frame_width,M::WIDTH);
    let mut style=Style::DEFAULT;style.set_bold(flags&1!=0);if flags&2!=0{style.set_underline(true);}if flags&4!=0{style.set_dashed_underline(true);}
    let mut s=Surface::<M>::new(&mut expected).unwrap();s.clear(M::Color::from_code(bg));
@@ -63,6 +67,15 @@ mod raster{
    let expected=if M::KIND==3{0xbf}else if M::KIND==1{0x55}else{255};assert!(r.memory().unwrap().iter().all(|&b|b==expected));
   }clear::<Pmode4>();clear::<Pmode3>();clear::<Pmode2>();clear::<Sg8>();clear::<Sg12>();clear::<Sg24>();
  }
+}
+
+#[test]
+fn terminal_reports_native_vdg_attributes(){
+ let mut memory=[0x60;512];
+ let display=coco_console::native::NativeVdgRenderer::new(&mut memory[..]).unwrap();
+ let caps=Terminal::new(display).unwrap().capabilities();
+ assert!(caps.inverse);
+ assert!(!caps.lowercase&&!caps.bold&&!caps.underline&&!caps.dashed_underline);
 }
 
 #[test]

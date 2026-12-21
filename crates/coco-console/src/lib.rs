@@ -151,6 +151,33 @@ pub const fn new(glyph: u8, style: Style) -> Self { Self { glyph, style } }
 }
 impl Default for Cell { fn default() -> Self { Self::BLANK } }
 
+/// PT: Atributos efetivos da combinação de modo, renderizador e fonte.
+/// EN: Effective attributes of the selected mode, renderer and font.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ConsoleCapabilities {
+    /// The configured font distinguishes lowercase from uppercase.
+    pub lowercase: bool,
+    pub bold: bool,
+    pub underline: bool,
+    /// The renderer can leave gaps distinct from a solid underline.
+    pub dashed_underline: bool,
+    pub inverse: bool,
+}
+impl ConsoleCapabilities {
+    /// No capabilities advertised by the renderer.
+    pub const NONE: Self = Self {
+        lowercase: false,
+        bold: false,
+        underline: false,
+        dashed_underline: false,
+        inverse: false,
+    };
+
+    /// The byte-oriented VDG glyph path can invert its hardware glyphs.
+    pub(crate) const NATIVE_GLYPHS: Self = Self { inverse: true, ..Self::NONE };
+}
+
 /// Cell renderer. `copy_cells` must have memmove semantics for overlap.
 /// Coordinates are always within `size()`. Implementations must not wrap or
 /// scroll implicitly when drawing the bottom-right cell.
@@ -158,6 +185,9 @@ impl Default for Cell { fn default() -> Self { Self::BLANK } }
 #[doc = "PT: Interface pública `CellRenderer`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `CellRenderer`; see the module contract and bilingual reference."]
 pub trait CellRenderer {
     fn size(&self) -> Size;
+    /// PT: Consulta o renderizador atual. Implementações externas podem anunciar seus atributos.
+    /// EN: Query the current renderer. External implementations can advertise their attributes.
+    fn capabilities(&self) -> ConsoleCapabilities { ConsoleCapabilities::NONE }
     fn draw_cell(&mut self, position: Position, cell: Cell) -> Result<()>;
     /// PT: Preenche a grade visível; backends podem acelerar células uniformes.
     /// EN: Fill the visible grid; backends may accelerate uniform cells.

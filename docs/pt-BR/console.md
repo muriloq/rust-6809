@@ -67,7 +67,7 @@ Veja [o viewer completo](../../examples/console/src/lib.rs), [texto nativo](../.
 
 ## Texto bitmap, pt-BR e 42 colunas
 
-Todas as fontes bitmap fornecidas incluem minúsculas próprias e acentos pt-BR, incluindo `áàâãéêíóôõúüç` e formas maiúsculas. O preset SG 2×6 é deliberadamente grosseiro: a baixa resolução pode fundir detalhes, mas existem glifos acentuados em vez de fallback `?`. Todos os renderizadores bitmap aplicam negrito (dilatação horizontal de um pixel) e sublinhado (última linha da fonte), isolados ou juntos. Isso cobre PMODE 4 em 32 colunas, PMODE 0–3 e texto bitmap SG8/12/24 quando a fonte cabe, além de PMODE 4 em 40/42/51 colunas. SG4 oferece um terminal bitmap de 21 colunas com seu preset 2×6 corrigido; ele não comporta 32 colunas. Renderizadores com glifos VDG nativos, inclusive os repetidos em SG, mantêm suas limitações.
+Os presets do terminal incluem minúsculas próprias e acentos pt-BR, incluindo `áàâãéêíóôõúüç` e formas maiúsculas. O preset SG 2×6 é deliberadamente grosseiro: a baixa resolução pode fundir detalhes, mas existem glifos acentuados em vez de fallback `?`. Os renderizadores bitmap do terminal aplicam negrito (dilatação horizontal de um pixel) quando a fonte o anuncia e desenham o sublinhado na última linha de tinta. Isso cobre PMODE 4 em 32 colunas, PMODE 0–3 e texto bitmap SG8/12/24 quando a fonte cabe, além de PMODE 4 em 40/42/51 colunas. SG4 oferece um terminal bitmap de 21 colunas com seu preset 2×6 corrigido; ele não comporta 32 colunas. Renderizadores com glifos VDG nativos, inclusive os repetidos em SG, mantêm suas limitações.
 
 No PMODE 4, 40 e 42 colunas usam células de seis pixels e deixam 16 ou quatro pixels livres à direita, respectivamente; 32 usa oito pixels e 51 usa cinco. A opção de 42 colunas é exclusiva do PMODE 4. Com altura oito são 24 linhas; com altura doze são 16 linhas. Os atributos ficam recortados na própria célula, inclusive na última coluna.
 
@@ -122,6 +122,32 @@ Sem minúsculas, a consulta converte para maiúsculas Latin-1; sem negrito, o
 atributo é ignorado. `glyph_rows` resolve glifo/fallback uma vez; os
 renderizadores respeitam `ink_width`/`ink_height`. O demo habilita minúsculas e
 negrito somente na fonte 5×7. A 3×5 preserva maiúsculas com acentos portugueses.
+
+### Consulta de atributos
+
+Use `terminal.capabilities()` ou consulte o renderizador configurado por
+`CellRenderer::capabilities()`. O resultado considera o modo, o renderizador
+e a fonte ativa. Renderizadores externos anunciam zero atributos por padrão.
+`CellDisplay` preserva os glifos e atributos originais no buffer de células.
+
+```rust
+let caps = terminal.capabilities();
+if caps.bold {
+    terminal.write_str("\x1b[1mNegrito\x1b[22m")?;
+}
+```
+
+| Renderizador da demo | Minúsculas | Negrito | Sublinhado | Tracejado | Inverso |
+|---|---|---|---|---|---|
+| Glifos VDG nativos | Não | Não | Não | Não | Sim |
+| Raster PMODE 2/3/4 ou SG8/12/24, fonte compacta | Não | Não | Sim | Sim | Sim |
+| Raster PMODE 2/3/4 ou SG8/12/24, fonte 5×7 | Sim | Sim | Sim | Sim | Sim |
+
+Em `BitmapRenderer` e `TextRenderer` com fonte bitmap, as minúsculas e o negrito
+seguem os atributos da fonte ativa. Nesse caminho, a margem direita da fonte
+permite distinguir o tracejado do sublinhado contínuo. Com glifos nativos, esses
+renderizadores anunciam somente vídeo inverso. O raster reserva uma linha de
+pixels para a decoração e aplica seu próprio padrão tracejado.
 
 Sublinhado contínuo e tracejado são distintos: `Style::set_underline(true)`
 seleciona contínuo e desliga tracejado; `set_dashed_underline(true)` faz o

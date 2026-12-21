@@ -1,6 +1,6 @@
 //! PT: Console gráfico com margens e decoração em pixels nativos.
 //! EN: Graphical console with native-pixel margins and decoration planes.
-use crate::{Cell,CellRenderer,Error,Position,Result,Size,Style};
+use crate::{Cell,CellRenderer,ConsoleCapabilities,Error,Position,Result,Size,Style};
 use coco_graphics::{font::Font,mode::ModeColor,ColorConflictPolicy,Surface,VideoMode};
 use coco_video::{ColorSet,VideoMemory};
 use core::{marker::PhantomData,ptr::{read_volatile,write_volatile}};
@@ -40,6 +40,9 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  #[cfg(feature="compiled-fonts")]
  fn paint_compiled(&mut self,p:Position,c:Cell)->Result<bool>{
   let Some((regular,bold))=self.compiled else{return Ok(false)};
+  // Let the bitmap path apply the configured font's Latin-1 case folding.
+  if !self.font.supports_lowercase()&&
+     matches!(c.glyph,b'a'..=b'z'|224..=246|248..=254){return Ok(false);}
   let font=if c.style.bold()&&self.font.supports_bold(){let Some(font)=bold else{return Ok(false)};font}else{regular};
   let g=self.geometry;let x=g.x+p.column*g.cell_width;let y=g.y+p.row*g.cell_height;
   let foreground=if c.style.foreground()==0{self.background}else{self.foreground};let background=if c.style.background()==0{self.background}else{self.foreground};let(fg,bg)=if c.style.inverse(){(background,foreground)}else{(foreground,background)};
@@ -248,6 +251,15 @@ fn expand(bits:u8,_width:u8,scale:u8,left:u16)->u16{
 // A fixed uppercase 3x5 status font. Main text uses the selected external bank.
 fn header(code:u8)->[u8;5]{match code{b'W'=>[160,160,224,224,160],b'O'=>[64,160,160,160,64],b'N'=>[160,224,224,224,160],b'F'=>[224,128,192,128,128],b':'=>[0,64,0,64,0],_=>[0;5]}}
 impl<M:VideoMode,B:VideoMemory>CellRenderer for RasterRenderer<'_,M,B>{
+ fn capabilities(&self) -> ConsoleCapabilities {
+  ConsoleCapabilities {
+   lowercase: self.font.supports_lowercase(),
+   bold: self.font.supports_bold(),
+   underline: true,
+   dashed_underline: true,
+   inverse: true,
+  }
+ }
  fn size(&self)->Size{Size::new(self.geometry.columns,self.geometry.rows)}
  fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{if self.closed{return Err(Error::Closed);}if p.column>=self.geometry.columns||p.row>=self.geometry.rows{return Err(Error::InvalidInput);}#[cfg(feature="compiled-fonts")]if self.paint_compiled(p,c)?{return Ok(());}self.paint(p,c)}
  fn copy_cells(&mut self,_:Position,_:Size,_:Position)->Result<()>{Err(Error::Unsupported)}

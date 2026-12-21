@@ -4,6 +4,38 @@ use coco_console::CellRenderer as Display;
 #[cfg(feature="bitmap")]use coco_graphics::ColorConflictPolicy;
 use std::collections::VecDeque;
 
+#[cfg(feature="bitmap")]
+#[test]
+fn text_renderers_report_font_capabilities_and_keep_dashed_spaces(){
+    use coco_console::display::{BitmapRenderer, NativeGlyphRenderer};
+    use coco_graphics::Pmode4;
+    let data=[0;8];
+    let font=||Font::new(&data,b' ',8,8).unwrap().with_capabilities(false,true);
+    let mut typed_mem=[0;6144];
+    let mut reference_mem=[0;6144];
+    let policy=ColorConflictPolicy::RecolorGroup;
+    let video=coco_video::MemoryBuffer::new(Mode::Pmode4,&mut typed_mem).unwrap();
+    let mut typed=BitmapRenderer::<Pmode4,_>::from_video(video,font().with_margins(1,0).unwrap(),32,policy).unwrap();
+    let mut reference=Framebuffer::bitmap(Mode::Pmode4,&mut reference_mem[..],font().with_margins(1,0).unwrap(),32,policy).unwrap();
+    let caps=typed.capabilities();
+    assert_eq!(reference.capabilities(),caps);
+    assert!(!caps.lowercase);
+    assert!(caps.bold&&caps.underline&&caps.dashed_underline&&caps.inverse);
+    *typed.font_mut().unwrap()=font();
+    assert!(!typed.capabilities().dashed_underline);
+    *typed.font_mut().unwrap()=font().with_margins(1,0).unwrap();
+    let mut style=Style::DEFAULT;
+    style.set_dashed_underline(true);
+    typed.fill(Cell::new(b' ',style)).unwrap();
+    reference.fill(Cell::new(b' ',style)).unwrap();
+    assert_eq!(typed.memory().unwrap(),reference.memory().unwrap());
+    assert_ne!(typed.memory().unwrap()[7*32],0);
+    let mut sg=[0u8;2048];
+    let native=NativeGlyphRenderer::native(Mode::Sg8,&mut sg).unwrap();
+    assert!(native.capabilities().inverse);
+    assert!(!native.capabilities().underline);
+}
+
 fn row<B: Display>(t: &Terminal<'_, B>, y: u16) -> Vec<u8> {
     (0..t.logical_size().columns).map(|x| t.cell(x,y).unwrap().glyph).collect()
 }
