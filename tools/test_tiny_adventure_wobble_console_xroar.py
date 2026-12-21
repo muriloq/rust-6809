@@ -294,64 +294,77 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         remote = machine.remote
         remote.sock.settimeout(12)
         release(remote)
-        handoff_first = None
-        if "VOICE.BIN" in files:
-            voice = {
-                name: int(value.removeprefix("$"), 16)
-                for name, _, value in (
-                    line.split() for line in (build / "goblin-voice.sym").read_text().splitlines()
-                )
-            }
-            remote.until(0x3400)
-            assert remote.read(0x0fe0, 4608) == files["TITLE.DAT"]["data"][5:-5]
-            payload = remote.read(voice["speech_data"], 128)
-            start = ticks(remote)
-            times = []
-            for byte in payload:
-                for label, nibble in (("high_low", byte >> 4), ("low_low", byte & 15)):
-                    remote.until(voice[label] + 2)
-                    assert remote.registers()["a"] >> 4 == nibble
-                    times.append(ticks(remote))
-            duration = sum((b - a) & 0xffffffff for a, b in zip(times, times[1:]))
-            assert abs(duration / (len(times) - 1) - 4 * 912) <= 128
-            remote.until(voice["voice_done"])
-            seconds = ((ticks(remote) - start) & 0xffffffff) / 14_318_180
-            expected = (voice["speech_end"] - voice["speech_data"]) * 2 / 3930
-            assert abs(seconds - expected) < .18, (seconds, expected)
-            if "caption_data" in voice:
-                caption = remote.read(voice["caption_data"], 24 * 32)
-                caption_pixels = b"".join(caption[i:i + 32] * 2 for i in range(0, len(caption), 32))
-                assert remote.read(0x2200, 48 * 32) == caption_pixels
-                assert any(value != 0x80 for value in caption)
-            if trace is not None:
-                title = files["TITLE.DAT"]["data"][5:-5]
-                with trace.open("rb") as stream:
-                    last = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES - 1
-                    stream.seek(last * TRACE_FIELD_BYTES)
-                    field = stream.read(TRACE_FIELD_BYTES)
-                assert any(all(
-                    field[(row + 1) * TRACE_RECORD_BYTES - 32:(row + 1) * TRACE_RECORD_BYTES]
-                    == title[(row + phase) * 32:(row + phase + 1) * 32]
-                    for row in range(140)
-                ) for phase in (0, 1)), "title raster was corrupted during narration"
-                if "caption_data" in voice:
-                    assert any(all(
-                        field[(row + shift + 1) * TRACE_RECORD_BYTES - 32:(row + shift + 1) * TRACE_RECORD_BYTES]
-                        == caption_pixels[((row - 145) * 32):((row - 144) * 32)]
-                        for row in range(148, 190)
-                    ) for shift in (-1, 0, 1)), "caption was corrupted during narration"
-                # One field can still finish with the narration title.
-                handoff_first = last + 2
-            print(f"Title narration verified for {seconds:.2f} s", flush=True)
-        remote.until(labels["std_banked_start"])
-        remote.until(labels["tiny_game_run"])
-        entry_dp = remote.registers()["dp"]
-        if resources:
-            heap_counters = start_resource_probe(remote, labels, map_path, manifest["heap_bytes"])
         stack_guard = bytes(range(32))
-        remote.write(0x2f40, stack_guard)
-        pia = remote.read(0xff22, 1)
-        font = remote.read(next(value for name, value in labels.items() if name.endswith("FONT_5X7")), 1568)
+        resource_intervals = []
+        opening_plays = []
+
+        def verify_opening():
+            handoff_first = None
+            if "VOICE.BIN" in files:
+                voice = {
+                    name: int(value.removeprefix("$"), 16)
+                    for name, _, value in (
+                        line.split() for line in (build / "goblin-voice.sym").read_text().splitlines()
+                    )
+                }
+                remote.until(0x3400)
+                assert remote.read(0x0fe0, 4608) == files["TITLE.DAT"]["data"][5:-5]
+                payload = remote.read(voice["speech_data"], 128)
+                start = ticks(remote)
+                times = []
+                for byte in payload:
+                    for label, nibble in (("high_low", byte >> 4), ("low_low", byte & 15)):
+                        remote.until(voice[label] + 2)
+                        assert remote.registers()["a"] >> 4 == nibble
+                        times.append(ticks(remote))
+                duration = sum((b - a) & 0xffffffff for a, b in zip(times, times[1:]))
+                assert abs(duration / (len(times) - 1) - 4 * 912) <= 128
+                remote.until(voice["voice_done"])
+                seconds = ((ticks(remote) - start) & 0xffffffff) / 14_318_180
+                expected = (voice["speech_end"] - voice["speech_data"]) * 2 / 3930
+                assert abs(seconds - expected) < .18, (seconds, expected)
+                if "caption_data" in voice:
+                    caption = remote.read(voice["caption_data"], 24 * 32)
+                    caption_pixels = b"".join(caption[i:i + 32] * 2 for i in range(0, len(caption), 32))
+                    assert remote.read(0x2200, 48 * 32) == caption_pixels
+                    assert any(value != 0x80 for value in caption)
+                if trace is not None:
+                    title = files["TITLE.DAT"]["data"][5:-5]
+                    with trace.open("rb") as stream:
+                        last = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES - 1
+                        stream.seek(last * TRACE_FIELD_BYTES)
+                        field = stream.read(TRACE_FIELD_BYTES)
+                    assert any(all(
+                        field[(row + 1) * TRACE_RECORD_BYTES - 32:(row + 1) * TRACE_RECORD_BYTES]
+                        == title[(row + phase) * 32:(row + phase + 1) * 32]
+                        for row in range(140)
+                    ) for phase in (0, 1)), "title raster was corrupted during narration"
+                    if "caption_data" in voice:
+                        assert any(all(
+                            field[(row + shift + 1) * TRACE_RECORD_BYTES - 32:(row + shift + 1) * TRACE_RECORD_BYTES]
+                            == caption_pixels[((row - 145) * 32):((row - 144) * 32)]
+                            for row in range(148, 190)
+                        ) for shift in (-1, 0, 1)), "caption was corrupted during narration"
+                    # One field can still finish with the narration title.
+                    handoff_first = last + 2
+                print(f"Title narration verified for {seconds:.2f} s", flush=True)
+                opening_plays.append(round(seconds, 2))
+            return handoff_first
+
+        def enter_game():
+            remote.until(labels["std_banked_start"])
+            remote.until(labels["tiny_game_run"])
+            entry_dp = remote.registers()["dp"]
+            heap_counters = None
+            if resources:
+                heap_counters = start_resource_probe(remote, labels, map_path, manifest["heap_bytes"])
+            remote.write(0x2f40, stack_guard)
+            pia = remote.read(0xff22, 1)
+            font = remote.read(next(value for name, value in labels.items() if name.endswith("FONT_5X7")), 1568)
+            return entry_dp, heap_counters, pia, font
+
+        handoff_first = verify_opening()
+        entry_dp, heap_counters, pia, font = enter_game()
 
         def until(label):
             print(label, flush=True)
@@ -367,17 +380,17 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             else:
                 scene = story[scene_tag or ("VAULT" if tag == "DISK2" else tag)]
                 image = scene["image"]
-                options = [f"[{i}] {text}" for i, (_, text) in enumerate(scene["options"])]
+                options = [f"[{i}] {text}" for i, (_, text) in enumerate(scene["options"], 1)]
                 if tag == "DISK2":
                     lines = [
                         "Insira o disco 2 no drive 0." if language == "pt-BR" else "Insert Disk 2 in drive 0.",
-                        "[Enter] Continuar" if language == "pt-BR" else "[Enter] Continue",
+                        "[1] Continuar" if language == "pt-BR" else "[1] Continue",
                         options[1],
                     ]
                 else:
                     lines = [scene["text"], *options]
             if message is not None:
-                lines = [message, "[0] Reiniciar" if language == "pt-BR" else "[0] Restart", "[1] BASIC"]
+                lines = [message, "[1] Reiniciar" if language == "pt-BR" else "[1] Restart", "[2] BASIC"]
                 if ending_narrative:
                     lines.append(scene["text"])
             if tag == "LANGUAGE":
@@ -482,20 +495,22 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 return count, native_pixels
             return None
 
-        if handoff_first is not None:
-            until("tiny_wobble_start")
-            with trace.open("rb") as stream:
-                end = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES
-                stream.seek(handoff_first * TRACE_FIELD_BYTES)
-                assert end > handoff_first
-                for number in range(handoff_first, end):
-                    field = stream.read(TRACE_FIELD_BYTES)
-                    for row in range(192):
-                        start = row * TRACE_RECORD_BYTES + 1 + TRACE_LEFT
-                        assert field.count(8, start, start + 512) == 512, (
-                            number, row, "visible pixels during narration-to-menu handoff"
-                        )
-            print("Narration-to-menu handoff stayed black", flush=True)
+        def verify_opening_handoff(handoff_first):
+            if handoff_first is not None:
+                until("tiny_wobble_start")
+                with trace.open("rb") as stream:
+                    end = stream.seek(0, os.SEEK_END) // TRACE_FIELD_BYTES
+                    stream.seek(handoff_first * TRACE_FIELD_BYTES)
+                    assert end > handoff_first
+                    for number in range(handoff_first, end):
+                        field = stream.read(TRACE_FIELD_BYTES)
+                        for row in range(192):
+                            start = row * TRACE_RECORD_BYTES + 1 + TRACE_LEFT
+                            assert field.count(8, start, start + 512) == 512, (
+                                number, row, "visible pixels during narration-to-menu handoff"
+                            )
+                print("Narration-to-menu handoff stayed black", flush=True)
+        verify_opening_handoff(handoff_first)
         until("tiny_game_waiting")
         crop, footer = verify("LANGUAGE")
         for _ in range(4):
@@ -512,9 +527,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             assert remote.read(0x0fe0, 4608) == crop
             message = ("Cannot open SCENES.DAT" if story_fault == "missing"
                        else "Cannot read SCENES.DAT block")
-            expected = expected_footer(font, [message, "[0] Restart", "[1] BASIC"], 0)
+            expected = expected_footer(font, [message, "[1] Restart", "[2] BASIC"], 0)
             assert remote.read(0x2200, 1536) == expected[32:] + bytes(32)
-            press("1")
+            press("2")
             check_restore()
             check_basic_continued()
             result = dict(status="XROAR_PASS", story_fault=story_fault, message=message, restored_basic=True)
@@ -755,11 +770,11 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     assert cursor == expected, (cursor, expected)
                 assert remote.command("z2,2832,2") == "OK"
                 print("Music DAC waveform, four-HS cadence and score loop verified", flush=True)
-        press("1")
-        until("tiny_game_waiting")
+        press("0", held_tag="BEGINNING")
+        remote.until(labels["tiny_wobble_scan_done"])
         crop, footer = verify("BEGINNING")
         before = capture_position()
-        press("0", held_tag="BEGINNING")
+        press("1", held_tag="BEGINNING")
         transition = check_loading(crop, before, footer)
         until("tiny_game_waiting")
         crop, footer = verify("ENTRY")
@@ -815,7 +830,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         footer = scroll("\n", 1, footer)
         footer = scroll("^", 0, footer)
         entry = story["ENTRY"]
-        entry_lines = [entry["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(entry["options"]))]
+        entry_lines = [entry["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(entry["options"], 1))]
         page_top = min(4, max(0, len(text_rows(entry_lines)) - 4))
         footer = scroll(" ", page_top, footer)
         footer = scroll("\b", 0, footer)
@@ -834,10 +849,10 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
 
         def reach_ending(crop, footer, exercise_review=False):
             if terminal:
-                load_scene("0", "DROP", crop, footer,
+                load_scene("1", "DROP", crop, footer,
                            ending_message="Você morreu :(" if language == "pt-BR" else "You're DEAD :(")
                 return
-            for key, tag in zip("101110020", (
+            for key, tag in zip("212221131", (
                 "BACKPACK", "LIGHT", "RIGHT", "EXAMINE", "DAGGER", "REVIEW", "HAPPEN", "STONE", "CORPSE"
             )):
                 crop, footer = load_scene(key, tag, crop, footer)
@@ -850,9 +865,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     footer = scroll("^", 0, footer, tag=tag, scene_first=1)
                     print("REVIEW scroll and right border verified", flush=True)
             if "VAULT" in story:
-                load_scene("0", "VAULT", crop, footer)
+                load_scene("1", "VAULT", crop, footer)
                 return
-            press("0")
+            press("1")
             until("tiny_game_waiting")
             until("tiny_wobble_scan_done")
             verify("VAULT", message="Fim da história." if language == "pt-BR" else "End of the story.",
@@ -862,13 +877,13 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         if not terminal and "VAULT" in story:
             _, footer = verify("VAULT")
             vault = story["VAULT"]
-            vault_lines = [vault["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(vault["options"]))]
+            vault_lines = [vault["text"], *(f"[{i}] {text}" for i, (_, text) in enumerate(vault["options"], 1))]
             bottom = max(0, len(text_rows(vault_lines)) - 4)
             if bottom:
                 scroll(" ", min(4, bottom), footer, tag="VAULT")
             print("VAULT shows its options below the description", flush=True)
             if disk2:
-                press("0")
+                press("1")
                 until("tiny_game_waiting")
                 until("tiny_wobble_scan_done")
                 crop, footer = verify("DISK2")
@@ -881,28 +896,44 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                     remote.write(BOOT_MARKER_ADDRESS, b"\0" * len(BOOT_MARKER))
                     response = monitor(remote, f"disk0 {disk2_fixture}")
                     assert not response, f"XRoar could not swap drive 0: {response}"
-                press("\r")
-            else:
                 press("1")
+            else:
+                press("2")
         else:
-            press("0")
+            press("1")
+            if resources:
+                until("tiny_game_returned")
+                resource_intervals.append(finish_resource_probe(remote, heap_counters, manifest["heap_bytes"]))
+            check_restore()
+            assert remote.read(0x2829, 1) == b"\1", "BASIC wasn't asked to replay the opening"
+            handoff_first = verify_opening()
+            entry_dp, heap_counters, pia, font = enter_game()
+            verify_opening_handoff(handoff_first)
             until("tiny_game_waiting")
             until("tiny_wobble_scan_done")
             crop, footer = verify("LANGUAGE")
+            assert len(opening_plays) == 2
             if "tiny_music_start" in labels:
                 assert remote.read(0x2830, 1) == b"\0", "music continued into the title"
             if trace is not None:
                 for _ in range(3):
                     remote.until(labels["tiny_wobble_scan_done"])
                 check_raster(trace, crop, footer)
-            print("Ending returned to the title and language menu", flush=True)
+            print("Restart replayed the first screen and narration, then reopened the language menu", flush=True)
             crop, footer = load_scene("1" if language == "pt-BR" else "2", "BEGINNING", crop, footer)
-            crop, footer = load_scene("0", "ENTRY", crop, footer)
+            crop, footer = load_scene("1", "ENTRY", crop, footer)
             reach_ending(crop, footer)
-            press("1")
+            press("2")
         if resources:
             until("tiny_game_returned")
-            resource_report = finish_resource_probe(remote, heap_counters, manifest["heap_bytes"])
+            resource_intervals.append(finish_resource_probe(remote, heap_counters, manifest["heap_bytes"]))
+            resource_report = resource_intervals[-1].copy()
+            if len(resource_intervals) > 1:
+                for key in ("peak_stack_bytes", "peak_heap_bytes"):
+                    resource_report[key] = max(sample[key] for sample in resource_intervals)
+                resource_report["stack_min"] = min(sample["stack_min"] for sample in resource_intervals)
+                for key in ("observed_instructions", "allocations", "allocation_failures"):
+                    resource_report[key] = sum(sample[key] for sample in resource_intervals)
             print(f"Peak Rust heap and game stack: {resource_report['peak_heap_bytes']} and "
                   f"{resource_report['peak_stack_bytes']} bytes", flush=True)
         check_restore()
@@ -913,7 +944,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print("VAULT confirmation handed off to Disk BASIC DOS in drive 0", flush=True)
             result = {
                 "status": "XROAR_PASS", "events": events, "disk2_dos_handoff": True,
-                "snare_frames_verified": snare_verified,
+                "snare_frames_verified": snare_verified, "opening_playback_seconds": opening_plays,
             }
             if resources:
                 result["resources"] = resource_report
@@ -930,7 +961,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         check_basic_continued()
 
     result = dict(status="XROAR_PASS", events=events, footer_ram_verified=True, digital_raster_verified=trace is not None, restored_basic=True,
-                  snare_frames_verified=snare_verified)
+                  snare_frames_verified=snare_verified, opening_playback_seconds=opening_plays)
     if resources:
         result["resources"] = resource_report
     (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")

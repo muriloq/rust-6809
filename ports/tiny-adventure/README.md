@@ -5,10 +5,11 @@ Run `goblin.dsk` on an NTSC 64 KiB CoCo with Disk BASIC 1.1. Mount it in drive 0
 and enter `DOS` or `RUN"GOBLIN"`. XRoar can start the disk directly with
 `xroar -run goblin.dsk`.
 
-Choose Portuguese or English at the title. Number keys select options, and
-the arrow keys scroll. At a death ending, **0** restarts and **1** returns to
-BASIC. At VAULT, **0** opens the Disk 2 prompt. Swap the disk in drive 0 and
-press Enter to boot it with `DOS`. **1** returns to BASIC.
+Choose Portuguese or English at the title. Numbered choices start at **1**,
+and the arrow keys scroll. At a death ending, **1** replays the narrated
+opening and **2** returns to BASIC. At VAULT, **1** opens the Disk 2 prompt.
+Swap the disk in drive 0 and press **1** or **Enter** to boot it with `DOS`.
+Press **2** to return to BASIC.
 
 ## Build and verify
 
@@ -62,7 +63,7 @@ entry and stops before the trampoline restores BASIC's stack. Heap peaks
 count 16-byte arena blocks. They exclude firmware storage and narration.
 
 The story error tests damage only the emulator's private disk copy. Both
-show an error menu and verify Disk BASIC continues after **1**:
+show an error menu and verify Disk BASIC continues after **2**:
 
 ```sh
 python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \

@@ -192,7 +192,10 @@ def main():
     prefix = (b'10 PCLEAR 5\r12 CLEAR 200,&H33FF\r'
               b'14 LOADM "TITLE.DAT":LOADM "VOICE.BIN":EXEC &H3400\r16 CLEAR 200,&H3EFF:PCLEAR 7\r')
     before, after = (prefix + basic.split(b'\r', 1)[1]).split(b'\r130 ', 1)
-    launcher["data"] = before + b'\r125 IF PEEK(&H2829)=2 THEN DRIVE 0:DOS\r130 ' + after
+    launcher["data"] = (
+        before + b'\r125 IF PEEK(&H2829)=2 THEN DRIVE 0:DOS'
+        b'\r127 IF PEEK(&H2829)=1 THEN GOTO 10\r130 ' + after
+    )
     # Rename in place in the directory order to reproduce the release image.
     files = {"GOBLIN.BAS" if name == "TEST.BAS" else name: file for name, file in files.items()}
     boot_file = out / "goblin-boot.bin"

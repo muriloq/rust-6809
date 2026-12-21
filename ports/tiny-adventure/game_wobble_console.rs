@@ -5,8 +5,10 @@ mod presentation;
 use presentation::Presentation;
 
 const FIRST_TAG: &str = "BEGINNING";
-// Shared with GOBLIN.BAS. 2 requests a Disk BASIC boot after exit.
+// Shared with GOBLIN.BAS. BASIC acts on this after the native driver closes.
 const BOOT_REQUEST: *mut u8 = 0x2829 as *mut u8;
+const REPLAY_OPENING: u8 = 1;
+const BOOT_DISK_2: u8 = 2;
 
 struct Choice { tag: String, text: String }
 struct Sentence { image:u8, text: String, health: i16, options: Vec<Choice> }
@@ -215,7 +217,7 @@ impl Ui{
   self.render(requested);
  }
  fn scene(&mut self,data:&Sentence)->Result<(), &'static str>{
-  let options:Vec<String>=data.options.iter().enumerate().map(|(i,c)|format!("[{}] {}",i,c.text)).collect();
+  let options:Vec<String>=data.options.iter().enumerate().map(|(i,c)|format!("[{}] {}",i+1,c.text)).collect();
   let mut lines=vec![data.text.as_str()];for text in &options{lines.push(text.as_str());}
   self.prepare(&lines)
  }
@@ -235,11 +237,11 @@ impl Ui{
   loop{match self.key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
  }
  fn ending_menu(&mut self,text:&str,narrative:Option<&str>)->bool{
-  let lines=[text,self.label("[0] Reiniciar","[0] Restart"),"[1] BASIC",narrative.unwrap_or("")];
+  let lines=[text,self.label("[1] Reiniciar","[1] Restart"),"[2] BASIC",narrative.unwrap_or("")];
   if self.body(&lines).is_err() { return false; }
   loop{match self.key(){
-   b'0'=>return true,
-   b'1'|b'Q'|3|27=>return false,
+   b'1'=>return true,
+   b'2'|b'Q'|3|27=>return false,
    94=>self.scroll(-1),
    10=>self.scroll(1),
    9|b' '=>self.scroll(HEIGHT as i16),
@@ -252,8 +254,8 @@ impl Ui{
   self.scene(data)?;
   self.render(0);
   loop{match self.key(){
-   b'0'=>break,
-   b'1'|b'Q'|3|27=>return Ok(()),
+   b'1'=>break,
+   b'2'|b'Q'|3|27=>return Ok(()),
    94=>self.scroll(-1),
    10=>self.scroll(1),
    9|b' '=>self.scroll(HEIGHT as i16),
@@ -262,12 +264,12 @@ impl Ui{
   }}
   self.hold_for_io();
   report_tag("DISK2");
-  let basic=format!("[1] {}",basic_choice.text);
+  let basic=format!("[2] {}",basic_choice.text);
   self.body(&[self.label("Insira o disco 2 no drive 0.","Insert Disk 2 in drive 0."),
-              self.label("[Enter] Continuar","[Enter] Continue"),basic.as_str()])?;
+              self.label("[1] Continuar","[1] Continue"),basic.as_str()])?;
   loop{match self.key(){
-   13=>{unsafe{write(BOOT_REQUEST,2);}return Ok(());},
-   b'1'|b'Q'|3|27=>return Ok(()),
+   b'1'|13=>{unsafe{write(BOOT_REQUEST,BOOT_DISK_2);}return Ok(());},
+   b'2'|b'Q'|3|27=>return Ok(()),
    _=>{}
   }}
  }
@@ -313,7 +315,7 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
    10=>ui.scroll(1),
    9|b' '=>ui.scroll(HEIGHT as i16),
    8=>ui.scroll(-(HEIGHT as i16)),
-   b @ b'0'..=b'9'=>{if let Some(option)=data.options.get((b-b'0')as usize){ui.hold_for_io();current_tag=option.tag.clone();health+=data.health;break;}},
+   b @ b'1'..=b'9'=>{if let Some(option)=data.options.get((b-b'1')as usize){ui.hold_for_io();current_tag=option.tag.clone();health+=data.health;break;}},
    _=>{}
   }}
   if health<=0{return Some((ui.label("Você morreu :(","You're DEAD :("),None));}
@@ -327,15 +329,15 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
 pub unsafe extern "C" fn tiny_game_run(){
  unsafe{write(BOOT_REQUEST,0);}
  let mut ui=Ui::open(unsafe { Presentation::claim() });
- loop{
-  ui.pause();
-  if ui.load_image(None).is_err(){break;}
-  let Some(portuguese)=ui.language()else{break;};
-  ui.portuguese=portuguese;
-  let Some((message,narrative))=play_story(&mut ui,portuguese)else{break;};
-  if !ui.ending_menu(message,narrative.as_deref()){break;}
-  ui.hold_for_io();
-  ui.presentation.stop_score();
+ if ui.load_image(None).is_ok() {
+  if let Some(portuguese) = ui.language() {
+   ui.portuguese = portuguese;
+   if let Some((message, narrative)) = play_story(&mut ui, portuguese) {
+    if ui.ending_menu(message, narrative.as_deref()) {
+     unsafe { write(BOOT_REQUEST, REPLAY_OPENING); }
+    }
+   }
+  }
  }
  ui.presentation.close();
 }

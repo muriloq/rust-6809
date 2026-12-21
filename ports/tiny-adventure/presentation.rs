@@ -75,12 +75,6 @@ impl Presentation {
         unsafe { tiny_music_start(); }
     }
 
-    pub(super) fn stop_score(&mut self) {
-        debug_assert!(self.held);
-        // SAFETY: The held driver owns the DAC until the title is published.
-        unsafe { tiny_music_stop(); }
-    }
-
     pub(super) fn close(&mut self) {
         if self.running {
             // SAFETY: This is the owner that started the presentation. The
