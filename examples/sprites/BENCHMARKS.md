@@ -1,5 +1,8 @@
 # Opaque sprite strategy benchmarks
 
+This is the horizontal-only baseline from commit `38f1b09`.
+See [MOTION-BENCHMARKS.md](MOTION-BENCHMARKS.md) for the two-axis retest.
+
 All 15 strategies were executed in **PMODE 3, PMODE 4 and SG24**: 45 cases,
 48 measured frames each, including every pose and one complete combined
 animation/movement cycle. The same packed source art, separated lanes, row

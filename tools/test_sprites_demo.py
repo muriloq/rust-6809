@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent pixel oracle, displayed-page write guard, retries and cycle measurement in XRoar."""
 import argparse,json,os,re
+from functools import lru_cache
 from pathlib import Path
 from coco import CoCo
 from smoke import symbols
@@ -9,19 +10,59 @@ from bench_measure import monitor,ticks,delta_cycles
 from std_disk_gate import prepare,release
 ROOT=Path(__file__).resolve().parents[1]
 MODES=['pmode3','pmode4','sg24']
+GEOMETRY={'pmode3':(128,4,2),'pmode4':(256,8,1),'sg24':(64,2,4)}
+
+def actors(packet):
+ count=packet[20] or 3
+ assert count in (3,5)
+ offsets=(9,12,15,32,35)
+ return [tuple(packet[offset:offset+3]) for offset in offsets[:count]]
+
+@lru_cache(maxsize=None)
+def assets(mode,count):
+ folder=ROOT/'examples/sprites/generated'
+ if count==5:folder=folder/'invaders'
+ frames=json.loads((folder/'frames.json').read_text())['frames']
+ return [(entry['size'][0],(folder/(entry['name']+'.'+mode)).read_bytes()) for entry in frames]
+
+def check_motion(mode,packet,frame,scene):
+ width,unit,repeat=GEOMETRY[mode]
+ step=frame%48
+ assert int.from_bytes(packet[7:9],'big')==step
+ if scene=='invaders':
+  origins=[(0,16),(width//3,16),(width-20,16),(width//6,104),(width*2//3,104)]
+  sequences=[(i*4,4,ticks) for i,ticks in enumerate((4,3,2,4,3))]
+ else:
+  origins=[(4,24),(width-20,12),(width-20,116)]
+  sequences=[(0,3,4),(3,4,3),(7,4,2)]
+ dx=min(step%16,16-step%16)//2
+ dy=min(step%8,8-step%8)
+ expected=[(x+dx,y+dy,first+(step//ticks)%count)
+           for (x,y),(first,count,ticks) in zip(origins,sequences,strict=True)]
+ assert actors(packet)==expected,(mode,frame,actors(packet),expected)
+ # Even the packed bytes at each sprite edge must stay inside its own lane.
+ current=assets(mode,len(expected))
+ boxes=[]
+ for x,y,pose in expected:
+  size=current[pose][0]
+  box=(x//unit,y,(x+size+unit-1)//unit,y+size*repeat)
+  assert box[2]<=32 and box[3]<=192
+  for left,top,right,bottom in boxes:
+   assert box[2]<=left or right<=box[0] or box[3]<=top or bottom<=box[1]
+  boxes.append(box)
+
 def oracle(mode,packet):
  out=bytearray([0x80 if mode=='sg24'else 0])*6144
- names=['dragon-'+str(i)for i in range(1,4)]+['spider-'+str(i)for i in range(1,5)]+['wasp-'+str(i)for i in range(1,5)]
- for actor in range(3):
-  x,y,f=packet[9+3*actor:12+3*actor];size=32 if f<3 else 16;data=(ROOT/'examples/sprites/generated'/(names[f]+'.'+mode)).read_bytes()
-  repeat={"pmode3":2,"pmode4":1,"sg24":4}[mode]
+ sprites=actors(packet);frames=assets(mode,len(sprites));width,unit,repeat=GEOMETRY[mode]
+ for x,y,f in sprites:
+  size,data=frames[f]
   for sy in range(size*repeat):
    for sx in range(size):
-    unit=8 if mode=='pmode4'else 4 if mode=='pmode3'else 2;b=data[(sy//repeat)*(size//unit)+sx//unit]
+    b=data[(sy//repeat)*(size//unit)+sx//unit]
     if mode=='sg24':c=(8|((b>>4)&7))if b&(10 if sx%2==0 else 5)else 0
     else:c=(b>>((unit-1-sx%unit)*(8//unit)))&((1<<(8//unit))-1)
     dx,dy=x+sx,y+sy
-    if not c or dx>=(256 if mode=='pmode4'else 128 if mode=='pmode3'else 64)or dy>=192:continue
+    if not c or dx>=width or dy>=192:continue
     off=dy*32+dx//unit
     if mode=='sg24':out[off]=0x80|((c&7)<<4)|(out[off]&15)|(10 if dx%2==0 else 5)
     else:
@@ -31,20 +72,16 @@ def oracle(mode,packet):
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,default=ROOT/'build/sprites-demo');p.add_argument('--output',type=Path,default=ROOT/'build/sprites-validation');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');disk=a.output/'test.dsk';disk.write_bytes(prepare((a.build/'sprites-demo.dsk').read_bytes()));reports=[]
+ scene=json.loads((a.build/'manifest.json').read_text())['scene']
  with CoCo(disk,a.output/'xroar.log','decb',pseudo_regs=True,input_text='1\r')as machine:
   r=machine.remote;r.sock.settimeout(30);print('attached',flush=True);release(r);print('released',flush=True)
   for index,mode in enumerate(MODES):
    labels=symbols(a.build/mode/'program.map');print('loading',mode,flush=True);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');cycles=[];frame_cycles=[];last_present=None;native=verify(r,labels,mode)if 'coco_gfx_sprite'in labels else[]
    for frame in range(14):
     print(mode,frame,flush=True)
-    r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,32);assert packet[:4]==b'SPRT'and packet[4]==index
+    r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,38);assert packet[:4]==b'SPRT'and packet[4]==index
+    check_motion(mode,packet,frame,scene)
     back=int.from_bytes(packet[21:23],'big');front=((r.registers()['sam']>>3)&127)*512;assert {front,back}=={0xe00,0x2600}
-    repeat={'pmode3':2,'pmode4':1,'sg24':4}[mode]
-    boxes=[(packet[9+i*3],packet[10+i*3],32 if i==0 else 16,(32 if i==0 else 16)*repeat)for i in range(3)]
-    for i in range(3):
-     for j in range(i+1,3):
-      x,y,w,h=boxes[i];xx,yy,ww,hh=boxes[j]
-      assert x+w+4<=xx or xx+ww+4<=x or y+h+8<=yy or yy+hh+8<=y,'sprites too close'
     if frame==0:assert r.read(front,6144)==bytes([0x80 if mode=='sg24'else 0])*6144,'screen was not cleared'
     visible=r.read(front,6144);expected=oracle(mode,packet);start=ticks(r)
     if frame==0:monitor(r,'trace 1')
@@ -58,7 +95,6 @@ def main():
      diffs=[(i,a,b)for i,(a,b)in enumerate(zip(actual,expected))if a!=b];raise AssertionError((mode,frame,diffs[:12]))
     if frame==0:
      (a.output/(mode+'-frame0.bin')).write_bytes(actual)
-     assert [tuple(packet[9+i*3:11+i*3]) for i in range(3)]==[(4,24),({'pmode3':128,'pmode4':256,'sg24':64}[mode]-20,12),({'pmode3':128,'pmode4':256,'sg24':64}[mode]-20,116)]
     assert r.read(front,6144)==visible
     if frame==3:
      # Suppress the FS status read inside the actual bounded hardware wait,

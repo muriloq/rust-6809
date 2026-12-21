@@ -3,12 +3,18 @@ fn main(){
  let modes=["pmode3","pmode4","sg24"];
  let selected:Vec<_>=modes.iter().enumerate().filter(|(_,m)|env::var_os(format!("CARGO_FEATURE_{}",m.to_uppercase())).is_some()).collect();assert_eq!(selected.len(),1);
  let(index,mode)=selected[0];let mut ty=mode.to_string();ty[..1].make_ascii_uppercase();
- let mut code=format!("type Active=coco_graphics::{ty}; const MODE_INDEX:u8={index}; fn frames()->[Frame<'static,Active>;11]{{[");
+ let invaders=env::var_os("CARGO_FEATURE_INVADERS").is_some();
+ let groups:&[(&str,usize,usize)]=if invaders {
+  &[("crab",4,16),("beetle",4,16),("scorpion",4,16),("mantis",4,16),("defender",4,16)]
+ } else { &[("dragon",3,32),("spider",4,16),("wasp",4,16)] };
+ let count:usize=groups.iter().map(|&(_,n,_)|n).sum();
+ let mut code=format!("type Active=coco_graphics::{ty}; const MODE_INDEX:u8={index}; fn frames()->[Frame<'static,Active>;{count}]{{[");
  let transparent=env::var_os("CARGO_FEATURE_TRANSPARENT").is_some();
  let root=PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("generated");
- for(name,n,size)in[("dragon",3,32),("spider",4,16),("wasp",4,16)]{for i in 1..=n{
- let data=root.join(format!("{name}-{i}.{mode}"));println!("cargo:rerun-if-changed={}",data.display());
- code+=&if !transparent{format!("Frame::opaque({size},{size},include_bytes!({:?})).unwrap().with_square_pixels().unwrap(),",data)}else if *mode=="pmode4"{let mask=root.join(format!("{name}-{i}.mask"));format!("Frame::masked({size},{size},include_bytes!({:?}),include_bytes!({:?})).unwrap().with_square_pixels().unwrap(),",data,mask)}else{format!("Frame::new({size},{size},include_bytes!({:?}),<Active as VideoMode>::Color::from_code(0)).unwrap().with_square_pixels().unwrap(),",data)};
+ let assets=if invaders {root.join("invaders")} else {root.clone()};
+ for &(name,n,size) in groups {for i in 1..=n{
+ let data=assets.join(format!("{name}-{i}.{mode}"));println!("cargo:rerun-if-changed={}",data.display());
+ code+=&if !transparent{format!("Frame::opaque({size},{size},include_bytes!({:?})).unwrap().with_square_pixels().unwrap(),",data)}else if *mode=="pmode4"{let mask=assets.join(format!("{name}-{i}.mask"));println!("cargo:rerun-if-changed={}",mask.display());format!("Frame::masked({size},{size},include_bytes!({:?}),include_bytes!({:?})).unwrap().with_square_pixels().unwrap(),",data,mask)}else{format!("Frame::new({size},{size},include_bytes!({:?}),<Active as VideoMode>::Color::from_code(0)).unwrap().with_square_pixels().unwrap(),",data)};
  }}code+="]}";
  let output=PathBuf::from(env::var_os("OUT_DIR").unwrap());
  let repo=root.parent().unwrap().parent().unwrap().parent().unwrap();
@@ -21,6 +27,7 @@ fn main(){
  println!("cargo:rustc-link-search=native={}",output.display());println!("cargo:rustc-link-lib=static=sprite_experiments");
  for p in ["../../tools/sprite_experiment_codegen.py","src/opaque.rs"]{println!("cargo:rerun-if-changed={p}");}
  let widths=if *mode=="sg24"{[8,9,16,17]}else if *mode=="pmode3"{[4,5,8,9]}else{[2,3,4,5]};
+ let widths=&widths[..if invaders{2}else{4}];
  code+="unsafe extern \"C\" {";
  for w in widths{for kind in ["words","stack"]{code+=&format!("fn sprite_{kind}_{w}(p:*const u8);");}}code+="}";
  code+="unsafe extern \"C\" {";let phases=if *mode=="sg24"{2}else if *mode=="pmode3"{4}else{8};

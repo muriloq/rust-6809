@@ -4,7 +4,11 @@ Build with `python3 tools/build_sprites_demo.py`. The resulting disk is
 `build/sprites-demo/sprites-demo.dsk`. RUN "DEMO" offers PMODE 3, PMODE 4 and
 SG24. Space advances modes, M returns to the menu, Q/Esc exits to BASIC.
 Both video pages are cleared before graphics starts. The three creatures animate
-on a solid background in separate lanes, with bounded motion that keeps them apart.
+in separate lanes, travelling four native pixels in each axis. Horizontal
+velocity is half a pixel per frame and vertical velocity is one pixel per frame.
+Build the five-actor Invaders scene with
+`python3 tools/build_sprites_demo.py --invaders`.
+Both disks use the same controls, travel and video modes.
 The background is black in PMODE 4/SG24 and native color zero (green) in PMODE 3.
 Sprites are **opaque by default**. Build with `--transparent` to explicitly
 request the original color-key/AND-mask compositor. That optional version retains
@@ -12,8 +16,8 @@ the collision indicators; the opaque lanes remain separated by construction.
 
 The selected opaque path uses a demand-driven alignment cache, generated
 fixed-width assembly copies, and dirty-strip erasing per sprite and video page.
-See [BENCHMARKS.md](BENCHMARKS.md) for all 15 strategies measured separately in
-every mode, including cache generation, clearing, drawing and full-frame timing.
+See [MOTION-BENCHMARKS.md](MOTION-BENCHMARKS.md) for the two-axis retest and
+[BENCHMARKS.md](BENCHMARKS.md) for the earlier horizontal-only comparison.
 
 Frames are checked in under `generated/`; the CoCo build needs no image tools.
 Regenerate with `.tools/venv/bin/python tools/convert_sprites.py` (Pillow).
@@ -23,6 +27,10 @@ and cell-centre samples, black transparent, four 16 x 16 frames each.
 `generated/preview.png` shows original samples, PMODE 3, PMODE 4, and SG24.
 SG24 minimizes total squared RGB error over the two source colors; ties choose
 left. Occupancy is independent of the selected pair color.
+Pass `--invaders` to the converter to sample the five rows and four columns of
+`invaders.webp`. The crab, beetle, scorpion, mantis, and defender each have four
+16 × 16 frames. Their packed frames, PMODE 4 AND masks and palette preview are
+under `generated/invaders/`.
 
 ## API and format
 
@@ -68,7 +76,8 @@ remove the byte and repeat loops, keeping only the outer 16/32-source-row loop.
 
 Each video page remembers each sprite's previous byte rectangle. Because the
 sprites occupy separate lanes on a solid background, the new rectangle can be
-completely overwritten, and only old columns outside it need erasing. State is
+completely overwritten. The eraser clears exposed rows above or below the new
+rectangle and exposed columns alongside its intersection with the old one. State is
 recorded before presentation, so a timeout leaves the visible page unchanged and
 a retry redraws a valid hidden page. This optimized demo path assumes fully
 visible, non-overlapping lanes. General library drawing still supports clipping,

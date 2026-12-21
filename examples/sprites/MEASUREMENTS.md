@@ -1,4 +1,7 @@
-# Current sprite delivery
+# Horizontal-only sprite delivery
+
+These measurements cover commit `38f1b09`. The later two-axis tests are in
+[MOTION-BENCHMARKS.md](MOTION-BENCHMARKS.md).
 
 The normal build is opaque. Transparency requires `--transparent` or the explicit
 color-key/AND-mask constructors. Both video pages clear before graphics starts;

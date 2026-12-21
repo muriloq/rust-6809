@@ -6,7 +6,7 @@ from coco import CoCo
 from smoke import symbols
 from bench_measure import monitor,ticks,delta_cycles
 from std_disk_gate import prepare,release
-from test_sprites_demo import oracle,MODES
+from test_sprites_demo import oracle,check_motion,MODES
 ROOT=Path(__file__).resolve().parents[1]
 STRATEGIES=['runtime-shift','cache-generic','cache-unrolled','cache-stack','dirty-rect-unrolled','dirty-strips-unrolled','dirty-strips-stack','dirty-skip-stack','lazy-strips-unrolled','lazy-strips-stack','lazy-strips-skip-stack','dirty-strips-rust-cache','opaque-pixels','dirty-rect-stack-clear','dirty-strips-stack-clear']
 def write(r,address,data):
@@ -63,9 +63,28 @@ def key(r,labels,value):
   r.until(labels['coco_basic_poll'])
  raise AssertionError('ROM keyboard did not accept key')
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--strategies',default=','.join(str(i)for i in list(range(12))+[13,14]));p.add_argument('--frames',type=int,default=48);p.add_argument('--qualify',action='store_true');a=p.parse_args();out=a.output;out.mkdir(parents=True,exist_ok=False)
- os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');disk=out/'test.dsk';disk.write_bytes(prepare((a.build/'sprites-demo.dsk').read_bytes()));results=[]
- for strategy in map(int,a.strategies.split(',')):
+ p=argparse.ArgumentParser(__doc__)
+ p.add_argument('--build',type=Path,required=True)
+ p.add_argument('--output',type=Path,required=True)
+ p.add_argument('--strategies',type=lambda text:[int(i) for i in text.split(',')])
+ p.add_argument('--frames',type=int,default=48)
+ p.add_argument('--qualify',action='store_true')
+ a=p.parse_args()
+ manifest=json.loads((a.build/'manifest.json').read_text())
+ supported=manifest.get('strategies',[*range(12),13,14])
+ strategies=a.strategies or supported
+ if not strategies or any(strategy not in supported for strategy in strategies):
+  p.error(f"build supports opaque strategies {supported}")
+ if a.frames<5:
+  p.error('at least five frames are required to measure timeout recovery')
+ out=a.output
+ out.mkdir(parents=True,exist_ok=False)
+ os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ disk=out/'test.dsk'
+ disk.write_bytes(prepare((a.build/'sprites-demo.dsk').read_bytes()))
+ results=[]
+ scene=manifest['scene']
+ for strategy in strategies:
   print('strategy',strategy,STRATEGIES[strategy],flush=True)
   with CoCo(disk,out/f'{strategy}.log','decb',pseudo_regs=True,input_text='1\r')as machine:
    r=machine.remote;r.sock.settimeout(60);release(r)
@@ -74,7 +93,8 @@ def main():
     probes=abi(r,labels,mode)if strategy==0 or a.qualify else[]
     r.write(0x4c30,bytes([0xa5,strategy]));samples=[];last=None
     for frame in range(a.frames):
-     r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,32);assert packet[:4]==b'SPRT' and packet[23]==strategy
+     r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,38);assert packet[:4]==b'SPRT' and packet[23]==strategy
+     check_motion(mode,packet,frame,scene)
      assert r.registers()['sam']&0x1800==0,'SAM is not in fixed slow mode'
      back=int.from_bytes(packet[21:23],'big');front=((r.registers()['sam']>>3)&127)*512;assert {front,back}=={0xe00,0x2600}
      visible=r.read(front,6144)
@@ -106,15 +126,16 @@ def main():
       else:raise AssertionError('new FS edge absent')
       assert r.registers()['cc']&0x50==0x50;edge=ticks(r);r.command('z3,ff03,1');r.command('Z2,ffc6,10');assert r.command('c')=='S05';latency=delta_cycles(edge,ticks(r));assert latency<1500 and r.registers()['cc']&0x50==0x50;r.command('z2,ffc6,10');sample['fs_to_sam']=latency
      r.until(labels['sprites_present']);now=ticks(r)
+     assert ((r.registers()['sam']>>3)&127)*512==back
      if last is not None and frame!=3:sample['frame_interval']=delta_cycles(last,now)
      last=now;samples.append(sample)
     key(r,labels,32);r.until(ret);assert r.registers()['x']==0
     binary=a.build/mode/'test.bin'
-    row=dict(entry_sp=entry['s'],build=str(a.build),binary_bytes=binary.stat().st_size,binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),strategy=strategy,name=STRATEGIES[strategy],mode=mode,status='PASS',samples=samples,abi=probes)
+    row=dict(scene=scene,entry_sp=entry['s'],build=str(a.build),binary_bytes=binary.stat().st_size,binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),strategy=strategy,name=STRATEGIES[strategy],mode=mode,status='PASS',samples=samples,abi=probes)
     row['mean']={k:statistics.mean(s[k]for s in samples if k in s)for k in ['cache','clear','blit','draw','frame_interval']};row['fps']=894886/row['mean']['frame_interval'];results.append(row);print(mode,{k:round(v)for k,v in row['mean'].items()},round(row['fps'],2),flush=True)
     (out/'summary.json').write_text(json.dumps(dict(status='RUNNING',results=results),indent=2)+'\n')
  if a.qualify:
-  for strategy in map(int,a.strategies.split(',')):
+  for strategy in strategies:
    minimum=65535
    with (out/f'{strategy}.log').open()as log:
     for line in log:
