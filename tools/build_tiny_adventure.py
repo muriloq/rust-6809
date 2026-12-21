@@ -179,7 +179,8 @@ def main():
     scanline.add_argument("--scanline-tone", action="store_true", help="play an experimental premixed tone in the game")
     scanline.add_argument("--scanline-music", action="store_true", help="play a premixed phrase at one sample per visible scanline")
     parser.add_argument("--narration", type=Path, default=NARRATION)
-    parser.add_argument("--wide-voice", action="store_true", help="use a 7.85 kHz opening from the 64 KiB RAM profile")
+    parser.add_argument("--wide-voice", action=argparse.BooleanOptionalAction, default=True,
+                        help="use the 7.85 kHz opening (default); --no-wide-voice selects 3.93 kHz")
     parser.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or
                         (str(LOCAL_FFMPEG) if LOCAL_FFMPEG.is_file() else None))
     parser.add_argument("--sysroot", type=Path, default=ROOT / "build/std-tiny-adventure4-min/sysroot")

@@ -19,15 +19,16 @@ The Wobblemode field and PMODE4 footer share the DAC schedule. The footer
 writes one sample every four scanlines. The driver fades the DAC down before
 disk reads and back up after them. The narration is a separate opening path.
 FFmpeg converts the supplied recording to mono samples, then the builder
-packs them as 4-bit PCM at 3,930 samples per second. The opening caption uses
+packs them as 4-bit PCM. The opening caption uses
 Another Tiny Pixel Font by Alassë Eärfalas, released under CC0-1.0.
 
-On a 64 KiB CoCo, `--wide-voice` doubles the narration rate to approximately
-7,850 samples per second. The encoder preserves more high-frequency speech
+On a 64 KiB CoCo, the default narration runs at approximately 7,850 samples
+per second. The encoder preserves more high-frequency speech
 and gently compresses peaks. Runs of silence stay compressed on disk, then
 the opening player expands the PCM into upper RAM and restores the ROM map
 before returning to BASIC. The build emits an `opening-voice.wav` preview.
-`--wide-voice` applies to either score player.
+Either score player can use `--no-wide-voice` to build the previous
+3,930-sample-per-second narration.
 
 See the [Goblin build and emulator commands](../README.md).
 
