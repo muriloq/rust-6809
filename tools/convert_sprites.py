@@ -30,7 +30,7 @@ def encode(im,mode):
     bits=sum((10 if j==0 else 5)for j,i in enumerate(inks)if i is not None);data.append(128|(ink<<4)|bits)
     for j,i in enumerate(inks):preview.putpixel((x+j,y),(*PALETTE[ink],255)if i is not None else(0,0,0,0))
   else:
-   colors=[(0,0,0),(255,255,255)]if mode=='pmode4'else[(0,0,0),(0,255,0),(255,255,0),(255,0,0)]
+   colors=[(0,0,0),(255,255,255)]if mode=='pmode4'else[(0,255,0),(255,255,0),(0,0,255),(255,0,0)]
    codes=[0 if c[3]<128 else (1 if mode=='pmode4' else min(range(1,4),key=lambda i:error(c,colors[i])))for c in row]
    for x in range(0,w,unit):
     value=0;and_value=0

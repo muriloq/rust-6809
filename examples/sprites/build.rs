@@ -7,6 +7,6 @@ fn main(){
  let root=PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("generated");
  for(name,n,size)in[("dragon",3,32),("spider",4,16),("wasp",4,16)]{for i in 1..=n{
  let data=root.join(format!("{name}-{i}.{mode}"));println!("cargo:rerun-if-changed={}",data.display());
- code+=&if *mode=="pmode4"{let mask=root.join(format!("{name}-{i}.mask"));format!("Frame::masked({size},{size},include_bytes!({:?}),include_bytes!({:?})).unwrap(),",data,mask)}else{format!("Frame::new({size},{size},include_bytes!({:?}),<Active as VideoMode>::Color::from_code(0)).unwrap(),",data)};
+ code+=&if *mode=="pmode4"{let mask=root.join(format!("{name}-{i}.mask"));format!("Frame::masked({size},{size},include_bytes!({:?}),include_bytes!({:?})).unwrap().with_square_pixels().unwrap(),",data,mask)}else{format!("Frame::new({size},{size},include_bytes!({:?}),<Active as VideoMode>::Color::from_code(0)).unwrap().with_square_pixels().unwrap(),",data)};
  }}code+="]}";fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("mode.rs"),code).unwrap();println!("cargo:rerun-if-changed=build.rs");
 }

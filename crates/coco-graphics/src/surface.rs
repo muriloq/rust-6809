@@ -28,6 +28,7 @@ impl<'a,M:VideoMode> Surface<'a,M>{
     }
     /// PT: Bytes somente para leitura. EN: Read-only native bytes.
     pub fn bytes(&self)->&[u8]{self.memory}
+    pub(crate) fn sprite_bytes_mut(&mut self)->&mut[u8]{self.memory}
     /// PT: Converte para acesso raw exclusivo. EN: Convert into exclusive raw access.
     pub fn into_raw(self)->RawSurface<'a>{RawSurface{memory:self.memory}}
     /// PT: Canvas lógico 256×192 corrigido para 4:3. EN: 4:3-corrected logical 256×192 canvas.

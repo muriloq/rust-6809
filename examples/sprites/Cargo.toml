@@ -8,6 +8,7 @@ crate-type = ["staticlib"]
 
 [features]
 default = []
+reference-renderer = []
 pmode0 = []
 pmode1 = []
 pmode2 = []

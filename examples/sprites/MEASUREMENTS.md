@@ -1,47 +1,66 @@
-# Sprite delivery measurements
+# Sprite rendering measurements
 
-Measured in XRoar CoCo 1/2, fixed SAM slow clock, O2 and fat LTO.
-Drawing includes background restoration, both collision indicators, and three sprites.
-Cycles cover `sprites_draw_begin` to `sprites_draw_end`, excluding presentation.
+Measured in XRoar CoCo 1/2, SAM slow clock (~0.895 MHz), O2, fat LTO.
+The three sprites remain in separate lanes over a cleared, solid background.
+Artwork has square physical pixels: source rows repeat 2x in PMODE 3 and 4x
+in SG24. PMODE 4 uses one output row per source row.
 
-| Mode | Linked payload bytes | DECB file bytes | Draw cycles (min–max) | FS edge to first SAM write |
-|---|---:|---:|---:|---:|
-| pmode3 | 10397 | 10407 | 1,617,431–1,653,310 | 138 |
-| pmode4 | 11311 | 11321 | 1,453,817–1,478,850 | 132 |
-| sg24 | 12277 | 12287 | 1,989,009–2,021,690 | 1105 |
+Drawing measurements include the full hidden-page burst clear, all three sprites,
+and both collision indicators. The comparison build uses the identical scene
+and clears the same pages, drawing individual pixels in Rust. Speedup uses mean
+draw cycles across 14 poses/positions. Full frame rate additionally includes
+keyboard polling, animation/movement, collision checks, and VSYNC presentation;
+the deliberately timed-out presentation interval is excluded.
 
-Writable static application/runtime storage: 3 bytes `.data`, 2 bytes `.bss`,
-plus the 256-byte reserved direct page (261 bytes total). Code and read-only
-frame data also reside in RAM and are included in linked payload size.
-At about 0.895 MHz, drawing alone takes approximately 1.62–2.26 seconds
-per frame. This implementation favors a small, general pixel renderer; it is
-not suitable for fast action animation without further optimization.
+| Mode | Linked payload | DECB file | Draw cycles (min–max) | Pixel reference mean | Mean speedup | Full scene FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| pmode3 | 9,599 | 9,609 | 138,302–172,059 | 2,727,408 | 17.20x | 4.79 |
+| pmode4 | 10,041 | 10,051 | 89,226–111,229 | 1,510,331 | 14.26x | 6.72 |
+| sg24 | 11,239 | 11,249 | 151,431–233,570 | 4,843,934 | 25.24x | 4.13 |
 
-Video pages: 12,288 bytes. Heap: zero. No additional full-screen background buffer.
-The 2 KiB primitive-table reservation remains unused. Mailbox: $4C00–$4C1F.
+The former pixel renderer also squashed SG24 artwork horizontally. These timings
+compare corrected geometry in both builds, rather than timing the smaller,
+incorrect old image. Full-frame performance is approximately 4–7 FPS at the
+normal CoCo clock; faster animation is still possible with additional tradeoffs.
 
-The traced first draw of each mode reached a global minimum S=$4141. Each
-coco_main entry had S=$432B, so a conservative observed drawing peak is 492 bytes
-including its return address, across these three samples. This is an observed
-peak, not a proof of all possible paths; initialization and other poses are not
-instruction-traced for stack maxima.
+The packed-byte assembly path skips transparent bytes, applies masks/color keys,
+unrolls register shifts, and repeats rows without allocating expanded art. SG24
+handles both even and odd origins and preserves the rightmost opaque color.
+It is used for fully visible sprites with complete source bytes and RecolorGroup
+in SG24. Clipped edges, partial final bytes and strict SG policies retain the
+portable pixel fallback; their speed is not represented by the table.
 
-Validation: 14 presented frames per mode, every framebuffer byte compared to
-an independent pixel oracle; all frames checked for writes to the displayed bank.
-All three modes observed a new FS low-to-high interrupt flag while IRQ/FIRQ were
-masked, followed by the measured SAM write. Timeout was induced inside the actual
-8192-iteration hardware wait by temporarily replacing the FS status load in
-emulator RAM, then restoring it; the visible page stayed unchanged, and the next
-draw restored and presented the same hidden page successfully. Space was injected
-through the ROM keyboard scanner to advance modes and return normally.
+Writable static application/runtime: 3 bytes `.data` + 2 bytes `.bss` + the
+256-byte reserved DP = 261 bytes. Code and read-only art also live in RAM and
+are included in linked payload. Video: 12,288 bytes; heap: zero. The reserved
+2 KiB LUT region remains unused. No shifted-frame cache or background buffer.
 
-Host validation: all coco-graphics tests and doctests passed (including five
-sprite tests), plus two converter tests. Physical hardware has not been tested.
+Traced first draws reached S=$4177; measured drawing stack, including
+the caller return address, is at most 438 bytes relative to coco_main entry.
+This is an observed peak across those samples, not a proof of all paths.
 
-The flat DECB writer emits a wrong origin when the reserved LUT section is empty.
-The demo builder checks this exact map layout and startup signature and corrects
-the DECB load address from $4400 to $4D00 before packing the delivery disk.
-This normalization is specific to the demo; no SDK/linker sources are changed.
+Validation passed:
 
-Evidence: `build/sprites-validation-delivery/summary.json` and its instruction
-trace; disk/build metadata in `build/sprites-demo/manifest.json`.
+- 60 native packets: every alignment, all bitmap color keys, explicit PMODE 4
+  masks including opaque black, 1x/2x/4x row repeats, full-buffer equality,
+  and preservation of Y/U/DP and stack balance.
+- 14 presented frames in each of three modes, compared byte for byte to an
+  independent pixel oracle, with displayed-page write watchpoints.
+- Both pages clear before graphics starts; all sprite pairs retain a gap.
+- A new FS edge is observed with IRQ/FIRQ masked before the SAM page write.
+- The real bounded hardware wait times out when its status load is suppressed
+  in emulator RAM; restoring it recovers without changing the visible page.
+- Space is injected through the real ROM keyboard scanner to advance modes.
+- All host coco-graphics tests/doctests, six sprite tests and three converter
+  tests pass. No physical CoCo test has been performed.
+
+FS edge to first SAM write (CPU cycles): pmode3=136, pmode4=130, sg24=128.
+
+The DECB builder checks an empty-LUT map and corrects the flat writer load
+origin from $4400 to $4D00 before packaging the delivery disk. No toolchain
+sources are changed.
+
+Evidence: `build/sprites-tuned-final-validation/summary.json`, first-frame VRAM
+captures and instruction trace; equivalent pixel reference under
+`build/sprites-pixel-reference-validation/`. Rebuild the baseline using
+`tools/build_sprites_demo.py --reference --output NEW_DIRECTORY`.

@@ -3,7 +3,9 @@
 Build with `python3 tools/build_sprites_demo.py`. The resulting disk is
 `build/sprites-demo/sprites-demo.dsk`. RUN "DEMO" offers PMODE 3, PMODE 4 and
 SG24. Space advances modes, M returns to the menu, Q/Esc exits to BASIC.
-The three creatures animate over a patterned background and overlap.
+Both video pages are cleared before graphics starts. The three creatures animate
+on a solid background in separate lanes, with bounded motion that keeps them apart.
+The background is black in PMODE 4/SG24 and native color zero (green) in PMODE 3.
 The first byte at the top left lights when the dragon and spider have an
 opaque-pixel collision (the adjacent byte shows bounding-box overlap).
 
@@ -29,6 +31,12 @@ destination; zero replaces it, including opaque black. Preserved sprite bits
 must be zero. Drawing implements `(destination & mask) | sprite` per pixel.
 Padding bits are ignored. `pixel` uses exactly the drawing opacity rules.
 `draw` clips native coordinates, including negative and unaligned origins.
+Frames use native pixel geometry by default. `with_square_pixels()` returns a
+borrowed view that repeats rows 2x in PMODE 3 and 4x in SG24 (1x in PMODE 4).
+It stores no expanded bitmap. The rendered size, drawing, clipping, and collisions
+all include those repeats. The demo uses this view: a 16x16 source has a square
+physical footprint in each mode, rather than appearing stretched horizontally.
+The scene keeps the creatures separated so each pose remains recognizable.
 SG defaults to `RecolorGroup`, with the rightmost opaque source winning each
 shared destination pair. `draw_with_policy` also supports `PreserveGroupColor`
 and whole-frame transactional `RejectConflict`.
@@ -41,12 +49,32 @@ one-shot animation finishes, keeping its final frame. `collides(other,false)`
 tests half-open boxes, `collides(other,true)` tests opaque pixels; touching
 edges do not collide. Collision response is the caller's responsibility.
 
-The scene uses coco-video's two 6144-byte pages at $0E00/$2600. Each page tracks
-its previous dirty bounds; drawing restores the union with the current bounds.
-Dirty bounds are recorded before drawing. Failed presentation keeps the current
-visible page and retries the hidden page, restoring it first. `DoubleBuffer`
-waits for FS under a critical section before changing SAM. Mailbox $4C1E is a
-one-shot failed-presentation injection for reproducible recovery testing.
+The scene uses coco-video's two 6144-byte pages at $0E00/$2600. Both are
+cleared with the assembly burst-fill kernel before selecting graphics. Every
+frame clears the whole hidden page with that same kernel, then draws sprites.
+This avoids the previous scalar dirty-region restoration and SG revalidation.
+Failed presentation retains the visible page; retry clears and redraws the
+hidden page. `DoubleBuffer` waits for FS with interrupts masked before changing
+SAM. Mailbox $4C1E remains a one-shot failed-presentation injection for tests.
+
+Fully visible sprites whose width fills source bytes use `coco_gfx_sprite`, a
+6809 assembly compositor. It processes packed bytes, applies masks/color keys,
+shifts data and masks for unaligned origins, and repeats rows without expanding
+the frame data. Fully transparent bytes are skipped; shifts are unrolled in
+registers. SG24 supports both even and odd origins, preserving background
+occupancy and the rightmost opaque color rule. Y/U/DP are preserved and S stays
+valid for interrupts. Clipped edges, partial final bytes and strict SG conflict
+policies retain the portable pixel renderer. There is no claim of a globally
+optimal instruction sequence.
+
+For a fair speed comparison, build the same clean, separated scene using
+`python3 tools/build_sprites_demo.py --reference --output build/sprites-reference`.
+This selects a pixel-by-pixel reference renderer with the same source poses,
+square-pixel row repeats, motion and burst-cleared background. The XRoar tester
+measures both drawing and full present-to-present intervals, and checks 60
+synthetic assembly packets covering alignment, row repetition, transparency,
+masks, full-buffer byte equality, and preserved registers. It also saves actual
+first-frame VRAM for visual inspection.
 
 Host tests: `cargo test --manifest-path crates/coco-graphics/Cargo.toml` with a
 2024-edition toolchain, and `.tools/venv/bin/python tools/test_sprite_assets.py`.

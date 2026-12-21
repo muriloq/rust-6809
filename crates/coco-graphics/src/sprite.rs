@@ -7,7 +7,7 @@ pub trait SpriteMode: VideoMode {}
 impl SpriteMode for Pmode3 {} impl SpriteMode for Pmode4 {} impl SpriteMode for Sg24 {}
 /// A validated frame. Rows are independently byte aligned, most significant pixel first.
 /// SG24 bytes use the same duplicated occupancy bits as a surface.
-pub struct Frame<'a,M:SpriteMode>{width:u16,height:u16,data:&'a[u8],mask:Option<&'a[u8]>,transparent:u8,mode:PhantomData<M>}
+pub struct Frame<'a,M:SpriteMode>{width:u16,height:u16,data:&'a[u8],mask:Option<&'a[u8]>,transparent:u8,row_shift:u8,mode:PhantomData<M>}
 impl<'a,M:SpriteMode> Frame<'a,M>{
     pub fn new(width:u16,height:u16,data:&'a[u8],transparent:M::Color)->Result<Self>{Self::validate(width,height,data,None,transparent.code())}
     fn stride(width:u16)->usize{(width as usize+Self::unit()-1)/Self::unit()}
@@ -18,12 +18,23 @@ impl<'a,M:SpriteMode> Frame<'a,M>{
         if data.len()!=len||mask.is_some_and(|m|m.len()!=len){return Err(Error::BufferTooSmall)}
         if M::KIND==3&&data.iter().any(|b|b&128==0||(b>>2)&3!=b&3){return Err(Error::NonCanonical)}
         if let Some(m)=mask{if data.iter().zip(m).any(|(d,m)|d&m!=0){return Err(Error::NonCanonical)}}
-        Ok(Self{width,height,data,mask,transparent,mode:PhantomData})
+        Ok(Self{width,height,data,mask,transparent,row_shift:0,mode:PhantomData})
+    }
+    /// Repeat source rows without copying data so artwork pixels are square on a
+    /// 4:3 display: twice in PMODE 3, four times in SG24, once in PMODE 4.
+    /// Drawing, clipping, bounds and pixel collisions all use the rendered size.
+    /// Calling this again has no additional effect.
+    pub fn with_square_pixels(mut self)->Result<Self>{
+        let shift=if M::KIND==3{2}else if M::KIND==1{1}else{0};
+        let height=(self.height as u32>>self.row_shift)<<shift;
+        if height>32767{return Err(Error::InvalidInput)}
+        self.height=height as u16;self.row_shift=shift;Ok(self)
     }
     pub fn size(&self)->(u16,u16){(self.width,self.height)}
     /// Transparent pixels return None; explicit masks can represent opaque black.
     pub fn pixel(&self,x:u16,y:u16)->Option<M::Color>{
         if x>=self.width||y>=self.height{return None}
+        let y=y>>self.row_shift;
         let b=self.data[y as usize*Self::stride(self.width)+x as usize/Self::unit()];
         let code=if M::KIND==0{(b>>(7-x%8))&1}else if M::KIND==1{(b>>(6-2*(x%4)))&3}else if b&(if x%2==0{10}else{5})!=0{8|((b>>4)&7)}else{0};
         let transparent=if let Some(m)=self.mask{m[y as usize*Self::stride(self.width)+x as usize/8]&(128>>(x%8))!=0}else{code==self.transparent};
@@ -32,6 +43,23 @@ impl<'a,M:SpriteMode> Frame<'a,M>{
     pub fn draw(&self,surface:&mut Surface<'_,M>,x:i16,y:i16)->Result<()>{self.draw_with_policy(surface,x,y,ColorConflictPolicy::RecolorGroup)}
     /// RejectConflict is transactional across the entire clipped frame.
     pub fn draw_with_policy(&self,surface:&mut Surface<'_,M>,x:i16,y:i16,policy:ColorConflictPolicy)->Result<()>{
+        // Common path composes complete packed source bytes, including shifted
+        // origins and repeated rows. Edge clipping and strict SG policies retain
+        // the reference pixel path below.
+        let source_rows=self.height>>self.row_shift;
+        if policy==ColorConflictPolicy::RecolorGroup&&x>=0&&y>=0
+            &&x as i32+self.width as i32<=M::WIDTH as i32&&y as i32+self.height as i32<=M::HEIGHT as i32
+            &&self.width as usize%Self::unit()==0&&source_rows<=255
+            &&(M::KIND!=3||self.transparent==0){
+            let unit=Self::unit();let stride=Self::stride(self.width);
+            // SAFETY: Constructors validate lengths and native encoding; the
+            // checks above prove full source-byte and repeated destination bounds.
+            unsafe{crate::kernels::sprite_blit(surface.sprite_bytes_mut(),y as usize*32+x as usize/unit,self.data,self.mask,
+                stride as u8,source_rows as u8,1<<self.row_shift,
+                if M::KIND==3{(x as u8)&1}else{((x as usize%unit)*(8/unit))as u8},M::KIND,
+                if M::KIND==0{if self.transparent==0{0}else{255}}else{self.transparent*0x55});}
+            return Ok(())
+        }
         // Simulate each destination pair using a two-byte scratch surface is unnecessary:
         // inspect its final requested colors, including preserved neighbours, before writing.
         if M::KIND==3&&policy==ColorConflictPolicy::RejectConflict{

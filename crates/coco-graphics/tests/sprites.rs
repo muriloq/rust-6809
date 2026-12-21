@@ -27,3 +27,13 @@ use coco_graphics::{*,sprite::*};
  assert_eq!(frame.draw_with_policy(&mut s,1,0,ColorConflictPolicy::RejectConflict),Err(Error::ColorConflict));assert!(s.bytes().iter().all(|b|*b==0x80));
  frame.draw(&mut s,1,0).unwrap();assert_eq!(&s.bytes()[..3],&[0x85,0x9f,0x9a]);
 }
+#[test] fn square_pixels_draw_clip_and_collide(){
+ let f=Frame::<Sg24>::new(2,2,&[0x8a,0x95],SgColor::Black).unwrap().with_square_pixels().unwrap().with_square_pixels().unwrap();
+ assert_eq!(f.size(),(2,8));
+ for y in 0..8{assert_eq!(f.pixel(0,y).is_some(),y<4);assert_eq!(f.pixel(1,y).is_some(),y>=4);}
+ let frames=[f];let a=Animation::new(&frames,&[0],1,true).unwrap();let s=Sprite::new(&a);let mut t=Sprite::new(&a);t.y=7*256;assert!(s.collides(&t,false));assert!(!s.collides(&t,true));t.y=3*256;assert!(s.collides(&t,true));t.y=8*256;assert!(!s.collides(&t,false));
+ let mut bytes=[0x80;6144];let mut surface=Surface::<Sg24>::from_bytes(&mut bytes).unwrap();frames[0].draw(&mut surface,-1,-3).unwrap();assert_eq!(surface.pixel(0,0).unwrap(),SgColor::Black);for y in 1..5{assert_eq!(surface.pixel(0,y).unwrap(),SgColor::Ink(Ink::Yellow));}
+ assert_eq!(Frame::<Pmode3>::new(1,1,&[0x40],Index2::new(0).unwrap()).unwrap().with_square_pixels().unwrap().size(),(1,2));
+ assert_eq!(Frame::<Pmode4>::masked(1,1,&[0],&[0x7f]).unwrap().with_square_pixels().unwrap().size(),(1,1));
+ let tall=[0x80;8192];assert!(Frame::<Sg24>::new(2,8192,&tall,SgColor::Black).unwrap().with_square_pixels().is_err());
+}

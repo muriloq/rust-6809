@@ -443,3 +443,316 @@ coco_gfx_pair:
 .globl coco_gfx_triples
 coco_gfx_triples:
  .short 0x0,0xe,0x70,0x7e,0x380,0x38e,0x3f0,0x3fe,0x1c00,0x1c0e,0x1c70,0x1c7e,0x1f80,0x1f8e,0x1ff0,0x1ffe,0xe000,0xe00e,0xe070,0xe07e,0xe380,0xe38e,0xe3f0,0xe3fe,0xfc00,0xfc0e,0xfc70,0xfc7e,0xff80,0xff8e,0xfff0,0xfffe
+
+/* Borrowed sprite byte compositor. Packet: dst:u16, src:u16, ANDmask:u16
+ * (zero = color key), stride:u8, rows:u8, repeats:u8, shift:u8,
+ * kind:u8 (0=1bpp,1=2bpp,3=SG24), repeated transparent code:u8.
+ * Caller validates complete bounds and whole source bytes. RecolorGroup only.
+ * No DP scratch; Y/U and the real interrupt-safe stack are preserved. */
+.section .text.coco_gfx_sprite,"ax",@progbits
+.globl coco_gfx_sprite
+coco_gfx_sprite:
+ pshs y,u
+ leas -14,s
+ ldy ,x
+ sty 12,s
+ ldu 2,x
+ ldd 4,x
+ std 10,s
+ lda 7,x
+ sta 1,s
+.Lspr_row:
+ lda 6,x
+ sta ,s
+.Lspr_byte:
+ lda ,u+
+ sta 3,s
+ ldb 10,x
+ cmpb #3
+ lbeq .Lspr_sg
+ tst 10,s
+ bne .Lspr_mask
+ tst 11,s
+ bne .Lspr_mask
+ eora 11,x
+ tst 10,x
+ beq .Lspr_occ
+ sta 5,s
+ lsra
+ ora 5,s
+ anda #0x55
+ sta 5,s
+ lsla
+ ora 5,s
+ bra .Lspr_occ
+.Lspr_mask:
+ pshs u
+ ldu 12,s
+ lda ,u+
+ stu 12,s
+ puls u
+ coma
+.Lspr_occ:
+ tsta
+ lbeq .Lspr_nextbyte
+ sta 4,s
+ anda 3,s
+ clrb
+ std 6,s
+ lda 4,s
+ std 8,s
+ ldb 9,x
+ lbeq .Lspr_bitmap_ready
+ cmpb #1
+ lbeq .Lspr_shift_1
+ cmpb #2
+ lbeq .Lspr_shift_2
+ cmpb #3
+ lbeq .Lspr_shift_3
+ cmpb #4
+ lbeq .Lspr_shift_4
+ cmpb #5
+ lbeq .Lspr_shift_5
+ cmpb #6
+ lbeq .Lspr_shift_6
+ cmpb #7
+ lbeq .Lspr_shift_7
+.Lspr_shift_1:
+ ldd 6,s
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_2:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_3:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_4:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_5:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_6:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_shift_7:
+ ldd 6,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 6,s
+ ldd 8,s
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ lsra
+ rorb
+ std 8,s
+ lbra .Lspr_bitmap_ready
+.Lspr_bitmap_ready:
+ pshs y
+ lda 8,x
+ sta 4,s  /* local repeat at old offset 2 */
+.Lspr_bitmap_repeat:
+ lda 10,s /* mask high */
+ beq .Lspr_bitmap_second
+ coma
+ anda ,y
+ ora 8,s /* data high */
+ sta ,y
+.Lspr_bitmap_second:
+ lda 11,s
+ beq .Lspr_bitmap_nextrepeat
+ coma
+ anda 1,y
+ ora 9,s
+ sta 1,y
+.Lspr_bitmap_nextrepeat:
+ leay 32,y
+ dec 4,s
+ bne .Lspr_bitmap_repeat
+ puls y
+ lbra .Lspr_nextbyte
+.Lspr_sg:
+ anda #15
+ lbeq .Lspr_nextbyte
+ lda 8,x
+ sta 2,s
+ pshs y
+ tst 9,x
+ bne .Lspr_sg_odd
+.Lspr_sg_aligned:
+ lda ,y
+ anda #15
+ ora 5,s  /* source at old offset 3 */
+ sta ,y
+ leay 32,y
+ dec 4,s
+ bne .Lspr_sg_aligned
+ bra .Lspr_sg_done
+.Lspr_sg_odd:
+ lda 5,s
+ anda #10
+ beq .Lspr_sg_right
+ lda ,y
+ anda #15
+ ora #5
+ sta 7,s
+ lda 5,s
+ anda #0xf0
+ ora 7,s
+ sta ,y
+.Lspr_sg_right:
+ lda 5,s
+ anda #5
+ beq .Lspr_sg_odd_next
+ lda 1,y
+ anda #15
+ ora #10
+ sta 7,s
+ lda 5,s
+ anda #0xf0
+ ora 7,s
+ sta 1,y
+.Lspr_sg_odd_next:
+ leay 32,y
+ dec 4,s
+ bne .Lspr_sg_odd
+.Lspr_sg_done:
+ puls y
+.Lspr_nextbyte:
+ leay 1,y
+ dec ,s
+ lbne .Lspr_byte
+ ldb 8,x
+ lda #32
+ mul
+ addd 12,s
+ std 12,s
+ tfr d,y
+ dec 1,s
+ lbne .Lspr_row
+ leas 14,s
+ puls y,u,pc
