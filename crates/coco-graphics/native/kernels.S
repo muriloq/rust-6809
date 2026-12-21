@@ -446,7 +446,7 @@ coco_gfx_triples:
 
 /* Borrowed sprite byte compositor. Packet: dst:u16, src:u16, ANDmask:u16
  * (zero = color key), stride:u8, rows:u8, repeats:u8, shift:u8,
- * kind:u8 (0=1bpp,1=2bpp,3=SG24), repeated transparent code:u8.
+ * kind:u8 (0=1bpp,1=2bpp,3=SG24; bit7=opaque), repeated transparent code:u8.
  * Caller validates complete bounds and whole source bytes. RecolorGroup only.
  * No DP scratch; Y/U and the real interrupt-safe stack are preserved. */
 .section .text.coco_gfx_sprite,"ax",@progbits
@@ -468,8 +468,11 @@ coco_gfx_sprite:
  lda ,u+
  sta 3,s
  ldb 10,x
+ andb #0x7f
  cmpb #3
  lbeq .Lspr_sg
+ tst 10,x
+ bmi .Lspr_opaque_occ
  tst 10,s
  bne .Lspr_mask
  tst 11,s
@@ -484,6 +487,9 @@ coco_gfx_sprite:
  sta 5,s
  lsla
  ora 5,s
+ bra .Lspr_occ
+.Lspr_opaque_occ:
+ lda #255
  bra .Lspr_occ
 .Lspr_mask:
  pshs u
@@ -696,6 +702,8 @@ coco_gfx_sprite:
  puls y
  lbra .Lspr_nextbyte
 .Lspr_sg:
+ tst 10,x
+ lbmi .Lspr_sg_opaque
  anda #15
  lbeq .Lspr_nextbyte
  lda 8,x
@@ -741,6 +749,71 @@ coco_gfx_sprite:
  dec 4,s
  bne .Lspr_sg_odd
 .Lspr_sg_done:
+ puls y
+ lbra .Lspr_nextbyte
+.Lspr_sg_opaque:
+ lda 8,x
+ sta 2,s
+ pshs y
+ tst 9,x
+ bne .Lspr_opaque_odd
+.Lspr_opaque_aligned:
+ lda 5,s
+ anda #15
+ bne .Lspr_opaque_nonblack
+ lda #128
+ bra .Lspr_opaque_store
+.Lspr_opaque_nonblack:
+ lda 5,s
+.Lspr_opaque_store:
+ sta ,y
+ leay 32,y
+ dec 4,s
+ bne .Lspr_opaque_aligned
+ bra .Lspr_opaque_done
+.Lspr_opaque_odd:
+ lda 5,s
+ anda #10
+ beq .Lspr_opaque_clear_right
+ lda ,y
+ anda #15
+ ora #5
+ sta 7,s
+ lda 5,s
+ anda #0xf0
+ ora 7,s
+ bra .Lspr_opaque_store_right
+.Lspr_opaque_clear_right:
+ lda ,y
+ anda #0xfa
+ bita #15
+ bne .Lspr_opaque_store_right
+ lda #128
+.Lspr_opaque_store_right:
+ sta ,y
+ lda 5,s
+ anda #5
+ beq .Lspr_opaque_clear_left
+ lda 1,y
+ anda #15
+ ora #10
+ sta 7,s
+ lda 5,s
+ anda #0xf0
+ ora 7,s
+ bra .Lspr_opaque_store_left
+.Lspr_opaque_clear_left:
+ lda 1,y
+ anda #0xf5
+ bita #15
+ bne .Lspr_opaque_store_left
+ lda #128
+.Lspr_opaque_store_left:
+ sta 1,y
+ leay 32,y
+ dec 4,s
+ bne .Lspr_opaque_odd
+.Lspr_opaque_done:
  puls y
 .Lspr_nextbyte:
  leay 1,y

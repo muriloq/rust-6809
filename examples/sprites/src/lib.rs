@@ -3,6 +3,8 @@ use coco_graphics::{*,sprite::*};
 use coco_runtime::basic::Firmware;
 use coco_video::{DisplayConfig,VideoMemory,hdb::{DoubleBuffer,VideoState,Machine}};
 use core::ptr::{write_volatile,read_volatile};
+#[cfg(not(feature="transparent"))]
+mod opaque;
 include!(concat!(env!("OUT_DIR"),"/mode.rs"));
 fn put(i:usize,b:u8){unsafe{write_volatile((0x4c00+i)as *mut u8,b)}}
 fn background(_:usize)->u8{if Active::KIND==3{0x80}else{0}}
@@ -47,5 +49,5 @@ fn run()->core::result::Result<(),()>{
  }
  video.close().map_err(|_|())
 }
-#[unsafe(no_mangle)]pub extern "C" fn coco_main()->u16{if run().is_ok(){0}else{1}}
+#[unsafe(no_mangle)]pub extern "C" fn coco_main()->u16{{#[cfg(feature="transparent")]let result=run();#[cfg(not(feature="transparent"))]let result=opaque::run();if result.is_ok(){0}else{1}}}
 #[panic_handler]fn panic(_: &core::panic::PanicInfo)->!{loop{core::hint::spin_loop()}}

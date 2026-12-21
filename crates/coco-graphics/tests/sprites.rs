@@ -37,3 +37,16 @@ use coco_graphics::{*,sprite::*};
  assert_eq!(Frame::<Pmode4>::masked(1,1,&[0],&[0x7f]).unwrap().with_square_pixels().unwrap().size(),(1,1));
  let tall=[0x80;8192];assert!(Frame::<Sg24>::new(2,8192,&tall,SgColor::Black).unwrap().with_square_pixels().is_err());
 }
+#[test] fn opaque_is_explicitly_solid_including_black(){
+ let frames=[Frame::<Pmode4>::opaque(2,1,&[0x40]).unwrap()];
+ assert_eq!(frames[0].pixel(0,0),Some(BinaryColor::Off));assert_eq!(frames[0].pixel(1,0),Some(BinaryColor::On));
+ let animation=Animation::new(&frames,&[0],1,true).unwrap();let a=Sprite::new(&animation);let mut b=Sprite::new(&animation);b.x=256;assert!(a.collides(&b,true));
+ let mut memory=[255;6144];let mut surface=Surface::<Pmode4>::from_bytes(&mut memory).unwrap();a.draw(&mut surface).unwrap();assert_eq!(surface.bytes()[0],0x7f);
+ assert_eq!(frames[0].native_bytes(),&[0x40]);
+ let transparent=Frame::<Pmode4>::new(2,1,&[0x40],BinaryColor::Off).unwrap();assert!(transparent.pixel(0,0).is_none());
+}
+#[test] fn opaque_native_bytes_preserve_only_outside_the_frame(){
+ let frame=Frame::<Pmode4>::opaque(8,2,&[0x0f,0xf0]).unwrap();
+ for x in 0..=248{let mut bytes=[255;6144];let mut surface=Surface::<Pmode4>::from_bytes(&mut bytes).unwrap();frame.draw(&mut surface,x,0).unwrap();for y in 0..2{for at in 0..256{let within=at>=x as u16&&at<x as u16+8;let on=if within{([0x0fu8,0xf0][y as usize]>>(7-(at-x as u16)))&1!=0}else{true};assert_eq!(surface.pixel(at,y).unwrap(),if on{BinaryColor::On}else{BinaryColor::Off});}}}
+ let frame=Frame::<Sg24>::opaque(4,1,&[0x80,0x9f]).unwrap();let mut bytes=[0xbf;6144];let mut surface=Surface::<Sg24>::from_bytes(&mut bytes).unwrap();frame.draw(&mut surface,1,0).unwrap();assert_eq!(&surface.bytes()[..3],&[0xba,0x95,0x9f]);
+}

@@ -4,7 +4,7 @@ from bench_measure import ticks,delta_cycles
 def verify(remote,labels,mode):
  kind={'pmode3':1,'pmode4':0,'sg24':3}[mode];unit={0:8,1:4,3:2}[kind]
  original=remote.registers();reports=[]
- keys=[0,1,2,3]if kind==1 else[0,1,'mask']if kind==0 else[0]
+ keys=[0,1,2,3,'opaque']if kind==1 else[0,1,'mask','opaque']if kind==0 else[0,'opaque']
  for key in keys:
   for align in range(unit):
    for repeat in ([1,2]if kind==1 else[1,4]if kind==3 else[1]):
@@ -22,11 +22,16 @@ def verify(remote,labels,mode):
       else:
        shift=(unit-1-sx%unit)*(8//unit);color=(b>>shift)&((1<<(8//unit))-1)
        opaque=not(mask[index]&(128>>(sx%8)))if mask else color!=key
+      if key=='opaque':opaque=True
       if not opaque:continue
       dx=x+sx
       for ry in range(repeat):
        offset=(y+sy*repeat+ry)*32+dx//unit
-       if kind==3:expected[offset]=128|((color&7)<<4)|(expected[offset]&15)|(10 if dx%2==0 else 5)
+       if kind==3:
+        bits=10 if dx%2==0 else 5
+        if color:expected[offset]=128|((color&7)<<4)|(expected[offset]&15)|bits
+        else:
+         remaining=expected[offset]&15&~bits;expected[offset]=((expected[offset]&0xf0)|remaining)if remaining else 128
        else:
         shift=(unit-1-dx%unit)*(8//unit);bits=((1<<(8//unit))-1)<<shift
         expected[offset]=(expected[offset]&~bits)|(color<<shift)
@@ -34,7 +39,7 @@ def verify(remote,labels,mode):
     remote.write(0x2600,source)
     if mask:remote.write(0x2700,mask)
     destination=0xe00+y*32+x//unit
-    packet=destination.to_bytes(2,'big')+b'\x26\0'+(b'\x27\0'if mask else b'\0\0')+bytes([stride,rows,repeat,align if kind==3 else align*(8//unit),kind,0 if mask else key*(255 if kind==0 else 0x55)])
+    packet=destination.to_bytes(2,'big')+b'\x26\0'+(b'\x27\0'if mask else b'\0\0')+bytes([stride,rows,repeat,align if kind==3 else align*(8//unit),kind|(128 if key=='opaque'else 0),0 if mask or key=='opaque'else key*(255 if kind==0 else 0x55)])
     remote.write(0x4c00,packet);remote.write(0x4300,b'\x4c\x80')
     for name,value in dict(x=0x4c00,y=0x1234,u=0x5678,s=0x4300,cc=original['cc']|0x50,pc=labels['coco_gfx_sprite']).items():remote.set_register(name,value)
     start=ticks(remote);remote.until(0x4c80);cycles=delta_cycles(start,ticks(remote));after=remote.registers()

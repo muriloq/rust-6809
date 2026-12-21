@@ -6,8 +6,14 @@ SG24. Space advances modes, M returns to the menu, Q/Esc exits to BASIC.
 Both video pages are cleared before graphics starts. The three creatures animate
 on a solid background in separate lanes, with bounded motion that keeps them apart.
 The background is black in PMODE 4/SG24 and native color zero (green) in PMODE 3.
-The first byte at the top left lights when the dragon and spider have an
-opaque-pixel collision (the adjacent byte shows bounding-box overlap).
+Sprites are **opaque by default**. Build with `--transparent` to explicitly
+request the original color-key/AND-mask compositor. That optional version retains
+the collision indicators; the opaque lanes remain separated by construction.
+
+The selected opaque path uses a demand-driven alignment cache, generated
+fixed-width assembly copies, and dirty-strip erasing per sprite and video page.
+See [BENCHMARKS.md](BENCHMARKS.md) for all 15 strategies measured separately in
+every mode, including cache generation, clearing, drawing and full-frame timing.
 
 Frames are checked in under `generated/`; the CoCo build needs no image tools.
 Regenerate with `.tools/venv/bin/python tools/convert_sprites.py` (Pillow).
@@ -21,7 +27,11 @@ left. Occupancy is independent of the selected pair color.
 ## API and format
 
 `coco_graphics::sprite` has no allocation and supports only these three modes.
-`Frame::new(w,h,bytes,transparent)` borrows an exact-length native packed buffer.
+`Frame::opaque(w,h,bytes)` borrows an exact-length native packed buffer and
+replaces every pixel, including black. `Frame::new(w,h,bytes,transparent)` opts
+into a transparent color; `Frame::<Pmode4>::masked` opts into an explicit AND mask.
+The library's opaque native compositor preserves pixels outside the frame and
+supports even/odd SG24 origins. Both reference and native paths are tested.
 Every row starts at a byte boundary; pixels run from the most significant bit.
 PMODE 3 packs four 2-bit indices; PMODE 4 packs eight bits. SG24 packs two
 pixels per byte: bit 7 set, ink in 6..4, left occupancy in bits 3 and 1, right
@@ -49,34 +59,44 @@ one-shot animation finishes, keeping its final frame. `collides(other,false)`
 tests half-open boxes, `collides(other,true)` tests opaque pixels; touching
 edges do not collide. Collision response is the caller's responsibility.
 
-The scene uses coco-video's two 6144-byte pages at $0E00/$2600. Both are
-cleared with the assembly burst-fill kernel before selecting graphics. Every
-frame clears the whole hidden page with that same kernel, then draws sprites.
-This avoids the previous scalar dirty-region restoration and SG revalidation.
-Failed presentation retains the visible page; retry clears and redraws the
-hidden page. `DoubleBuffer` waits for FS with interrupts masked before changing
-SAM. Mailbox $4C1E remains a one-shot failed-presentation injection for tests.
+The scene uses coco-video's two 6144-byte pages at $0E00/$2600. Both pages
+are burst-cleared before graphics starts. The opaque renderer owns the reserved
+$4400–$4BFF scratch area. It caches the alignment actually needed, tagged by pose,
+and copies complete precomposed bytes. Cache rows are not vertically expanded;
+row repetition is unrolled in the generated copy kernels. The fixed-width copies
+remove the byte and repeat loops, keeping only the outer 16/32-source-row loop.
 
-Fully visible sprites whose width fills source bytes use `coco_gfx_sprite`, a
-6809 assembly compositor. It processes packed bytes, applies masks/color keys,
-shifts data and masks for unaligned origins, and repeats rows without expanding
-the frame data. Fully transparent bytes are skipped; shifts are unrolled in
-registers. SG24 supports both even and odd origins, preserving background
-occupancy and the rightmost opaque color rule. Y/U/DP are preserved and S stays
-valid for interrupts. Clipped edges, partial final bytes and strict SG conflict
-policies retain the portable pixel renderer. There is no claim of a globally
-optimal instruction sequence.
+Each video page remembers each sprite's previous byte rectangle. Because the
+sprites occupy separate lanes on a solid background, the new rectangle can be
+completely overwritten, and only old columns outside it need erasing. State is
+recorded before presentation, so a timeout leaves the visible page unchanged and
+a retry redraws a valid hidden page. This optimized demo path assumes fully
+visible, non-overlapping lanes. General library drawing still supports clipping,
+shared SG color policies, opaque black, and explicitly requested transparency.
 
-For a fair speed comparison, build the same clean, separated scene using
-`python3 tools/build_sprites_demo.py --reference --output build/sprites-reference`.
-This selects a pixel-by-pixel reference renderer with the same source poses,
-square-pixel row repeats, motion and burst-cleared background. The XRoar tester
-measures both drawing and full present-to-present intervals, and checks 60
-synthetic assembly packets covering alignment, row repetition, transparency,
-masks, full-buffer byte equality, and preserved registers. It also saves actual
-first-frame VRAM for visual inspection.
+Generated word copies beat the measured PSHU copy/erase variants for these small
+row widths. The initial full-page clear still uses the existing PSHU burst-fill.
+The real S stack remains valid for interrupts, and native kernels preserve Y/U/DP.
+No heap allocation is used. Experimental variants compile out of the normal
+build; `--benchmarks` enables their debugger-selected dispatch.
+
+Reproduce the complete performance matrix:
+
+```sh
+python3 tools/build_sprites_demo.py --benchmarks --output build/new-matrix
+python3 tools/benchmark_sprite_strategies.py --build build/new-matrix --output build/new-matrix-results
+python3 tools/build_sprites_demo.py --reference --output build/new-pixels
+python3 tools/benchmark_sprite_strategies.py --build build/new-pixels --output build/new-pixel-results --strategies 12
+```
+
+`tools/report_sprite_strategies.py` aggregates the raw frame samples and resource
+measurements into Markdown and JSON. The generated assembly is retained in each
+build's OUT_DIR. Ordinary builds need no image conversion or network access.
 
 Host tests: `cargo test --manifest-path crates/coco-graphics/Cargo.toml` with a
 2024-edition toolchain, and `.tools/venv/bin/python tools/test_sprite_assets.py`.
-XRoar: `python3 tools/test_sprites_demo.py`. See the generated validation summary
+XRoar opaque delivery: `python3 tools/benchmark_sprite_strategies.py --build
+build/sprites-demo --output build/new-delivery-test --strategies 8`.
+For an explicitly transparent build use `python3 tools/test_sprites_demo.py
+--build BUILD_DIRECTORY --output NEW_DIRECTORY`. See the generated validation summary
 and delivery measurements for tested scope and performance.
