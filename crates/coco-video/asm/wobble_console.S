@@ -37,7 +37,7 @@ tiny_wobble_start:
  sta tiny_title_row_pending
 #endif
 .Lstart_saved:
-#ifdef TINY_EBDT_FULL
+#if defined(TINY_EBDT_FULL) || defined(TINY_SCANLINE_TONE)
  lbsr tiny_music_resume
 #endif
  lda #38
@@ -90,7 +90,7 @@ tiny_wobble_start:
  ora #1
  sta <$01
  lda <$00
-#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL)
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL) && !defined(TINY_SCANLINE_TONE)
  lbsr tiny_music_resume
 #endif
  puls dp,cc,pc
@@ -108,7 +108,7 @@ tiny_wobble_hold:
  anda #$fe
  sta <$01
  lda <$00
-#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL)
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_EBDT_FULL) && !defined(TINY_SCANLINE_TONE)
  lbsr tiny_music_pause
 #endif
  ldx #$2200
@@ -139,7 +139,7 @@ tiny_wobble_hold:
  leax -383,x
  decb
  bne .Lloading_char
-#ifdef TINY_EBDT_FULL
+#if defined(TINY_EBDT_FULL) || defined(TINY_SCANLINE_TONE)
  lbsr tiny_music_pause
 #endif
  puls u,y,x,dp,cc,pc
@@ -224,6 +224,10 @@ tiny_wobble_wait_fs:
  bpl tiny_wobble_wait_fs
  lda <$02
  clr <$c4
+#ifdef TINY_SCANLINE_TONE
+ tst music_on
+ lbne tiny_probe_wait_phase
+#endif
  /* In both phases reach the same HS before entering the footer loop. */
  ldb tiny_wobble_delay
 #ifdef TINY_EBDT_FULL
@@ -288,7 +292,7 @@ tiny_wobble_wait_hs:
  lbsr .Lcopy_row
  clr tiny_footer_pending
  puls b
-#ifdef TINY_ADVENTURE_MUSIC
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_SCANLINE_TONE)
 #ifdef TINY_EBDT_FULL
  bra .Lscene_ack
 #else
@@ -408,7 +412,7 @@ tiny_wobble_to_pmode:
  lda tiny_wobble_sg
  sta <$22
  lbsr tiny_wobble_scan
-#ifdef TINY_ADVENTURE_MUSIC
+#if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_SCANLINE_TONE)
 #ifdef TINY_EBDT_FULL
  /* A key transition can hand control to the foreground for scrolling
   * or a scene change. Leave that field's blanking time to the game. */
@@ -680,6 +684,8 @@ tiny_wobble_pm: .space 1
 tiny_footer_pending: .space 1
 tiny_footer_sources: .space 8
 
-#ifdef TINY_ADVENTURE_MUSIC
+#ifdef TINY_SCANLINE_TONE
+#include "wobble_scanline_probe.inc"
+#elif defined(TINY_ADVENTURE_MUSIC)
 #include "music_ebdt.inc"
 #endif

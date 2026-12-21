@@ -23,3 +23,36 @@ packs them as 4-bit PCM at 3,930 samples per second. The opening caption uses
 Another Tiny Pixel Font by Alassë Eärfalas, released under CC0-1.0.
 
 See the [Goblin build and emulator commands](../README.md).
+
+## Compare waveforms and test scanline-rate output
+
+The standard score can use either wavetable. Build the triangle version beside
+the standard bowed-string disk to compare the same arrangement and PCM snare:
+
+```sh
+python3 tools/build_tiny_adventure.py --waveform triangle \
+  --output build/goblin-music-triangle
+```
+
+The scanline experiment replaces the score with a premixed test tone at about
+491 Hz. Both tone builds use the same pitch and peak DAC levels. Each outputs
+192 consecutive samples in both raster phases at a nominal 15.7 kHz.
+The experiment leaves gaps between fields and
+during disk loads. It retains the opening speech and does not attempt to mix
+the full score at scanline rate.
+
+```sh
+for wave in triangle bowed-string; do
+  out="build/goblin-audio-comparison/$wave"
+  python3 tools/build_tiny_adventure.py --scanline-tone --waveform "$wave" --output "$out"
+  XROAR="$PWD/build/tiny-adventure-raster-trace/build/src/xroar" \
+    python3 tools/test_tiny_adventure_wobble_console_xroar.py --build "$out" \
+    --output "$out/verification" --raster-trace "$PWD/$out/verification/fields.bin" --terminal
+done
+```
+
+The emulator test watches writes to the DAC and checks the exact sample bytes
+and timing while the footer is stationary and while it publishes new lines
+in each field phase. It checks the digital pixels independently. Each build
+also emits a two-second `scanline-tone.wav` with the same DAC levels at a
+uniform sample rate for comparing the timbres without the field gaps.

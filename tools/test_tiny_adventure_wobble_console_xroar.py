@@ -107,7 +107,7 @@ def pmode_footer(footer):
                  for byte in footer for bit in range(8))
 
 
-def check_loading_entry(trace, first, count, old_footer, native_pixels):
+def check_loading_entry(trace, first, count, old_footer, native_pixels, *, allow_blank=False):
     """No field between the key and the loading screen may show alpha garbage."""
     previous = pmode_footer(old_footer)
     switched = False
@@ -118,7 +118,9 @@ def check_loading_entry(trace, first, count, old_footer, native_pixels):
             if pixels == native_pixels:
                 switched = True
             else:
-                assert not switched and pixels == previous, (number, "invalid PMODE4 → LOADING field")
+                assert not switched and (pixels == previous or allow_blank and set(pixels) == {8}), (
+                    number, "invalid PMODE4 → LOADING field"
+                )
     assert switched, "loading footer never appeared"
 
 
@@ -289,6 +291,10 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         os.environ["TINY_RASTER_TRACE"] = str(trace)
     events = []
     snare_verified = []
+    scanline_fields = []
+    probe_samples = (build / "scanline-tone.bin").read_bytes() if manifest.get("scanline_tone") else None
+    if probe_samples is not None and full_score:
+        raise ValueError("The scanline probe plays a test tone; use a score build for --full-score.")
     resource_report = {}
     with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True, decb_autorun=autoboot) as machine:
         remote = machine.remote
@@ -369,6 +375,40 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         def until(label):
             print(label, flush=True)
             remote.until(labels[label])
+
+        def verify_scanline_tone(scrolling=False):
+            remote.until(labels["tiny_probe_scene"])
+            advanced = bool(remote.registers()["a"] & 1)
+            assert bool(remote.read(labels["tiny_footer_pending"], 1)[0]) == scrolling
+            assert remote.read(0xff23, 1)[0] & 8, "the DAC mux is disabled"
+            end = labels["tiny_wobble_scan_done"]
+            watch = "2,ff20,1"
+            remote.breakpoint(end)
+            assert remote.command("Z" + watch) == "OK"
+            writes = []
+            try:
+                for _ in range(192):
+                    assert remote.command("c").startswith("S05")
+                    assert remote.registers()["pc"] != end, "field ended before all 192 DAC writes"
+                    writes.append((ticks(remote), remote.read(0xff20, 1)[0] & 0xfc))
+                assert remote.command("c").startswith("S05")
+                assert remote.registers()["pc"] == end, "unexpected DAC write after the visible field"
+            finally:
+                assert remote.command("z" + watch) == "OK"
+                remote.breakpoint(end, False)
+            observed = bytes(value for _, value in writes)
+            expected = probe_samples if advanced else probe_samples[-1:] + probe_samples[:-1]
+            assert observed == expected, (scrolling, advanced, observed.hex(), expected.hex())
+            gaps = [(right[0] - left[0]) & 0xffffffff for left, right in zip(writes, writes[1:])]
+            # The DAC slot moves at the SAM/VDG split and in the copy loop.
+            # Bound that phase shift to well under a horizontal period.
+            bad_gaps = [(index, gap) for index, gap in enumerate(gaps) if abs(gap - 912) > 240]
+            assert not bad_gaps, (scrolling, advanced, bad_gaps)
+            scanline_fields.append({
+                "advanced": advanced, "scrolling": scrolling, "writes": len(writes),
+                "minimum_ticks": min(gaps), "maximum_ticks": max(gaps),
+            })
+            print(f"Scanline tone: {len(writes)} writes, scrolling={scrolling}, gaps={min(gaps)}–{max(gaps)} ticks", flush=True)
 
         def ending_lines(message, narrative=None):
             lines = [message]
@@ -496,7 +536,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print("Loading preserves the previous scene", flush=True)
             if trace is not None:
                 native_pixels = active_footer(field)
-                check_loading_entry(trace, before, count, old_footer, native_pixels)
+                check_loading_entry(trace, before, count, old_footer, native_pixels,
+                                    allow_blank=probe_samples is not None)
                 return count, native_pixels
             return None
 
@@ -551,6 +592,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             for _ in range(4):
                 remote.until(labels["tiny_wobble_scan_done"])
             check_loading_transition(trace, transition, footer)
+        if probe_samples is not None:
+            verify_scanline_tone()
+            verify_scanline_tone()
         if "tiny_music_dac_write" in labels:
             writes = []
             early_audio = "tiny_music_pre_scene" in labels
@@ -794,6 +838,18 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             first = trace.stat().st_size // TRACE_FIELD_BYTES if trace is not None else None
             press(key)
             until("tiny_game_waiting")
+            if probe_samples is not None:
+                previous_scroll = next((field for field in reversed(scanline_fields) if field["scrolling"]), None)
+                next_advanced = not (remote.read(labels["tiny_wobble_delay"], 1)[0] & 1)
+                if previous_scroll is not None and previous_scroll["advanced"] == next_advanced:
+                    # Keep the row pointers queued while delaying publication by
+                    # one field, so the same copy runs in the opposite phase.
+                    pending = labels["tiny_footer_pending"]
+                    assert remote.read(pending, 1) == b"\1"
+                    remote.write(pending, b"\0")
+                    until("tiny_wobble_scan_done")
+                    remote.write(pending, b"\1")
+                verify_scanline_tone(scrolling=True)
             scroll_marker = "tiny_music_scroll_write" if "tiny_music_scroll_write" in labels else "tiny_music_scroll"
             if scroll_marker in labels:
                 remote.until(labels["tiny_music_pre_scene"])
@@ -975,6 +1031,11 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                   snare_frames_verified=snare_verified, opening_playback_seconds=opening_plays)
     if resources:
         result["resources"] = resource_report
+    if probe_samples is not None:
+        assert {(case["advanced"], case["scrolling"]) for case in scanline_fields} == {
+            (False, False), (True, False), (False, True), (True, True),
+        }, scanline_fields
+        result["scanline_tone"] = scanline_fields
     (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Tiny Adventure Wobblemode/PMODE4 XRoar smoke: PASS (navigation, glyph RAM, BASIC restore)")
 

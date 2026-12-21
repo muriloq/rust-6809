@@ -9,7 +9,8 @@ from runpy import run_path
 from pathlib import Path
 
 # Four NTSC horizontal periods, 57 CPU clocks each, per DAC update.
-SAMPLE_HZ = 14_318_180 / (16 * 57 * 4)
+SCANLINE_HZ = 14_318_180 / (16 * 57)
+SAMPLE_HZ = SCANLINE_HZ / 4
 SNARE_ROWS = (2, 6, 10, 14, 18, 22, 26, 30)
 PCM_SAMPLES = 256
 # The footer can look up to 27 samples beyond the saturating scene cursor.
@@ -192,7 +193,38 @@ def snare_pcm():
     return bytes(samples) + bytes(PCM_PADDING)
 
 
-def compile_ebdt_score(repo: Path, midi_path: Path, *, add_snare: bool):
+def triangle_wave():
+    """The same 0–64 DAC range, phase origin and table rotation as violin_wave."""
+    period = bytes(4 * round(min(i, 256 - i) / 8) for i in range(256))
+    return period[128:] + period[:128]
+
+
+def scanline_tone(waveform):
+    """A 32-scanline period, premixed on the host at six-bit DAC precision."""
+    table = (triangle_wave if waveform == "triangle" else violin_wave)()
+    # The index at which the existing 6809 mixer sees phase zero is 128.
+    samples = bytes(92 + table[(128 + 8 * line) & 255] for line in range(192))
+    lines = [".macro probe_scroll_copy"]
+    index = 1
+    for row in range(4):
+        lines.append(f" probe_copy_setup {row * 2}, ${0x2260 + 320 * row:04x}, {samples[index]}")
+        index += 1
+        for sample in samples[index:index + 32]:
+            lines.append(f" probe_copy_line {sample}")
+        index += 32
+    lines += [
+        ".endm",
+        f".set probe_lead_sample, {samples[-1]}",
+        f".set probe_restore_sample, {samples[index]}",
+        f".set probe_after_copy, {index + 1}",
+        "probe_tone_samples:",
+    ]
+    for offset in range(0, len(samples), 8):
+        lines.append(".byte " + ",".join(f"{sample},0" for sample in samples[offset:offset + 8]))
+    return samples, "\n".join([*lines, "probe_tone_end:", ""])
+
+
+def compile_ebdt_score(repo: Path, midi_path: Path, *, add_snare: bool, waveform="bowed-string"):
     """Pack every 50 Hz MIDI frame using EBDT's own CoCo transcription."""
     source = run_path(str(repo / "CoCo/port/midi_sg24.py"))
     midi = midi_path.read_bytes()
@@ -222,7 +254,7 @@ def compile_ebdt_score(repo: Path, midi_path: Path, *, add_snare: bool):
         output.append("tiny_ebdt_fechado:")
     else:
         tables["fechado"] = snare_pcm()
-    tables["triangle"] = violin_wave()
+    tables["triangle"] = (triangle_wave if waveform == "triangle" else violin_wave)()
     for name, data in tables.items():
         output.append(f"tiny_ebdt_{name}:")
         for at in range(0, len(data), 24):
