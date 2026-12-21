@@ -1,0 +1,42 @@
+[package]
+name = "coco-sprites-demo"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+pmode0 = []
+pmode1 = []
+pmode2 = []
+pmode3 = []
+pmode4 = []
+sg4 = []
+sg8 = []
+sg12 = []
+sg24 = []
+
+[profile.release]
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = 0
+overflow-checks = false
+
+[profile.dev]
+panic = "abort"
+
+[dependencies]
+coco-runtime = { path = "../../crates/coco-runtime", default-features = false }
+coco-video = { path = "../../crates/coco-video", default-features = false }
+coco-graphics = { path = "../../crates/coco-graphics", default-features = false, features = ["lowram-lut"] }
+
+# Keep firmware/display scaffolding compact; drawing and application retain O2.
+[profile.release.package.coco-runtime]
+opt-level = "z"
+
+[profile.release.package.coco-video]
+opt-level = "z"

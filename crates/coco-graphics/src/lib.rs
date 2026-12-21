@@ -57,3 +57,5 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 /// PT: Desenho por glifos compilados. EN: Compiled glyph rendering.
 pub mod compiled_font;
+
+pub mod sprite;
