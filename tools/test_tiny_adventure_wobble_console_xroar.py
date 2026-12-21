@@ -370,6 +370,13 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print(label, flush=True)
             remote.until(labels[label])
 
+        def ending_lines(message, narrative=None):
+            lines = [message]
+            if narrative:
+                lines.append(narrative)
+            lines.extend(["[1] Reiniciar" if language == "pt-BR" else "[1] Restart", "[2] BASIC"])
+            return lines
+
         def verify(tag, top=0, message=None, scene_tag=None, ending_narrative=False):
             assert remote.read(0x2f40, len(stack_guard)) == stack_guard, "stack guard overwritten"
             actual_tag = remote.read(0x2808, 16).split(b"\0")[0].decode("ascii")
@@ -390,9 +397,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 else:
                     lines = [scene["text"], *options]
             if message is not None:
-                lines = [message, "[1] Reiniciar" if language == "pt-BR" else "[1] Restart", "[2] BASIC"]
-                if ending_narrative:
-                    lines.append(scene["text"])
+                lines = ending_lines(message, scene["text"] if ending_narrative else None)
             if tag == "LANGUAGE":
                 crop = files["TITLE.DAT"]["data"]
                 if "VOICE.BIN" in files:
@@ -527,7 +532,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             assert remote.read(0x0fe0, 4608) == crop
             message = ("Cannot open SCENES.DAT" if story_fault == "missing"
                        else "Cannot read SCENES.DAT block")
-            expected = expected_footer(font, [message, "[1] Restart", "[2] BASIC"], 0)
+            expected = expected_footer(font, ending_lines(message), 0)
             assert remote.read(0x2200, 1536) == expected[32:] + bytes(32)
             press("2")
             check_restore()
@@ -785,7 +790,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             check_raster(trace, crop, footer)
             print("Loading transitions verified across all fields", flush=True)
 
-        def scroll(key, top, previous, tag="ENTRY", scene_first=0):
+        def scroll(key, top, previous, tag="ENTRY", scene_first=0, ending_message=None):
             first = trace.stat().st_size // TRACE_FIELD_BYTES if trace is not None else None
             press(key)
             until("tiny_game_waiting")
@@ -820,7 +825,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                            for a, b in zip(times, times[1:])), times
                 print("Four DAC writes and oscillator phase during scrolling verified", flush=True)
             until("tiny_wobble_scan_done")
-            crop, current = verify(tag, top)
+            crop, current = verify(tag, top, message=ending_message, ending_narrative=ending_message is not None)
             if trace is not None:
                 for _ in range(3):
                     remote.until(labels["tiny_wobble_scan_done"])
@@ -849,8 +854,14 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
 
         def reach_ending(crop, footer, exercise_review=False):
             if terminal:
-                load_scene("1", "DROP", crop, footer,
-                           ending_message="Você morreu :(" if language == "pt-BR" else "You're DEAD :(")
+                message = "Você morreu :(" if language == "pt-BR" else "You're DEAD :("
+                _, footer = load_scene("1", "DROP", crop, footer, ending_message=message)
+                bottom = max(0, len(text_rows(ending_lines(message, story["DROP"]["text"]))) - 4)
+                for top in range(0, bottom, 4):
+                    # DROP, like REVIEW, exposes the phase edge on scanline zero.
+                    footer = scroll(" ", min(top + 4, bottom), footer, tag="DROP",
+                                    scene_first=1, ending_message=message)
+                print("Ending description precedes the Restart and BASIC choices", flush=True)
                 return
             for key, tag in zip("212221131", (
                 "BACKPACK", "LIGHT", "RIGHT", "EXAMINE", "DAGGER", "REVIEW", "HAPPEN", "STONE", "CORPSE"

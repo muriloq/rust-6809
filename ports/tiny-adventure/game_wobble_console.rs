@@ -237,7 +237,7 @@ impl Ui{
   loop{match self.key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
  }
  fn ending_menu(&mut self,text:&str,narrative:Option<&str>)->bool{
-  let lines=[text,self.label("[1] Reiniciar","[1] Restart"),"[2] BASIC",narrative.unwrap_or("")];
+  let lines=[text,narrative.unwrap_or(""),self.label("[1] Reiniciar","[1] Restart"),"[2] BASIC"];
   if self.body(&lines).is_err() { return false; }
   loop{match self.key(){
    b'1'=>return true,
