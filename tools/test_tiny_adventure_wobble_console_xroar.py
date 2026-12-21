@@ -317,19 +317,45 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 }
                 remote.until(0x3400)
                 assert remote.read(0x0fe0, 4608) == files["TITLE.DAT"]["data"][5:-5]
-                payload = remote.read(voice["speech_data"], 128)
+                narration = manifest.get("narration", {})
+                wide = narration.get("codec") == "pcm4-silence-rle"
+                if wide:
+                    encoded = remote.read(voice["speech_data"], voice["speech_end"] - voice["speech_data"])
+                    pcm = bytearray()
+                    source = iter(encoded)
+                    for sample in source:
+                        run = next(source) if sample == 0 else 0
+                        pcm.extend(bytes([0x88]) * run if run else bytes([sample]))
+                    assert len(pcm) * 2 == narration["samples"]
+                    remote.until(voice["play"])
+                    assert remote.registers()["sam"] & 0x8000, "wide narration requires upper RAM"
+                    assert remote.read(0x8000, len(pcm)) == pcm, "wide narration was not decoded exactly"
+                    payload = pcm[:128]
+                else:
+                    payload = remote.read(voice["speech_data"], 128)
                 start = ticks(remote)
                 times = []
                 for byte in payload:
-                    for label, nibble in (("high_low", byte >> 4), ("low_low", byte & 15)):
-                        remote.until(voice[label] + 2)
+                    for half, nibble in (("high", byte >> 4), ("low", byte & 15)):
+                        remote.until(voice[f"voice_sample_{half}"] if wide else voice[f"{half}_low"] + 2)
                         assert remote.registers()["a"] >> 4 == nibble
                         times.append(ticks(remote))
                 duration = sum((b - a) & 0xffffffff for a, b in zip(times, times[1:]))
-                assert abs(duration / (len(times) - 1) - 4 * 912) <= 128
+                interval = (2 if wide else 4) * 912
+                assert abs(duration / (len(times) - 1) - interval) <= 128, (
+                    duration / (len(times) - 1), interval, [(b - a) & 0xffffffff for a, b in zip(times, times[1:])][:24]
+                )
+                if wide:
+                    gaps = [(b - a) & 0xffffffff for a, b in zip(times, times[1:])]
+                    # Strobes may move within a scanline at the title split.
+                    # The full-clip duration below also checks the sample clock.
+                    assert all(abs(gap - interval) <= 700 for gap in gaps), (
+                        "wide narration timing", [(i, gap) for i, gap in enumerate(gaps) if abs(gap - interval) > 700]
+                    )
                 remote.until(voice["voice_done"])
                 seconds = ((ticks(remote) - start) & 0xffffffff) / 14_318_180
-                expected = (voice["speech_end"] - voice["speech_data"]) * 2 / 3930
+                expected = (narration.get("samples", (voice["speech_end"] - voice["speech_data"]) * 2)
+                            / narration.get("sample_rate", 3930))
                 assert abs(seconds - expected) < .18, (seconds, expected)
                 if "caption_data" in voice:
                     caption = remote.read(voice["caption_data"], 24 * 32)

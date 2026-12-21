@@ -13,6 +13,7 @@ import subprocess
 import sys
 import textwrap
 import wave
+from itertools import groupby
 from pathlib import Path
 from ebdt_disk import disk_image,read_files
 from tiny_adventure_index import pack_story, rust_index, validate_vault
@@ -44,10 +45,28 @@ def opening_caption():
       rows[y+j][x//2]|=0x05 if x&1 else 0x0a
  return bytes((0xc0|bits) if bits else 0x80 for row in rows for bits in row)
 
-def narration(source,ffmpeg,out,port):
- rate=3930
+def encode_voice_silence(pcm):
+ encoded=bytearray()
+ for byte, run in groupby(pcm):
+  count=sum(1 for _ in run)
+  if byte==0x88 and count>2:
+   full, rest=divmod(count,255)
+   encoded.extend(bytes([0,255])*full)
+   if rest:
+    encoded.extend([0,rest])
+  elif byte==0:
+   encoded.extend(bytes([0,0])*count)
+  else:
+   encoded.extend(bytes([byte])*count)
+ return bytes(encoded)
+
+def narration(source,ffmpeg,out,port,wide=False):
+ rate=round(SCANLINE_HZ/2) if wide else 3930
+ filters='highpass=f=100,lowpass=f=1750'
+ if wide:
+  filters='highpass=f=100,lowpass=f=3450,acompressor=threshold=0.11:ratio=2:attack=8:release=65'
  raw=subprocess.check_output([str(ffmpeg),'-v','error','-i',str(source),'-ac','1','-ar',str(rate),
-                              '-af','highpass=f=100,lowpass=f=1750','-f','u8','pipe:1'])
+                              '-af',filters,'-f','u8','pipe:1'])
  if not raw:raise ValueError('empty opening narration')
  fade=rate//40
  peak=max(abs(sample-128) for sample in raw)
@@ -56,16 +75,22 @@ def narration(source,ffmpeg,out,port):
           for i,sample in enumerate(raw)]
  if len(samples)%2:samples.append(8)
  pcm=bytes((a<<4)|b for a,b in zip(samples[::2],samples[1::2]))
- (out/'goblin-voice.pcm').write_bytes(pcm)
+ payload=encode_voice_silence(pcm) if wide else pcm
+ if wide and len(pcm)>0x7f00:
+  raise ValueError('expanded opening narration exceeds the upper RAM buffer')
+ (out/'goblin-voice.pcm').write_bytes(payload)
  (out/'goblin-caption.sg24').write_bytes(opening_caption())
  binary=out/'goblin-voice.bin'
- run([ROOT/'.sources/lwtools/lwasm/lwasm','--6809','--format=raw',f'--includedir={out}',
+ flags=['--define=GOBLIN_WIDE_VOICE=1',f'--define=GOBLIN_VOICE_BYTES={len(pcm)}'] if wide else []
+ run([ROOT/'.sources/lwtools/lwasm/lwasm','--6809','--format=raw',*flags,f'--includedir={out}',
       f'--includedir={AUDIO_ASM}',
       f'--symbol-dump={out/"goblin-voice.sym"}',f'--output={binary}',port/'goblin_voice.asm'],out/'voice-build.log')
  player=binary.read_bytes()
  if 0x3400+len(player)>0x7e00:raise ValueError('opening narration exceeds safe BASIC RAM')
+ if wide:
+  write_scanline_wav(out/'opening-voice.wav',bytes(sample*16 for sample in samples),rate)
  return loadm(player,0x3400),dict(source=source.name,sha256=sha(source),samples=len(samples),sample_rate=rate,
-                                 caption=OPENING_CAPTION)
+                                 caption=OPENING_CAPTION,codec='pcm4-silence-rle' if wide else 'pcm4')
 
 ASSETS = ROOT / "tiny_adventure/assets"
 PORT = ROOT / "ports/tiny-adventure"
@@ -136,9 +161,9 @@ def load_story(source):
     return data
 
 
-def write_scanline_wav(path, samples):
+def write_scanline_wav(path, samples, rate=round(SCANLINE_HZ)):
     with wave.open(str(path), "wb") as audio:
-        audio.setparams((1, 1, round(SCANLINE_HZ), 0, "NONE", "not compressed"))
+        audio.setparams((1, 1, rate, 0, "NONE", "not compressed"))
         audio.writeframes(samples)
 
 
@@ -154,6 +179,7 @@ def main():
     scanline.add_argument("--scanline-tone", action="store_true", help="play an experimental premixed tone in the game")
     scanline.add_argument("--scanline-music", action="store_true", help="play a premixed phrase at one sample per visible scanline")
     parser.add_argument("--narration", type=Path, default=NARRATION)
+    parser.add_argument("--wide-voice", action="store_true", help="use a 7.85 kHz opening from the 64 KiB RAM profile")
     parser.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or
                         (str(LOCAL_FFMPEG) if LOCAL_FFMPEG.is_file() else None))
     parser.add_argument("--sysroot", type=Path, default=ROOT / "build/std-tiny-adventure4-min/sysroot")
@@ -238,7 +264,7 @@ def main():
     run([sys.executable, "tools/cargo_std.py", "--manifest-path", manifest, "--release",
          "--sysroot", sysroot, "--output", out / "game", "--console-buffer", "--link-only"], out / "game-build.log")
 
-    audio, opening = narration(args.narration.resolve(), args.ffmpeg, out, PORT)
+    audio, opening = narration(args.narration.resolve(), args.ffmpeg, out, PORT, args.wide_voice)
     pictures.extend([("SCENES.DAT", 1, 0, packed), ("VOICE.BIN", 2, 0, audio)])
     disk = out / "game/test.dsk"
     files = read_files(disk.read_bytes())

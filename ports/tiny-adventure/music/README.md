@@ -22,6 +22,13 @@ FFmpeg converts the supplied recording to mono samples, then the builder
 packs them as 4-bit PCM at 3,930 samples per second. The opening caption uses
 Another Tiny Pixel Font by Alassë Eärfalas, released under CC0-1.0.
 
+On a 64 KiB CoCo, `--wide-voice` doubles the narration rate to approximately
+7,850 samples per second. The encoder preserves more high-frequency speech
+and gently compresses peaks. Runs of silence stay compressed on disk, then
+the opening player expands the PCM into upper RAM and restores the ROM map
+before returning to BASIC. The build emits an `opening-voice.wav` preview.
+`--wide-voice` applies to either score player.
+
 See the [Goblin build and emulator commands](../README.md).
 
 ## Compare waveforms and test scanline-rate output

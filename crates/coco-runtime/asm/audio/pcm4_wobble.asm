@@ -1,9 +1,31 @@
-; Packed 4-bit PCM with a Wobblemode split clock, four HS edges per sample.
+; Packed 4-bit PCM with a Wobblemode split clock.
+; The wide mode uses two HS edges per sample, the original uses four.
 ; Caller supplies caption_data (24x32 SG24 bytes), speech_data and speech_end.
         pshs    cc,dp,x,y,u
         orcc    #$50
         lda     #$ff
         tfr     a,dp
+        ifdef GOBLIN_WIDE_VOICE
+        ; The 64 KiB loader enters from ROM with its stack below $3400.
+        ; Expand into the RAM normally hidden by ROM before loading the
+        ; game. No firmware calls occur until the ROM mapping is restored.
+        clr     <$df
+        ldx     #speech_data
+        ldu     #$8000
+expand  lda     ,x+
+        bne     literal
+        ldb     ,x+
+        beq     literal
+        lda     #$88
+silence sta     ,u+
+        decb
+        bne     silence
+        bra     next_token
+literal sta     ,u+
+next_token
+        cmpx    #speech_end
+        blo     expand
+        endc
         lda     <$01
         sta     saved_ca
         lda     <$03
@@ -64,8 +86,62 @@ blank   std     ,x++
         lda     #$36
         sta     <$01
         sta     <$03
+        ifdef GOBLIN_WIDE_VOICE
+        ; With IRQ masked, SYNC still wakes on the enabled HS edge.
+        inc     <$01
+        endc
         tst     <$00
         tst     <$02
+        ifdef GOBLIN_WIDE_VOICE
+        ldx     #$8000
+wide_play_clock macro
+        ldb     <$00
+        ldb     <$03
+        bpl     visible@
+        ldb     <$02
+        stb     <$c4
+        ldb     phase
+        eorb    #1
+        stb     phase
+        addb    #38
+        stb     to_split
+        bra     clock_done@
+visible@ ldb   to_split
+        beq     clock_done@
+        decb
+        stb     to_split
+        bne     clock_done@
+        stb     <$c5
+clock_done@
+        endm
+
+; Inline the four HS edges. Unpacking uses the idle edge before each DAC
+; write, leaving the FS/SAM bookkeeping a full horizontal period.
+play    sync
+        wide_play_clock
+        lda     ,x+
+        sta     packed_pair
+        anda    #$f0
+high_low ora    #0
+        sync
+voice_sample_high
+        sta     <$20
+        wide_play_clock
+        sync
+        wide_play_clock
+        lda     packed_pair
+        lsla
+        lsla
+        lsla
+        lsla
+low_low ora     #0
+        sync
+voice_sample_low
+        sta     <$20
+        wide_play_clock
+        cmpx    #$8000+GOBLIN_VOICE_BYTES
+        lbne    play
+        else
         ldx     #speech_data
         ldu     #speech_end
 play    lda     ,x+
@@ -85,6 +161,7 @@ low_low ora     #0
         pshs    u
         cmpx    ,s++
         bne     play
+        endc
 voice_done
         lda     saved_sound
         sta     <$23
@@ -119,8 +196,12 @@ lastrow std     ,x++
         sta     <$03
         tst     <$00
         tst     <$02
+        ifdef GOBLIN_WIDE_VOICE
+        clr     <$de
+        endc
         puls    cc,dp,x,y,u,pc
 
+        ifndef GOBLIN_WIDE_VOICE
 ; Preserve the packed byte in A. Count the SAM split from FS without
 ; suspending the sample clock between Wobblemode fields.
 lines4  ldy     #4
@@ -146,6 +227,7 @@ visible ldb     to_split
 next    leay    -1,y
         bne     hs
         rts
+        endc
 
 saved_ca    fcb 0
 saved_cb    fcb 0
@@ -154,3 +236,6 @@ saved_sound fcb 0
 saved_video fcb 0
 phase       fcb 0
 to_split    fcb 0
+        ifdef GOBLIN_WIDE_VOICE
+packed_pair fcb 0
+        endc
