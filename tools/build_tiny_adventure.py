@@ -182,12 +182,16 @@ def main():
 
     sysroot = args.sysroot.resolve()
     meta = sysroot.parent / "build.json"
-    if not meta.exists():
+    abi_sources = (
+        "runtime/std_banked.c", "crates/coco-runtime/src/fs.rs", "crates/coco-runtime/src/io.rs",
+    )
+    config = json.loads(meta.read_text()) if meta.exists() else None
+    if config and not (config["heap_bytes"] == 4096 and config["banked"] and config.get("minimal_panic")):
+        parser.error("Goblin requires a 4 KiB heap all-RAM std sysroot with minimal panic")
+    recorded = config.get("source_sha256", {}) if config else {}
+    if any(recorded.get(source) != sha(ROOT / source) for source in abi_sources):
         run([sys.executable, "tools/build_std.py", "--heap-bytes", "4096", "--minimal-panic",
              "--output", sysroot.parent], out / "std-build.log")
-    config = json.loads(meta.read_text())
-    if not (config["heap_bytes"] == 4096 and config["banked"] and config.get("minimal_panic")):
-        parser.error("Goblin requires a 4 KiB heap all-RAM std sysroot with minimal panic")
     run([sys.executable, "tools/cargo_std.py", "--manifest-path", manifest, "--release",
          "--sysroot", sysroot, "--output", out / "game", "--console-buffer", "--link-only"], out / "game-build.log")
 

@@ -11,9 +11,17 @@ pub fn coco_std_close(fd:i16)->i16;
 #[doc = "PT: Operação `coco_std_dup`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `coco_std_dup`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn coco_std_dup(fd:i16)->i16;
 
-#[doc = "PT: Operação `coco_std_read`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `coco_std_read`; arguments and return follow the signature under the type contract in the library guide."]
+/// # Safety
+/// The caller must supply a valid descriptor and a writable region of at
+/// least `n` bytes. The pointer is borrowed for this call only. The native
+/// implementation may access at most `n` bytes and returns a count in
+/// `0..=n` or -1 with errno. Limit `n` to `i16::MAX`.
 pub fn coco_std_read(fd:i16,p:*mut u8,n:u16)->i16;
-#[doc = "PT: Operação `coco_std_write`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `coco_std_write`; arguments and return follow the signature under the type contract in the library guide."]
+/// # Safety
+/// The caller must supply a valid descriptor and a readable region of at
+/// least `n` initialized bytes. The pointer is borrowed for this call only.
+/// The native implementation may read at most `n` bytes and returns a count
+/// in `0..=n` or -1 with errno. Limit `n` to `i16::MAX`.
 pub fn coco_std_write(fd:i16,p:*const u8,n:u16)->i16;
 
 #[doc = "PT: Operação `coco_std_seek`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `coco_std_seek`; arguments and return follow the signature under the type contract in the library guide."]

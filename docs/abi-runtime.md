@@ -90,6 +90,19 @@ are handled inside `coco_runtime::{io,fs,time}`. ROM text is direct volatile
 screen access. See [services](services.md) for ownership, error behavior and
 platform limitations.
 
+Rust lends native transfer buffers for the call only and limits the requested
+length to the positive range of the signed 16-bit result. A returned count
+above the request is rejected, and errno is consulted only for a negative
+result. Each native implementation must respect the supplied length while
+accessing the buffer.
+
+The all-RAM Disk BASIC bridge borrows its low-RAM buffer across the entire
+copy and firmware call. It masks IRQ/FIRQ before claiming the buffer and
+reports `EBUSY` if another call already owns it. It checks firmware stream
+counts before copying read data or advancing a write. Sector commands borrow
+a complete 256-byte buffer and support RS-DOS read and write. The launcher
+restores the original interrupt mask on return to BASIC.
+
 ## Firmware hooks and critical sections
 
 The new [interrupt/driver ABI](interrupts-and-drivers.md) keeps startup and the

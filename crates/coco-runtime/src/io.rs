@@ -8,6 +8,17 @@ pub enum Error { Closed, Unsupported, InvalidInput, UnexpectedEof, WriteZero, Ou
 #[doc = "PT: Interface pública `Result`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Result`; see the module contract and bilingual reference."]
 pub type Result<T> = core::result::Result<T, Error>;
 
+#[cfg(any(test, all(target_arch="mc6809", any(target_os="decb", target_os="os9"))))]
+fn checked_transfer(n: i16, requested: u16, errno: impl FnOnce() -> i16) -> Result<usize> {
+    if n < 0 {
+        Err(Error::Os(errno()))
+    } else if n as u16 > requested {
+        Err(Error::InvalidInput)
+    } else {
+        Ok(n as usize)
+    }
+}
+
 #[doc = "PT: Interface pública `Read`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Read`; see the module contract and bilingual reference."]
 pub trait Read {
  fn read(&mut self, bytes: &mut [u8]) -> Result<usize>;
@@ -116,6 +127,8 @@ impl core::fmt::Write for Console {
 pub(crate) mod native {
  use super::{Error, Result};
  unsafe extern "C" {
+  // Pointers are borrowed for the call only. The callee may access at most
+  // count bytes and must return -1 with errno, or a count in 0..=count.
   fn coco_console_read(fd:i16,bytes:*mut u8,count:u16)->i16;
   fn coco_console_write(fd:i16,bytes:*const u8,count:u16)->i16;
   fn coco_service_read(fd: i16, bytes: *mut u8, count: u16) -> i16;
@@ -126,17 +139,37 @@ pub(crate) mod native {
 #[doc = "PT: Operação `count`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `count`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn count(n: i16) -> Result<usize> { if n < 0 { Err(Error::Os(unsafe { coco_service_errno() })) } else { Ok(n as usize) } }
 
+ pub fn transfer_count(n: i16, requested: u16) -> Result<usize> {
+     super::checked_transfer(n, requested, || unsafe { coco_service_errno() })
+ }
+
 #[doc = "PT: Operação `console_read`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `console_read`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn console_read(fd:i16,bytes:&mut[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_read(fd,bytes.as_mut_ptr(),bytes.len().min(32767) as u16)})}
+pub fn console_read(fd:i16,bytes:&mut[u8])->Result<usize>{
+ if bytes.is_empty(){return Ok(0);}
+ let requested=bytes.len().min(i16::MAX as usize) as u16;
+ transfer_count(unsafe{coco_console_read(fd,bytes.as_mut_ptr(),requested)},requested)
+}
 
 #[doc = "PT: Operação `console_write`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `console_write`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn console_write(fd:i16,bytes:&[u8])->Result<usize>{if bytes.is_empty(){return Ok(0);}count(unsafe{coco_console_write(fd,bytes.as_ptr(),bytes.len().min(32767) as u16)})}
+pub fn console_write(fd:i16,bytes:&[u8])->Result<usize>{
+ if bytes.is_empty(){return Ok(0);}
+ let requested=bytes.len().min(i16::MAX as usize) as u16;
+ transfer_count(unsafe{coco_console_write(fd,bytes.as_ptr(),requested)},requested)
+}
 
 #[doc = "PT: Lê até a capacidade do buffer e retorna a contagem; zero indica fim de arquivo.\n\nEN: Read up to buffer capacity and return the count; zero indicates EOF."]
-pub fn read(fd: i16, bytes: &mut [u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_read(fd, bytes.as_mut_ptr(), bytes.len().min(32767) as u16) }) }
+pub fn read(fd: i16, bytes: &mut [u8]) -> Result<usize> {
+ if bytes.is_empty(){return Ok(0);}
+ let requested=bytes.len().min(i16::MAX as usize) as u16;
+ transfer_count(unsafe{coco_service_read(fd,bytes.as_mut_ptr(),requested)},requested)
+}
 
 #[doc = "PT: Escreve bytes/texto sob o contrato do transporte; a contagem pode ser parcial.\n\nEN: Write bytes/text under the transport contract; the count may be partial."]
-pub fn write(fd: i16, bytes: &[u8]) -> Result<usize> { if bytes.is_empty() {return Ok(0);} count(unsafe { coco_service_write(fd, bytes.as_ptr(), bytes.len().min(32767) as u16) }) }
+pub fn write(fd: i16, bytes: &[u8]) -> Result<usize> {
+ if bytes.is_empty(){return Ok(0);}
+ let requested=bytes.len().min(i16::MAX as usize) as u16;
+ transfer_count(unsafe{coco_service_write(fd,bytes.as_ptr(),requested)},requested)
+}
 }
 #[cfg(test)]
 mod tests {
@@ -148,6 +181,16 @@ mod tests {
  impl Read for Invalid {fn read(&mut self,b:&mut[u8])->Result<usize>{Ok(b.len()+1)}}
  impl Write for Invalid {fn write(&mut self,b:&[u8])->Result<usize>{Ok(b.len()+1)}}
  #[test] fn invalid_counts() {assert_eq!(Invalid.read_exact(&mut[0]),Err(Error::InvalidInput));assert_eq!(Invalid.write_all(&[0]),Err(Error::InvalidInput));}
+ #[test]
+ fn native_transfer_checks_the_exact_requested_count() {
+     let unused_errno = || panic!("errno is only valid after a native failure");
+     assert_eq!(checked_transfer(12, 11, unused_errno), Err(Error::InvalidInput));
+     assert_eq!(checked_transfer(1, 0, unused_errno), Err(Error::InvalidInput));
+     assert_eq!(checked_transfer(11, 11, unused_errno), Ok(11));
+     assert_eq!(checked_transfer(6, 11, unused_errno), Ok(6));
+     assert_eq!(checked_transfer(0, 0, unused_errno), Ok(0));
+     assert_eq!(checked_transfer(-1, 11, || 5), Err(Error::Os(5)));
+ }
  #[test] fn partial_write() { let mut p=Partial{position:0,zero:false}; assert_eq!(p.write_all(&[1;7]),Ok(()));assert_eq!(p.position,7); }
  #[test] fn partial_read() { let mut p=Partial{position:0,zero:false};let mut b=[0;7];assert_eq!(p.read_exact(&mut b),Ok(()));assert_eq!(b,[0,1,2,3,4,5,6]); }
  #[test] fn zero_progress() {let mut p=Partial{position:0,zero:true};assert_eq!(p.write_all(&[1]),Err(Error::WriteZero));assert_eq!(p.read_exact(&mut[0]),Err(Error::UnexpectedEof));assert_eq!(p.read_exact(&mut[]),Ok(()));assert_eq!(p.write_all(&[]),Ok(()));}

@@ -116,10 +116,22 @@ pub fn close(mut self)->Result<()>{let fd=self.fd;self.fd=-1;native_call!(coco_s
 pub fn try_clone(&self)->Result<Self>{let fd=native_call!(coco_std_dup(self.fd))?;Ok(Self{fd:fd as i16})}
 
 #[doc = "PT: Operação `read_bytes`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `read_bytes`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn read_bytes(&self,out:&mut[u8])->Result<usize>{native_call!(coco_std_read(self.fd,out.as_mut_ptr(),out.len().min(32767)as u16))}
+pub fn read_bytes(&self,out:&mut[u8])->Result<usize>{
+ #[cfg(any(target_os="os9",target_os="decb"))]{
+  let requested=out.len().min(i16::MAX as usize) as u16;
+  return io::native::transfer_count(unsafe{coco_std_read(self.fd,out.as_mut_ptr(),requested)},requested);
+ }
+ #[cfg(not(any(target_os="os9",target_os="decb")))] Err(Error::Unsupported)
+}
 
 #[doc = "PT: Operação `write_bytes`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `write_bytes`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn write_bytes(&self,data:&[u8])->Result<usize>{native_call!(coco_std_write(self.fd,data.as_ptr(),data.len().min(32767)as u16))}
+pub fn write_bytes(&self,data:&[u8])->Result<usize>{
+ #[cfg(any(target_os="os9",target_os="decb"))]{
+  let requested=data.len().min(i16::MAX as usize) as u16;
+  return io::native::transfer_count(unsafe{coco_std_write(self.fd,data.as_ptr(),requested)},requested);
+ }
+ #[cfg(not(any(target_os="os9",target_os="decb")))] Err(Error::Unsupported)
+}
 
 #[doc = "PT: Operação `sync_all`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `sync_all`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn sync_all(&self)->Result<()>{native_call!(coco_std_sync(self.fd))?;Ok(())}

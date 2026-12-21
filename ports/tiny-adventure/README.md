@@ -16,11 +16,11 @@ Press **2** to return to BASIC.
 The default release is `build/goblin/goblin.dsk`. Both Goblin smoke tests
 use `build/goblin` by default.
 
-The library-backed build (B in the A/B test, source commit `319f3d1`) is
-the default release. Its disk SHA-256 is
+The default release uses the shared video, audio and console code with checked
+native I/O transfers. Its disk SHA-256 is
+`61eac2c8b73cf2191d9f8c3bd954e0cad7796f73ed294626fd37a55713457bb2`.
+The previous library-backed release (source commit `319f3d1`) has disk SHA-256
 `2c564a867d0c15bedc402420fa0a56300bcf1423123402e90f2071ed3fdf9b19`.
-The previous build (A) has disk SHA-256
-`95b44c7a9689c8bbda4b7153ded18177794a052652b2dc6b90b53fa4e73363e1`.
 
 From the repository root, with the pinned MC6809 toolchain, LWASM, FFmpeg,
 and the adjacent EBDT checkout available:
