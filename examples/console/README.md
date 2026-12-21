@@ -73,8 +73,26 @@ L:\home\muriloq\rust-6809\build\rust-coco-console-window.dsk
 In [XRoar Online](https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos&-no-vo-scale-60hz),
 insert it into floppy Drive 1 (BASIC drive 0), then `RUN "DEMO"`. Eject and
 reselect the file after rebuilding: the browser imports its own disk copy.
+Click the emulator display before using the keyboard. If an XRoar joystick
+port is mapped to **Keyboard: Cursors**, unmap it so the cursor keys can reach
+the CoCo keyboard. Horizontal paging applies with `W:OFF`; vertical paging
+has an effect only when the document extends beyond the window.
+
 Extended SG8/12/24 require a CoCo 1/2 VDG; CoCo 3 compatibility does not provide
 these extended modes. HDB-DOS on floppy hardware can require `DRIVE OFF` and `DRIVE 0` first.
+
+To verify Shift+Arrow with browser keyboard events, use the local EBDT
+`web-emulators` directory and Playwright:
+
+```sh
+python3 tools/test_console_viewer_browser.py \
+  --disk build/console-window-custom/console-viewer.dsk \
+  --emulator ../ebdt/web-emulators
+```
+
+The CoCo reader follows EBDT's keyboard scan: it drives only the column under
+test low, leaves the others in high impedance, and waits for the lines to
+settle before reading. It restores the PIA configuration afterward.
 
 ## Rendering and timing / Desenho e temporização
 

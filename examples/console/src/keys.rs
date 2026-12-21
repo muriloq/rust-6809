@@ -23,28 +23,60 @@ impl<'a> ConsoleInput<'a> {
     }
 }
 
-/// Use the configuration left by BASIC's poll: PIA0 rows in, columns out.
-/// Bit 6 of the returned key identifies a held Shift modifier.
+/// Strobe one low output at a time. Other columns remain high impedance
+/// so two keys on the same row cannot connect low and high outputs.
 fn matrix_key() -> Option<u8> {
     critical::with(|_| unsafe {
+        let control = 0xff03 as *mut u8;
         let columns = 0xff02 as *mut u8;
         let rows = 0xff00 as *const u8;
-        let saved = read_volatile(columns);
-        write_volatile(columns, 0x7f);
-        let shift = !read_volatile(rows) & 0x40;
+        let saved_control = read_volatile(control);
+        let data_select = (saved_control & 0x3f) | 4;
+        let direction_select = data_select & !4;
+
+        write_volatile(control, data_select);
+        let saved_latch = read_volatile(columns);
+        write_volatile(control, direction_select);
+        let saved_direction = read_volatile(columns);
+        write_volatile(columns, 0);
+        write_volatile(control, data_select);
+        write_volatile(columns, 0);
+        write_volatile(control, direction_select);
+
+        let shift_column = read_column(columns, rows, 0x80);
+        let shift = shift_column & 0x40;
         let mut key = None;
         for column in 0..8 {
-            write_volatile(columns, !(1u8 << column));
-            let mut pressed = !read_volatile(rows) & 0x7f;
-            if column == 7 { pressed &= !0x40; }
+            let pressed = if column == 7 {
+                shift_column & !0x40
+            } else {
+                read_column(columns, rows, 1u8 << column)
+            };
             if pressed != 0 {
                 key = Some(column | (pressed.trailing_zeros() as u8) << 3 | shift);
                 break;
             }
         }
-        write_volatile(columns, saved);
+
+        write_volatile(columns, 0);
+        write_volatile(control, data_select);
+        write_volatile(columns, saved_latch);
+        write_volatile(control, direction_select);
+        write_volatile(columns, saved_direction);
+        write_volatile(control, saved_control & 0x3f);
         key
     })
+}
+
+unsafe fn read_column(columns: *mut u8, rows: *const u8, output: u8) -> u8 {
+    unsafe {
+        write_volatile(columns, output);
+        // Reads of the control register leave the PIA interrupt flag alone.
+        let control = 0xff03 as *const u8;
+        let _ = read_volatile(control);
+        let _ = read_volatile(control);
+        !read_volatile(rows) & 0x7f
+    }
 }
 
 fn arrow(key: u8) -> Option<u8> {
