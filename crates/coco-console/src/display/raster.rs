@@ -48,10 +48,12 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let decoration=if c.style.underline(){u16::MAX}else if c.style.dashed_underline(){let mut bits=0;for at in 0..6{if (x+at)&3!=3{bits|=0x8000>>at;}}bits}else{0};
   self.row(x,base+1,6,1,decoration,fg,bg)?;self.row(x,base+2,6,1,0,fg,bg)?;Ok(true)
  }
- /// Center the grid vertically in the active picture.
+ /// Center the grid vertically and fit the fixed header above its first row.
  pub fn center_grid(&mut self){
+  let height=5*self.header_scale_y();
   let g=&mut self.geometry;
   g.y=(M::HEIGHT-g.rows*g.cell_height)/2;
+  if g.y>=height{g.header_y=g.header_y.min(g.y-height);}
  }
  /// PT: Geometria em pixels nativos. EN: Geometry in native pixels.
  pub fn geometry(&self)->WindowGeometry{self.geometry}
@@ -126,7 +128,10 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  /// Native scanline count occupied by the fixed header.
  pub fn header_end(&self)->u16{
   let g=self.geometry;
-  g.header_y+5*if M::HEIGHT==64&&M::KIND==3{2}else{g.scale_y as u16}
+  g.header_y+5*self.header_scale_y()
+ }
+ fn header_scale_y(&self)->u16{
+  if M::HEIGHT==64&&M::KIND==3{2}else{self.geometry.scale_y as u16}
  }
  /// Encoded background byte for an empty scanline.
  pub fn background_byte(&self)->u8{
@@ -142,7 +147,7 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  /// EN: Update only the two changing status characters.
  pub fn update_status(&mut self,wrap:bool)->Result<()>{self.label(wrap,3)}
  fn label(&mut self,wrap:bool,start:usize)->Result<()>{
-  let g=self.geometry;let label=if wrap{b"W:ON "}else{b"W:OFF"};let pitch=3*g.scale_x as u16+1;let x=(M::WIDTH-pitch*5)/2;let sy=if M::HEIGHT==64&&M::KIND==3{2}else{g.scale_y as u16};
+  let g=self.geometry;let label=if wrap{b"W:ON "}else{b"W:OFF"};let pitch=3*g.scale_x as u16+1;let x=(M::WIDTH-pitch*5)/2;let sy=self.header_scale_y();
   for i in start..5{
    let rows=header(label[i]);
    for row in 0..5{let bits=expand(rows[row],3,g.scale_x,0);

@@ -3,7 +3,7 @@ import unicodedata
 from functools import lru_cache
 GEOMETRY={'pmode4':(256,192,0,6,0xf0),'pmode2':(128,192,0,5,0xd0),'pmode3':(128,192,1,6,0xe0),'sg8':(64,64,3,2,0),'sg12':(64,96,3,4,0),'sg24':(64,192,3,6,0)}
 SAMPLES=[
- ('Olá, Crustáceos!',0),('Minúsculas: ação, café, português.',0),('Negrito: ÁÉÍÓÚ ãõç',1),
+ ('Olá, Crustáceos!',0),('Negrito: ÁÉÍÓÚ ãõç',1),('Minúsculas: ação, café, português.',0),
  ('Sublinhado: àâêô ü',2),('Tracejado: Olá, Crustáceos!',8),
  ('Inverso: À noite, ação, café.',4),('Inverso e tracejado: ABC abc Çç',12)]
 LINES=[
@@ -20,20 +20,21 @@ def geometry(mode,pitch,nominal):
  if (w-grid_columns*cw)//2%2:grid_columns-=1
  grid_rows=(h-9-5*sy)//ch
  gx,gy=(w-grid_columns*cw)//2,(h-grid_rows*ch)//2
+ header_height=5*(2 if mode=='sg8' else sy)
+ header_y=min(3,gy-header_height) if gy>=header_height else 3
  columns=min(grid_columns,max(1,(w*2//3-2)//cw))
  rows=min(grid_rows,max(1,(h//2-2)//ch))
  ox,oy=(grid_columns-columns)//2,(grid_rows-rows)//2
  return dict(columns=columns,rows=rows,x=gx+ox*cw,y=gy+oy*ch,cw=cw,ch=ch,sx=sx,sy=sy,fw=fw,fh=fh,
              gx=gx,gy=gy,grid_columns=grid_columns,grid_rows=grid_rows,ox=ox,oy=oy,
              stride=w//(8 if GEOMETRY[mode][2]==0 else 4 if GEOMETRY[mode][2]==1 else 2),
-             body_rows=h-(3+5*(2 if mode=='sg8' else sy)),scroll_line=ch)
+             body_rows=h-header_y-header_height,header_y=header_y,header_height=header_height,scroll_line=ch)
 
 def sample_rows(g,native,wrap):
  top,bottom=g['oy'],g['oy']+g['rows']
  if native:rows=[*range(1,top-1),*range(bottom+1,g['grid_rows'])]
  else:
-  sy=2 if g['sx']==3 else g['sy']
-  first=int(g['gy']<3+5*sy)
+  first=int(g['gy']<g['header_y']+g['header_height'])
   rows=[*range(first,top),*range(bottom+1,g['grid_rows'])]
  out=[]
  spans=((part,flags) for text,flags in SAMPLES
@@ -136,7 +137,7 @@ def ink_plane(mode,pitch,nominal,x,y,wrap,font,focused,outer_wrap):
  for c,ch in enumerate(label):
   for gy,bits in enumerate(header[ch]):
    for gx in range(3):
-    if bits&(128>>gx):rect(hx+c*hp+gx*g['sx'],3+gy*hy,g['sx'],hy)
+    if bits&(128>>gx):rect(hx+c*hp+gx*g['sx'],g['header_y']+gy*hy,g['sx'],hy)
  cells=sample_rows(g,False,outer_wrap)
  cells.extend((x+g['ox'],y+g['oy'],code,flags)for y,row in enumerate(view.grid())for x,(code,flags)in enumerate(row))
  for col,row,code,flags in cells:

@@ -217,8 +217,8 @@ fn report<B:WindowDisplay>(view:&DocumentView<'_,'_>,display:&B,window:Window,dr
 const fn attrs(flags:u8)->Style{let mut s=Style::DEFAULT;s.set_bold(flags&1!=0);s.set_underline(flags&2!=0);s.set_dashed_underline(flags&8!=0);s.set_inverse(flags&4!=0);s}
 static SAMPLES:[(&[u8],Style);7]=[
  (b"Ol\xe1, Crust\xe1ceos!",attrs(0)),
- (b"Min\xfasculas: a\xe7\xe3o, caf\xe9, portugu\xeas.",attrs(0)),
  (b"Negrito: \xc1\xc9\xcd\xd3\xda \xe3\xf5\xe7",attrs(1)),
+ (b"Min\xfasculas: a\xe7\xe3o, caf\xe9, portugu\xeas.",attrs(0)),
  (b"Sublinhado: \xe0\xe2\xea\xf4 \xfc",attrs(2)),
  (b"Tracejado: Ol\xe1, Crust\xe1ceos!",attrs(8)),
  (b"Inverso: \xc0 noite, a\xe7\xe3o, caf\xe9.",attrs(4)),

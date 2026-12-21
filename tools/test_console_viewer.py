@@ -6,7 +6,7 @@ from coco import CoCo
 from bench_measure import monitor,ticks,delta_cycles
 from smoke import symbols
 from ebdt_disk import read_files
-from console_window_oracle import GEOMETRY,LINES,View,geometry,expected
+from console_window_oracle import GEOMETRY,LINES,View,geometry,expected,sample_rows
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--publish',action='store_true');p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--firmware-rom',type=Path);p.add_argument('--options',default='1,2,3,4,5,6,7,8,9,10');a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -127,6 +127,13 @@ def main():
       r.until(labels['coco_viewer_click']);view.key(9)
       frame(labels,state,view,'held_right',release=press==2)
     if option==7 or (option in (1,3,10) and size_number==0):
+     if option==7:
+      for word_wrap in (False,True):
+       cells=sample_rows(view.g,False,word_wrap)
+       bold=''.join(chr(code)for _,_,code,style in cells if style==1)
+       lowercase_rows={y for _,y,c,style in cells if style==0 and (y>=view.g['oy']+view.g['rows'])}
+       assert bold=='Negrito: ÁÉÍÓÚ ãõç',state
+       assert len(lowercase_rows)==(2 if word_wrap else 1),state
      original_wrap=view.wrap
      expected_outer_wrap=not view.outer_wrap
      for code,event in [(12,'focus_outer'),(87,'outer_wrap'),(9,'outer_right'),(74,'outer_down'),
