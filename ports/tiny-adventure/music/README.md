@@ -7,12 +7,13 @@ simultaneous voices and renders them with a bowed-string wavetable.
 The adapted CoCo driver by Murilo Saraiva de Queiroz is distributed under
 GPL-3.0-only. See [COPYING](COPYING).
 
-The supplied MIDI has a one-bar lead-in before the first theme. In that
-first 32-row phrase, Goblin adds a PCM noise snare on rows 02, 06, 10, 14,
-18, 22, 26 and 30. The snare plays alongside the three bowed voices and
-also fires on the marked rows with no note onset. The cues play again
-when the whole score loops. A replacement MIDI does not inherit the
-opening phrase's cue grid.
+The supplied MIDI has a one-bar lead-in before the first theme. Goblin adds
+a PCM noise snare on rows 02, 06, 10, 14, 18, 22, 26 and 30 of the first
+32-row phrase, then repeats that grid through the end of the score.
+The snare lands once per quarter note on the eighth-note offbeat and
+follows the MIDI tempo changes. It plays alongside the three bowed voices,
+including on rows without a note onset. The lead-in stays free of snare
+on each loop. A replacement MIDI does not inherit these cues.
 
 The Wobblemode field and PMODE4 footer share the DAC schedule. The footer
 writes one sample every four scanlines. The driver fades the DAC down before

@@ -367,14 +367,17 @@ tiny_ebdt_song_loop:
  leau 256,u
  lbsr tiny_ebdt_byte
  cmpa music_noise
- beq .Lebdt_percussion_done
+ beq .Lebdt_percussion_unchanged
  sta music_noise
  asla
  ldx #tiny_ebdt_pcm_tables
  ldd a,x
  std tiny_ebdt_pcm_base+1
  clr music_pcm_pos
-.Lebdt_percussion_done:
+// Regression marker for the PCM trigger and release, outside the raster loop.
+tiny_ebdt_pcm_selected:
+ rts
+.Lebdt_percussion_unchanged:
  rts
 
 tiny_ebdt_pitch:

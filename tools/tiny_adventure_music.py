@@ -87,9 +87,15 @@ def bowed_voice_frames(midi, source, *, add_snare):
     if add_snare:
         if division % 4:
             raise ValueError("snare rows must align to MIDI ticks")
-        cue_ticks = {(16 + row) * (division // 4) for row in SNARE_ROWS}
-        if max(cue_ticks) >= end:
-            raise ValueError("snare phrase exceeds the MIDI score")
+        row_ticks = division // 4
+        phrase_ticks = 32 * row_ticks
+        lead_in_ticks = 16 * row_ticks
+        cue_ticks = {
+            phrase + row * row_ticks
+            for phrase in range(lead_in_ticks, end, phrase_ticks)
+            for row in SNARE_ROWS
+            if phrase + row * row_ticks < end
+        }
     cue_frames = []
     active = Counter()
     voices = [None] * 3

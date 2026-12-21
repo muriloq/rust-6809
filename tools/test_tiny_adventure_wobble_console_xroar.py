@@ -147,11 +147,23 @@ def check_loading_transition(trace, transition, footer):
     assert published, "transition never published the PMODE4 footer"
 
 
+def expected_snare_frames():
+    # The shipped MIDI has 384 ticks per quarter. After its one-bar lead-in
+    # the snare starts on the eighth-note offbeat and repeats every quarter.
+    beat = 384
+    tempo_change = 75264
+    denominator = beat * 1_000_000
+    return [
+        (50 * (min(tick, tempo_change) * 434782 + max(0, tick - tempo_change) * 389610)
+         + denominator // 2) // denominator
+        for tick in range(4 * beat + beat // 2, 134412, beat)
+    ]
+
+
 def verify_snare(remote, labels, manifest):
-    # Fixed opening phrase in the shipped MIDI: rows 2, 6, ... 30 after
-    # the first full bar, rounded from 434782 us per quarter at 50 Hz.
-    cues = [98, 120, 141, 163, 185, 207, 228, 250]
-    assert manifest["snare_frames"] == cues
+    all_cues = expected_snare_frames()
+    assert manifest["snare_frames"] == all_cues
+    cues = all_cues[:8]
     hold = manifest["snare_hold_frames"]
     assert hold == 4
     active_frames = {cue + offset for cue in cues for offset in range(hold)}
@@ -189,8 +201,23 @@ def verify_snare(remote, labels, manifest):
             break
         remote.until(labels["tiny_wobble_scan_done"])
     assert seen == active_frames and heard == set(cues), (seen, heard)
-    print("All eight snare starts, playback samples and intervening rests verified", flush=True)
+    print("Opening eight snare starts, DAC samples and intervening rests verified", flush=True)
     return cues
+
+
+def verify_remaining_snare_cues(remote, labels, frame_count, hold, opening_cues):
+    cues = expected_snare_frames()[len(opening_cues):]
+    snare = labels["tiny_ebdt_fechado"] + 128
+    silence = labels["tiny_ebdt_silencio"] + 128
+    for start in cues:
+        for frame, table in ((start, snare), (start + hold, silence)):
+            remote.until(labels["tiny_ebdt_pcm_selected"])
+            remaining = int.from_bytes(remote.read(0x283b, 2), "big")
+            assert frame_count - remaining - 1 == frame, (frame, remaining)
+            assert int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big") == table
+            assert remote.read(0x283d, 1) == b"\0"
+    print(f"All {len(opening_cues) + len(cues)} snare hits and releases verified through the score", flush=True)
+    return opening_cues + cues
 
 
 def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
@@ -611,6 +638,10 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 if full_score:
                     expected_seconds = remaining / 50
                     start = ticks(remote)
+                    if snare_verified:
+                        snare_verified = verify_remaining_snare_cues(
+                            remote, labels, frame_count, manifest["snare_hold_frames"], snare_verified,
+                        )
                     until("tiny_ebdt_song_loop")
                     elapsed = (ticks(remote) - start) & 0xffffffff
                     seconds = elapsed / 14_318_180
