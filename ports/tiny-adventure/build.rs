@@ -10,7 +10,9 @@ fn main(){
  let driver = "src/wobble_console.S";
  let mut asm=Command::new(root.join("tools/mc6809-decb-clang"));
  asm.args(["-mcpu=mc6809", "-c", "-DTINY_OPENING_VOICE", "-DTINY_ADVENTURE_MUSIC"]);
- if std::path::Path::new("src/scanline_tone.inc").is_file() {
+ if std::path::Path::new("src/scanline_phrase.inc").is_file() {
+  asm.args(["-DTINY_SCANLINE_TONE", "-DTINY_SCANLINE_MUSIC"]);
+ } else if std::path::Path::new("src/scanline_tone.inc").is_file() {
   asm.arg("-DTINY_SCANLINE_TONE");
  } else {
   asm.arg("-DTINY_EBDT_FULL");
@@ -21,6 +23,7 @@ fn main(){
  }
  println!("cargo:rerun-if-changed=src/wobble_scanline_probe.inc");
  println!("cargo:rerun-if-changed=src/scanline_tone.inc");
+ println!("cargo:rerun-if-changed=src/scanline_phrase.inc");
  assert!(asm.arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());
  assert!(Command::new(root.join(".sources/mc6809/bin/llvm-ar")).arg("r").arg(out.join("libtiny_entry.a")).arg(out.join("display.o")).status().unwrap().success());
  println!("cargo:rerun-if-changed={driver}");

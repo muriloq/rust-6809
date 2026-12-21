@@ -412,6 +412,14 @@ tiny_wobble_to_pmode:
  lda tiny_wobble_sg
  sta <$22
  lbsr tiny_wobble_scan
+#ifdef TINY_SCANLINE_MUSIC
+ tst music_on
+ beq .Lprobe_audio_done
+ pshs b
+ lbsr probe_phrase_next_field
+ puls b
+.Lprobe_audio_done:
+#endif
 #if defined(TINY_ADVENTURE_MUSIC) && !defined(TINY_SCANLINE_TONE)
 #ifdef TINY_EBDT_FULL
  /* A key transition can hand control to the foreground for scrolling

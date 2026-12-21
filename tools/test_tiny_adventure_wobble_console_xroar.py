@@ -292,9 +292,11 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
     events = []
     snare_verified = []
     scanline_fields = []
-    probe_samples = (build / "scanline-tone.bin").read_bytes() if manifest.get("scanline_tone") else None
+    phrase = json.loads((build / "scanline-phrase.json").read_text()) if manifest.get("scanline_music") else None
+    probe_samples = ((build / "scanline-phrase.bin").read_bytes() if phrase else
+                     (build / "scanline-tone.bin").read_bytes() if manifest.get("scanline_tone") else None)
     if probe_samples is not None and full_score:
-        raise ValueError("The scanline probe plays a test tone; use a score build for --full-score.")
+        raise ValueError("Use a full-score build for --full-score.")
     resource_report = {}
     with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True, decb_autorun=autoboot) as machine:
         remote = machine.remote
@@ -376,8 +378,17 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print(label, flush=True)
             remote.until(labels[label])
 
-        def verify_scanline_tone(scrolling=False):
-            remote.until(labels["tiny_probe_scene"])
+        def scanline_block():
+            if not phrase:
+                return 0
+            address = int.from_bytes(remote.read(labels["probe_phrase_current"], 2), "big")
+            index, offset = divmod(address - labels["probe_tone_samples"], 384)
+            assert offset == 0 and 0 <= index < len(probe_samples) // 192, (index, offset)
+            return index
+
+        def verify_scanline_tone(scrolling=False, *, at_scene=False):
+            if not at_scene:
+                remote.until(labels["tiny_probe_scene"])
             advanced = bool(remote.registers()["a"] & 1)
             assert bool(remote.read(labels["tiny_footer_pending"], 1)[0]) == scrolling
             assert remote.read(0xff23, 1)[0] & 8, "the DAC mux is disabled"
@@ -397,7 +408,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 assert remote.command("z" + watch) == "OK"
                 remote.breakpoint(end, False)
             observed = bytes(value for _, value in writes)
-            expected = probe_samples if advanced else probe_samples[-1:] + probe_samples[:-1]
+            start = scanline_block() * 192
+            field = probe_samples[start:start + 192]
+            expected = field if advanced else field[-1:] + field[:-1]
             assert observed == expected, (scrolling, advanced, observed.hex(), expected.hex())
             gaps = [(right[0] - left[0]) & 0xffffffff for left, right in zip(writes, writes[1:])]
             # The DAC slot moves at the SAM/VDG split and in the copy loop.
@@ -408,7 +421,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 "advanced": advanced, "scrolling": scrolling, "writes": len(writes),
                 "minimum_ticks": min(gaps), "maximum_ticks": max(gaps),
             })
-            print(f"Scanline tone: {len(writes)} writes, scrolling={scrolling}, gaps={min(gaps)}–{max(gaps)} ticks", flush=True)
+            label = "music" if phrase else "tone"
+            print(f"Scanline {label}: {len(writes)} writes, scrolling={scrolling}, gaps={min(gaps)}–{max(gaps)} ticks", flush=True)
 
         def ending_lines(message, narrative=None):
             lines = [message]
@@ -595,6 +609,26 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         if probe_samples is not None:
             verify_scanline_tone()
             verify_scanline_tone()
+        if phrase:
+            expected_fields = [index for count, index in phrase for _ in range(count)]
+            first_record = labels["probe_phrase_sequence"] + 3
+            for _ in expected_fields:
+                remote.until(labels["tiny_probe_scene"])
+                cursor = int.from_bytes(remote.read(labels["probe_phrase_cursor"], 2), "big")
+                remaining = remote.read(labels["probe_phrase_left"], 1)[0]
+                if cursor == first_record and remaining == phrase[0][0]:
+                    break
+            else:
+                raise AssertionError("scanline music did not restart at the first chord")
+            for field, expected in enumerate(expected_fields):
+                if field:
+                    remote.until(labels["tiny_probe_scene"])
+                assert scanline_block() == expected, (field, expected)
+                if not field or expected_fields[field - 1] != expected:
+                    verify_scanline_tone(at_scene=True)
+            remote.until(labels["tiny_probe_scene"])
+            assert scanline_block() == expected_fields[0]
+            print(f"{manifest['waveform']} music verified across {len(expected_fields)} fields and a loop", flush=True)
         if "tiny_music_dac_write" in labels:
             writes = []
             early_audio = "tiny_music_pre_scene" in labels
@@ -1036,6 +1070,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             (False, False), (True, False), (False, True), (True, True),
         }, scanline_fields
         result["scanline_tone"] = scanline_fields
+        if phrase:
+            result["scanline_music"] = {"fields": sum(count for count, _ in phrase), "chord_runs": len(phrase)}
     (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Tiny Adventure Wobblemode/PMODE4 XRoar smoke: PASS (navigation, glyph RAM, BASIC restore)")
 

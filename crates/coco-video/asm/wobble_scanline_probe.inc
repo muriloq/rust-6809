@@ -12,6 +12,7 @@ tiny_music_start:
  sta probe_saved_dac
  anda #3
  sta probe_dac_low
+#ifndef TINY_SCANLINE_MUSIC
  ora #probe_lead_sample
  sta probe_lead_dac
  ldx #probe_tone_samples
@@ -22,6 +23,7 @@ tiny_music_start:
  sta ,x++
  cmpx #probe_tone_end
  bne .Lprobe_prepare
+#endif
  lda tiny_wobble_pm
  sta .Lprobe_reload_entry+1
  sta .Lprobe_reload_advanced+1
@@ -31,13 +33,22 @@ tiny_music_start:
  sta .Lprobe_reload_last+1
  anda #$17
  sta probe_border_mode
+#ifdef TINY_SCANLINE_MUSIC
+ clr probe_phrase_ready
+#endif
  lda $ff23
  anda #$3f
  sta probe_saved_sound
  lda #1
  sta music_on
  puls x
+#ifdef TINY_SCANLINE_MUSIC
+ /* The game holds the title before loading its first scene. Prepare the
+  * resident music tables on that native LOADING screen. */
+ rts
+#else
  bra tiny_music_resume
+#endif
 
 tiny_music_pause:
  tst music_on
@@ -45,6 +56,20 @@ tiny_music_pause:
  lda probe_saved_sound
  anda #$f7
  sta $ff23
+#ifdef TINY_SCANLINE_MUSIC
+ tst probe_phrase_ready
+ bne .Lprobe_silent
+ ldx #probe_tone_samples
+.Lprobe_prepare_phrase:
+ lda ,x
+ anda #$fc
+ ora probe_dac_low
+ sta ,x++
+ cmpx #probe_tone_end
+ bne .Lprobe_prepare_phrase
+ lbsr probe_phrase_reset
+ inc probe_phrase_ready
+#endif
 .Lprobe_silent:
  rts
 tiny_music_resume:
@@ -70,18 +95,27 @@ tiny_music_stop:
  * row copy. IRQ/FIRQ are masked and the loop does not make subroutine calls.
  */
 .macro probe_immediate_dac sample
+#ifdef TINY_SCANLINE_MUSIC
+ ldx probe_phrase_scroll
+ lda \sample-128,x
+ sta $ff20
+ ldb $ff00
+#else
  lda #\sample
  ora probe_dac_low
  sta $ff20
  tst $ff00
+#endif
 .endm
 
-.macro probe_copy_line sample
+.macro probe_copy_line sample,last=0
  sync
  probe_immediate_dac \sample
  pulu d,dp,x,y
  pshs d,dp,x,y
+ .if \last == 0
  leau -14,u
+ .endif
 .endm
 
 .macro probe_copy_setup source,dest,sample
@@ -92,10 +126,46 @@ tiny_music_stop:
  lds #(\dest+224)
 .endm
 
+#ifdef TINY_SCANLINE_MUSIC
+#include "scanline_phrase.inc"
+
+/* One record per held chord: number of video fields and a PCM pointer.
+ * The call from the quiet part of the field preserves the keyboard result.
+ */
+probe_phrase_reset:
+ ldx #probe_phrase_sequence
+ bra .Lprobe_phrase_record
+probe_phrase_next_field:
+ dec probe_phrase_left
+ bne .Lprobe_phrase_return
+ ldx probe_phrase_cursor
+ tst ,x
+ beq probe_phrase_reset
+.Lprobe_phrase_record:
+ lda ,x+
+ sta probe_phrase_left
+ ldd ,x++
+ stx probe_phrase_cursor
+ std probe_phrase_current
+ tfr d,x
+ lda 382,x
+ sta probe_lead_dac
+ leax 128,x
+ stx probe_phrase_scroll
+ leax 2*probe_after_copy-128,x
+ stx probe_phrase_after_copy
+.Lprobe_phrase_return:
+ rts
+#else
 #include "scanline_tone.inc"
+#endif
 
 tiny_probe_wait_phase:
+#ifdef TINY_SCANLINE_MUSIC
+ ldx probe_phrase_current
+#else
  ldx #probe_tone_samples
+#endif
  ldy #49
  ldb tiny_wobble_delay
  decb
@@ -144,6 +214,9 @@ tiny_probe_scene:
  lda ,x++
  sta <$20
  tst <$00
+#ifdef TINY_SCANLINE_MUSIC
+ clr tiny_footer_pending
+#endif
  probe_scroll_copy
  /* This edge also restores the stack and direct page. */
  sync
@@ -151,10 +224,16 @@ tiny_probe_scene:
  lds probe_saved_stack
  lda #$ff
  tfr a,dp
+#ifdef TINY_SCANLINE_MUSIC
+ ldx probe_phrase_after_copy
+#else
  ldx #(probe_tone_samples+2*probe_after_copy)
+#endif
  ldb probe_scene_count
  subb #probe_after_copy
+#ifndef TINY_SCANLINE_MUSIC
  clr tiny_footer_pending
+#endif
  ldy #49
 .Lprobe_scene_loop:
  sync
@@ -250,3 +329,12 @@ probe_dac_low: .space 1
 probe_lead_dac: .space 1
 probe_scene_count: .space 1
 probe_saved_stack: .space 2
+#ifdef TINY_SCANLINE_MUSIC
+probe_phrase_ready: .space 1
+probe_phrase_left: .space 1
+probe_phrase_cursor: .space 2
+.globl probe_phrase_current
+probe_phrase_current: .space 2
+probe_phrase_scroll: .space 2
+probe_phrase_after_copy: .space 2
+#endif

@@ -16,7 +16,7 @@ import wave
 from pathlib import Path
 from ebdt_disk import disk_image,read_files
 from tiny_adventure_index import pack_story, rust_index, validate_vault
-from tiny_adventure_music import SCANLINE_HZ, SNARE_HOLD_FRAMES, SNARE_ROWS, compile_ebdt_score, scanline_tone
+from tiny_adventure_music import SCANLINE_HZ, SNARE_HOLD_FRAMES, SNARE_ROWS, compile_ebdt_score, scanline_phrase, scanline_tone
 ROOT=Path(__file__).resolve().parents[1]
 OPENING_CAPTION='Come for the gold... Stay as BONES!'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -136,6 +136,12 @@ def load_story(source):
     return data
 
 
+def write_scanline_wav(path, samples):
+    with wave.open(str(path), "wb") as audio:
+        audio.setparams((1, 1, round(SCANLINE_HZ), 0, "NONE", "not compressed"))
+        audio.writeframes(samples)
+
+
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / "tiny_adventure")
@@ -144,7 +150,9 @@ def main():
                         help="EBDT checkout containing the CoCo MIDI parser")
     parser.add_argument("--midi", type=Path, default=MIDI)
     parser.add_argument("--waveform", choices=("bowed-string", "triangle"), default="bowed-string")
-    parser.add_argument("--scanline-tone", action="store_true", help="play an experimental premixed tone in the game")
+    scanline = parser.add_mutually_exclusive_group()
+    scanline.add_argument("--scanline-tone", action="store_true", help="play an experimental premixed tone in the game")
+    scanline.add_argument("--scanline-music", action="store_true", help="play a premixed phrase at one sample per visible scanline")
     parser.add_argument("--narration", type=Path, default=NARRATION)
     parser.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or
                         (str(LOCAL_FFMPEG) if LOCAL_FFMPEG.is_file() else None))
@@ -153,8 +161,10 @@ def main():
     args = parser.parse_args()
     if not args.ffmpeg:
         parser.error("FFmpeg is required to encode the opening narration. Use --ffmpeg.")
-    if (args.scanline_tone or args.waveform != "bowed-string") and args.output.resolve() == ROOT / "build/goblin":
+    if (args.scanline_tone or args.scanline_music or args.waveform != "bowed-string") and args.output.resolve() == ROOT / "build/goblin":
         parser.error("Specify a separate --output for an audio experiment.")
+    if args.scanline_music and args.midi.resolve() != MIDI.resolve():
+        parser.error("--scanline-music uses the first theme phrase of the supplied Goblin score.")
 
     try:
         stories = load_story(args.source)
@@ -162,7 +172,7 @@ def main():
         validate_vault(indexes[0])
         pictures, image_records = prepare_pictures(args.wobble_assets, indexes[0])
         packed, packed_index = pack_story(stories, indexes)
-        score, snare_frames = ("", []) if args.scanline_tone else compile_ebdt_score(
+        score, snare_frames = ("", []) if args.scanline_tone or args.scanline_music else compile_ebdt_score(
             args.ebdt_music.resolve(), args.midi, add_snare=args.midi.read_bytes() == MIDI.read_bytes(),
             waveform=args.waveform,
         )
@@ -184,16 +194,24 @@ def main():
         (project / name).write_bytes(data)
     (project / "src/story_index.rs").write_text(index_source)
     (project / "src/packed_index.rs").write_text(packed_index)
-    if args.scanline_tone:
+    if args.scanline_music:
+        blocks, sequence, assembly = scanline_phrase(args.ebdt_music.resolve(), args.midi, args.waveform)
+        (project / "src/scanline_phrase.inc").write_text(assembly)
+        (out / "scanline-phrase.bin").write_bytes(b"".join(blocks))
+        (out / "scanline-phrase.json").write_text(json.dumps(sequence) + "\n")
+        phrase = bytearray()
+        for fields, index in sequence:
+            field = blocks[index] + bytes([blocks[index][-1]]) * 70
+            phrase.extend(field * fields)
+        write_scanline_wav(out / "scanline-phrase.wav", bytes(phrase))
+    elif args.scanline_tone:
         samples, assembly = scanline_tone(args.waveform)
         (project / "src/scanline_tone.inc").write_text(assembly)
         (out / "scanline-tone.bin").write_bytes(samples)
         frequency = round(SCANLINE_HZ)
         period = bytes(sample + 4 for sample in samples[:32])
         preview = (period * ((2 * frequency + len(period) - 1) // len(period)))[:2 * frequency]
-        with wave.open(str(out / "scanline-tone.wav"), "wb") as audio:
-            audio.setparams((1, 1, frequency, 0, "NONE", "not compressed"))
-            audio.writeframes(preview)
+        write_scanline_wav(out / "scanline-tone.wav", preview)
     else:
         (project / "src/music_score.inc").write_text(score)
     (out / "story-index.json").write_text(json.dumps(dict(zip(["en", "pt-BR"], indexes)), indent=2) + "\n")
@@ -244,10 +262,11 @@ def main():
     report = dict(
         status="BUILT", narration=opening,
         music="scanline test tone" if args.scanline_tone else "In the Hall of the Mountain King",
-        music_frames=0 if args.scanline_tone else int(score.splitlines()[0].rsplit(maxsplit=1)[1]),
-        midi_sha256=sha(args.midi) if score else None,
+        music_frames=int(score.splitlines()[0].rsplit(maxsplit=1)[1]) if score else 0,
+        midi_sha256=sha(args.midi) if score or args.scanline_music else None,
         waveform=args.waveform.replace("-", " "), pcm_percussion=bool(snare_frames),
         scanline_tone=args.scanline_tone,
+        scanline_music=args.scanline_music,
         snare_rows=list(SNARE_ROWS) if snare_frames else [], snare_frames=snare_frames,
         snare_hold_frames=SNARE_HOLD_FRAMES if snare_frames else 0,
         source_repository="https://github.com/emicastro/tiny_adventure",
