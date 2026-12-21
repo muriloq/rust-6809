@@ -159,7 +159,7 @@ def main():
     (project / "src").mkdir(parents=True)
     for filename in ["Cargo.toml", "Cargo.lock", "build.rs"]:
         shutil.copyfile(PORT / filename, project / filename)
-    for filename in ["wobble_console.S", "music_ebdt.inc", "music_full.inc"]:
+    for filename in ["wobble_console.S", "music_ebdt.inc", "music_full.inc", "presentation.rs"]:
         shutil.copyfile(PORT / filename, project / "src" / filename)
     shutil.copyfile(PORT / "game_wobble_console.rs", project / "src/main.rs")
     manifest = project / "Cargo.toml"

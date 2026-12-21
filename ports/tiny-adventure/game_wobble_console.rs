@@ -1,6 +1,8 @@
 use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
 use coco_graphics::font::FONT_5X7;
+mod presentation;
+use presentation::Presentation;
 
 const FIRST_TAG: &str = "BEGINNING";
 // Shared with GOBLIN.BAS. 2 requests a Disk BASIC boot after exit.
@@ -40,18 +42,13 @@ fn scene(portuguese:bool, tag:&str)->Result<Option<Sentence>, &'static str>{
 }
 
 
-// These entry points share the raster's SAM/PIA and DAC ownership. The
-// stack trampoline enters Rust once while BANKED BASIC is suspended. The
-// renderer publishes four row pointers before the next field, and keeps
-// their backing storage live until the raster is held or stopped.
+// The stack trampoline enters Rust once while BANKED BASIC is suspended.
+// The footer queue borrows the row pointers until the raster is held or stopped.
 unsafe extern "C"{
- fn tiny_game_stack();fn tiny_wobble_start();fn tiny_wobble_hold();fn tiny_wobble_stop();
- fn tiny_wobble_tick()->u8;
- fn tiny_wobble_blank();
+ fn tiny_game_stack();
  fn tiny_footer_glyph(packet:*const u16);
  fn tiny_footer_queue(rows:*const u16);
 }
-unsafe extern "C"{fn tiny_music_start();fn tiny_music_stop();}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
 const MAX_TEXT_ROWS: usize = 512;
@@ -83,26 +80,22 @@ union Workspace {
 }
 static mut WORKSPACE:Workspace=Workspace{image:[0;IMAGE_HIGH_BYTES]};
 static PLACEMENTS:[[u16;32];4]=placements();
-struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,running:bool,blanked:bool}
+struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,presentation:Presentation}
 impl Ui{
- fn open()->Self{
+ fn open(presentation:Presentation)->Self{
   // The narrated loader shows a black page ending at $1000.
   // Leave its last row black until the first field sync.
   let reserved=32;
   unsafe{
    core::slice::from_raw_parts_mut(FRAME.add(reserved),4608+32+1536-reserved).fill(0);
   }
-  Self{raster:Vec::new(),row_count:0,top:0,painted:false,portuguese:false,running:false,blanked:false}
+  Self{raster:Vec::new(),row_count:0,top:0,painted:false,portuguese:false,presentation}
  }
  fn pause(&mut self){
   self.raster=Vec::new();self.row_count=0;self.painted=false;
  }
- fn close(&mut self){if self.running{unsafe{tiny_wobble_stop();}self.running=false;}}
  fn hold_for_io(&mut self){
-  if self.running&&!self.blanked {
-   unsafe { tiny_wobble_hold(); }
-   self.blanked=true;
-  }
+  self.presentation.hold_for_io();
  }
  fn load_image(&mut self,image:Option<u8>)->Result<(),&'static str>{
   let mut file=if let Some(image)=image {
@@ -125,7 +118,7 @@ impl Ui{
    file.read_exact(core::slice::from_raw_parts_mut(IMAGE_LOW,IMAGE_LOW_BYTES)).map_err(|_|"Cannot read image")?;
    file.read_exact(core::slice::from_raw_parts_mut(upper,IMAGE_HIGH_BYTES)).map_err(|_|"Cannot read image")?;
    drop(file);
-   let reserved=if image.is_none()&&!self.running{32}else{0};
+   let reserved=if image.is_none()&&!self.presentation.running(){32}else{0};
    core::ptr::copy_nonoverlapping(IMAGE_LOW.add(reserved),FRAME.add(reserved),IMAGE_LOW_BYTES-reserved);
    core::ptr::copy_nonoverlapping(upper,FRAME.add(IMAGE_LOW_BYTES),IMAGE_HIGH_BYTES);
   }
@@ -134,28 +127,25 @@ impl Ui{
  fn commit(&mut self){
   let cache=unsafe{core::ptr::addr_of_mut!(WORKSPACE.text).cast::<TextCache>()};
   let rows=unsafe{core::ptr::addr_of!((*cache).pointers).cast::<u16>()};
-  if self.running&&!self.blanked {
+  if self.presentation.active() {
    // Publish only pointers here. The next field copies during the scene.
    unsafe { tiny_footer_queue(rows.add(self.top)); }
    return;
   }
   let base=FOOTER;
-  if self.blanked {
-   unsafe {
-    tiny_wobble_blank();
-    core::slice::from_raw_parts_mut(base,1536).fill(0);
-   }
+  if self.presentation.held() {
+   self.presentation.blank_held_field();
+   unsafe { core::slice::from_raw_parts_mut(base,1536).fill(0); }
   }
   for i in 0..HEIGHT{
    let source=unsafe{core::ptr::read_unaligned(rows.add(self.top+i))}as*const u8;
    let destination=unsafe{base.add(GLYPH_TOP+i*320)};
    unsafe{core::ptr::copy_nonoverlapping(source,destination,224);}
   }
-  unsafe{
-   if !self.running||self.blanked{tiny_wobble_start();self.running=true;self.blanked=false;}
-  }
+  self.presentation.present();
  }
  fn prepare(&mut self,lines:&[&str])->Result<(), &'static str>{
+  debug_assert!(!self.presentation.active());
   self.pause();
   // Build the word-wrapped document only once per situation.
   let mut rows: Vec<[u8; WIDTH]> = Vec::new();
@@ -230,14 +220,24 @@ impl Ui{
   self.prepare(&lines)
  }
  fn label(&self,pt:&'static str,en:&'static str)->&'static str{if self.portuguese{pt}else{en}}
+ fn key(&mut self) -> u8 {
+  tiny_game_waiting();
+  loop {
+   let value = self.presentation.tick();
+   if value != 0 {
+    while self.presentation.tick() == value {}
+    return value;
+   }
+  }
+ }
  fn language(&mut self)->Option<bool>{
   report_tag("LANGUAGE");self.body(&["Português / English?","[1] Português","[2] English"]).ok()?;
-  loop{match key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
+  loop{match self.key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
  }
  fn ending_menu(&mut self,text:&str,narrative:Option<&str>)->bool{
   let lines=[text,self.label("[0] Reiniciar","[0] Restart"),"[1] BASIC",narrative.unwrap_or("")];
   if self.body(&lines).is_err() { return false; }
-  loop{match key(){
+  loop{match self.key(){
    b'0'=>return true,
    b'1'|b'Q'|3|27=>return false,
    94=>self.scroll(-1),
@@ -251,7 +251,7 @@ impl Ui{
   let [_, basic_choice] = data.options.as_slice() else { return Err("Invalid VAULT options"); };
   self.scene(data)?;
   self.render(0);
-  loop{match key(){
+  loop{match self.key(){
    b'0'=>break,
    b'1'|b'Q'|3|27=>return Ok(()),
    94=>self.scroll(-1),
@@ -265,7 +265,7 @@ impl Ui{
   let basic=format!("[1] {}",basic_choice.text);
   self.body(&[self.label("Insira o disco 2 no drive 0.","Insert Disk 2 in drive 0."),
               self.label("[Enter] Continuar","[Enter] Continue"),basic.as_str()])?;
-  loop{match key(){
+  loop{match self.key(){
    13=>{unsafe{write(BOOT_REQUEST,2);}return Ok(());},
    b'1'|b'Q'|3|27=>return Ok(()),
    _=>{}
@@ -281,20 +281,10 @@ pub extern "C" fn tiny_game_waiting(){unsafe{write(0x2806 as*mut u8,2);}}
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn tiny_game_poll_key()->u8{unsafe{read(0x2801 as*mut u8)}}
-fn key()->u8{
- tiny_game_waiting();
- loop {
-   let value=unsafe{tiny_wobble_tick()};
-   if value!=0 {
-     while unsafe{tiny_wobble_tick()}==value {}
-     return value;
-   }
- }
-}
 fn report_tag(tag:&str){for i in 0..16{unsafe{write((0x2808+i)as*mut u8,tag.as_bytes().get(i).copied().unwrap_or(0));}}}
 #[inline(never)]
 fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>{
- unsafe{tiny_music_start();}
+ ui.presentation.start_score();
  let mut health=100;let mut current_tag=FIRST_TAG.to_string();
  loop{
   ui.hold_for_io();
@@ -317,7 +307,7 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
    return Some((ui.label("Texto excede a memória do console.", e), None));
   }
   ui.render(0);
-  loop{match key(){
+  loop{match ui.key(){
    b'Q'|3|27=>return None,
    94=>ui.scroll(-1),
    10=>ui.scroll(1),
@@ -330,10 +320,13 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
  }
 }
 
+/// # Safety
+/// Only the native stack trampoline may enter the game, with the fixed
+/// Goblin RAM reservation and exclusive use of the CoCo display and DAC.
 #[unsafe(no_mangle)]
-pub extern "C" fn tiny_game_run(){
+pub unsafe extern "C" fn tiny_game_run(){
  unsafe{write(BOOT_REQUEST,0);}
- let mut ui=Ui::open();
+ let mut ui=Ui::open(unsafe { Presentation::claim() });
  loop{
   ui.pause();
   if ui.load_image(None).is_err(){break;}
@@ -342,8 +335,8 @@ pub extern "C" fn tiny_game_run(){
   let Some((message,narrative))=play_story(&mut ui,portuguese)else{break;};
   if !ui.ending_menu(message,narrative.as_deref()){break;}
   ui.hold_for_io();
-  unsafe{tiny_music_stop();}
+  ui.presentation.stop_score();
  }
- ui.close();
+ ui.presentation.close();
 }
 fn main(){unsafe{tiny_game_stack();}}

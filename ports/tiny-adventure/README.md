@@ -41,12 +41,44 @@ XROAR="$PWD/build/tiny-adventure-raster-trace/build/src/xroar" \
 The raster check covers both Wobblemode fields, footer pixels, scrolling and
 selected DAC timings. The Disk 2 fixture checks the disk swap and boot path.
 
+### Memory and error paths
+
+Enable input and instruction-boundary stack observation in the same local emulator:
+
+```sh
+python3 tools/setup_stack_profiler.py --with-input --source .sources/xroar
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
+  --resources --output build/goblin/measure-en
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
+  --resources --terminal --output build/goblin/measure-restart
+```
+
+The release at `caf4254` peaked at 2,288 bytes of the 4,096-byte Rust heap
+on the English VAULT route, 2,096 bytes on the Portuguese Disk 2 route,
+and 912 bytes on English restart. All three reached the same 973-byte
+game-stack peak, left no live Rust allocations on return and recorded
+zero allocation failures. The stack measurement starts at the Rust game
+entry and stops before the trampoline restores BASIC's stack. Heap peaks
+count 16-byte arena blocks. They exclude firmware storage and narration.
+
+The story error tests damage only the emulator's private disk copy. Both
+show an error menu and verify Disk BASIC continues after **1**:
+
+```sh
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
+  --story-fault missing --output build/goblin/check-missing
+python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
+  --story-fault truncated --output build/goblin/check-truncated
+```
+
 ## Release inputs
 
 The builder packs the English and Portuguese story CSVs into `SCENES.DAT`.
 It takes rows 48–191 of each scene's 256×192 DECB image and stores them in
 `WOBBLE.DAT`. The raster displays the crop over a 48-line PMODE4 footer
-with 40 text columns. The opening title uses the distinct console crop
+with 40 text columns. The private `Presentation` owner controls the SAM, PIA and
+DAC together. Holding a field pauses the player before disk I/O, and publishing a
+new field lets the native raster resume audio on schedule. The opening title uses the distinct console crop
 packaged as `TITLE.DAT`. VAULT uses `SC39-WOBBLE.BIN`, sourced from
 `originals/vault-blue-tunic.png`. See the [artwork notes](../../tiny_adventure/assets/README.txt)
 and [music and narration notes](music/README.md).

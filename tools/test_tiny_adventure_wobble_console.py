@@ -39,11 +39,13 @@ def run(build: Path, assets: Path):
         assert bundle[start:start + 4608] == crop
 
     app = (build / "source/src/main.rs").read_text()
+    presentation = build / "source/src/presentation.rs"
+    controls = presentation.read_text() if presentation.is_file() else app
     driver = (build / "source/src/wobble_console.S").read_text()
     symbols = (build / "game/program.map").read_text(errors="replace")
     assert "FRAME:*mut u8=0x0fe0" in app
     assert "FOOTER:*mut u8=0x2200" in app
-    assert "*4608" in app and "tiny_wobble_tick()" in app
+    assert "*4608" in app and "tiny_wobble_tick()" in controls
     footer_kernel = driver.split("tiny_wobble_to_pmode:", 1)[1].split("tiny_wobble_scan:", 1)[0]
     assert not any(("<$%02x" % address) in footer_kernel for address in range(0xc6, 0xd4)), (
         "the visible footer must keep the SAM base fixed"
