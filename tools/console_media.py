@@ -71,7 +71,9 @@ def assemble_l2(output,name):
     return binary
 
 
-def prepare(profile,output):
+def prepare(profile,output, *, reject_alternate=False):
+    if reject_alternate and profile != 'nitros9-l1':
+        raise ValueError('palette fault fixture requires NitrOS-9 Level 1')
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
     source=ROOT/PROFILES[profile]['boot']
     disk=output/'boot.dsk'
@@ -82,7 +84,7 @@ def prepare(profile,output):
         subprocess.run([str(utility),*map(str,args)],check=True,stdout=subprocess.DEVNULL)
     run('copy','-r',str(source)+',OS9Boot',original)
     if profile=='nitros9-l1':
-        build_sg(output/'driver');replacement={'CoVDG':(output/'driver/covdg').read_bytes()}
+        build_sg(output/'driver', reject_alternate=reject_alternate);replacement={'CoVDG':(output/'driver/covdg').read_bytes()}
     elif profile=='nitros9-l2':
         replacement={name:assemble_l2(output/'drivers',name).read_bytes()for name in ['covdg','v1']}
         replacement['Term']=assemble_l2(output/'drivers','term_vdg').read_bytes()
@@ -123,4 +125,5 @@ def prepare(profile,output):
 if __name__=='__main__':
     import argparse
     p=argparse.ArgumentParser(__doc__);p.add_argument('--profile',choices=['nitros9-l1','nitros9-l2'],required=True);p.add_argument('--output',type=Path,required=True)
-    a=p.parse_args();print(prepare(a.profile,a.output))
+    p.add_argument('--reject-alternate-palette',action='store_true',help='test media only: reject alternate bitmap SetStat')
+    a=p.parse_args();print(prepare(a.profile,a.output,reject_alternate=a.reject_alternate_palette))

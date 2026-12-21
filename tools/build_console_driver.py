@@ -32,13 +32,21 @@ def patched_source(source, extension):
     return source
 
 
-def build(output):
+def build(output, *, reject_alternate=False):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     source = ROOT / '.sources/nitros9/level1/coco1/modules/covdg.asm'
     extension = ROOT / 'runtime/console_sg12_sg24.inc'
     generated = output / 'covdg-console.asm'
-    generated.write_text(patched_source(source.read_text(), extension.read_text()))
+    driver_extension = extension.read_text()
+    if reject_alternate:
+        anchor = "ConsoleBitmap       puls      a"
+        if driver_extension.count(anchor) != 1:
+            raise ValueError("palette fault fixture anchor changed")
+        driver_extension = driver_extension.replace(
+            anchor, anchor + "\n                    bita      #8\n                    bne       ConsoleBad",
+        )
+    generated.write_text(patched_source(source.read_text(), driver_extension))
     defs = ROOT / '.sources/nitros9/defs'
     command = [str(ROOT / '.sources/lwtools/lwasm/lwasm'), '--6809', '--format=os9',
                '--no-warn=ifp1', '--pragma=pcaspcr,nosymbolcase,condundefzero,undefextern,dollarnotlocal,noforwardrefmax',
@@ -49,7 +57,7 @@ def build(output):
     subprocess.run(command, check=True, cwd=output)
     evidence = dict(module='CoVDG', level=1, cpu='6809', abi={'getstat':204,'magic':17236,'version':2},
                     sources_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [source, extension, Path(__file__)]},
-                    module_bytes=(output / 'covdg').stat().st_size,
+                    rejects_alternate_palette=reject_alternate, module_bytes=(output / 'covdg').stat().st_size,
                     module_sha256=hashlib.sha256((output / 'covdg').read_bytes()).hexdigest(),
                     command=command, installed=False, execution='NOT_RUN')
     (output / 'build.json').write_text(json.dumps(evidence, indent=2) + '\n')

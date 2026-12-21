@@ -24,7 +24,7 @@ def audit_execution(folder):
             for line in mapfile.read_text().splitlines():
                 match=re.match(r'\s*([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)\s+\d+\s+(\.text|\.rodata|\.data|\.bss)\s*$',line)
                 if match:footprints[match[3]]=dict(address=int(match[1],16),bytes=int(match[2],16))
-        manifests=[json.loads((ROOT/name).read_text())for name in ['tests/console.json','tests/console_os9.json','tests/console_input.json']]
+        manifests=[json.loads((ROOT/name).read_text())for name in ['tests/console.json','tests/console_os9.json','tests/console_input.json','tests/console_os9_faults.json']]
         sources={case['id']:ROOT/case.get('source','tests/cases/'+case['id']+'.rs')for manifest in manifests for case in manifest}
         source=sources[data['id']]
         if 'source_sha256'in data and source.exists() and hashlib.sha256(source.read_bytes()).hexdigest()!=data['source_sha256']:failures.append('stale '+str(source))
@@ -88,6 +88,13 @@ def main():
         selection=['--group','console_display']if short=='l1'else['--case','console_os9_display']
         run('display-'+short,[*common,'--manifest','tests/console_os9.json',*selection,'--target','os9','--os9-profile',profile,'--results-dir',folder],
             dict(target_env,OS9_BOOT_DSK=str(media/'boot.dsk')),folder)
+    fault_media=out/'media'/'palette-fault-l1'
+    if run('media-palette-fault-l1',[sys.executable,'tools/console_media.py','--profile','nitros9-l1',
+                                    '--reject-alternate-palette','--output',fault_media]):
+        folder=out/'display-palette-fault-l1'
+        run('display-palette-fault-l1',[*common,'--manifest','tests/console_os9_faults.json',
+                                       '--target','os9','--os9-profile','nitros9-l1','--results-dir',folder],
+            dict(target_env,OS9_BOOT_DSK=str(fault_media/'boot.dsk')),folder)
     persist()
     return 1 if failures else 0
 
