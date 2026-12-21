@@ -14,6 +14,34 @@ unsafe extern "C" {
 #[doc = "PT: Interface pública `Os9Level`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Os9Level`; see the module contract and bilingual reference."]
 pub enum Os9Level { One, Two }
 
+/// The driver screen requested through GetStat.
+#[derive(Clone,Copy)]
+pub enum VdgScreen { Alpha, Graphics }
+
+/// The color depth accepted by the VDG driver's graphics request.
+#[derive(Clone,Copy)]
+pub enum VdgGraphics { TwoColors, FourColors }
+
+/// A driver extension mode selection, in SAM/PIA terms.
+#[derive(Clone,Copy)]
+pub enum VdgSelection {
+    ExtendedSemigraphics { sam: u8 },
+    Packed { pia: u8, sam: u8 },
+}
+
+#[derive(Clone,Copy)]
+pub struct VdgCursor { pub column: u8, pub row: u8 }
+
+/// Probe the companion driver without changing the display mode.
+pub fn vdg_extension(file:&File)->Result<Option<u16>> {
+    let path=u8::try_from(file.as_raw_fd()).map_err(|_|Error::InvalidInput)?;
+    match stat(path,false,0xcc,0,0) {
+        Ok(reply) if word(&reply,4)==0x4354=>Ok(Some(word(&reply,6))),
+        Ok(_)|Err(Error::Os(208))=>Ok(None),
+        Err(error)=>Err(error),
+    }
+}
+
 // Level 2's documented process-descriptor DAT image starts at $40. Obtain a
 // copy through F$GPrDsc, never by reading hardware or a kernel address.
 fn dat_image() -> Result<[u16; 8]> {
@@ -43,6 +71,19 @@ pub fn record(&mut self) -> Result<()> {
             }
         }
         Ok(())
+    }
+
+    /// Acquire a screen from the SCF driver and record its DAT allocations
+    /// even when the driver reports failure.
+    ///
+    /// # Safety
+    /// The caller owns the VDG session and no other DAT allocations may occur
+    /// between constructing this tracker, acquiring screens and recording.
+    pub unsafe fn acquire_screen(&mut self,session:&Session,screen:VdgScreen)->Result<u16>{
+        let code=match screen{VdgScreen::Alpha=>0x1c,VdgScreen::Graphics=>0x12};
+        let result=stat(session.path()?,false,code,0,0);
+        self.record()?;
+        Ok(word(&result?,4))
     }
 
 #[doc = "PT: Operação `release`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `release`; arguments and return follow the signature under the type contract in the library guide."]
@@ -136,4 +177,49 @@ impl Drop for Session { fn drop(&mut self) { let _ = self.close(); } }
 impl Session {
     /// PT: Leitura binária do caminho. EN: Binary path read.
     pub fn read(&mut self, bytes:&mut[u8])->Result<usize>{crate::io::native::read(self.path()? as i16,bytes)}
+}
+
+impl Session {
+    pub fn prepare_vdg(&self,level:Os9Level)->Result<()> {
+        if level==Os9Level::Two { output(self.path()?,&[27,0x21])?; }
+        Ok(())
+    }
+
+    pub fn vdg_extension(&self)->Result<Option<u16>> {
+        vdg_extension(self.file.as_ref().ok_or(Error::Closed)?)
+    }
+
+    pub fn vdg_cursor(&self)->Result<VdgCursor> {
+        let cursor=stat(self.path()?,false,0x25,0,0)?;
+        Ok(VdgCursor {
+            column:word(&cursor,4).saturating_sub(32).min(31) as u8,
+            row:word(&cursor,6).saturating_sub(32).min(15) as u8,
+        })
+    }
+
+    pub fn set_vdg_cursor(&self,cursor:VdgCursor)->Result<()> {
+        if cursor.column>=32||cursor.row>=16{return Err(Error::InvalidInput);}
+        output(self.path()?,&[2,cursor.column+32,cursor.row+32])
+    }
+
+    pub fn set_vdg_cursor_visible(&self,visible:bool)->Result<()> {
+        output(self.path()?,&[5,32+visible as u8])
+    }
+
+    pub fn set_vdg_graphics(&self,mode:VdgGraphics,alternate:bool)->Result<()> {
+        let request=[self.path()?,matches!(mode,VdgGraphics::FourColors) as u8,if alternate{4}else{0}];
+        status(unsafe{coco_console_os9_graphics(request.as_ptr())})
+    }
+
+    pub fn select_vdg_extension(&self,mode:VdgSelection)->Result<()> {
+        let value=match mode {
+            VdgSelection::ExtendedSemigraphics{sam} if sam<=7=>sam as u16,
+            VdgSelection::Packed{pia,sam} if sam<=7=>((pia as u16)<<8)|sam as u16,
+            _=>return Err(Error::InvalidInput),
+        };
+        stat(self.path()?,true,0xcc,value,0)?;
+        Ok(())
+    }
+
+    pub fn leave_vdg_graphics(&self)->Result<()> { output(self.path()?,&[18]) }
 }

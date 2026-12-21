@@ -80,6 +80,7 @@ impl<'a,M:VideoMode> Surface<'a,M>{
     }
     /// Draw a one-pixel outline in native coordinates. The bounds must be
     /// entirely inside the surface. Empty rectangles do nothing.
+    /// If an SG color conflict occurs, earlier edges can remain drawn.
     pub fn outline(&mut self,x:u16,y:u16,width:u16,height:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{
         if width==0||height==0{return Ok(());}
         if x>=M::WIDTH||y>=M::HEIGHT||width>M::WIDTH-x||height>M::HEIGHT-y{return Err(Error::InvalidInput);}
@@ -94,10 +95,21 @@ impl<'a,M:VideoMode> Surface<'a,M>{
     }
 
     /// PT: Preenche intervalo horizontal nativo [x,x+width). EN: Fill a native horizontal span.
+    /// With RejectConflict, checks all SG groups before changing the span.
     pub fn span(&mut self,x:u16,y:u16,width:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{
         if y>=M::HEIGHT||x>M::WIDTH||width>M::WIDTH-x{return Err(Error::InvalidInput);}
         let end=x+width;let mut at=x;
         let group=if M::KIND==0{8}else if M::KIND==1{4}else{2};
+        if M::KIND>=2&&policy==ColorConflictPolicy::RejectConflict&&color.code()&8!=0{
+            let mut first=x;
+            let wanted=(color.code()&7)<<4;
+            while first<end{
+                let(offset,mask,_)=Self::address(first,y);
+                let old=unsafe{read_volatile(self.memory.as_ptr().add(offset))};
+                if old&15&!mask!=0&&old&0x70!=wanted{return Err(Error::ColorConflict);}
+                first=(first|1)+1;
+            }
+        }
         while at<end && at%group!=0{self.write_pixel(at,y,color,policy)?;at+=1;}
         // SG4 shares attributes vertically; SG reject/preserve must inspect groups.
         if M::KIND<2 || (M::KIND==3&&policy==ColorConflictPolicy::RecolorGroup){
@@ -110,10 +122,11 @@ impl<'a,M:VideoMode> Surface<'a,M>{
         while at<end{self.write_pixel(at,y,color,policy)?;at+=1;}Ok(())
     }
     /// PT: Cópia com sobreposição, em coordenadas nativas. EN: Overlap-safe native copy.
+    /// An SG color conflict can leave earlier destination pixels changed.
     pub fn copy_within(&mut self,from:(u16,u16),size:(u16,u16),to:(u16,u16),policy:ColorConflictPolicy)->Result<()>{
         for p in [from,to]{if p.0>M::WIDTH||p.1>M::HEIGHT||size.0>M::WIDTH-p.0||size.1>M::HEIGHT-p.1{return Err(Error::InvalidInput);}}
         let unit=if M::KIND==0{8}else if M::KIND==1{4}else{2};
-        if M::KIND!=2 && from.0%unit==0&&to.0%unit==0&&size.0%unit==0{
+        if (M::KIND<2||M::KIND==3&&policy==ColorConflictPolicy::RecolorGroup) && from.0%unit==0&&to.0%unit==0&&size.0%unit==0{
             let stride=M::BUFFER_BYTES/M::HEIGHT as usize;
             for step in 0..size.1 as usize{let y=if to.1>from.1{size.1 as usize-1-step}else{step};
                 // SAFETY: Both rectangles were checked above and this path

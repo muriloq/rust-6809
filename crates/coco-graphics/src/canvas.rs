@@ -136,10 +136,14 @@ pub fn rect(&mut self,r:Rect,color:M::Color)->Result<()>{
         self.ellipse_with_poll(Rect::new(x as i16,y as i16,d,d),color,filled,cancel)
     }
     /// PT: Zoom mínimo que representa cada pixel da fonte. EN: Minimum zoom retaining every font pixel.
-    pub fn minimum_text_zoom(&self)->u8{ceil(self.width as i32,M::WIDTH as i32).max(ceil(self.height as i32,M::HEIGHT as i32))as u8}
+    pub fn minimum_text_zoom(&self)->u16{
+        self.width.div_ceil(M::WIDTH).max(self.height.div_ceil(M::HEIGHT))
+    }
     /// PT: Texto com escala uniforme; None escolhe zoom mínimo. EN: Uniformly scaled text; None chooses minimum zoom.
     pub fn text(&mut self,origin:Point,text:&str,font:&Font<'_>,foreground:M::Color,background:Option<M::Color>,zoom:Option<u8>)->Result<()>{
-        let zoom=zoom.unwrap_or(self.minimum_text_zoom());if zoom==0||zoom<self.minimum_text_zoom(){return Err(Error::InvalidInput);}
+        let minimum=self.minimum_text_zoom();
+        let zoom=zoom.map(u16::from).unwrap_or(minimum);
+        if zoom<minimum{return Err(Error::InvalidInput);}
         let mut x=origin.x as i32;let mut y=origin.y as i32;
         for ch in text.chars(){if ch=='\n'{x=origin.x as i32;y+=font.height()as i32*zoom as i32;continue;}
             let glyph=if ch as u32>255{b'?'}else{ch as u8};
@@ -153,11 +157,17 @@ pub fn rect(&mut self,r:Rect,color:M::Color)->Result<()>{
     }
     /// PT: Bitmap monocromático MSB, linhas com stride explícito. EN: MSB monochrome bitmap with explicit row stride.
     pub fn bitmap(&mut self,origin:Point,size:(u16,u16),stride:usize,bytes:&[u8],foreground:M::Color,background:Option<M::Color>)->Result<()>{
-        if stride<(size.0 as usize+7)/8||stride.checked_mul(size.1 as usize).is_none_or(|n|n>bytes.len()){return Err(Error::BufferTooSmall);}
-        for y in 0..size.1{for x in 0..size.0{
+        if stride<usize::from(size.0).div_ceil(8)||stride.checked_mul(size.1 as usize).is_none_or(|n|n>bytes.len()){
+            return Err(Error::BufferTooSmall);
+        }
+        let left=(-i32::from(origin.x)).max(0).min(i32::from(size.0)) as u16;
+        let top=(-i32::from(origin.y)).max(0).min(i32::from(size.1)) as u16;
+        let right=(i32::from(self.width)-i32::from(origin.x)).max(0).min(i32::from(size.0)) as u16;
+        let bottom=(i32::from(self.height)-i32::from(origin.y)).max(0).min(i32::from(size.1)) as u16;
+        for y in top..bottom{for x in left..right{
             let c=if bytes[y as usize*stride+x as usize/8]&(0x80>>(x%8))!=0{Some(foreground)}else{background};
             let px=origin.x as i32+x as i32;let py=origin.y as i32+y as i32;
-            if let Some(c)=c{if px<=i16::MAX as i32&&py<=i16::MAX as i32{self.fill_rect(Rect::new(px as i16,py as i16,1,1),c)?;}}
+            if let Some(c)=c{self.fill_rect(Rect::new(px as i16,py as i16,1,1),c)?;}
         }}Ok(())
     }
 }

@@ -1,5 +1,5 @@
-use core::ptr::{read_volatile,write_volatile};
-use coco_runtime::{basic::Firmware,critical};
+use core::ptr::read_volatile;
+use coco_runtime::{basic::Firmware,hardware};
 use crate::{Input,Key,Result};
 /// Firmware keyboard input. This borrows a firmware ownership token so another
 /// firmware client cannot read the keyboard concurrently through safe Rust.
@@ -70,58 +70,21 @@ impl<'a> MatrixKeyboard<'a> {
     pub fn firmware_mut(&mut self) -> &mut Firmware { self.firmware }
 }
 
-/// Strobe one low output at a time. Other columns remain high impedance
-/// so two keys on the same row cannot connect low and high outputs.
 fn matrix_key() -> Option<MatrixKey> {
-    critical::with(|_| unsafe {
-        let control = 0xff03 as *mut u8;
-        let columns = 0xff02 as *mut u8;
-        let rows = 0xff00 as *const u8;
-        let saved_control = read_volatile(control);
-        let data_select = (saved_control & 0x3f) | 4;
-        let direction_select = data_select & !4;
-
-        write_volatile(control, data_select);
-        let saved_latch = read_volatile(columns);
-        write_volatile(control, direction_select);
-        let saved_direction = read_volatile(columns);
-        write_volatile(columns, 0);
-        write_volatile(control, data_select);
-        write_volatile(columns, 0);
-        write_volatile(control, direction_select);
-
-        let shift_column = read_column(columns, rows, 0x80);
-        let shift = shift_column & 0x40;
-        let mut key = None;
-        for column in 0..8 {
-            let pressed = if column == 7 {
-                shift_column & !0x40
-            } else {
-                read_column(columns, rows, 1u8 << column)
-            };
-            if pressed != 0 {
-                key = Some(MatrixKey(column | (pressed.trailing_zeros() as u8) << 3 | shift));
-                break;
-            }
+    let mut shift_column=0;
+    let mut key=None;
+    // SAFETY: MatrixKeyboard holds the exclusive firmware token.
+    unsafe { hardware::scan_keyboard(|column,pressed| {
+        if column==7 {
+            shift_column=pressed;
+        } else if pressed!=0 {
+            key=Some(MatrixKey(column|(pressed.trailing_zeros() as u8)<<3|(shift_column&0x40)));
+            return true;
         }
-
-        write_volatile(columns, 0);
-        write_volatile(control, data_select);
-        write_volatile(columns, saved_latch);
-        write_volatile(control, direction_select);
-        write_volatile(columns, saved_direction);
-        write_volatile(control, saved_control & 0x3f);
-        key
-    })
-}
-
-unsafe fn read_column(columns: *mut u8, rows: *const u8, output: u8) -> u8 {
-    unsafe {
-        write_volatile(columns, output);
-        // Reads of the control register leave the PIA interrupt flag alone.
-        let control = 0xff03 as *const u8;
-        let _ = read_volatile(control);
-        let _ = read_volatile(control);
-        !read_volatile(rows) & 0x7f
+        false
+    }); }
+    if key.is_none()&&shift_column&0x3f!=0 {
+        key=Some(MatrixKey(7|((shift_column&0x3f).trailing_zeros() as u8)<<3|(shift_column&0x40)));
     }
+    key
 }

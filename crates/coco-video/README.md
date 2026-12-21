@@ -10,17 +10,29 @@ EN: A `no_std` library for the Tandy Color Computer. See the bilingual guides fo
 - [Exemplos / Examples](../../docs/en/examples.md)
 - [Validação / Validation](../../docs/en/validation.md)
 
+## Capacidades / Capabilities
+
+PT: Consulte `hdb::Machine::capabilities()` ou `os9::Os9Display::probe()`
+antes de abrir o vídeo. Com o vídeo aberto, use `VideoMemory::capabilities()`
+para consultar os modos, os conjuntos de cores e a troca no VSYNC que a
+implementação oferece.
+
+EN: Use `hdb::Machine::capabilities()` or `os9::Os9Display::probe()` before
+opening the display. Once open, use `VideoMemory::capabilities()` to query the
+modes, color sets and VSYNC presentation that the implementation offers.
+
 ## Duas páginas / Double buffering
 
 PT: Em Disk BASIC, `hdb::DoubleBuffer::claim` recebe duas páginas reservadas
 pelo programa, alinhadas em 512 bytes e com espaço para o modo ativo. O
 empréstimo via `VideoMemory` acessa a página oculta. `present()` troca
 as páginas e aplica o conjunto de cores no VSYNC. Use `back_index()` para
-selecionar o cache associado à página de desenho. Em timeout, a página
-visível e o conjunto de cores pendente são preservados.
+selecionar o cache associado à página de desenho. Se o VSYNC não chegar,
+`present()` retorna `Error::TimedOut` e preserva a página visível e o conjunto
+de cores pendente.
 
 EN: On Disk BASIC, `hdb::DoubleBuffer::claim` takes two application-reserved
 pages aligned to 512 bytes and sized for the active mode. `VideoMemory`
 accesses the hidden page. `present()` swaps the pages and applies the color
 set at VSYNC. `back_index()` identifies the drawing page for per-page caches.
-A timeout preserves the visible page and the pending color set.
+`Error::TimedOut` preserves the visible page and the pending color set.

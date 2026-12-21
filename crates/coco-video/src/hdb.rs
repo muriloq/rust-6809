@@ -3,6 +3,18 @@ use crate::*;
 use core::{marker::PhantomData,ptr::{read_volatile,write_volatile}};
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Machine{Coco12,Coco3Compatibility}
+impl Machine {
+    /// Query SAM modes before claiming any display memory.
+    pub fn capabilities(self)->VideoCapabilities {
+        let mut modes=VideoCapabilities::default();
+        for mode in [Mode::Vdg,Mode::Pmode0,Mode::Pmode1,Mode::Pmode2,Mode::Pmode3,Mode::Pmode4,Mode::Sg4,
+                     Mode::Sg8,Mode::Sg12,Mode::Sg24] {
+            if self==Self::Coco12||!mode.extended_sg(){modes=modes.with_mode(mode,true);}
+        }
+        modes.vsync_present=true;
+        modes
+    }
+}
 #[derive(Clone,Copy,Debug)]
 pub struct VideoState{pub mode:Mode,pub address:u16}
 impl VideoState{pub const BASIC:Self=Self{mode:Mode::Vdg,address:0x400};}
@@ -89,7 +101,7 @@ impl<'a> DoubleBuffer<'a> {
     pub fn present(&mut self) -> Result<()> {
         if self.front.closed { return Err(Error::Closed); }
         coco_runtime::critical::with(|_| {
-            if !unsafe { coco_runtime::hardware::wait_for_vsync() } { return Err(Error::Unsupported); }
+            if !unsafe { coco_runtime::hardware::wait_for_vsync() } { return Err(Error::TimedOut); }
             core::mem::swap(&mut self.front.memory, &mut self.back);
             self.front.config.color_set = self.color;
             let mode = self.front.mode;
@@ -102,6 +114,11 @@ impl<'a> DoubleBuffer<'a> {
 
 impl VideoMemory for DoubleBuffer<'_> {
     fn mode(&self) -> Mode { self.front.mode }
+    fn capabilities(&self) -> VideoCapabilities {
+        let mut caps=VideoCapabilities::default().with_mode(self.mode(),true);
+        caps.vsync_present=true;
+        caps
+    }
     fn memory(&self) -> Result<&[u8]> {
         if self.front.closed { Err(Error::Closed) } else { Ok(self.back) }
     }
@@ -123,6 +140,7 @@ unsafe fn select(mode:Mode,address:u16,pia:u8){unsafe{
 }}
 impl VideoMemory for HdbDisplay<'_>{
     fn mode(&self)->Mode{self.mode}
+    fn capabilities(&self)->VideoCapabilities{VideoCapabilities::default().with_mode(self.mode,true)}
     fn memory(&self)->Result<&[u8]>{if self.closed{Err(Error::Closed)}else{Ok(self.memory)}}
     fn memory_mut(&mut self)->Result<&mut[u8]>{if self.closed{Err(Error::Closed)}else{Ok(self.memory)}}
     fn set_color_set(&mut self,set:ColorSet)->Result<()>{

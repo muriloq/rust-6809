@@ -1,6 +1,6 @@
 //! Firmware-backed CoCo 1/2 drivers. IRQ callbacks must not call firmware or allocate.
 use core::{marker::PhantomData,ptr::{read_volatile as read,write_volatile as write}};
-use crate::critical;
+use crate::{critical,hardware::DacState};
 #[cfg(coco_all_ram)]
 unsafe extern "C" { fn coco_banked_basic_validate(kind:u8)->u16; }
 unsafe extern "C"{
@@ -134,13 +134,7 @@ pub fn joysticks(&mut self)->Joysticks{let mut b=[0;5];unsafe{coco_basic_joystic
 
 #[doc = "PT: Operação `audio`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `audio`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn audio(&mut self)->Audio<'_>{
-  let saved=critical::with(|_|unsafe{
-   let ca=read(0xff01 as*const u8);let cb=read(0xff03 as*const u8);let gate=read(0xff23 as*const u8);let dac_ctrl=read(0xff21 as*const u8);
-   write(0xff21 as*mut u8,dac_ctrl|4);let value=read(0xff20 as*const u8);
-   write(0xff21 as*mut u8,dac_ctrl&!4);let ddr=read(0xff20 as*const u8);write(0xff20 as*mut u8,ddr|0xfc);write(0xff21 as*mut u8,dac_ctrl|4);
-   write(0xff01 as*mut u8,ca&!8);write(0xff03 as*mut u8,cb&!8);write(0xff23 as*mut u8,gate|8);
-   [ca,cb,gate,dac_ctrl,value,ddr]
-  });Audio{_firmware:self,saved}
+  Audio{_firmware:self,state:DacState::acquire()}
  }
 }
 
@@ -246,15 +240,13 @@ pub fn fix(&mut self,x:&BasicFloat)->Result<BasicFloat,Error>{self.unary(7,x)}
 
 
 #[doc = "PT: Interface pública `Audio`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Audio`; see the module contract and bilingual reference."]
-pub struct Audio<'a>{_firmware:&'a mut Firmware,saved:[u8;6]}
+pub struct Audio<'a>{_firmware:&'a mut Firmware,state:DacState}
 impl Audio<'_>{
-#[doc = "PT: Operação `sample`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `sample`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn sample(&mut self,value:u8)->Result<(),Error>{if value>63{return Err(Error::OutOfRange);}critical::with(|_|unsafe{let old=read(0xff20 as*const u8);write(0xff20 as*mut u8,(old&3)|(value<<2));});Ok(())}}
-impl Drop for Audio<'_>{fn drop(&mut self){critical::with(|_|unsafe{
- write(0xff21 as*mut u8,self.saved[3]|4);write(0xff20 as*mut u8,self.saved[4]);
- write(0xff21 as*mut u8,self.saved[3]&!4);write(0xff20 as*mut u8,self.saved[5]);write(0xff21 as*mut u8,self.saved[3]);
- for (address,old) in [(0xff01,self.saved[0]),(0xff03,self.saved[1]),(0xff23,self.saved[2])]{let current=read(address as*const u8);write(address as*mut u8,(current&!8)|(old&8));}
-});}}
+    /// Write one six-bit DAC sample.
+    pub fn sample(&mut self,value:u8)->Result<(),Error>{
+        self.state.sample(value).map_err(|_|Error::OutOfRange)
+    }
+}
 
 #[cfg(test)]
 mod tests{

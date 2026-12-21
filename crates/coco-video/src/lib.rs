@@ -22,10 +22,10 @@ pub mod display;
 pub mod hdb;
 #[cfg(target_os="os9")]
 pub mod os9;
-pub use display::{ColorSet,DisplayConfig,MemoryBuffer,VideoMemory};
+pub use display::{ColorSet,DisplayConfig,MemoryBuffer,VideoCapabilities,VideoMemory};
 /// PT: Erros de vídeo. EN: Video errors.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum Error{InvalidInput,BufferTooSmall,Unsupported,Closed,Io(coco_runtime::io::Error),Graphics(coco_graphics::Error)}
+pub enum Error{InvalidInput,BufferTooSmall,Unsupported,TimedOut,Closed,Io(coco_runtime::io::Error),Graphics(coco_graphics::Error)}
 impl From<coco_runtime::io::Error>for Error{fn from(e:coco_runtime::io::Error)->Self{Self::Io(e)}}
 impl From<coco_graphics::Error>for Error{fn from(e:coco_graphics::Error)->Self{Self::Graphics(e)}}
 pub type Result<T>=core::result::Result<T,Error>;
