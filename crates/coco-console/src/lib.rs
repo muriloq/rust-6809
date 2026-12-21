@@ -31,7 +31,7 @@ pub mod native;
 #[doc = "PT: Interface pública `platform`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `platform`; see the module contract and bilingual reference."]
 pub mod platform;
 pub use terminal::{Batch, Erase, Terminal};
-pub use input::{Input, Key, KeyEncoding, Keyboard, LineEnd, LineRead, NoInput, ReaderInput};
+pub use input::{Input, Key, KeyEncoding, KeyEvent, KeyRepeat, Keyboard, LineEnd, LineRead, NoInput, ReaderInput};
 
 
 #[doc = "PT: Interface pública `Result`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Result`; see the module contract and bilingual reference."]

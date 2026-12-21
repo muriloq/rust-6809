@@ -123,6 +123,19 @@ atributo é ignorado. `glyph_rows` resolve glifo/fallback uma vez; os
 renderizadores respeitam `ink_width`/`ink_height`. O demo habilita minúsculas e
 negrito somente na fonte 5×7. A 3×5 preserva maiúsculas com acentos portugueses.
 
+### Subjanelas e teclado
+
+`display::Subwindow::new(&mut renderer, origin, size)` empresta um retângulo
+validado em coordenadas locais. Use o tamanho da subjanela ao criar um
+`DocumentView` para que a quebra e a rolagem fiquem dentro dela. Fechar a
+subjanela oculta o cursor e atualiza a saída. O renderizador pai continua aberto.
+
+Em Disk BASIC, `platform::MatrixKeyboard` devolve a identidade da tecla física,
+o estado de Shift e o byte que o BASIC conseguiu decodificar. A varredura ativa
+uma coluna por vez. `KeyRepeat` recebe os ticks do programa e emite
+`KeyEvent::Press` ou `KeyEvent::Repeat`. A aplicação escolhe os atalhos, quais
+ações podem se repetir e quais eventos emitem som.
+
 ### Consulta de atributos
 
 Use `terminal.capabilities()` ou consulte o renderizador configurado por

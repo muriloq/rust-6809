@@ -65,3 +65,28 @@ pub fn disable_dac(&mut self) {unsafe{let c=read(0xff23);write(0xff23,(c&0xc7)|0
 }
 unsafe fn read(address:usize)->u8 {unsafe{read_volatile(address as *const u8)}}
 unsafe fn write(address:usize,value:u8){unsafe{write_volatile(address as *mut u8,value);}}
+
+
+/// Wait for a new falling FS edge so a video page can be selected before
+/// the next SAM reload. Restores the PIA control register on success or timeout.
+///
+/// # Safety
+/// The caller must own PIA0 B and its FS interrupt source. IRQ and FIRQ must
+/// stay masked while polling and through any hardware update at that edge.
+pub unsafe fn wait_for_vsync() -> bool {
+    unsafe {
+        let control = read(0xff03);
+        write(0xff03, (control & 0x3c) | 4);
+        let _ = read(0xff02);
+        let mut edge = false;
+        for _ in 0..8192u16 {
+            if read(0xff03) & 0x80 != 0 {
+                edge = true;
+                break;
+            }
+        }
+        let _ = read(0xff02);
+        write(0xff03, control & 0x3f);
+        edge
+    }
+}

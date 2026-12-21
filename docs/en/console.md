@@ -123,6 +123,19 @@ ignored when disabled. `glyph_rows` resolves the raw glyph/fallback once;
 renderers honor `ink_width`/`ink_height`. The demo enables lowercase and bold
 only on its 5×7 face. Its 3×5 face retains uppercase Portuguese diacritics.
 
+### Subwindows and keyboard
+
+`display::Subwindow::new(&mut renderer, origin, size)` borrows a checked
+rectangle and uses local coordinates. Use the subwindow size when creating a
+`DocumentView` to wrap and scroll within it. Closing the subwindow hides its
+cursor and flushes output. The parent renderer stays open.
+
+On Disk BASIC, `platform::MatrixKeyboard` returns the physical key identity,
+Shift state, and any byte decoded by BASIC. The scanner drives one column at
+a time. `KeyRepeat` uses application-supplied ticks and emits `KeyEvent::Press`
+or `KeyEvent::Repeat`. The application selects shortcuts, repeatable actions,
+and which events make a sound.
+
 ### Querying effective attributes
 
 Query `terminal.capabilities()` or call `CellRenderer::capabilities()` on a

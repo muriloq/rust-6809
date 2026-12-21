@@ -121,6 +121,12 @@ lookup, including unused margins and partial bottom rows. Glyphs stay cached;
 a prepared page can be recolored without redrawing its glyphs. The native VDG
 uses its hardware inverse attribute for text and the border.
 
+The demo borrows the inner rectangle through `coco_console::display::Subwindow`
+and draws it with `DocumentView`. `coco_video::hdb::DoubleBuffer` owns the two
+reserved pages and presents on VSYNC. `MatrixKeyboard` and `KeyRepeat` supply
+the input events. The demo chooses CLEAR/Tab for focus, suppresses repeat for
+that action, and clicks for each emitted event.
+
 Each video page keeps its own glyph and style cache. Drawing goes only to the
 hidden page. A horizontal pan with the same vertical position skips stationary
 rows, and other updates redraw only changed cell rectangles. A full repaint is

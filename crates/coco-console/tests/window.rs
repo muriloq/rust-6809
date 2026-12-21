@@ -136,3 +136,52 @@ fn horizontal_pan_keeps_stationary_rows_and_both_sentence_tails() {
     view.pan(-32, -32);
     assert_eq!(view.position(), Position::new(0, 0));
 }
+
+#[test]
+fn subwindow_draws_a_wrapped_document_and_checks_its_local_bounds() {
+    use coco_console::display::Subwindow;
+
+    let sentinel = Cell::new(b'.', Style::DEFAULT);
+    let mut bytes = [sentinel; 24];
+    let mut display = CellDisplay::new(&mut bytes, Size::new(6, 4)).unwrap();
+    let origin = Position::new(2, 1);
+    assert!(Subwindow::new(&mut display, origin, Size::new(5, 2)).is_err());
+
+    let mut pane = Subwindow::new(&mut display, origin, Size::new(3, 2)).unwrap();
+    assert!(pane.capabilities().inverse);
+    let lines = [TextLine::new("ABC DE", Style::DEFAULT)];
+    let mut view = DocumentView::new(&lines, pane.size()).unwrap();
+    view.set_word_wrap(true);
+    view.draw(&mut pane, &mut [0; 6], &mut [coco_console::document::LineState::EMPTY; 2]).unwrap();
+
+    assert!(pane.draw_cell(Position::new(3, 0), Cell::BLANK).is_err());
+    assert!(pane.copy_cells(Position::new(2, 0), Size::new(2, 1), Position::new(0, 1)).is_err());
+    pane.copy_cells(Position::new(0, 0), Size::new(2, 1), Position::new(1, 0)).unwrap();
+    pane.cursor(Some(Position::new(1, 1))).unwrap();
+    assert_eq!(glyphs(&display), b"........AAB...DE .......");
+    assert_eq!(display.cursor_position(), Some(Position::new(3, 2)));
+}
+
+#[test]
+fn key_repeat_uses_caller_ticks_and_can_suppress_repeating_actions() {
+    let mut keys = KeyRepeat::new(3, 2);
+    assert_eq!(keys.update(Some(1), || Some((b'A', true))), Some(KeyEvent::Press(b'A')));
+    for _ in 0..2 {
+        keys.tick();
+        assert_eq!(keys.update(Some(1), || panic!("decoded the same held key")), None);
+    }
+    keys.tick();
+    assert_eq!(keys.update(Some(1), || None), Some(KeyEvent::Repeat(b'A')));
+    keys.tick();
+    assert_eq!(keys.update(Some(1), || None), None);
+    keys.tick();
+    assert_eq!(keys.update(Some(1), || None), Some(KeyEvent::Repeat(b'A')));
+
+    assert_eq!(keys.update(Some(2), || Some((b'B', false))), Some(KeyEvent::Press(b'B')));
+    for _ in 0..6 {
+        keys.tick();
+        assert_eq!(keys.update(Some(2), || None), None);
+    }
+    assert_eq!(keys.update(None, || None), None);
+    assert_eq!(keys.update(Some(2), || Some((b'B', false))), Some(KeyEvent::Press(b'B')));
+}

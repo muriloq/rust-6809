@@ -11,6 +11,12 @@ pub trait TextMemory{
     fn close(&mut self)->Result<()>{Ok(())}
 }
 impl TextMemory for &mut[u8]{fn bytes(&self)->Result<&[u8]>{Ok(self)}fn bytes_mut(&mut self)->Result<&mut[u8]>{Ok(self)}}
+#[cfg(all(feature="video",target_arch="mc6809",not(target_os="os9")))]
+impl TextMemory for coco_video::hdb::DoubleBuffer<'_> {
+    fn bytes(&self) -> Result<&[u8]> { Ok(coco_video::VideoMemory::memory(self)?) }
+    fn bytes_mut(&mut self) -> Result<&mut [u8]> { Ok(coco_video::VideoMemory::memory_mut(self)?) }
+    fn close(&mut self) -> Result<()> { Ok(coco_video::VideoMemory::close(self)?) }
+}
 /// PT: Console VDG 32×16, com glifos do hardware. EN: Hardware-glyph 32×16 VDG console.
 pub struct NativeVdgRenderer<B:TextMemory>{buffer:B,cursor:Option<Position>,closed:bool,reverse:bool}
 impl<B:TextMemory> NativeVdgRenderer<B>{

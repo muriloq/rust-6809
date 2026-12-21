@@ -51,6 +51,64 @@ impl CellRenderer for CellDisplay<'_> {
     fn cursor(&mut self, p: Option<Position>) -> Result<()> { self.cursor = p; Ok(()) }
 }
 
+/// A checked rectangular view of an existing renderer, in local coordinates.
+/// Pass its `size()` to `DocumentView::new` to wrap and pan within the rectangle.
+pub struct Subwindow<'a, B: CellRenderer + ?Sized> {
+    parent: &'a mut B,
+    origin: Position,
+    size: Size,
+}
+
+impl<'a, B: CellRenderer + ?Sized> Subwindow<'a, B> {
+    /// Borrow a nonempty rectangle entirely contained in the parent.
+    pub fn new(parent: &'a mut B, origin: Position, size: Size) -> Result<Self> {
+        let bounds = parent.size();
+        if size.columns == 0 || size.rows == 0 || !Self::fits(bounds, origin, size) {
+            return Err(Error::InvalidInput);
+        }
+        Ok(Self { parent, origin, size })
+    }
+
+    fn fits(bounds: Size, position: Position, size: Size) -> bool {
+        position.column <= bounds.columns && position.row <= bounds.rows
+            && size.columns <= bounds.columns - position.column
+            && size.rows <= bounds.rows - position.row
+    }
+
+    fn translate(&self, position: Position) -> Position {
+        Position::new(self.origin.column + position.column, self.origin.row + position.row)
+    }
+}
+
+impl<B: CellRenderer + ?Sized> CellRenderer for Subwindow<'_, B> {
+    fn size(&self) -> Size { self.size }
+    fn capabilities(&self) -> ConsoleCapabilities { self.parent.capabilities() }
+
+    fn draw_cell(&mut self, position: Position, cell: Cell) -> Result<()> {
+        if !Self::fits(self.size, position, Size::new(1, 1)) { return Err(Error::InvalidInput); }
+        self.parent.draw_cell(self.translate(position), cell)
+    }
+
+    fn copy_cells(&mut self, from: Position, size: Size, to: Position) -> Result<()> {
+        if !Self::fits(self.size, from, size) || !Self::fits(self.size, to, size) {
+            return Err(Error::InvalidInput);
+        }
+        if size.columns == 0 || size.rows == 0 { return Ok(()); }
+        self.parent.copy_cells(self.translate(from), size, self.translate(to))
+    }
+
+    fn cursor(&mut self, position: Option<Position>) -> Result<()> {
+        if position.is_some_and(|p| !Self::fits(self.size, p, Size::new(1, 1))) {
+            return Err(Error::InvalidInput);
+        }
+        self.parent.cursor(position.map(|p| self.translate(p)))
+    }
+
+    fn bell(&mut self) -> Result<()> { self.parent.bell() }
+    fn flush(&mut self) -> Result<()> { self.parent.flush() }
+    // The default close hides the cursor and flushes, leaving the parent open.
+}
+
 #[cfg(feature="video")]
 fn text_capabilities(font: Option<&coco_graphics::font::Font<'_>>) -> ConsoleCapabilities {
     if let Some(font) = font {

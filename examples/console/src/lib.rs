@@ -1,5 +1,5 @@
 #![no_std]
-use coco_console::{Cell,CellRenderer as Display,Input,Keyboard,Key,KeyEncoding,Result,Position,Size,Style,document::{DocumentView,TextLine,LineState}};
+use coco_console::{display::Subwindow,Cell,CellRenderer as Display,Input,Keyboard,Key,KeyEncoding,Result,Position,Size,Style,document::{DocumentView,TextLine,LineState}};
 #[cfg(all(feature="compiled40",target_os="decb",not(coco_all_ram)))]
 compile_error!("compiled40 uses the all-RAM launcher: add --all-ram --console-buffer");
 #[cfg(all(feature="paged-menu",target_os="decb",not(coco_all_ram)))]
@@ -9,7 +9,7 @@ mod compiled_regular{include!(concat!(env!("OUT_DIR"),"/regular/font.rs"));}
 #[cfg(feature="compiled40")]
 mod compiled_bold{include!(concat!(env!("OUT_DIR"),"/bold/font.rs"));}
 #[cfg(all(feature="paged-menu",target_os="decb"))]
-mod pages;
+use coco_video::hdb::DoubleBuffer;
 #[cfg(target_os="decb")]
 mod keys;
 #[cfg(feature="paged-menu")]
@@ -58,10 +58,10 @@ impl ConsoleText for &mut[u8]{}
 #[cfg(target_os="os9")]
 impl ConsoleText for coco_console::platform::Os9TextScreen{}
 #[cfg(all(feature="paged-menu",target_os="decb"))]
-impl ConsoleText for pages::Pages {
- fn page(&self)->usize{self.index()}
+impl ConsoleText for DoubleBuffer<'_> {
+ fn page(&self)->usize{self.back_index()}
  fn buffered(&self)->bool{true}
- fn present(&mut self)->Result<()>{Ok(pages::Pages::present(self)?)}
+ fn present(&mut self)->Result<()>{Ok(DoubleBuffer::present(self)?)}
 }
 struct NativeWindow<B:coco_console::native::TextMemory>{inner:coco_console::native::NativeVdgRenderer<B>}
 impl<B:ConsoleText> WindowDisplay for NativeWindow<B>{
@@ -124,10 +124,10 @@ impl ConsoleVideo for coco_video::hdb::HdbDisplay<'_>{}
 #[cfg(all(feature="bitmap",target_os="os9"))]
 impl ConsoleVideo for coco_video::os9::Os9Display{}
 #[cfg(all(feature="paged-menu",feature="bitmap",target_os="decb"))]
-impl ConsoleVideo for pages::Pages {
- fn page(&self)->usize{self.index()}
+impl ConsoleVideo for DoubleBuffer<'_> {
+ fn page(&self)->usize{self.back_index()}
  fn buffered(&self)->bool{true}
- fn present(&mut self)->Result<()>{Ok(pages::Pages::present(self)?)}
+ fn present(&mut self)->Result<()>{Ok(DoubleBuffer::present(self)?)}
 }
 #[cfg(feature="bitmap")]
 impl<M:coco_graphics::VideoMode,B:ConsoleVideo> WindowDisplay for coco_console::display::RasterRenderer<'_,M,B>{
@@ -177,25 +177,15 @@ fn wait_frame(enabled:bool){
  if enabled{let first=coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get());for _ in 0..2048{if coco_runtime::critical::with(|cs|VSYNC.borrow(cs).get())!=first{break;}}}
  #[cfg(not(target_os="decb"))]let _=enabled;
 }
-#[cfg(target_os="decb")]
-fn wait_for_blank() -> bool {
-    // Select the falling FS edge so a new SAM base is ready before the
-    // rising-edge reload. The banked menu runs with IRQ/FIRQ masked.
-    use core::ptr::{read_volatile, write_volatile};
+#[cfg(all(feature="paged-menu",target_os="decb"))]
+unsafe fn menu_pages(mode: coco_video::Mode) -> coco_video::Result<DoubleBuffer<'static>> {
+    use coco_video::{DisplayConfig,hdb::{Machine,VideoState}};
+    // PCLEAR 8 and the linker reserve the two SAM-aligned pages below BASIC.
     unsafe {
-        let control = read_volatile(0xff03 as *const u8);
-        write_volatile(0xff03 as *mut u8, (control & 0x3c) | 4);
-        let _ = read_volatile(0xff02 as *const u8);
-        let mut edge = false;
-        for _ in 0..8192u16 {
-            if read_volatile(0xff03 as *const u8) & 0x80 != 0 {
-                edge = true;
-                break;
-            }
-        }
-        let _ = read_volatile(0xff02 as *const u8);
-        write_volatile(0xff03 as *mut u8, control);
-        edge
+        let front = core::slice::from_raw_parts_mut(0x0e00 as *mut u8, mode.bytes());
+        let back = core::slice::from_raw_parts_mut(0x2600 as *mut u8, mode.bytes());
+        front.fill(if mode == coco_video::Mode::Vdg { 0x60 } else if mode.extended_sg() { 0x80 } else { 0 });
+        DoubleBuffer::claim(mode,front,back,VideoState::BASIC,Machine::Coco12,DisplayConfig::default())
     }
 }
 
@@ -264,17 +254,6 @@ impl Window{
   Self{origin:Position::new((grid.columns-size.columns)/2,(grid.rows-size.rows)/2),size}
  }
 }
-struct WindowCells<'a,B>{display:&'a mut B,window:Window}
-impl<B:Display> Display for WindowCells<'_,B>{
- fn capabilities(&self)->coco_console::ConsoleCapabilities{self.display.capabilities()}
- fn size(&self)->Size{self.window.size}
- fn draw_cell(&mut self,p:Position,c:Cell)->Result<()>{
-  self.display.draw_cell(Position::new(self.window.origin.column+p.column,self.window.origin.row+p.row),c)
- }
- fn copy_cells(&mut self,_:Position,_:Size,_:Position)->Result<()>{Err(coco_console::Error::Unsupported)}
- fn cursor(&mut self,_:Option<Position>)->Result<()>{Ok(())}
-}
-
 /// Move whole packed bytes so no pixels cross a row boundary. The caller
 /// excludes the fixed header before passing the body.
 fn move_body(bytes:&mut[u8],source:Option<&[u8]>,header:usize,stride:usize,position:Position,fill:u8){
@@ -363,7 +342,7 @@ fn viewer<B:WindowDisplay,I:Input>(mut display:B,input:I,encoding:KeyEncoding,ca
     }
     if !page.ready||page.focused!=focused{display.border(window,focused)?;}
     let position=view.position();
-    let mut target=WindowCells{display:&mut display,window};
+    let mut target=Subwindow::new(&mut display,window.origin,window.size)?;
     let drawn=if page.ready&&page.wrap==view.word_wrap()&&page.position.row==position.row{
      if page.position.column==position.column{0}else{view.draw_horizontal(&mut target,cells,&mut page.styles)?}
     }else{view.draw(&mut target,cells,&mut page.styles)?};
@@ -452,14 +431,14 @@ pub extern "C" fn coco_main()->u16{
    #[cfg(not(feature="paged-menu"))]
    let video=HdbDisplay::claim(Mode::MODE,core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(__coco_console_framebuffer),Mode::BUFFER_BYTES),VideoState::BASIC,Machine::Coco12,DisplayConfig::default())?;
    #[cfg(feature="paged-menu")]
-   let video=pages::Pages::claim(Mode::MODE)?;
+   let video=menu_pages(Mode::MODE)?;
    let(pitch,columns)=layout();{let mut renderer=coco_console::display::RasterRenderer::<Mode,_>::new(video,font(),pitch,columns)?;renderer.center_grid();
    #[cfg(feature="compiled40")]let renderer=renderer.with_compiled_fonts(&compiled_regular::FONT,Some(&compiled_bold::FONT))?;renderer}
   };
    #[cfg(all(not(feature="bitmap"),not(feature="paged-menu")))]
   let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{core::slice::from_raw_parts_mut(0x400 as*mut u8,512)})?};
   #[cfg(all(not(feature="bitmap"),feature="paged-menu"))]
-  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{pages::Pages::claim(coco_video::Mode::Vdg)}?)?};
+  let display=NativeWindow{inner:coco_console::native::NativeVdgRenderer::new(unsafe{menu_pages(coco_video::Mode::Vdg)}?)?};
   let cache=unsafe{core::slice::from_raw_parts_mut(CACHE as*mut u8,if cfg!(feature="paged-menu"){3520}else{1760})};
   let phase=if cfg!(feature="menu"){unsafe{core::ptr::read_volatile((CONTROL+1) as*const u8)}}else{0};let wrap=cfg!(feature="menu")&&unsafe{core::ptr::read_volatile((CONTROL+4) as*const u8)!=0};
   let outer_wrap=cfg!(feature="menu")&&unsafe{core::ptr::read_volatile((CONTROL+5) as*const u8)!=0};

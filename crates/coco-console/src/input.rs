@@ -36,6 +36,53 @@ impl<R: coco_runtime::io::Read> Input for ReaderInput<R> {
     }
 }
 
+/// A new key press or a typematic event for the same held key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyEvent<T> {
+    Press(T),
+    Repeat(T),
+}
+
+/// Clock-independent typematic state for a scanner that identifies one held
+/// key. The caller supplies ticks and decides which actions may repeat.
+pub struct KeyRepeat<K, T> {
+    held: Option<(K, T, bool)>,
+    delay: u8,
+    initial: u8,
+    interval: u8,
+}
+
+impl<K: Copy + Eq, T: Copy> KeyRepeat<K, T> {
+    /// Delays are in caller-supplied ticks. A zero interval is treated as one.
+    pub fn new(initial: u8, interval: u8) -> Self {
+        Self { held: None, delay: 0, initial, interval: interval.max(1) }
+    }
+
+    pub fn tick(&mut self) { self.delay = self.delay.saturating_sub(1); }
+
+    /// Decode only a new press. Return its value and whether it may repeat.
+    /// A decoded event without a held key is emitted once.
+    pub fn update(
+        &mut self, physical: Option<K>, decode: impl FnOnce() -> Option<(T, bool)>,
+    ) -> Option<KeyEvent<T>> {
+        if let Some(key) = physical {
+            if let Some((previous, value, repeat)) = self.held {
+                if key == previous {
+                    if !repeat || self.delay != 0 { return None; }
+                    self.delay = self.interval;
+                    return Some(KeyEvent::Repeat(value));
+                }
+            }
+            self.held = decode().map(|(value, repeat)| (key, value, repeat));
+            self.delay = self.initial;
+            self.held.map(|(_, value, _)| KeyEvent::Press(value))
+        } else {
+            self.held = None;
+            decode().map(|(value, _)| KeyEvent::Press(value))
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 
 #[doc = "PT: Interface pública `Key`; consulte o contrato do módulo e a referência bilíngue.\n\nEN: Public interface `Key`; see the module contract and bilingual reference."]

@@ -15,12 +15,11 @@ impl<'a> HdbDisplay<'a>{
     /// EN: Own video exclusively; linker-reserved RAM outside code, stacks and
     /// BASIC work areas. `previous` must be accurate. CoCo 3 must already be compatible.
     pub unsafe fn claim(mode:Mode,memory:&'a mut[u8],previous:VideoState,machine:Machine,config:DisplayConfig)->Result<Self>{
-        if memory.len()<mode.bytes(){return Err(Error::BufferTooSmall);}
-        let address=memory.as_ptr()as usize;
-        if address&511!=0||address<0x400||address.checked_add(mode.bytes()).is_none_or(|end|end>0x8000)||previous.address&511!=0{return Err(Error::InvalidInput);}
+        let address=page_address(mode,memory)?;
+        if previous.address&511!=0{return Err(Error::InvalidInput);}
         if machine==Machine::Coco3Compatibility&&mode.extended_sg(){return Err(Error::Unsupported);}
         let pia=coco_runtime::critical::with(|_|unsafe{read_volatile(0xff22 as*const u8)});
-        coco_runtime::critical::with(|_|unsafe{select(mode,address as u16,mode.pia_bits()|config.css());});
+        coco_runtime::critical::with(|_|unsafe{select(mode,address,mode.pia_bits()|config.css());});
         Ok(Self{memory:&mut memory[..mode.bytes()],mode,previous,pia,config,closed:false,_local:PhantomData})
     }
     /// PT: Apresenta uma superfície já desenhada. EN: Present an already-drawn surface.
@@ -43,14 +42,80 @@ impl<'a> HdbDisplay<'a>{
     /// Same reservation and exclusive ownership requirements as `swap_buffer`.
     pub unsafe fn swap_buffer_with_color_set(&mut self,memory:&'a mut[u8],set:ColorSet)->Result<&'a mut[u8]>{
         if self.closed{return Err(Error::Closed);}
-        if memory.len()<self.mode.bytes(){return Err(Error::BufferTooSmall);}
-        let address=memory.as_ptr()as usize;
-        if address&511!=0||address<0x400||address.checked_add(self.mode.bytes()).is_none_or(|end|end>0x8000){return Err(Error::InvalidInput);}
+        let address=page_address(self.mode,memory)?;
         self.config.color_set=set;
-        coco_runtime::critical::with(|_|unsafe{select(self.mode,address as u16,self.mode.pia_bits()|self.config.css());});
+        coco_runtime::critical::with(|_|unsafe{select(self.mode,address,self.mode.pia_bits()|self.config.css());});
         Ok(core::mem::replace(&mut self.memory,&mut memory[..self.mode.bytes()]))
     }
 }
+fn page_address(mode: Mode, memory: &[u8]) -> Result<u16> {
+    if memory.len() < mode.bytes() { return Err(Error::BufferTooSmall); }
+    let address = memory.as_ptr() as usize;
+    if address & 511 != 0 || address < 0x400
+        || address.checked_add(mode.bytes()).is_none_or(|end| end > 0x8000)
+    { return Err(Error::InvalidInput); }
+    Ok(address as u16)
+}
+
+/// Own two SAM-addressable video pages. The `VideoMemory` interface exposes
+/// the hidden page and queues its color set for the next presentation.
+pub struct DoubleBuffer<'a> {
+    front: HdbDisplay<'a>,
+    back: &'a mut [u8],
+    color: ColorSet,
+    back_index: usize,
+}
+
+impl<'a> DoubleBuffer<'a> {
+    /// Display the first page. Both pages retain the caller's initial bytes.
+    ///
+    /// # Safety
+    /// Both pages must satisfy `HdbDisplay::claim` and remain exclusively
+    /// reserved. The caller must also own the PIA0 B field-sync source.
+    pub unsafe fn claim(
+        mode: Mode, front: &'a mut [u8], back: &'a mut [u8], previous: VideoState,
+        machine: Machine, config: DisplayConfig,
+    ) -> Result<Self> {
+        page_address(mode, back)?;
+        let front = unsafe { HdbDisplay::claim(mode, front, previous, machine, config)? };
+        Ok(Self { front, back: &mut back[..mode.bytes()], color: config.color_set, back_index: 1 })
+    }
+
+    /// Index of the page available for drawing, starting at 1.
+    pub fn back_index(&self) -> usize { self.back_index }
+
+    /// Present the hidden page at VSYNC. Timeout leaves both pages and the
+    /// queued color unchanged. The previous front page becomes writable.
+    pub fn present(&mut self) -> Result<()> {
+        if self.front.closed { return Err(Error::Closed); }
+        coco_runtime::critical::with(|_| {
+            if !unsafe { coco_runtime::hardware::wait_for_vsync() } { return Err(Error::Unsupported); }
+            core::mem::swap(&mut self.front.memory, &mut self.back);
+            self.front.config.color_set = self.color;
+            let mode = self.front.mode;
+            unsafe { select(mode, self.front.memory.as_ptr() as u16, mode.pia_bits() | self.front.config.css()); }
+            self.back_index ^= 1;
+            Ok(())
+        })
+    }
+}
+
+impl VideoMemory for DoubleBuffer<'_> {
+    fn mode(&self) -> Mode { self.front.mode }
+    fn memory(&self) -> Result<&[u8]> {
+        if self.front.closed { Err(Error::Closed) } else { Ok(self.back) }
+    }
+    fn memory_mut(&mut self) -> Result<&mut [u8]> {
+        if self.front.closed { Err(Error::Closed) } else { Ok(self.back) }
+    }
+    fn set_color_set(&mut self, set: ColorSet) -> Result<()> {
+        if self.front.closed { return Err(Error::Closed); }
+        self.color = set;
+        Ok(())
+    }
+    fn close(&mut self) -> Result<()> { self.front.close() }
+}
+
 unsafe fn select(mode:Mode,address:u16,pia:u8){unsafe{
     let old=read_volatile(0xff22 as*const u8);write_volatile(0xff22 as*mut u8,(old&7)|(pia&0xf8));
     for bit in 0..3{write_volatile((0xffc0+bit*2+((mode.sam_bits()as usize>>bit)&1))as*mut u8,0);}
