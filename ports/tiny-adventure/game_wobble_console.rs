@@ -67,18 +67,26 @@ fn scene(portuguese:bool, tag:&str)->Result<Option<Sentence>, &'static str>{
  file.seek(SeekFrom::Start(offset as u64)).map_err(|_|"Cannot seek SCENES.DAT")?;
  let mut block=vec![0;length as usize];
  file.read_exact(&mut block).map_err(|_|"Cannot read SCENES.DAT block")?;
- let health=i16::from_be_bytes([block[0],block[1]]);
- let mut fields=core::str::from_utf8(&block[2..]).map_err(|_|"Invalid SCENES.DAT record")?.split('\0');
+ let (health, body) = block.split_first_chunk::<2>().ok_or("Invalid SCENES.DAT header")?;
+ let health = i16::from_be_bytes(*health);
+ let mut fields=core::str::from_utf8(body).map_err(|_|"Invalid SCENES.DAT record")?.split('\0');
  let text=fields.next().unwrap_or("").to_string();
- let mut options=Vec::new();
+ let expected_options = STORY_INDEX[index].options.len();
+ let mut options = Vec::new();
  while let Some(tag)=fields.next(){
+  if options.len() == expected_options { return Err("Extra SCENES.DAT option"); }
   let text=fields.next().ok_or("Invalid SCENES.DAT option")?;
   options.push(Choice{tag:tag.to_string(),text:text.to_string()});
  }
+ if options.len() != expected_options { return Err("Missing SCENES.DAT option"); }
  Ok(Some(Sentence{image:STORY_INDEX[index].image,text,health,options}))
 }
 
 
+// These entry points share the raster's SAM/PIA and DAC ownership. The
+// stack trampoline enters Rust once while BANKED BASIC is suspended. The
+// renderer publishes four row pointers before the next field, and keeps
+// their backing storage live until the raster is held or stopped.
 unsafe extern "C"{
  fn tiny_game_stack();fn tiny_wobble_start();fn tiny_wobble_hold();fn tiny_wobble_stop();
  fn tiny_wobble_tick()->u8;
@@ -90,6 +98,7 @@ unsafe extern "C"{
 unsafe extern "C"{fn tiny_music_start();fn tiny_music_stop();}
 const WIDTH:usize=40;
 const HEIGHT:usize=4;
+const MAX_TEXT_ROWS: usize = 512;
 // Disk BASIC reserves $0E00..$3EFF for graphics with PCLEAR 7 / CLEAR
 // 200,&H3EFF. Keep all video pages there, below the linked executable.
 const FRAME:*mut u8=0x0fe0 as*mut u8; // SAM base $1000; 144 rows
@@ -110,7 +119,7 @@ const IMAGE_LOW:*mut u8=0x2840 as*mut u8;
 struct TextCache {
  shadow:[u8;6*224],
  transition:[u8;2*224],
- pointers:[u16;512],
+ pointers:[u16;MAX_TEXT_ROWS],
 }
 union Workspace {
  text:core::mem::ManuallyDrop<TextCache>,
@@ -158,6 +167,8 @@ impl Ui{
    #[cfg(not(feature="opening-voice"))]
    fs::File::open("TITLE.DAT").map_err(|_|"Cannot open TITLE.DAT")?
   };
+  // SAFETY: The raster has not started or is held by hold_for_io. Neither
+  // staging region overlaps the visible image. The text cache is inactive.
   unsafe {
    let upper=core::ptr::addr_of_mut!(WORKSPACE.image).cast::<u8>();
    file.read_exact(core::slice::from_raw_parts_mut(IMAGE_LOW,IMAGE_LOW_BYTES)).map_err(|_|"Cannot read image")?;
@@ -193,23 +204,35 @@ impl Ui{
    if !self.running||self.blanked{tiny_wobble_start();self.running=true;self.blanked=false;}
   }
  }
- fn prepare(&mut self,lines:&[&str]){
+ fn prepare(&mut self,lines:&[&str])->Result<(), &'static str>{
   self.pause();
   // Build the word-wrapped document only once per situation.
-  let mut rows:Vec<[u8;WIDTH]>=Vec::new();
+  let mut rows: Vec<[u8; WIDTH]> = Vec::new();
+  fn push_row(rows: &mut Vec<[u8; WIDTH]>, row: [u8; WIDTH]) -> Result<(), &'static str> {
+   if rows.len() == MAX_TEXT_ROWS { return Err("Too many console rows"); }
+   rows.try_reserve(1).map_err(|_| "Console text exceeds memory")?;
+   rows.push(row);
+   Ok(())
+  }
   for line in lines{
    let mut row=[b' ';WIDTH];let mut length=0;
    for word in line.split_ascii_whitespace(){
-    if length>0&&length+1+word.chars().count()>WIDTH{rows.push(row);row=[b' ';WIDTH];length=0;}
+    if length>0&&length+1+word.chars().count()>WIDTH{push_row(&mut rows, row)?;row=[b' ';WIDTH];length=0;}
     if length>0{length+=1;}
     for character in word.chars(){
-     if length==WIDTH{rows.push(row);row=[b' ';WIDTH];length=0;}
+     if length==WIDTH{push_row(&mut rows, row)?;row=[b' ';WIDTH];length=0;}
      row[length]=if (32..=255).contains(&(character as u32)){character as u8}else{b'?'};length+=1;
     }
    }
-   if length>0{rows.push(row);}
+   if length>0{push_row(&mut rows, row)?;}
   }
-  self.row_count=rows.len();self.raster=vec![0;self.row_count.saturating_sub(8)*224];
+  let raster_bytes = rows.len().saturating_sub(8).checked_mul(224)
+      .ok_or("Console raster exceeds address space")?;
+  self.raster.try_reserve_exact(raster_bytes).map_err(|_| "Console raster exceeds memory")?;
+  self.raster.resize(raster_bytes, 0);
+  self.row_count = rows.len();
+  // SAFETY: Disk I/O has released the image view. The raster is stopped or
+  // held while preparing the cache, and the row count fits its pointer table.
   let cache=unsafe{core::ptr::addr_of_mut!(WORKSPACE.text).cast::<TextCache>()};
   let shadow=unsafe{core::ptr::addr_of_mut!((*cache).shadow).cast::<u8>()};
   let transition=unsafe{core::ptr::addr_of_mut!((*cache).transition).cast::<u8>()};
@@ -220,6 +243,9 @@ impl Ui{
    let dest=unsafe{(if line<6{shadow.add(line*224)}else if line<8{transition.add((line-6)*224)}else{self.raster.as_mut_ptr().add((line-8)*224)}).add((8+column*6)/8)};
    let glyph=unsafe{FONT_5X7.as_ptr().add((code as usize-32)*7)};
    let table=PLACEMENTS[column&3].as_ptr();let packet=[dest as u16,glyph as u16,table as u16];
+   // SAFETY: Each packet contains three target words. The glyph and placement
+   // table are static, and the seven scanline writes fit the selected row.
+   // The assembly consumes the packet before returning.
    unsafe{tiny_footer_glyph(packet.as_ptr());}
   }}
   // Precompute source addresses once. Scroll publication then takes four
@@ -230,8 +256,13 @@ impl Ui{
    unsafe{core::ptr::write_unaligned(pointers.add(index),source as u16);}
   }
   drop(rows);self.painted=false;self.top=0;
+  Ok(())
  }
- fn body(&mut self,lines:&[&str]){self.prepare(lines);self.render(0);}
+ fn body(&mut self, lines: &[&str]) -> Result<(), &'static str> {
+  self.prepare(lines)?;
+  self.render(0);
+  Ok(())
+ }
  fn render(&mut self,requested:usize)->i16{
   let top=requested.min(self.row_count.saturating_sub(HEIGHT));
   if self.painted&&top==self.top{return top as i16;}
@@ -242,19 +273,19 @@ impl Ui{
   let requested=if delta<0{self.top.saturating_sub((-delta)as usize)}else{self.top.saturating_add(delta as usize)};
   self.render(requested);
  }
- fn scene(&mut self,data:&Sentence){
+ fn scene(&mut self,data:&Sentence)->Result<(), &'static str>{
   let options:Vec<String>=data.options.iter().enumerate().map(|(i,c)|format!("[{}] {}",i,c.text)).collect();
   let mut lines=vec![data.text.as_str()];for text in &options{lines.push(text.as_str());}
-  self.prepare(&lines);
+  self.prepare(&lines)
  }
  fn label(&self,pt:&'static str,en:&'static str)->&'static str{if self.portuguese{pt}else{en}}
  fn language(&mut self)->Option<bool>{
-  report_tag("LANGUAGE");self.body(&["Português / English?","[1] Português","[2] English"]);
+  report_tag("LANGUAGE");self.body(&["Português / English?","[1] Português","[2] English"]).ok()?;
   loop{match key(){b'1'|b'P'=>return Some(true),b'2'|b'E'=>return Some(false),b'Q'|3|27=>return None,_=>{}}}
  }
  fn ending_menu(&mut self,text:&str,narrative:Option<&str>)->bool{
   let lines=[text,self.label("[0] Reiniciar","[0] Restart"),"[1] BASIC",narrative.unwrap_or("")];
-  self.body(&lines);
+  if self.body(&lines).is_err() { return false; }
   loop{match key(){
    b'0'=>return true,
    b'1'|b'Q'|3|27=>return false,
@@ -265,12 +296,13 @@ impl Ui{
    _=>{}
   }}
  }
- fn vault(&mut self,data:&Sentence){
-  self.scene(data);
+ fn vault(&mut self,data:&Sentence)->Result<(), &'static str>{
+  let [_, basic_choice] = data.options.as_slice() else { return Err("Invalid VAULT options"); };
+  self.scene(data)?;
   self.render(0);
   loop{match key(){
    b'0'=>break,
-   b'1'|b'Q'|3|27=>return,
+   b'1'|b'Q'|3|27=>return Ok(()),
    94=>self.scroll(-1),
    10=>self.scroll(1),
    9|b' '=>self.scroll(HEIGHT as i16),
@@ -279,12 +311,12 @@ impl Ui{
   }}
   self.hold_for_io();
   report_tag("DISK2");
-  let basic=format!("[1] {}",data.options[1].text);
+  let basic=format!("[1] {}",basic_choice.text);
   self.body(&[self.label("Insira o disco 2 no drive 0.","Insert Disk 2 in drive 0."),
-              self.label("[Enter] Continuar","[Enter] Continue"),basic.as_str()]);
+              self.label("[Enter] Continuar","[Enter] Continue"),basic.as_str()])?;
   loop{match key(){
-   13=>{unsafe{write(BOOT_REQUEST,2);}return;},
-   b'1'|b'Q'|3|27=>return,
+   13=>{unsafe{write(BOOT_REQUEST,2);}return Ok(());},
+   b'1'|b'Q'|3|27=>return Ok(()),
    _=>{}
   }}
  }
@@ -323,13 +355,17 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
    Err(e)=>return Some((ui.label("Erro ao ler a história.",e),None)),
   };
   if let Err(e)=ui.load_image(Some(data.image)){return Some((ui.label("Erro ao ler a imagem.",e),None));}
-  if current_tag=="VAULT"{ui.vault(&data);return None;}
+  if current_tag == "VAULT" {
+   return ui.vault(&data).err().map(|e| (ui.label("Erro nas opções de VAULT.", e), None));
+  }
   if data.options.is_empty(){
    let message=if health+data.health<=0{ui.label("Você morreu :(","You're DEAD :(")}
                else{ui.label("Fim da história.","End of the story.")};
    return Some((message,Some(data.text)));
   }
-  ui.scene(&data);
+  if let Err(e) = ui.scene(&data) {
+   return Some((ui.label("Texto excede a memória do console.", e), None));
+  }
   ui.render(0);
   loop{match key(){
    b'Q'|3|27=>return None,

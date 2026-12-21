@@ -20,7 +20,9 @@ def run(build: Path, assets: Path):
     assert manifest["basic_string_top"] == 0x23df
     upstream = json.loads((assets / "manifest.json").read_text())
     assert upstream["status"] == "VERIFIED" and upstream["mode"] == "Wobblemode"
-    assert upstream["count"] == len(manifest["images"]) == 16
+    assert upstream["count"] == len(upstream["images"])
+    expected = [(entry["tag"], entry["image"]) for entry in manifest["story_index"][0]]
+    assert [(image["tag"], image["record"]) for image in manifest["images"]] == expected
     for original in upstream["images"]:
         data = (assets / "originals" / original["source"]).read_bytes()
         assert hashlib.sha256(data).hexdigest() == original["source_sha256"]
@@ -61,7 +63,7 @@ def run(build: Path, assets: Path):
     assert "tiny_wobble_saved_ca" in stop and "tiny_wobble_saved_cb" in stop
     assert "andcc #$af" in stop, "Disk BASIC IRQ/FIRQ state is not restored on exit"
     assert "clr <$c4" in driver and "sta <$c5" in driver and "sta <$01" in driver
-    print("Tiny Adventure full-frame Wobblemode viewer host smoke: PASS (16 scenes, full payloads, CSV choice path)")
+    print(f"Tiny Adventure full-frame Wobblemode viewer host smoke: PASS ({len(expected)} scenes, full payloads, CSV choice path)")
 
 
 def main():

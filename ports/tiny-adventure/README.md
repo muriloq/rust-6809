@@ -188,6 +188,12 @@ do registro `SITUATION` no CSV, contando o cabeçalho como registro 1:
 `SC14.BIN`, `SC17.BIN`, `SC20.BIN`, `SC21.BIN`, `SC24.BIN`, `SC26.BIN`,
 `SC30.BIN`, `SC33.BIN`, `SC35.BIN`, `SC37.BIN`.
 
+A história atual também exige `SC39.BIN` (VAULT) nos modos SG24
+(`mixed` e `wobble`). O arquivo `SC39-WOBBLE.BIN` serve aos modos
+`wobble-viewer` e `wobble-console`. O builder verifica os assets do modo
+selecionado antes de compilar, com o nome, número do registro e tag quando
+um arquivo de cena está ausente ou inválido.
+
 Por exemplo, BEGINNING usa SC02, ENTRY usa SC04 e DROP usa SC07. O builder
 extrai as linhas 48–191 de cada imagem e usa **RLE/PackBits por padrão**.
 O arquivo `SCnn.RLE` contém um tamanho comprimido de 16 bits big-endian,

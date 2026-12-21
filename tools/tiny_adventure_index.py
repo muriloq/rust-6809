@@ -63,6 +63,13 @@ def rust_index(english, portuguese):
     return source, indexes
 
 
+def validate_vault(entries):
+    """The split-screen game assigns VAULT keys 0 and 1 to fixed actions."""
+    for entry in entries:
+        if entry["tag"] == "VAULT" and entry["options"] != ["DISK2", "BASIC"]:
+            raise ValueError("VAULT requires DISK2 and BASIC options in that order")
+
+
 def pack_story(locales, indexes):
     """Store indexed story records already parsed for memory-constrained builds."""
     packed = bytearray()

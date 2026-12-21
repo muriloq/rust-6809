@@ -3,7 +3,7 @@
 import argparse,csv,hashlib,json,os,re,shutil,struct,subprocess,sys,textwrap,zlib
 from pathlib import Path
 from ebdt_disk import disk_image,read_files
-from tiny_adventure_index import pack_story, rust_index
+from tiny_adventure_index import pack_story, rust_index, validate_vault
 from tiny_adventure_music import compile_ebdt_score, compile_score
 from tiny_adventure_images import encode_image,decode_image,RLE_HEAD,DEFLATE_HEAD
 ROOT=Path(__file__).resolve().parents[1]
@@ -54,6 +54,50 @@ def narration(source,ffmpeg,out,port):
  if 0x3400+len(player)>0x7e00:raise ValueError('opening narration exceeds safe BASIC RAM')
  return loadm(player,0x3400),dict(source=source.name,sha256=sha(source),samples=len(samples),sample_rate=rate,
                                  caption=OPENING_CAPTION)
+
+def read_scene_asset(path, context, *, sg24=False):
+ try:
+  data = path.read_bytes()
+ except OSError as error:
+  raise ValueError(f"{context}: cannot read {path}: {error.strerror}") from error
+ if len(data) != 6154 or data[:5] != b'\0\x18\0\x0e\0' or data[-5:] != b'\xff\0\0\0\0':
+  raise ValueError(f"{context}: {path} must be a 6144-byte DECB image at $0E00 with trailer FF00000000")
+ pixels = data[5:-5]
+ if sg24 and not all(b&128 and (b>>2)&3==b&3 for b in pixels):
+  raise ValueError(f"{context}: {path} contains noncanonical SG24 pixels")
+ return pixels
+
+def prepare_pictures(a, entries):
+ wobble = a.display in ('wobble-viewer', 'wobble-console')
+ directory = (a.wobble_assets if wobble else a.images).resolve()
+ suffix = '-WOBBLE.BIN' if wobble else '.BIN'
+ scenes = []
+ for entry in entries:
+  path = directory / f"SC{entry['image']:02}{suffix}"
+  context = f"{a.display} record {entry['image']} ({entry['tag']})"
+  scenes.append((entry, path, read_scene_asset(path, context, sg24=not wobble)))
+ if a.display == 'wobble-console':
+  title = read_scene_asset(directory / 'title-goblin-king-console-wobblemode.BIN', 'wobble-console title')
+ pictures=[];image_records=[];wobble_frames=[]
+ for entry, source, pixels in scenes:
+  number, tag = entry["image"], entry["tag"]
+  if a.display in ('wobble-viewer','wobble-console'):
+   pixels_out=pixels
+   bundle_index=len(wobble_frames)
+   if a.display=='wobble-console':pixels_out=pixels_out[48*32:]
+   frame_size=len(pixels_out);wobble_frames.append(pixels_out)
+   image_records.append(dict(display='wobblemode-full'if a.display=='wobble-viewer'else'wobblemode-bottom-144',container=f'raw {frame_size}-byte frame in WOBBLE.DAT',compressed_bytes=frame_size,stored_bytes=frame_size,compressed_sha256=hashlib.sha256(pixels_out).hexdigest(),uncompressed_bytes=frame_size,tag=tag,record=number,source=source.name,disk='WOBBLE.DAT',bundle_index=bundle_index,bundle_offset=bundle_index*frame_size,source_y=0 if a.display=='wobble-viewer'else 48,display_lines=192 if a.display=='wobble-viewer'else 144,sha256=hashlib.sha256(pixels_out).hexdigest()))
+  else:
+   pixels_out=pixels[48*32:];assert len(pixels_out)==4608
+   data=encode_image(pixels_out,a.compression);assert decode_image(data,a.compression,len(pixels_out))==pixels_out
+   name=f'SC{number:02}.'+('RLE'if a.compression=='rle'else'SGZ');pictures.append((name,1,0,data));image_records.append(dict(compression=a.compression,display=a.display,container='u16be compressed length + payload',compressed_bytes=len(data)-2,stored_bytes=len(data),compressed_sha256=hashlib.sha256(data).hexdigest(),uncompressed_bytes=len(pixels_out),tag=tag,record=number,source=source.name,disk=name,source_y=48,lines=144,sha256=hashlib.sha256(pixels_out).hexdigest()))
+ assert len(image_records)==len(entries)
+ if a.display in ('wobble-viewer','wobble-console'):pictures.append(('WOBBLE.DAT',1,0,b''.join(wobble_frames)))
+ if a.display=='wobble-console':
+  title=title[48*32:]
+  pictures.append(('TITLE.DAT',2,0,loadm(title,0x0fe0)) if a.narration else ('TITLE.DAT',1,0,title))
+ return pictures, image_records
+
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument("--music",action="store_true");p.add_argument("--ebdt-music",type=Path,help="EBDT checkout for the in-game soundtrack");p.add_argument('--compression',choices=['rle','deflate']);p.add_argument('--display',choices=['mixed','wobble','wobble-viewer','wobble-console'],default='mixed');p.add_argument('--source',type=Path,default=ROOT/'tiny_adventure');p.add_argument('--images',type=Path,default=Path('/mnt/c/Users/mqueiroz/OneDrive - NVIDIA Corporation/Área de Trabalho/rust-tiny-adventure/SG24'));p.add_argument('--wobble-assets',type=Path,default=ROOT/'tiny_adventure/assets');p.add_argument('--output',type=Path,default=ROOT/'build/tiny-adventure-release');p.add_argument('--sysroot',type=Path,default=ROOT/'build/std-tiny-adventure4-min/sysroot');p.add_argument('--fast-music',action='store_true');p.add_argument('--midi',type=Path);p.add_argument('--omit-story-csv',action='store_true');p.add_argument('--narration',type=Path);p.add_argument('--ffmpeg',default=shutil.which('ffmpeg'));a=p.parse_args();
  if a.omit_story_csv and not a.ebdt_music:p.error('--omit-story-csv requires the packed story build (--ebdt-music)')
@@ -66,8 +110,29 @@ def main():
  if a.display in ('wobble-viewer','wobble-console'):
   if a.compression:p.error('--compression is not used by raw Wobblemode assets')
  else:a.compression=a.compression or('deflate'if a.display=='wobble'else'rle')
- out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);up=a.source.resolve();assert(up/'story.csv').is_file(),'clone https://github.com/emicastro/tiny_adventure first'
- port=ROOT/'ports/tiny-adventure';project=out/'source';(project/'src').mkdir(parents=True);(project/'csv_probe/src').mkdir(parents=True)
+ up=a.source.resolve()
+ port=ROOT/'ports/tiny-adventure'
+ if not (up/'story.csv').is_file():
+  p.error(f"missing story.csv in {up}")
+ english=list(csv.reader((up/'story.csv').open(encoding='utf-8'),delimiter=';'))
+ portuguese=list(csv.reader((port/'story.pt-BR.csv').open(encoding='utf-8'),delimiter=';'))
+ assert len(english)==len(portuguese),'translation record count differs'
+ for en,pt in zip(english,portuguese):
+  assert len(en)==len(pt)==4 and [en[i]for i in [0,1,3]]==[pt[i]for i in [0,1,3]],'translation changed types, tags or health'
+  pt[2].encode('latin1')
+ story_bytes=((up/'story.csv').read_bytes(),(port/'story.pt-BR.csv').read_bytes())
+ try:
+  index_source,story_indexes=rust_index(*story_bytes)
+  if a.display == "wobble-console":
+   validate_vault(story_indexes[0])
+  pictures, image_records = prepare_pictures(a, story_indexes[0])
+ except ValueError as error:
+  p.error(str(error))
+ out=a.output.resolve()
+ out.mkdir(parents=True,exist_ok=False)
+ project=out/'source'
+ (project/'src').mkdir(parents=True)
+ (project/'csv_probe/src').mkdir(parents=True)
  game_source='viewer.rs'if a.display=='wobble-viewer'else('game_wobble_console.rs'if a.display=='wobble-console'else('game_wobble.rs'if a.display=='wobble'else'game.rs'))
  for src,dst in [('Cargo.toml','Cargo.toml'),('Cargo.lock','Cargo.lock'),(game_source,'src/main.rs'),('Cargo.probe.toml','csv_probe/Cargo.toml'),('Cargo.probe.lock','csv_probe/Cargo.lock'),('csv_probe.rs','csv_probe/src/main.rs')]:shutil.copyfile(port/src,project/dst)
  manifest=project/'Cargo.toml';manifest.write_text(manifest.read_text().replace('../../crates/',str(ROOT/'crates')+'/'))
@@ -86,15 +151,8 @@ def main():
  shutil.copyfile(port/'inflate.c',project/'src/inflate.c')
  shutil.copyfile(port/'inflate.S',project/'src/inflate.S')
  shutil.copyfile(port/'rle.S',project/'src/rle.S')
- shutil.copyfile(up/'story.csv',project/'story.csv')
- shutil.copyfile(port/'story.pt-BR.csv',project/'story.pt-BR.csv')
- english=list(csv.reader((project/'story.csv').open(encoding='utf-8'),delimiter=';'));portuguese=list(csv.reader((project/'story.pt-BR.csv').open(encoding='utf-8'),delimiter=';'))
- assert len(english)==len(portuguese),'translation record count differs'
- for en,pt in zip(english,portuguese):
-  assert len(en)==len(pt)==4 and [en[i]for i in [0,1,3]]==[pt[i]for i in [0,1,3]],'translation changed types, tags or health'
-  pt[2].encode('latin1') # Every character must be supported by the font.
- story_bytes=((project/'story.csv').read_bytes(),(project/'story.pt-BR.csv').read_bytes())
- index_source,story_indexes=rust_index(*story_bytes)
+ (project/'story.csv').write_bytes(story_bytes[0])
+ (project/'story.pt-BR.csv').write_bytes(story_bytes[1])
  if a.ebdt_music:
   packed,packed_index=pack_story(story_bytes,story_indexes)
   (project/'src/packed_index.rs').write_text(packed_index)
@@ -133,32 +191,6 @@ def main():
   run([sys.executable,'tools/cargo_std.py','--manifest-path',manifest,'--release','--sysroot',sysroot,'--output',out/name,*(['--console-buffer']if name!='probe'else[]),*(('--features',','.join(features))if name=='game'and features else[])],out/(name+'-build.log'))
  stories=[('STORY.CSV',1,0,(project/'story.csv').read_bytes()),('STORYPT.CSV',1,0,(project/'story.pt-BR.csv').read_bytes())]
  if a.omit_story_csv:stories=[]
- pictures=[];image_records=[];wobble_frames=[]
- for number,row in enumerate(english,1):
-  if row[0].strip()!='SITUATION':continue
-  if a.display in ('wobble-viewer','wobble-console'):
-   source=a.wobble_assets.resolve()/f'SC{number:02}-WOBBLE.BIN';wrapped=source.read_bytes()
-   assert len(wrapped)==6154 and wrapped[:5]==b'\0\x18\0\x0e\0' and wrapped[-5:]==b'\xff\0\0\0\0','expected Wobblemode DECB image: '+str(source)
-   pixels_out=wrapped[5:-5];assert len(pixels_out)==6144
-   bundle_index=len(wobble_frames)
-   if a.display=='wobble-console':pixels_out=pixels_out[48*32:]
-   frame_size=len(pixels_out);wobble_frames.append(pixels_out)
-   image_records.append(dict(display='wobblemode-full'if a.display=='wobble-viewer'else'wobblemode-bottom-144',container=f'raw {frame_size}-byte frame in WOBBLE.DAT',compressed_bytes=frame_size,stored_bytes=frame_size,compressed_sha256=hashlib.sha256(pixels_out).hexdigest(),uncompressed_bytes=frame_size,tag=row[1].strip(),record=number,source=source.name,disk='WOBBLE.DAT',bundle_index=bundle_index,bundle_offset=bundle_index*frame_size,source_y=0 if a.display=='wobble-viewer'else 48,display_lines=192 if a.display=='wobble-viewer'else 144,sha256=hashlib.sha256(pixels_out).hexdigest()))
-  else:
-   source=a.images.resolve()/f'SC{number:02}.BIN';raw=source.read_bytes()
-   assert len(raw)==6154 and raw[:5]==b'\0\x18\0\x0e\0','expected SG24 DECB image: '+str(source)
-   pixels=raw[5:-5];assert all(b&128 and (b>>2)&3==b&3 for b in pixels),'noncanonical SG24 image'
-   pixels_out=pixels[48*32:];assert len(pixels_out)==4608
-   data=encode_image(pixels_out,a.compression);assert decode_image(data,a.compression,len(pixels_out))==pixels_out
-   name=f'SC{number:02}.'+('RLE'if a.compression=='rle'else'SGZ');pictures.append((name,1,0,data));image_records.append(dict(compression=a.compression,display=a.display,container='u16be compressed length + payload',compressed_bytes=len(data)-2,stored_bytes=len(data),compressed_sha256=hashlib.sha256(data).hexdigest(),uncompressed_bytes=len(pixels_out),tag=row[1].strip(),record=number,source=source.name,disk=name,source_y=48,lines=144,sha256=hashlib.sha256(pixels_out).hexdigest()))
- assert len(image_records)==len(story_indexes[0])
- if a.display in ('wobble-viewer','wobble-console'):pictures.append(('WOBBLE.DAT',1,0,b''.join(wobble_frames)))
- if a.display=='wobble-console':
-  title=(a.wobble_assets/'title-goblin-king-console-wobblemode.BIN').read_bytes()
-  if len(title)!=6154 or title[:5]!=b'\0\x18\0\x0e\0' or title[-5:]!=b'\xff\0\0\0\0':
-   raise ValueError('invalid title DECB Wobblemode asset')
-  title=title[5+48*32:-5]
-  pictures.append(('TITLE.DAT',2,0,loadm(title,0x0fe0)) if a.narration else ('TITLE.DAT',1,0,title))
  if a.ebdt_music:
   pictures.append(('SCENES.DAT',1,0,packed))
  disk=out/'game/test.dsk';files=read_files(disk.read_bytes())
@@ -193,5 +225,5 @@ def main():
  (out/'images.json').write_text(json.dumps(image_records,indent=2)+'\n')
  decoded=read_files(image)
  for name,_,_,data in pictures:assert decoded[name]['data']==data
- report=dict(status='BUILT',narration=opening,music='In the Hall of the Mountain King' if a.music or a.midi else 'Em Busca dos Tesouros' if a.ebdt_music else None,music_frames=score_frames,midi_sha256=sha(a.midi) if a.midi else None,waveform='bowed string' if a.midi else 'triangle' if a.ebdt_music else None,pcm_percussion=bool(a.ebdt_music and not a.midi),source_repository='https://github.com/emicastro/tiny_adventure',story_sha256=sha(up/'story.csv'),portuguese_story_sha256=sha(port/'story.pt-BR.csv'),languages=['pt-BR','en'],csv_version='1.4.0',serde_core_version='1.0.230',heap_bytes=4096,csv_buffer_bytes=256,display='full-frame Wobblemode 256x192; no console overlay'if a.display=='wobble-viewer'else('144-line Wobblemode crop (source rows 48-191) + 48-line PMODE4 40-column console footer'if a.display=='wobble-console'else('144-line SG24/Wobble image area + 48-line PMODE4 40-column console footer'if a.display=='wobble'else'144 SG24 lines + 48 PMODE4/40 lines')),images=image_records,keyboard='CoCo PIA matrix scan; immediate choices, arrows and paged scrolling',colors=('Wobblemode upper scene with PMODE4 40-column green-on-dark-green console (CSS0)'if a.display in ('wobble-viewer','wobble-console')else'SG24 scene with PMODE4 40-column green-on-dark-green console (CSS0)'),storage='packed bilingual SCENES.DAT; cropped Wobblemode scenes and a separate title'if a.ebdt_music else 'indexed external CSV; 16 raw full-frame Wobblemode images'if a.display=='wobble-viewer'else 'indexed external CSV; cropped Wobblemode scenes and a separate title'if a.display=='wobble-console'else'indexed external CSV via std::io::Seek and Read::read_exact; 16 compressed 144-line SG24 images',story_index=story_indexes,story_index_source_sha256=sha(project/'src/story_index.rs'),compression=dict(format='raw-wobblemode'if a.display in ('wobble-viewer','wobble-console')else a.compression,container_header_bytes=0 if a.display in ('wobble-viewer','wobble-console')else 2,raw_bytes=(6144 if a.display=='wobble-viewer'else 4608)*len(image_records),compressed_bytes=sum(r['compressed_bytes']for r in image_records),stored_bytes=sum(r['stored_bytes']for r in image_records)),image_staging_static_bytes=6144 if a.display=='wobble-viewer'else(2816 if a.display=='wobble-console'else(RLE_HEAD if a.compression=='rle'else DEFLATE_HEAD)),image_staging_heap_bytes=0 if a.display in ('wobble-viewer','wobble-console')else max(max(0,r['compressed_bytes']-(RLE_HEAD if a.compression=='rle'else DEFLATE_HEAD))for r in image_records),image_staging_reserved_console_bytes=1792 if a.display=='wobble-console'else 0,basic_string_top=0x23df if a.display=='wobble-viewer'else 0x3eff,transition='fill hidden 6144-byte buffer; switch SAM base at next Wobblemode field sync'if a.display=='wobble-viewer'else('hold the last scene and Loading... during staged disk reads'if a.display=='wobble-console'else'hold raster during disk I/O; resume Wobble upper region and PMODE4 footer after scene commit'),raster_sync='EBDT Wobblemode split between SAM mode 2 and mode 6 at HS 70/71, alternating per field'if a.display=='wobble-viewer'else('Wobblemode V2 phase alternates at HS 70/71; only VDG mode changes in the footer'if a.display=='wobble-console'else'V1=1/V2=0 at FS; V2=1 at HS 114/115; V1=V2=0 before PMODE4 scanlines 144-191'),borders='black on all four sides; dark-green PMODE4 console background',redraw_background='black native SG4 at 0x0400; BASIC spaces restored on exit',optimization='Oz + fat LTO (libm O2)',panic='status 101, no formatted diagnostics',game_disk_sha256=sha(game_disk),probe_disk_sha256=sha(out/'probe/test.dsk'),source_sha256={str(f.relative_to(port)):sha(f)for f in port.iterdir()if f.is_file()});(out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n');print(game_disk)
+ report=dict(status='BUILT',narration=opening,music='In the Hall of the Mountain King' if a.music or a.midi else 'Em Busca dos Tesouros' if a.ebdt_music else None,music_frames=score_frames,midi_sha256=sha(a.midi) if a.midi else None,waveform='bowed string' if a.midi else 'triangle' if a.ebdt_music else None,pcm_percussion=bool(a.ebdt_music and not a.midi),source_repository='https://github.com/emicastro/tiny_adventure',story_sha256=sha(up/'story.csv'),portuguese_story_sha256=sha(port/'story.pt-BR.csv'),languages=['pt-BR','en'],csv_version='1.4.0',serde_core_version='1.0.230',heap_bytes=4096,csv_buffer_bytes=256,display='full-frame Wobblemode 256x192; no console overlay'if a.display=='wobble-viewer'else('144-line Wobblemode crop (source rows 48-191) + 48-line PMODE4 40-column console footer'if a.display=='wobble-console'else('144-line SG24/Wobble image area + 48-line PMODE4 40-column console footer'if a.display=='wobble'else'144 SG24 lines + 48 PMODE4/40 lines')),images=image_records,keyboard='CoCo PIA matrix scan; immediate choices, arrows and paged scrolling',colors=('Wobblemode upper scene with PMODE4 40-column green-on-dark-green console (CSS0)'if a.display in ('wobble-viewer','wobble-console')else'SG24 scene with PMODE4 40-column green-on-dark-green console (CSS0)'),storage='packed bilingual SCENES.DAT; cropped Wobblemode scenes and a separate title'if a.ebdt_music else 'indexed external CSV; raw full-frame Wobblemode images'if a.display=='wobble-viewer'else 'indexed external CSV; cropped Wobblemode scenes and a separate title'if a.display=='wobble-console'else'indexed external CSV via std::io::Seek and Read::read_exact; compressed 144-line SG24 images',story_index=story_indexes,story_index_source_sha256=sha(project/'src/story_index.rs'),compression=dict(format='raw-wobblemode'if a.display in ('wobble-viewer','wobble-console')else a.compression,container_header_bytes=0 if a.display in ('wobble-viewer','wobble-console')else 2,raw_bytes=(6144 if a.display=='wobble-viewer'else 4608)*len(image_records),compressed_bytes=sum(r['compressed_bytes']for r in image_records),stored_bytes=sum(r['stored_bytes']for r in image_records)),image_staging_static_bytes=6144 if a.display=='wobble-viewer'else(2816 if a.display=='wobble-console'else(RLE_HEAD if a.compression=='rle'else DEFLATE_HEAD)),image_staging_heap_bytes=0 if a.display in ('wobble-viewer','wobble-console')else max(max(0,r['compressed_bytes']-(RLE_HEAD if a.compression=='rle'else DEFLATE_HEAD))for r in image_records),image_staging_reserved_console_bytes=1792 if a.display=='wobble-console'else 0,basic_string_top=0x23df if a.display=='wobble-viewer'else 0x3eff,transition='fill hidden 6144-byte buffer; switch SAM base at next Wobblemode field sync'if a.display=='wobble-viewer'else('hold the last scene and Loading... during staged disk reads'if a.display=='wobble-console'else'hold raster during disk I/O; resume Wobble upper region and PMODE4 footer after scene commit'),raster_sync='EBDT Wobblemode split between SAM mode 2 and mode 6 at HS 70/71, alternating per field'if a.display=='wobble-viewer'else('Wobblemode V2 phase alternates at HS 70/71; only VDG mode changes in the footer'if a.display=='wobble-console'else'V1=1/V2=0 at FS; V2=1 at HS 114/115; V1=V2=0 before PMODE4 scanlines 144-191'),borders='black on all four sides; dark-green PMODE4 console background',redraw_background='black native SG4 at 0x0400; BASIC spaces restored on exit',optimization='Oz + fat LTO (libm O2)',panic='status 101, no formatted diagnostics',game_disk_sha256=sha(game_disk),probe_disk_sha256=sha(out/'probe/test.dsk'),source_sha256={str(f.relative_to(port)):sha(f)for f in port.iterdir()if f.is_file()});(out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n');print(game_disk)
 if __name__=='__main__':main()

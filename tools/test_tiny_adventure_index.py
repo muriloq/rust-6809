@@ -4,7 +4,7 @@ import csv
 import io
 import unittest
 from pathlib import Path
-from tiny_adventure_index import index_story, rust_index
+from tiny_adventure_index import index_story, rust_index, validate_vault
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,11 +35,14 @@ class StoryIndexTests(unittest.TestCase):
         english = (ROOT/'tiny_adventure/story.csv').read_bytes()
         portuguese = (ROOT/'ports/tiny-adventure/story.pt-BR.csv').read_bytes()
         for data in [english, portuguese]:
-            self.assertEqual(len(self.check_blocks(data)), 16)
+            entries = self.check_blocks(data)
+            self.assertEqual(len(entries), 17)
+            self.assertEqual(entries[-1]["tag"], "VAULT")
+            validate_vault(entries)
         source, indexes = rust_index(english, portuguese)
         self.assertIn('STORY_INDEX', source)
         self.assertIn('options:&[1]', source)
-        self.assertIn('options:&[255]', source)
+        self.assertIn('options:&[255,255]', source)
         self.assertIn('offset:[', source)
         self.assertIn('length:[', source)
         self.assertEqual(len(indexes), 2)
@@ -52,6 +55,11 @@ class StoryIndexTests(unittest.TestCase):
                 'SITUATION;B;Crustáceos!;0').encode('utf-8')
         entries = self.check_blocks(data)
         self.assertEqual([e['image'] for e in entries], [2, 4])
+
+    def test_vault_rejects_missing_or_reordered_options(self):
+        for options in (["DISK2"], ["BASIC", "DISK2"]):
+            with self.assertRaisesRegex(ValueError, "VAULT requires DISK2 and BASIC"):
+                validate_vault([{"tag": "VAULT", "options": options}])
 
     def test_single_scene(self):
         self.check_blocks(b'TYPE;TAG;TEXT;LIFE\nSITUATION;A;Text;0')
