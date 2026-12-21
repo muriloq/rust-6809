@@ -20,6 +20,40 @@ impl<'a> TextLine<'a>{
 /// PT: Trecho visual referenciando os bytes originais. EN: Visual span borrowing original bytes.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct TextSpan<'a>{pub text:&'a str,pub line:u16,pub column:u16,pub style:Style,pub columns:u16}
+
+/// Reflow paragraphs as left-aligned Latin-1 rows for a pre-rendered viewport.
+/// ASCII whitespace collapses to a single space and empty paragraphs are
+/// skipped. Long words continue onto the next row. The sink owns row storage.
+pub fn wrap_normalized_rows<const WIDTH: usize, E>(
+    paragraphs: &[&str],
+    mut emit: impl FnMut([u8; WIDTH]) -> core::result::Result<(), E>,
+) -> core::result::Result<(), E> {
+    const { assert!(WIDTH > 0); }
+    for paragraph in paragraphs {
+        let mut row = [b' '; WIDTH];
+        let mut used = 0;
+        for word in paragraph.split_ascii_whitespace() {
+            if used > 0 && word.chars().count() >= WIDTH - used {
+                emit(row)?;
+                row = [b' '; WIDTH];
+                used = 0;
+            }
+            if used > 0 { used += 1; }
+            for character in word.chars() {
+                if used == WIDTH {
+                    emit(row)?;
+                    row = [b' '; WIDTH];
+                    used = 0;
+                }
+                row[used] = if (32..=255).contains(&(character as u32)) { character as u8 } else { b'?' };
+                used += 1;
+            }
+        }
+        if used > 0 { emit(row)?; }
+    }
+    Ok(())
+}
+
 struct Spans<'a,'b>{lines:&'b[TextLine<'a>],width:u16,wrap:bool,line:usize,start:usize,column:u16}
 impl<'a> Iterator for Spans<'a,'_>{
  type Item=TextSpan<'a>;

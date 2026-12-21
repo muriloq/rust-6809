@@ -45,6 +45,26 @@ XROAR="$PWD/build/tiny-adventure-raster-trace/build/src/xroar" \
 The raster check covers both Wobblemode fields, footer pixels, scrolling and
 selected DAC timings. The Disk 2 fixture checks the disk swap and boot path.
 
+### Compare a candidate with the standard disk
+
+Build into a separate directory so the current disk and its link map stay
+available as the baseline:
+
+```sh
+python3 tools/build_tiny_adventure.py --output build/goblin-candidate
+python3 tools/test_goblin_ab.py \
+  --baseline build/goblin --candidate build/goblin-candidate \
+  --output build/goblin-comparison
+```
+
+The test checks that the packaged voice, graphics, story and boot data match.
+Each disk runs the same XRoar routes for the two raster phases, footer
+scrolling, a full music loop, restart with narration, and the Portuguese Disk
+2 handoff. The report includes linked section sizes and the observed peak
+heap and stack on the restart and Disk 2 routes. Raw raster captures are kept
+on failure. Pass `--keep-traces` to retain them on success as well. The
+comparison writes a JSON report and leaves both input builds available.
+
 ### Memory and error paths
 
 Enable input and instruction-boundary stack observation in the same local emulator:
@@ -80,9 +100,12 @@ python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
 The builder packs the English and Portuguese story CSVs into `SCENES.DAT`.
 It takes rows 48–191 of each scene's 256×192 DECB image and stores them in
 `WOBBLE.DAT`. The raster displays the crop over a 48-line PMODE4 footer
-with 40 text columns. The private `Presentation` owner controls the SAM, PIA and
-DAC together. Holding a field pauses the player before disk I/O, and publishing a
-new field lets the native raster resume audio on schedule. The opening title uses the distinct console crop
+with 40 text columns. `coco_video::wobble::WobbleDisplay` owns the SAM,
+keyboard PIA and DAC together. Holding a field pauses the player before disk
+I/O, and publishing a new field lets the native raster resume audio on
+schedule. The `coco-console` document and PMODE4 row routines prepare the
+footer. Goblin owns the row cache and the scene/menu text. The opening title
+uses the distinct console crop
 packaged as `TITLE.DAT`. VAULT uses `SC39-WOBBLE.BIN`, sourced from
 `originals/vault-blue-tunic.png`. See the [artwork notes](../../tiny_adventure/assets/README.txt)
 and [music and narration notes](music/README.md).

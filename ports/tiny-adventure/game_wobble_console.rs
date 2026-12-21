@@ -1,8 +1,8 @@
 use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
 use coco_graphics::font::FONT_5X7;
-mod presentation;
-use presentation::Presentation;
+use coco_console::{document::wrap_normalized_rows, pmode4_40::{COLUMNS as WIDTH, ROW_BYTES, draw_row}};
+use coco_video::wobble::WobbleDisplay;
 
 const FIRST_TAG: &str = "BEGINNING";
 // Shared with GOBLIN.BAS. BASIC acts on this after the native driver closes.
@@ -48,10 +48,7 @@ fn scene(portuguese:bool, tag:&str)->Result<Option<Sentence>, &'static str>{
 // The footer queue borrows the row pointers until the raster is held or stopped.
 unsafe extern "C"{
  fn tiny_game_stack();
- fn tiny_footer_glyph(packet:*const u16);
- fn tiny_footer_queue(rows:*const u16);
 }
-const WIDTH:usize=40;
 const HEIGHT:usize=4;
 const MAX_TEXT_ROWS: usize = 512;
 // Disk BASIC reserves $0E00..$3EFF for graphics with PCLEAR 7 / CLEAR
@@ -60,10 +57,6 @@ const FRAME:*mut u8=0x0fe0 as*mut u8; // SAM base $1000; 144 rows
 // Keep the first footer scanline clear for the shifted Wobblemode field.
 const FOOTER:*mut u8=0x2200 as*mut u8;
 const GLYPH_TOP:usize=3*32;
-const fn placements()->[[u16;32];4]{
- let shifts=[0,6,4,2];let mut out=[[0;32];4];let mut phase=0;
- while phase<4{let mut bits=0;while bits<32{out[phase][bits]=((bits as u16)<<11)>>shifts[phase];bits+=1;}phase+=1;}out
-}
 // The native text cache is discarded between scenes. Reuse it for
 // most of the staged image, with the remainder in low graphics RAM.
 const IMAGE_BYTES:usize=144*32;
@@ -72,8 +65,8 @@ const IMAGE_LOW_BYTES:usize=IMAGE_BYTES-IMAGE_HIGH_BYTES;
 const IMAGE_LOW:*mut u8=0x2840 as*mut u8;
 #[repr(C)]
 struct TextCache {
- shadow:[u8;6*224],
- transition:[u8;2*224],
+ shadow:[u8;6*ROW_BYTES],
+ transition:[u8;2*ROW_BYTES],
  pointers:[u16;MAX_TEXT_ROWS],
 }
 union Workspace {
@@ -81,10 +74,9 @@ union Workspace {
  image:[u8;IMAGE_HIGH_BYTES],
 }
 static mut WORKSPACE:Workspace=Workspace{image:[0;IMAGE_HIGH_BYTES]};
-static PLACEMENTS:[[u16;32];4]=placements();
-struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,presentation:Presentation}
+struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,presentation:WobbleDisplay}
 impl Ui{
- fn open(presentation:Presentation)->Self{
+ fn open(presentation:WobbleDisplay)->Self{
   // The narrated loader shows a black page ending at $1000.
   // Leave its last row black until the first field sync.
   let reserved=32;
@@ -131,7 +123,7 @@ impl Ui{
   let rows=unsafe{core::ptr::addr_of!((*cache).pointers).cast::<u16>()};
   if self.presentation.active() {
    // Publish only pointers here. The next field copies during the scene.
-   unsafe { tiny_footer_queue(rows.add(self.top)); }
+   unsafe { self.presentation.queue_footer_rows(rows.add(self.top)); }
    return;
   }
   let base=FOOTER;
@@ -142,7 +134,7 @@ impl Ui{
   for i in 0..HEIGHT{
    let source=unsafe{core::ptr::read_unaligned(rows.add(self.top+i))}as*const u8;
    let destination=unsafe{base.add(GLYPH_TOP+i*320)};
-   unsafe{core::ptr::copy_nonoverlapping(source,destination,224);}
+   unsafe{core::ptr::copy_nonoverlapping(source,destination,ROW_BYTES);}
   }
   self.presentation.present();
  }
@@ -151,25 +143,13 @@ impl Ui{
   self.pause();
   // Build the word-wrapped document only once per situation.
   let mut rows: Vec<[u8; WIDTH]> = Vec::new();
-  fn push_row(rows: &mut Vec<[u8; WIDTH]>, row: [u8; WIDTH]) -> Result<(), &'static str> {
+  wrap_normalized_rows(lines, |row| {
    if rows.len() == MAX_TEXT_ROWS { return Err("Too many console rows"); }
    rows.try_reserve(1).map_err(|_| "Console text exceeds memory")?;
    rows.push(row);
    Ok(())
-  }
-  for line in lines{
-   let mut row=[b' ';WIDTH];let mut length=0;
-   for word in line.split_ascii_whitespace(){
-    if length>0&&length+1+word.chars().count()>WIDTH{push_row(&mut rows, row)?;row=[b' ';WIDTH];length=0;}
-    if length>0{length+=1;}
-    for character in word.chars(){
-     if length==WIDTH{push_row(&mut rows, row)?;row=[b' ';WIDTH];length=0;}
-     row[length]=if (32..=255).contains(&(character as u32)){character as u8}else{b'?'};length+=1;
-    }
-   }
-   if length>0{push_row(&mut rows, row)?;}
-  }
-  let raster_bytes = rows.len().saturating_sub(8).checked_mul(224)
+  })?;
+  let raster_bytes = rows.len().saturating_sub(8).checked_mul(ROW_BYTES)
       .ok_or("Console raster exceeds address space")?;
   self.raster.try_reserve_exact(raster_bytes).map_err(|_| "Console raster exceeds memory")?;
   self.raster.resize(raster_bytes, 0);
@@ -179,23 +159,23 @@ impl Ui{
   let cache=unsafe{core::ptr::addr_of_mut!(WORKSPACE.text).cast::<TextCache>()};
   let shadow=unsafe{core::ptr::addr_of_mut!((*cache).shadow).cast::<u8>()};
   let transition=unsafe{core::ptr::addr_of_mut!((*cache).transition).cast::<u8>()};
-  unsafe{core::slice::from_raw_parts_mut(shadow,6*224).fill(0);core::slice::from_raw_parts_mut(transition,448).fill(0);}
+  unsafe{core::slice::from_raw_parts_mut(shadow,6*ROW_BYTES).fill(0);core::slice::from_raw_parts_mut(transition,2*ROW_BYTES).fill(0);}
   // Seven scanlines per document row; three empty margins stay in front.
-  for (line,row)in rows.iter().enumerate(){for (column,&code)in row.iter().enumerate(){
-   if code==b' '{continue;}
-   let dest=unsafe{(if line<6{shadow.add(line*224)}else if line<8{transition.add((line-6)*224)}else{self.raster.as_mut_ptr().add((line-8)*224)}).add((8+column*6)/8)};
-   let glyph=unsafe{FONT_5X7.as_ptr().add((code as usize-32)*7)};
-   let table=PLACEMENTS[column&3].as_ptr();let packet=[dest as u16,glyph as u16,table as u16];
-   // SAFETY: Each packet contains three target words. The glyph and placement
-   // table are static, and the seven scanline writes fit the selected row.
-   // The assembly consumes the packet before returning.
-   unsafe{tiny_footer_glyph(packet.as_ptr());}
-  }}
+  for (line, row) in rows.iter().enumerate() {
+   let dest = unsafe {
+    if line < 6 { shadow.add(line * ROW_BYTES) }
+    else if line < 8 { transition.add((line - 6) * ROW_BYTES) }
+    else { self.raster.as_mut_ptr().add((line - 8) * ROW_BYTES) }
+   };
+   // The three backing regions were sized for all rows above, and the
+   // raster is held while they are cleared and rendered.
+   draw_row(unsafe { &mut *dest.cast::<[u8; ROW_BYTES]>() }, row, &FONT_5X7);
+  }
   // Precompute source addresses once. Scroll publication then takes four
   // native word loads/stores, within the short vertical-blank CPU window.
   let pointers=unsafe{core::ptr::addr_of_mut!((*cache).pointers).cast::<u16>()};
   for index in 0..self.row_count.max(HEIGHT){
-   let source=unsafe{if index>=self.row_count{shadow.add(5*224)}else if index<6{shadow.add(index*224)}else if index<8{transition.add((index-6)*224)}else{self.raster.as_ptr().add((index-8)*224)}};
+   let source=unsafe{if index>=self.row_count{shadow.add(5*ROW_BYTES)}else if index<6{shadow.add(index*ROW_BYTES)}else if index<8{transition.add((index-6)*ROW_BYTES)}else{self.raster.as_ptr().add((index-8)*ROW_BYTES)}};
    unsafe{core::ptr::write_unaligned(pointers.add(index),source as u16);}
   }
   drop(rows);self.painted=false;self.top=0;
@@ -328,7 +308,7 @@ fn play_story(ui:&mut Ui,portuguese:bool)->Option<(&'static str,Option<String>)>
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tiny_game_run(){
  unsafe{write(BOOT_REQUEST,0);}
- let mut ui=Ui::open(unsafe { Presentation::claim() });
+ let mut ui=Ui::open(unsafe { WobbleDisplay::claim() });
  if ui.load_image(None).is_ok() {
   if let Some(portuguese) = ui.language() {
    ui.portuguese = portuguese;

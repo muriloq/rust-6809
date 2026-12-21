@@ -11,7 +11,7 @@ fn main(){
  let mut asm=Command::new(root.join("tools/mc6809-decb-clang"));
  asm.args(["-mcpu=mc6809", "-c", "-DTINY_OPENING_VOICE",
            "-DTINY_ADVENTURE_MUSIC", "-DTINY_EBDT_FULL"]);
- for input in ["music_ebdt.inc", "music_score.inc", "music_full.inc"] {
+ for input in ["music_ebdt.inc", "music_score.inc", "music_full.inc", "pmode4_40.inc"] {
   println!("cargo:rerun-if-changed=src/{input}");
  }
  assert!(asm.arg(&driver).arg("-o").arg(out.join("display.o")).status().unwrap().success());

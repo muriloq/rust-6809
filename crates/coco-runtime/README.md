@@ -23,3 +23,10 @@ state during the scan. The guards returned by `Hardware::audio()` and
 `Firmware::audio()` restore the PIA configuration used by the DAC when they go
 out of scope. On OS-9, use `device::Session` for VDG mode and cursor requests and
 `device::Mappings::acquire_screen()` to track the driver's DAT allocations.
+
+The CoCo 1/2 DAC routines in `asm/audio` can be assembled with an application.
+`music_ebdt.inc` consumes a generated `music_score.inc` and supports the
+EBDT score and PCM percussion in the Wobblemode raster. `pcm4_wobble.asm`
+plays packed 4-bit speech before a Disk BASIC program loads its main binary.
+The launcher supplies the SG24 caption pixels and PCM data. The Goblin build
+provides examples of both players and publishes their input data separately.

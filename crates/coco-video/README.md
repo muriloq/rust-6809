@@ -36,3 +36,12 @@ pages aligned to 512 bytes and sized for the active mode. `VideoMemory`
 accesses the hidden page. `present()` swaps the pages and applies the color
 set at VSYNC. `back_index()` identifies the drawing page for per-page caches.
 `Error::TimedOut` preserves the visible page and the pending color set.
+
+## Wobblemode
+
+`wobble::WobbleDisplay` drives a 144-line Wobblemode scene and a 48-line
+PMODE4 footer on an NTSC CoCo 1/2 with the Disk BASIC memory layout. Reserve
+the fixed buffers described by `WobbleDisplay::claim()`. The application
+assembles `asm/wobble_console.S` with `coco-console/asm/pmode4_40.inc` on the
+include path. The Goblin port demonstrates linking the optional
+`coco-runtime/asm/audio` mixer and generating its score.

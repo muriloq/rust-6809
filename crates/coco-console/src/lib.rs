@@ -212,3 +212,5 @@ impl From<coco_graphics::Error> for Error {fn from(e:coco_graphics::Error)->Self
 
 /// PT: Documentos retidos sem cópia. EN: Retained documents without copying.
 pub mod document;
+#[cfg(all(target_arch="mc6809", target_os="decb"))]
+pub mod pmode4_40;

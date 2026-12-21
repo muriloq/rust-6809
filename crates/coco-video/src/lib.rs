@@ -20,6 +20,8 @@ pub use coco_graphics::{Mode,VideoMode};
 pub mod display;
 #[cfg(all(target_arch="mc6809",not(target_os="os9")))]
 pub mod hdb;
+#[cfg(all(target_arch="mc6809", target_os="decb"))]
+pub mod wobble;
 #[cfg(target_os="os9")]
 pub mod os9;
 pub use display::{ColorSet,DisplayConfig,MemoryBuffer,VideoCapabilities,VideoMemory};

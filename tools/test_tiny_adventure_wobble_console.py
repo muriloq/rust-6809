@@ -39,8 +39,9 @@ def run(build: Path, assets: Path):
         assert bundle[start:start + 4608] == crop
 
     app = (build / "source/src/main.rs").read_text()
-    presentation = build / "source/src/presentation.rs"
-    controls = presentation.read_text() if presentation.is_file() else app
+    source = build / "source/src"
+    controls = next((path.read_text() for path in
+                     (source / "wobble.rs", source / "presentation.rs") if path.is_file()), app)
     driver = (build / "source/src/wobble_console.S").read_text()
     symbols = (build / "game/program.map").read_text(errors="replace")
     assert "FRAME:*mut u8=0x0fe0" in app

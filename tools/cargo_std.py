@@ -7,7 +7,7 @@ from rustc_std import package_disk
 from std_paths import remap_paths
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--manifest-path',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--release',action='store_true');p.add_argument('--features',action='append',default=[]);p.add_argument('--console-buffer',action='store_true');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True);args=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--manifest-path',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--sysroot',type=Path,default=ROOT/'build/std/sysroot');p.add_argument('--release',action='store_true');p.add_argument('--features',action='append',default=[]);p.add_argument('--console-buffer',action='store_true');p.add_argument('--link-arg',action='append',default=[]);p.add_argument('--link-only',action='store_true',help='skip eager assembly and IR emission for Cargo dependencies');p.add_argument('--compact-std',action=argparse.BooleanOptionalAction,default=True);args=p.parse_args()
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);manifest=args.manifest_path.resolve()
  info=args.sysroot.resolve().parent/'build.json'
  if not info.exists():p.error('std sysroot manifest missing; run tools/build_std.py')
@@ -27,7 +27,7 @@ def main():
   layout='os9-native'
  flags+=['-Clink-arg='+arg for arg in args.link_arg]
  if banked:flags+=['--cfg','coco_all_ram','--check-cfg=cfg(coco_all_ram)']
- flags+=['--emit=asm,llvm-ir,link']
+ if not args.link_only:flags+=['--emit=asm,llvm-ir,link']
  flags+=remap_paths(ROOT,application_sources=manifest.parent)
  if not args.release and args.compact_std:flags+=['-Zmc6809-compact-std']
  env=dict(os.environ,RUSTC=str(ROOT/'tools/rustc_coco.py'),RUSTC_BOOTSTRAP='1',CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(out/'cargo'),CARGO_ENCODED_RUSTFLAGS='\x1f'.join(flags),PATH=str(ROOT/'tools')+os.pathsep+os.environ['PATH'])

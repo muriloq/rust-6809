@@ -185,3 +185,16 @@ fn key_repeat_uses_caller_ticks_and_can_suppress_repeating_actions() {
     assert_eq!(keys.update(None, || None), None);
     assert_eq!(keys.update(Some(2), || Some((b'B', false))), Some(KeyEvent::Press(b'B')));
 }
+
+#[test]
+fn normalized_wrapping_preserves_latin1_and_left_aligned_rows() {
+    use coco_console::document::wrap_normalized_rows;
+
+    let mut rows = Vec::new();
+    wrap_normalized_rows::<6, ()>(&["  um\tímã  ", "", "abcdefg  ok", "é 🙂"], |row| {
+        rows.push(row);
+        Ok(())
+    }).unwrap();
+
+    assert_eq!(rows, [*b"um \xedm\xe3", *b"abcdef", *b"g ok  ", *b"\xe9 ?   "]);
+}

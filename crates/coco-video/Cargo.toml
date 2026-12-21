@@ -10,4 +10,4 @@ coco-runtime = { path = "../coco-runtime", default-features = false }
 coco-graphics = { path = "../coco-graphics", default-features = false }
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("mc6809"))', 'cfg(target_os, values("os9"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("mc6809"))', 'cfg(target_os, values("decb", "os9"))'] }

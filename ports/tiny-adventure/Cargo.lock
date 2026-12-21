@@ -6,9 +6,37 @@ version = 4
 name = "avntr_game"
 version = "0.1.0"
 dependencies = [
+ "coco-console",
  "coco-graphics",
+ "coco-video",
+]
+
+[[package]]
+name = "coco-console"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "coco-runtime",
 ]
 
 [[package]]
 name = "coco-graphics"
 version = "0.1.0-alpha.1"
+
+[[package]]
+name = "coco-runtime"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "coco-video"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "coco-graphics",
+ "coco-runtime",
+]
+
+[[package]]
+name = "libm"
+version = "0.2.16"

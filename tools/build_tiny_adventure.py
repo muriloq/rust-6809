@@ -59,6 +59,7 @@ def narration(source,ffmpeg,out,port):
  (out/'goblin-caption.sg24').write_bytes(opening_caption())
  binary=out/'goblin-voice.bin'
  run([ROOT/'.sources/lwtools/lwasm/lwasm','--6809','--format=raw',f'--includedir={out}',
+      f'--includedir={AUDIO_ASM}',
       f'--symbol-dump={out/"goblin-voice.sym"}',f'--output={binary}',port/'goblin_voice.asm'],out/'voice-build.log')
  player=binary.read_bytes()
  if 0x3400+len(player)>0x7e00:raise ValueError('opening narration exceeds safe BASIC RAM')
@@ -67,6 +68,14 @@ def narration(source,ffmpeg,out,port):
 
 ASSETS = ROOT / "tiny_adventure/assets"
 PORT = ROOT / "ports/tiny-adventure"
+AUDIO_ASM = ROOT / "crates/coco-runtime/asm/audio"
+DRIVER_SOURCES = {
+    "wobble_console.S": ROOT / "crates/coco-video/asm/wobble_console.S",
+    "wobble.rs": ROOT / "crates/coco-video/src/wobble.rs",
+    "pmode4_40.inc": ROOT / "crates/coco-console/asm/pmode4_40.inc",
+    "music_ebdt.inc": AUDIO_ASM / "music_ebdt.inc",
+    "music_full.inc": AUDIO_ASM / "music_full.inc",
+}
 MIDI = ASSETS / "originals/fpimport-mutopia-0c256a809b5af1fa-in-the-hall-of-the-mountain-king.mid"
 NARRATION = ASSETS / (
     "originals/ElevenLabs_2026-12-21T00_32_01_Alistair - Wizened Storyteller_pvc_s50_sim75_v4.mp3"
@@ -159,8 +168,8 @@ def main():
     (project / "src").mkdir(parents=True)
     for filename in ["Cargo.toml", "Cargo.lock", "build.rs"]:
         shutil.copyfile(PORT / filename, project / filename)
-    for filename in ["wobble_console.S", "music_ebdt.inc", "music_full.inc", "presentation.rs"]:
-        shutil.copyfile(PORT / filename, project / "src" / filename)
+    for filename, source in DRIVER_SOURCES.items():
+        shutil.copyfile(source, project / "src" / filename)
     shutil.copyfile(PORT / "game_wobble_console.rs", project / "src/main.rs")
     manifest = project / "Cargo.toml"
     manifest.write_text(manifest.read_text().replace("../../crates/", str(ROOT / "crates") + "/"))
@@ -180,7 +189,7 @@ def main():
     if not (config["heap_bytes"] == 4096 and config["banked"] and config.get("minimal_panic")):
         parser.error("Goblin requires a 4 KiB heap all-RAM std sysroot with minimal panic")
     run([sys.executable, "tools/cargo_std.py", "--manifest-path", manifest, "--release",
-         "--sysroot", sysroot, "--output", out / "game", "--console-buffer"], out / "game-build.log")
+         "--sysroot", sysroot, "--output", out / "game", "--console-buffer", "--link-only"], out / "game-build.log")
 
     audio, opening = narration(args.narration.resolve(), args.ffmpeg, out, PORT)
     pictures.extend([("SCENES.DAT", 1, 0, packed), ("VOICE.BIN", 2, 0, audio)])
@@ -228,6 +237,13 @@ def main():
         image_staging_reserved_console_bytes=1792, basic_string_top=0x3eff,
         game_disk_sha256=sha(game_disk),
         source_sha256={str(f.relative_to(PORT)): sha(f) for f in PORT.iterdir() if f.is_file()},
+        library_source_sha256={
+            str(f.relative_to(ROOT)): sha(f) for f in [
+                *DRIVER_SOURCES.values(), AUDIO_ASM / "pcm4_wobble.asm",
+                ROOT / "crates/coco-console/src/document.rs",
+                ROOT / "crates/coco-console/src/pmode4_40.rs",
+            ]
+        },
     )
     (out / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
     print(game_disk)
