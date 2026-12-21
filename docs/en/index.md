@@ -35,6 +35,7 @@ Physical modes are independent of BASIC's 1536-byte pages. Drawing in RAM does n
 
 - [Release alpha: installation, support and qualification](release.md).
 
+- Start with [console-native](../../examples/console-native/src/lib.rs) for the terminal API and [graphics-ram](../../examples/graphics-ram/src/lib.rs) for typed lines, clipping, and circles. The [console integration example](../../examples/console/src/lib.rs) adds native input and VSYNC. The graphics tour and [circle and fonts demo](circle-fonts.md) use precompiled masks to exercise native painting and presentation.
 - [HDB-DOS graphics tour](graphics-tour.md): nine modes, readable fonts, square dots and stationary pages.
 
 - [Circle and four fonts](circle-fonts.md): green PMODE 4, four fonts together and a radius-77 circle.

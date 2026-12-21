@@ -1,3 +1,9 @@
+//! Private MC6809 packet ABI. Each word is big-endian. The assembly calls
+//! read their packets synchronously and never keep a pointer after returning.
+//! Fill takes (destination, length, value). Remap takes (destination, length,
+//! table). Copy takes (destination, source, length) and permits overlap.
+//! Mask runs take (destination, destination length, runs, runs length,
+//! foreground, background). Slice-derived lengths fit a target word.
 use core::ptr::{read_volatile,write_volatile};
 #[cfg(target_arch="mc6809")]
 #[link(name="coco_graphics",kind="static")]
@@ -11,8 +17,11 @@ pub fn fill(bytes:&mut[u8],value:u8){
     for b in bytes {unsafe{write_volatile(b,value);}}
 }
 
-#[doc = "PT: Operação `copy`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `copy`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn copy(bytes:&mut[u8],from:usize,to:usize,count:usize){
+/// Copy a byte span within the buffer, including overlapping spans.
+///
+/// # Safety
+/// Both offsets and both full spans must lie within the buffer.
+pub unsafe fn copy(bytes:&mut[u8],from:usize,to:usize,count:usize){
     #[cfg(target_arch="mc6809")]
     {let d=(unsafe{bytes.as_mut_ptr().add(to)}as u16).to_be_bytes();let s=(unsafe{bytes.as_ptr().add(from)}as u16).to_be_bytes();let n=(count as u16).to_be_bytes();unsafe{coco_gfx_copy([d[0],d[1],s[0],s[1],n[0],n[1]].as_ptr());}}
     #[cfg(not(target_arch="mc6809"))]

@@ -130,7 +130,11 @@ pub fn read_key(&mut self) -> Result<Key> {
             if let Some(key) = self.try_read_key()? { return Ok(key); }
             if self.length != 0 {
                 waiting += 1;
-                if waiting == 3 { return Ok(self.finish_escape().unwrap()); }
+                if waiting == 3 {
+                    if let Some(key) = self.finish_escape() {
+                        return Ok(key);
+                    }
+                }
             } else { waiting = 0; }
             self.input.idle()?;
         }

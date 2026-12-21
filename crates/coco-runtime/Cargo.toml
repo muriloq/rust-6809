@@ -25,3 +25,6 @@ portable-atomic-util={path="vendor/portable-atomic-util",default-features=false,
 critical-section={path="vendor/critical-section",features=["restore-state-u8"],optional=true}
 [target.'cfg(not(target_arch="mc6809"))'.dependencies]
 critical-section={path="vendor/critical-section",features=["std"],optional=true}
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("mc6809"))', 'cfg(target_os, values("decb", "os9"))'] }

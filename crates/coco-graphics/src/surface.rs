@@ -101,7 +101,9 @@ impl<'a,M:VideoMode> Surface<'a,M>{
         if M::KIND!=2 && from.0%unit==0&&to.0%unit==0&&size.0%unit==0{
             let stride=M::BUFFER_BYTES/M::HEIGHT as usize;
             for step in 0..size.1 as usize{let y=if to.1>from.1{size.1 as usize-1-step}else{step};
-                crate::kernels::copy(self.memory,(from.1 as usize+y)*stride+from.0 as usize/unit as usize,(to.1 as usize+y)*stride+to.0 as usize/unit as usize,size.0 as usize/unit as usize);}
+                // SAFETY: Both rectangles were checked above and this path
+                // uses whole bytes within each row.
+                unsafe { crate::kernels::copy(self.memory,(from.1 as usize+y)*stride+from.0 as usize/unit as usize,(to.1 as usize+y)*stride+to.0 as usize/unit as usize,size.0 as usize/unit as usize); }}
             return Ok(());
         }
         for dy in 0..size.1{let y=if to.1>from.1{size.1-1-dy}else{dy};

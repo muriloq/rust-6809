@@ -3,7 +3,7 @@
 use crate::*;
 use coco_runtime::{device::{Session,Mappings,stat,word,output,status,coco_console_os9_graphics},fs::File};
 pub use coco_runtime::device::Os9Level;
-pub struct Os9Display{session:Session,mappings:Mappings,address:Option<u16>,mode:Mode,graphics:bool,cursor:(u16,u16),config:DisplayConfig}
+pub struct Os9Display{session:Session,mappings:Mappings,address:Option<u16>,mode:Mode,graphics:bool,cursor:(u16,u16)}
 impl Os9Display{
     /// PT: Abre a exibição do modo indicado. EN: Open the requested mode's display.
     /// # Safety
@@ -13,7 +13,7 @@ impl Os9Display{
     pub unsafe fn open(file:File,mode:Mode,level:Os9Level,config:DisplayConfig)->Result<Self>{
         if level==Os9Level::Two&&mode.extended_sg(){return Err(Error::Unsupported);}
         let session=Session::new(file,false)?;let path=session.path()?;let mappings=Mappings::new(level)?;
-        let mut this=Self{session,mappings,address:None,mode,graphics:false,cursor:(0,0),config};
+        let mut this=Self{session,mappings,address:None,mode,graphics:false,cursor:(0,0)};
         if level==Os9Level::Two{output(path,&[27,0x21])?;}
         let alpha=stat(path,false,0x1c,0,0);this.mappings.record()?;let alpha=alpha?;
         let cursor=stat(path,false,0x25,0,0)?;
@@ -49,10 +49,22 @@ impl VideoMemory for Os9Display{
     fn set_color_set(&mut self,set:ColorSet)->Result<()>{
         self.address.ok_or(Error::Closed)?;
         if matches!(self.mode,Mode::Vdg|Mode::Sg4)||self.mode.extended_sg(){return Err(Error::Unsupported);}
-        self.config.color_set=set;let path=self.session.path()?;
-        let request=[path,if self.mode==Mode::Pmode3{1}else{0},if self.config.css()!=0{4}else{0}];
-        status(unsafe{coco_console_os9_graphics(request.as_ptr())})?;
-        if !matches!(self.mode,Mode::Pmode3|Mode::Pmode4){stat(path,true,0xcc,((self.mode.pia_bits()|self.config.css())as u16)<<8|self.mode.sam_bits()as u16,0)?;}
+        let path = self.session.path()?;
+        let config = DisplayConfig { color_set: set };
+        // A failed call may change the hardware mode before returning an
+        // error. Only restore access to the surface after both calls succeed.
+        let address = self.address.take();
+        let request = [path, if self.mode == Mode::Pmode3 { 1 } else { 0 },
+                       if config.css() != 0 { 4 } else { 0 }];
+        // SAFETY: The session owns the VDG path. The driver reads three bytes
+        // synchronously from this request.
+        status(unsafe { coco_console_os9_graphics(request.as_ptr()) })?;
+        if !matches!(self.mode, Mode::Pmode3 | Mode::Pmode4) {
+            let selection = ((self.mode.pia_bits() | config.css()) as u16) << 8
+                | self.mode.sam_bits() as u16;
+            stat(path, true, 0xcc, selection, 0)?;
+        }
+        self.address = address;
         Ok(())
     }
     fn close(&mut self)->Result<()>{

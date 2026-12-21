@@ -20,6 +20,11 @@ CoCo 1/2 presents all nine modes. CoCo 3 must already be in compatibility mode; 
 
 The library uses `SS.AlfaS`, `SS.DStat`, path options and driver allocation services. Applications do not directly write SAM/PIA. Level 2 mappings created by the session are tracked and released; pre-existing mappings are retained. Slices returned by the guard cannot outlive it.
 
+If a palette change fails after reaching the driver, the hardware can be
+partially reconfigured. The guard then denies framebuffer access. Call
+`close` to attempt alpha-mode restoration and release mappings. Reopen
+the display if cleanup succeeded. If `open` fails, cleanup is best effort.
+
 | Configuration | Presentation |
 |---|---|
 | Existing VDG driver | Text, SG4 and PMODE 3/4 where services exist |

@@ -16,3 +16,6 @@ fonts = ["bitmap", "coco-graphics/fonts"]
 coco-runtime = { path = "../coco-runtime", default-features = false }
 coco-video = { path = "../coco-video", optional = true, default-features = false }
 coco-graphics = { path = "../coco-graphics", optional = true, default-features = false }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("mc6809"))', 'cfg(target_os, values("os9"))'] }

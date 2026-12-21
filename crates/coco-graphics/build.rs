@@ -1,5 +1,6 @@
 use std::{env,path::PathBuf,process::Command};
 fn main(){
+    println!(r#"cargo:rustc-check-cfg=cfg(target_arch, values("mc6809"))"#);
     println!("cargo:rerun-if-env-changed=COCO_GRAPHICS_ARCHIVE");
     println!("cargo:rerun-if-env-changed=COCO_GRAPHICS_CC");
     println!("cargo:rerun-if-env-changed=COCO_GRAPHICS_AR");
