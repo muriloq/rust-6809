@@ -147,6 +147,52 @@ def check_loading_transition(trace, transition, footer):
     assert published, "transition never published the PMODE4 footer"
 
 
+def verify_snare(remote, labels, manifest):
+    # Fixed opening phrase in the shipped MIDI: rows 2, 6, ... 30 after
+    # the first full bar, rounded from 434782 us per quarter at 50 Hz.
+    cues = [98, 120, 141, 163, 185, 207, 228, 250]
+    assert manifest["snare_frames"] == cues
+    hold = manifest["snare_hold_frames"]
+    assert hold == 4
+    active_frames = {cue + offset for cue in cues for offset in range(hold)}
+    seen = set()
+    heard = set()
+    previous_cursor = {}
+    silence = labels["tiny_ebdt_silencio"] + 128
+    snare = labels["tiny_ebdt_fechado"] + 128
+    waveform = remote.read(labels["tiny_ebdt_triangle"], 256)
+    pcm = remote.read(snare - 128, 256)
+    frame_count = manifest["music_frames"]
+
+    remote.until(labels["tiny_wobble_scan_done"])
+    for _ in range(350):
+        remote.until(labels["tiny_music_dac_write"])
+        remaining = int.from_bytes(remote.read(0x283b, 2), "big")
+        frame = frame_count - remaining - 1
+        base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
+        assert base == (snare if frame in active_frames else silence), (frame, base)
+        if frame in active_frames:
+            seen.add(frame)
+            cue = max(cue for cue in cues if cue <= frame)
+            state = remote.registers()
+            cursor = state["b"] ^ 128
+            if cue not in previous_cursor:
+                assert frame == cue and cursor < 32, (frame, cursor)
+            else:
+                assert cursor >= previous_cursor[cue], (frame, cursor)
+            previous_cursor[cue] = cursor
+            tone = sum(waveform[remote.read(labels[f"tiny_music_phase_{v}"] + 1, 1)[0] ^ 128] for v in "abc")
+            assert state["a"] & 0xfc == tone + pcm[cursor], (frame, cursor, state["a"])
+            if pcm[cursor]:
+                heard.add(cue)
+        if frame > max(active_frames):
+            break
+        remote.until(labels["tiny_wobble_scan_done"])
+    assert seen == active_frames and heard == set(cues), (seen, heard)
+    print("All eight snare starts, playback samples and intervening rests verified", flush=True)
+    return cues
+
+
 def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         language: str = "en", terminal: bool = False, full_score: bool = False,
         disk2: bool = False, disk2_fixture: Path | None = None):
@@ -171,6 +217,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
     if trace is not None:
         os.environ["TINY_RASTER_TRACE"] = str(trace)
     events = []
+    snare_verified = []
     with CoCo(disk, output / "xroar.log", "decb", pseudo_regs=True, decb_autorun=autoboot) as machine:
         remote = machine.remote
         remote.sock.settimeout(12)
@@ -379,30 +426,6 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             assert remote.read(0xff01, 1)[0] & 8 == 0 and remote.read(0xff03, 1)[0] & 8 == 0, (
                 "PIA 0 is not routing the internal DAC"
             )
-            if "tiny_ebdt_pcm_base" in labels and manifest.get("pcm_percussion", True):
-                # The opening percussion enters before the first pitched
-                # note. Observe a nonzero sample without forcing a hit.
-                for _ in range(20):
-                    remote.until(labels["tiny_music_dac_write"])
-                    pcm_base = int.from_bytes(remote.read(labels["tiny_ebdt_pcm_base"] + 1, 2), "big")
-                    if pcm_base != labels["tiny_ebdt_silencio"] + 128:
-                        for _ in range(12):
-                            position = remote.read(0x283d, 1)[0]
-                            expected = remote.read(pcm_base - 128 + position - 1, 1)[0]
-                            assert remote.registers()["a"] & 0xfc == expected
-                            if expected:
-                                break
-                            remote.until(labels["tiny_music_dac_write"])
-                        else:
-                            raise AssertionError("opening percussion window was silent")
-                        assert all(
-                            remote.read(labels[f"tiny_music_step_{v}"] + 1, 2) == b"\0\0"
-                            for v in "abc"
-                        ), "opening DAC output was not isolated percussion"
-                        break
-                    remote.until(labels["tiny_wobble_scan_done"])
-                else:
-                    raise AssertionError("no PCM hit in the opening fields")
             for _ in range(60):
                 if early_audio:
                     remote.until(labels["tiny_music_scene"])
@@ -582,6 +605,9 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 remaining = int.from_bytes(remote.read(0x283b, 2), "big")
                 frame_count = manifest.get("music_frames") or 6048
                 assert frame_count - 150 < remaining < frame_count, remaining
+                if manifest.get("snare_frames"):
+                    snare_verified = verify_snare(remote, labels, manifest)
+                    remaining = int.from_bytes(remote.read(0x283b, 2), "big")
                 if full_score:
                     expected_seconds = remaining / 50
                     start = ticks(remote)
@@ -769,6 +795,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
             print("VAULT confirmation handed off to Disk BASIC DOS in drive 0", flush=True)
             result = {
                 "status": "XROAR_PASS", "events": events, "disk2_dos_handoff": True,
+                "snare_frames_verified": snare_verified,
             }
             if disk2_fixture is not None:
                 watch_address = BOOT_MARKER_ADDRESS + len(BOOT_MARKER) - 1
@@ -795,7 +822,8 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
         assert remote.command("z2,3e10,1") == "OK"
         assert not remote.registers()["sam"] & 0x8000, "ROM still disabled"
 
-    result = dict(status="XROAR_PASS", events=events, footer_ram_verified=True, digital_raster_verified=trace is not None, restored_basic=True)
+    result = dict(status="XROAR_PASS", events=events, footer_ram_verified=True, digital_raster_verified=trace is not None, restored_basic=True,
+                  snare_frames_verified=snare_verified)
     (output / "wobble-console-xroar-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Tiny Adventure Wobblemode/PMODE4 XRoar smoke: PASS (navigation, glyph RAM, BASIC restore)")
 

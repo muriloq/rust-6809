@@ -1,6 +1,8 @@
 """Pack the supplied MIDI score for Goblin’s EBDT-derived mixer."""
 
 import math
+import random
+from heapq import merge
 from collections import Counter, defaultdict
 from itertools import groupby
 from runpy import run_path
@@ -8,6 +10,11 @@ from pathlib import Path
 
 # Four NTSC horizontal periods, 57 CPU clocks each, per DAC update.
 SAMPLE_HZ = 14_318_180 / (16 * 57 * 4)
+SNARE_ROWS = (2, 6, 10, 14, 18, 22, 26, 30)
+PCM_SAMPLES = 256
+# The footer can look up to 27 samples beyond the saturating scene cursor.
+PCM_PADDING = 27
+SNARE_HOLD_FRAMES = math.ceil(50 * PCM_SAMPLES / SAMPLE_HZ)
 
 
 def pack_voice(data: bytes) -> bytes:
@@ -71,9 +78,19 @@ def unpack_voice(data: bytes) -> bytes:
     return bytes(output)
 
 
-def bowed_voice_frames(midi, source):
+def bowed_voice_frames(midi, source, *, add_snare):
     """Reduce a polyphonic MIDI to three held voices at the score's 50 Hz clock."""
     division, end, events = source["midi_events"](midi)
+    # The supplied MIDI has a four-quarter-note lead-in. A tracker row
+    # spans a sixteenth note, including rows with no MIDI note onset.
+    cue_ticks = set()
+    if add_snare:
+        if division % 4:
+            raise ValueError("snare rows must align to MIDI ticks")
+        cue_ticks = {(16 + row) * (division // 4) for row in SNARE_ROWS}
+        if max(cue_ticks) >= end:
+            raise ValueError("snare phrase exceeds the MIDI score")
+    cue_frames = []
     active = Counter()
     voices = [None] * 3
     frames = []
@@ -89,9 +106,16 @@ def bowed_voice_frames(midi, source):
         last_tick = tick
 
     pitches = (0, 0, 0, 0)
-    for tick, messages in groupby(events, key=lambda event: event[0]):
+    # Merge cue ticks with real MIDI events so tempo changes and silent rows
+    # use the same frame conversion as the pitched voices.
+    tick_of = lambda event: event[0]
+    cue_events = [(tick, None, b"") for tick in sorted(cue_ticks)]
+    for tick, messages in groupby(merge(events, cue_events, key=tick_of), key=tick_of):
         advance(tick, pitches)
         for _, status, data in messages:
+            if status is None:
+                cue_frames.append(len(frames))
+                continue
             if status == 0xff:
                 tempo = int.from_bytes(data, "big")
                 continue
@@ -118,7 +142,15 @@ def bowed_voice_frames(midi, source):
             for note in voices
         ) + (0,)
     advance(end, pitches)
-    return frames
+    last_end = 0
+    for frame in cue_frames:
+        stop = frame + SNARE_HOLD_FRAMES
+        if frame <= last_end or stop > len(frames):
+            raise ValueError("snare cues need at least one silent selector frame between hits")
+        for at in range(frame, stop):
+            frames[at] = (*frames[at][:3], 1)
+        last_end = stop
+    return frames, cue_frames
 
 
 def violin_wave():
@@ -136,11 +168,29 @@ def violin_wave():
     return period[128:] + period[:128]
 
 
-def compile_ebdt_score(repo: Path, midi_path: Path) -> str:
+def snare_pcm():
+    """A short noise burst with a damped drum body, in unsigned DAC steps."""
+    rng = random.Random(6809)
+    previous = 0.0
+    samples = []
+    for index in range(PCM_SAMPLES):
+        seconds = index / SAMPLE_HZ
+        noise = rng.uniform(-1, 1)
+        high_pass = (noise - previous) * 0.5
+        previous = noise
+        body = math.sin(math.tau * 185 * seconds) * math.exp(-seconds / .009)
+        envelope = math.exp(-seconds / .015) * (1 - index / (PCM_SAMPLES - 1))
+        level = envelope * (8 + 6 * high_pass) + 2 * body * (1 - index / (PCM_SAMPLES - 1))
+        # Three bowed voices peak at 192, leaving up to 60 for percussion.
+        samples.append(4 * max(0, min(15, round(level))))
+    return bytes(samples) + bytes(PCM_PADDING)
+
+
+def compile_ebdt_score(repo: Path, midi_path: Path, *, add_snare: bool):
     """Pack every 50 Hz MIDI frame using EBDT's own CoCo transcription."""
     source = run_path(str(repo / "CoCo/port/midi_sg24.py"))
     midi = midi_path.read_bytes()
-    frames = bowed_voice_frames(midi, source)
+    frames, cue_frames = bowed_voice_frames(midi, source, add_snare=add_snare)
     if not 0 < len(frames) <= 65535:
         raise ValueError("EBDT score does not fit the frame counter")
     steps = sorted({step for frame in frames for step in frame[:3]})
@@ -160,11 +210,15 @@ def compile_ebdt_score(repo: Path, midi_path: Path) -> str:
         output.append(f"tiny_ebdt_voice_{voice}:")
         for at in range(0, len(packed), 24):
             output.append(".byte " + ",".join(map(str, packed[at:at + 24])))
-    # Preserve the raster timing with every PCM pointer on one zero table.
-    output.extend((".set tiny_ebdt_no_percussion, 1", "tiny_ebdt_fechado:", "tiny_ebdt_aberto:"))
-    tables = {"silencio": bytes(256 + 27), "triangle": violin_wave()}
+    output.append("tiny_ebdt_aberto:")  # Open percussion is unused in Goblin.
+    tables = {"silencio": bytes(PCM_SAMPLES + PCM_PADDING)}
+    if not cue_frames:
+        output.append("tiny_ebdt_fechado:")
+    else:
+        tables["fechado"] = snare_pcm()
+    tables["triangle"] = violin_wave()
     for name, data in tables.items():
         output.append(f"tiny_ebdt_{name}:")
         for at in range(0, len(data), 24):
             output.append(".byte " + ",".join(map(str, data[at:at + 24])))
-    return "\n".join([*output, ""])
+    return "\n".join([*output, ""]), cue_frames

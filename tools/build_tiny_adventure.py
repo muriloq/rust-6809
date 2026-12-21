@@ -15,7 +15,7 @@ import textwrap
 from pathlib import Path
 from ebdt_disk import disk_image,read_files
 from tiny_adventure_index import pack_story, rust_index, validate_vault
-from tiny_adventure_music import compile_ebdt_score
+from tiny_adventure_music import SNARE_HOLD_FRAMES, SNARE_ROWS, compile_ebdt_score
 ROOT=Path(__file__).resolve().parents[1]
 OPENING_CAPTION='Come for the gold... Stay as BONES!'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -147,7 +147,9 @@ def main():
         validate_vault(indexes[0])
         pictures, image_records = prepare_pictures(args.wobble_assets, indexes[0])
         packed, packed_index = pack_story(stories, indexes)
-        score = compile_ebdt_score(args.ebdt_music.resolve(), args.midi)
+        score, snare_frames = compile_ebdt_score(
+            args.ebdt_music.resolve(), args.midi, add_snare=args.midi.read_bytes() == MIDI.read_bytes()
+        )
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
@@ -208,7 +210,9 @@ def main():
     report = dict(
         status="BUILT", narration=opening, music="In the Hall of the Mountain King",
         music_frames=int(score.splitlines()[0].rsplit(maxsplit=1)[1]), midi_sha256=sha(args.midi),
-        waveform="bowed string", pcm_percussion=False,
+        waveform="bowed string", pcm_percussion=bool(snare_frames),
+        snare_rows=list(SNARE_ROWS) if snare_frames else [], snare_frames=snare_frames,
+        snare_hold_frames=SNARE_HOLD_FRAMES if snare_frames else 0,
         source_repository="https://github.com/emicastro/tiny_adventure",
         story_sha256=hashlib.sha256(stories[0]).hexdigest(),
         portuguese_story_sha256=hashlib.sha256(stories[1]).hexdigest(),
