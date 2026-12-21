@@ -30,12 +30,13 @@ def expected(mode,g,x,y,rows,width,flags,fg,bg,bottom):
  return bytes(buf)
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',required=True,type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();folder=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);labels=symbols(folder/'pmode4/program.map');os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');report=[]
+ meta=json.loads((folder/'manifest.json').read_text());memory=meta['memory'];font=memory['font'];scratch=memory['glyph_cache'];stack=memory['stack_top'];sentinel=0x6500 if stack==0x64e0 else 0x3e00
  with CoCo(folder/'console-viewer.dsk',out/'native.log','decb',pseudo_regs=True,input_text='2\r')as m:
   r=m.remote;r.sock.settimeout(90);r.until(labels['coco_viewer_ready']);original=r.registers();assert original['sam']&0x1800==0
   def write(address,data):
    for at in range(0,len(data),256):r.write(address+at,data[at:at+256])
   for mode,pitch,columns in LAYOUTS:
-   g=geometry(mode,pitch,columns);w,h,kind,_,_=GEOMETRY[mode];group=8 if kind==0 else 4 if kind==1 else 2;stride=w//group;data=bytes([0xf8,0x88,0xa8,0x70,0x88,0xf8,0xa8,0x50][:g['fh']]);r.write(0x2d00,data);count=0;durations=[]
+   g=geometry(mode,pitch,columns);w,h,kind,_,_=GEOMETRY[mode];group=8 if kind==0 else 4 if kind==1 else 2;stride=w//group;data=bytes([0xf8,0x88,0xa8,0x70,0x88,0xf8,0xa8,0x50][:g['fh']]);r.write(font,data);count=0;durations=[]
    pairs=[(1,0),(0,1)]if kind==0 else[(3,0),(0,1),(1,2),(2,3)]if kind==1 else[(8,0),(0,10),(15,0)]
    for column in range(min(g['columns'],4)):
     x=g['x']+column*g['cw'];y=5;phase=x%group;rowbytes=(phase+g['cw']+group-1)//group;coverage=((65535<<(16-g['cw']))&65535)>>phase
@@ -45,14 +46,14 @@ def main():
      for flags in [0,1,2,3,4,5]:
       for bottom in [0,2]:
        dst=0xe00+y*stride+x//group;shift=left if kind==3 else(phase+left)*(2 if kind==1 else 1)
-       packet=dst.to_bytes(2,'big')+b'\x2d\0'+bytes([stride,len(data),g['sy'],rowbytes,stride-rowbytes,4 if kind==3 and g['sx']==3 else kind,shift,first,first if rowbytes==1 else last,native(kind,fg),native(kind,bg),(255<<(8-g['fw']))&255,int(bool(flags&1 and g['fw']==5)),1 if flags&2 else 2 if flags&4 else 0,x&3,bottom])
-       want=expected(mode,g,x,y,data,g['fw'],flags,fg,bg,bottom);size=len(want);write(0xe00,bytes([native(kind,bg)])*size);r.write(0xdc0,b'\xa5'*64);r.write(0xe00+size,b'\x5a'*64);r.write(0x2680,packet);r.write(0x37de,b'\x3e\0')
-       for name,value in [('s',0x37de),('x',0x2680),('y',0x1234),('u',0x5678),('pc',labels['coco_gfx_glyph'])]:r.set_register(name,value)
-       before=ticks(r);r.until(0x3e00);duration=delta_cycles(before,ticks(r));after=r.registers();actual=r.read(0xe00,size)
+       packet=dst.to_bytes(2,'big')+font.to_bytes(2,'big')+bytes([stride,len(data),g['sy'],rowbytes,stride-rowbytes,4 if kind==3 and g['sx']==3 else kind,shift,first,first if rowbytes==1 else last,native(kind,fg),native(kind,bg),(255<<(8-g['fw']))&255,int(bool(flags&1 and g['fw']==5)),1 if flags&2 else 2 if flags&4 else 0,x&3,bottom])
+       want=expected(mode,g,x,y,data,g['fw'],flags,fg,bg,bottom);size=len(want);write(0xe00,bytes([native(kind,bg)])*size);r.write(0xdc0,b'\xa5'*64);r.write(0xe00+size,b'\x5a'*64);r.write(scratch,packet);r.write(stack-2,sentinel.to_bytes(2,'big'))
+       for name,value in [('s',stack-2),('x',scratch),('y',0x1234),('u',0x5678),('pc',labels['coco_gfx_glyph'])]:r.set_register(name,value)
+       before=ticks(r);r.until(sentinel);duration=delta_cycles(before,ticks(r));after=r.registers();actual=r.read(0xe00,size)
        if actual!=want:
         (out/'actual.bin').write_bytes(actual);(out/'expected.bin').write_bytes(want);raise AssertionError((mode,pitch,x,flags,fg,bg,bottom,next((i,a,b)for i,(a,b)in enumerate(zip(actual,want))if a!=b)))
-       assert after['s']==0x37e0 and after['y']==0x1234 and after['u']==0x5678 and after['dp']==original['dp'] and after['cc']&0x50==original['cc']&0x50,'ABI/IRQ preservation'
+       assert after['s']==stack and after['y']==0x1234 and after['u']==0x5678 and after['dp']==original['dp'] and after['cc']&0x50==original['cc']&0x50,'ABI/IRQ preservation'
        assert r.read(0xdc0,64)==b'\xa5'*64 and r.read(0xe00+size,64)==b'\x5a'*64,'glyph write escaped framebuffer';count+=1;durations.append(duration)
    report.append(dict(mode=mode,pitch=pitch,cases=count,min_cycles=min(durations),max_cycles=max(durations)));print(mode,pitch,count,'native glyph vectors PASS',flush=True)
- result=dict(status='PASS',cases=sum(row['cases']for row in report),IRQ_enabled=True,ABI_preserved=True,partial_bytes_preserved=True,rows=report);(out/'summary.json').write_text(json.dumps(result,indent=2)+'\n');print(out/'summary.json')
+ result=dict(status='PASS',cases=sum(row['cases']for row in report),IRQ_enabled=not bool(original['cc']&0x10),ABI_preserved=True,partial_bytes_preserved=True,rows=report);(out/'summary.json').write_text(json.dumps(result,indent=2)+'\n');print(out/'summary.json')
 if __name__=='__main__':main()

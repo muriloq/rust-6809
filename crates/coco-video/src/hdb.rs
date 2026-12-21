@@ -36,10 +36,17 @@ impl<'a> HdbDisplay<'a>{
     /// EN: New RAM must satisfy the reservation and exclusive ownership required by `claim`.
     /// Call at VSYNC when a frame boundary is required; this method does not wait.
     pub unsafe fn swap_buffer(&mut self,memory:&'a mut[u8])->Result<&'a mut[u8]>{
+        unsafe { self.swap_buffer_with_color_set(memory,self.config.color_set) }
+    }
+    /// Select a prepared buffer and its palette in one hardware update.
+    /// # Safety
+    /// Same reservation and exclusive ownership requirements as `swap_buffer`.
+    pub unsafe fn swap_buffer_with_color_set(&mut self,memory:&'a mut[u8],set:ColorSet)->Result<&'a mut[u8]>{
         if self.closed{return Err(Error::Closed);}
         if memory.len()<self.mode.bytes(){return Err(Error::BufferTooSmall);}
         let address=memory.as_ptr()as usize;
         if address&511!=0||address<0x400||address.checked_add(self.mode.bytes()).is_none_or(|end|end>0x8000){return Err(Error::InvalidInput);}
+        self.config.color_set=set;
         coco_runtime::critical::with(|_|unsafe{select(self.mode,address as u16,self.mode.pia_bits()|self.config.css());});
         Ok(core::mem::replace(&mut self.memory,&mut memory[..self.mode.bytes()]))
     }

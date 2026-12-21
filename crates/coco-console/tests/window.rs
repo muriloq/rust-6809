@@ -100,3 +100,26 @@ fn native_renderer_transliterates_portuguese_without_graphics(){
  for(i,ch)in "Olá, ação!".chars().enumerate(){display.draw_cell(Position::new(i as u16,0),Cell::new(ch as u8,Style::DEFAULT)).unwrap();}
  let expected=b"OLA, ACAO!";for(i,&ch)in expected.iter().enumerate(){assert_eq!(display.memory().unwrap()[i],(ch&63)|0x40);}
 }
+
+#[test]
+fn horizontal_pan_keeps_stationary_rows_and_both_sentence_tails() {
+    let lines = [
+        TextLine::stationary("Stationary row", Style::DEFAULT),
+        TextLine::new("abcdefghij", Style::DEFAULT),
+        TextLine::new("01234567", Style::DEFAULT),
+    ];
+    let mut cells = [Cell::BLANK; 15];
+    let mut cache = [0; 15];
+    let mut styles = [coco_console::document::LineState::EMPTY; 3];
+    let size = Size::new(5, 3);
+    let mut view = DocumentView::new(&lines, size).unwrap();
+    let mut screen = CellDisplay::new(&mut cells, size).unwrap();
+    view.draw(&mut screen, &mut cache, &mut styles).unwrap();
+    view.seek_line(1, true);
+    assert_eq!(view.position(), Position::new(5, 0));
+    assert!(view.draw_horizontal(&mut screen, &mut cache, &mut styles).unwrap() <= 10);
+    let bytes: Vec<_> = screen.cells().iter().map(|cell| cell.glyph).collect();
+    assert_eq!(bytes, b"Statifghij34567");
+    view.pan(-32, -32);
+    assert_eq!(view.position(), Position::new(0, 0));
+}

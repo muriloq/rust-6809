@@ -12,33 +12,42 @@ def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--publish',action='store_true');p.add_argument('--storage',choices=['decb','hdbdos-floppy'],default='decb');p.add_argument('--firmware-rom',type=Path);p.add_argument('--options',default='1,2,3,4,5,6,7,8,9,10');a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
  meta=json.loads((build/'manifest.json').read_text());disk=build/'console-viewer.dsk';files=read_files(disk.read_bytes());modes={m['mode']:m for m in meta['modes']};reports=[];timings=[]
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ control=meta['memory']['control'];mailbox=meta['memory']['diagnostics'];base_font=meta['memory']['font'];stack_bottom=meta['memory']['stack_bottom']
  for option in map(int,a.options.split(',')):
   index=option-1 if option<=6 else(option-6)*2+5;phase=0;carry=False;case=[]
   with CoCo(disk,out/f'option-{option}.log',a.storage,pseudo_regs=True,input_text=str(option)+'\r',firmware_rom=a.firmware_rom)as machine:
    r=machine.remote;r.sock.settimeout(90)
    def enter(index):
-    state=meta['sizes'][index];labels=symbols(Path(modes[state['mode']]['path'])/'program.map');r.until(labels['coco_main']);entry=r.registers();entry['irq']=r.read(0x10c,3);entry['pia']=r.read(0xff03,1)[0]&0x3f;r.write(0x3200,b'\xa5'*32)
-    start=int.from_bytes(r.read(0x19,2),'big');end=int.from_bytes(r.read(0x1b,2),'big');assert 0x3800<=start<end<0x3d00;entry['basic_start']=start;entry['basic_program']=r.read(start,end-start);ret=int.from_bytes(r.read(entry['s'],2),'big')
+    state=meta['sizes'][index];labels=symbols(Path(modes[state['mode']]['path'])/'program.map');r.until(labels['coco_main']);entry=r.registers();entry['irq']=r.read(0x10c,3);entry['pia']=r.read(0xff03,1)[0]&0x3f;r.write(stack_bottom,b'\xa5'*32)
+    start=int.from_bytes(r.read(0x19,2),'big');end=int.from_bytes(r.read(0x1b,2),'big');assert meta['memory']['basic_minimum']<=start<end<0x4c00;entry['basic_start']=start;entry['basic_program']=r.read(start,end-start);ret=int.from_bytes(r.read(entry['s'],2),'big')
     view=View(geometry(state['mode'],state['width'],state['columns']),carry)
     return state,labels,entry,ret,view
+   def screen_page():return ((r.registers()['sam']>>3)&0x7f)*512
    def frame(labels,state,view,event):
-    r.until(labels['coco_viewer_begin']);start=ticks(r);r.until(labels['coco_viewer_end']);end=ticks(r)
+    r.until(labels['coco_viewer_begin'])
+    old_page=screen_page()
+    mode=state['mode']
+    size=512 if mode=='native' else 6144 if mode in ('pmode4','pmode3') else 3072 if mode=='pmode2' else GEOMETRY[mode][0]//2*GEOMETRY[mode][1]
+    old_front=r.read(old_page,size)
+    start=ticks(r);r.until(labels['coco_viewer_end']);end=ticks(r)
     assert r.registers()['sam']&0x1800==0,'timing requires fixed slow SAM rate'
-    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(0x2600,19);g=view.g
+    cpu=delta_cycles(start,end);r.until(labels['coco_viewer_ready']);info=r.read(mailbox,19);g=view.g
     assert info[:4]==b'VIEW';assert tuple(info[4:10])==(g['columns'],g['rows'],g['cw'],g['ch'],g['x'],g['y']),(state,info.hex(),g)
     assert bool(info[10])==view.wrap and info[11]==view.x and int.from_bytes(info[12:14],'big')==view.y,(state,info.hex(),view.x,view.y,view.wrap)
     assert int.from_bytes(info[14:16],'big')==len(view.spans()),('visual rows',state,info.hex(),len(view.spans()))
-    assert info[18]==1,'VSYNC hook was not installed'
-    timings.append(dict(mode=state['mode'],pitch=state['width'],nominal_columns=state['columns'],event=event,cycles=cpu,drawn_cells=int.from_bytes(info[16:18],'big'),visible_cells=g['columns']*g['rows'],frame_start_synchronized=True))
-    if event=='color_full_clear':assert int.from_bytes(info[16:18],'big')==0,'C repainted glyphs instead of remapping pixels'
+    assert info[18]==1,'VSYNC swap was not used'
+    timings.append(dict(mode=state['mode'],pitch=state['width'],nominal_columns=state['columns'],event=event,cycles=cpu,drawn_cells=int.from_bytes(info[16:18],'big'),visible_cells=g['columns']*g['rows'],swap_synchronized=True,visible_page=screen_page()))
+    if old_page is not None:
+     assert screen_page() != old_page, 'completed frame was not presented on the other page'
+     assert r.read(old_page, len(old_front)) == old_front, 'drawing touched visible bytes before the swap'
     (out/'timings.json').write_text(json.dumps(timings,indent=2)+'\n')
     check(state,view)
     r.until(labels['coco_basic_poll']);settle(labels)
    def check(state,view):
     mode,pitch,columns=state['mode'],state['width'],state['columns'];font=files[f'F{pitch}.BIN']['data'][5:-5]if pitch else b''
-    assert r.read(0x3200,32)==b'\xa5'*32,'stack overwrote font/cache guard'
-    if pitch:assert r.read(0x2d00,len(font))==font,'font cache overwritten'
-    want=expected(mode,pitch,columns,view,phase,font);address=0x400 if mode=='native'else 0xe00;actual=r.read(address,len(want))
+    assert r.read(stack_bottom,32)==b'\xa5'*32,'stack overwrote font/cache guard'
+    if pitch:assert r.read(base_font,len(font))==font,'font cache overwritten'
+    want=expected(mode,pitch,columns,view,phase,font);address=screen_page();actual=r.read(address,len(want))
     if actual!=want:
      (out/'actual.bin').write_bytes(actual);(out/'expected.bin').write_bytes(want)
      raise AssertionError((option,index,mode,phase,view.wrap,view.x,view.y,next((i,x,y)for i,(x,y)in enumerate(zip(actual,want))if x!=y)))
@@ -54,6 +63,9 @@ def main():
     raise AssertionError('keyboard release was not observed')
    def key(labels,value,returns=False,ret=None,entry=None):
     monitor(r,f'input key {value} 1')
+    # Shift+Down is read directly from the CoCo keyboard matrix when the
+    # ROM poll returns no ASCII. The caller settles the key after the frame.
+    if value==91:return
     for _ in range(64):
      end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end)
      if r.registers()['b']==value:break
@@ -74,7 +86,20 @@ def main():
      before=(view.x,view.y);key(labels,code);view.key(code)
      if (view.x,view.y)!=before:frame(labels,state,view,'pan')
      else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
+    if option==3 and size_number==0 and not view.wrap:
+     # The reported case is PMODE 4/40, with wrap off. Exercise both
+     # ends, intermediate horizontal motion and a full page in each direction.
+     for code,event in [(69,'end'),(72,'pan_from_end'),(76,'pan_to_end'),(12,'home'),
+                        (72,'left_at_start'),(91,'page_down'),(95,'page_up')]:
+      before=(view.x,view.y);key(labels,code);view.key(code)
+      if (view.x,view.y)!=before:frame(labels,state,view,event)
+      else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
     key(labels,87);view.toggle();frame(labels,state,view,'wrap_on'if view.wrap else'wrap_off')
+    if option==3 and size_number==0 and view.wrap:
+     for code,event in [(95,'wrapped_page_up'),(91,'wrapped_page_down'),(95,'wrapped_page_up')]:
+      before=(view.x,view.y);key(labels,code);view.key(code)
+      if (view.x,view.y)!=before:frame(labels,state,view,event)
+      else:r.until(labels['coco_viewer_ready']);check(state,view);r.until(labels['coco_basic_poll']);settle(labels)
     for code in [74,74,75]:
      before=(view.x,view.y);key(labels,code);view.key(code)
      if (view.x,view.y)!=before:frame(labels,state,view,'wrapped_pan')
@@ -83,12 +108,12 @@ def main():
     image=check(state,view);(out/f'option-{option}-size-{size_number}.bin').write_bytes(image);case.append(dict(**state,phase=phase,geometry=view.g))
     if size_number+1<count:
      if not view.wrap:key(labels,87);view.toggle();frame(labels,state,view,'wrap_before_size')
-     key(labels,83,True,ret,entry);assert r.read(0x37f0,2)==bytes([1,phase]);assert r.read(0x37f4,1)==b'\x01';carry=True
+     key(labels,83,True,ret,entry);assert r.read(control,2)==bytes([1,phase]);assert r.read(control+4,1)==b'\x01';carry=True
      index=1 if index==0 else(index+1 if index<4 else 1)if index<=4 else 11-index if index<=6 else 15-index if index<=8 else 19-index if index<=10 else 23-index if index<=12 else 27-index
     else:key(labels,81,True,ret,entry)
-   assert r.read(0x37f0,2)==bytes([0,phase]);assert r.command('Z2,37f6,1')=='OK';assert r.command('c')=='S05'and r.read(0x37f6,1)==b'Z','menu did not resume'
+   assert r.read(control,2)==bytes([0,phase]);assert r.command(f'Z2,{control+6:x},1')=='OK';assert r.command('c')=='S05'and r.read(control+6,1)==b'Z','menu did not resume'
   reports.append(dict(option=option,status='PASS',sizes=case));print('Option',option,case[-1]['mode'],'pixels, frame, W, C, S, IRQ restore PASS',flush=True)
- report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[6][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
+ report=dict(status='PASS',disk_sha256=hashlib.sha256(disk.read_bytes()).hexdigest(),checks=reports,timings=timings,retained_source_characters=sum(len(t)for t,_ in LINES),long_line_characters=len(LINES[7][0]),all_framebuffer_bytes_compared=True,continuous_and_dashed_underline=True,square_font_dots=True,only_5x7_bold_lowercase=True)
  (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n');meta['status']='PASS';meta['verification']=str(out/'summary.json');(build/'manifest.json').write_text(json.dumps(meta,indent=2)+'\n')
  if a.publish:
   assert len(reports)==10

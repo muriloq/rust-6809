@@ -6,8 +6,8 @@ fn main(){
  let out=PathBuf::from(env::var_os("OUT_DIR").unwrap());
  if (has("MENU")||has("COMPILED40"))&&env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default()=="mc6809"&&env::var("CARGO_CFG_TARGET_OS").unwrap_or_default()=="decb"{
   let root=PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).parent().unwrap().parent().unwrap().to_path_buf();
-  let asm=".section .text.coco_main,\"ax\",@progbits\n.globl coco_main\ncoco_main:\n sts $37f8\n lds #$37e0\n jsr coco_viewer_main\n lds $37f8\n rts\n";
-  let mut asm=asm.to_string();
+  let entry=".section .text.coco_main,\"ax\",@progbits\n.globl coco_main\ncoco_main:\n sts $37f8\n lds #$37e0\n jsr coco_viewer_main\n lds $37f8\n rts\n";
+  let mut asm=if has("PAGED_MENU"){entry.replace("$37f8","$64f8").replace("$37e0","$64e0")}else{entry.to_string()};
   for name in ["begin","end","ready"]{asm.push_str(&format!(".section .text.coco_viewer_{name},\"ax\",@progbits\n.globl coco_viewer_{name}\ncoco_viewer_{name}:\n rts\n"));}
   fs::write(out.join("entry.S"),asm).unwrap();
   assert!(Command::new(root.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"]).arg(out.join("entry.S")).arg("-o").arg(out.join("entry.o")).status().unwrap().success());

@@ -1,7 +1,7 @@
 # Console window / Janela de console
 
-Interactive Disk BASIC / HDB-DOS demo for the CoCo 1/2 VDG. Run `RUN "DEMO"` from floppy drive 0.
-The scrolling document and the fixed window frame are separate. Original UTF-8
+Interactive Disk BASIC / HDB-DOS demo for a 64 KiB CoCo 1/2. Run `RUN "DEMO"` from floppy drive 0.
+The scrolling document, its border and the fixed header are separate. Original UTF-8
 strings remain in the program; there is no 63-column text limit or destructive
 scrolling. Short lines are centered, and the text block is centered vertically
 when it fits. The graphical frame spans the active screen width and is centered.
@@ -22,14 +22,22 @@ The 3×5 family includes extra rows for Portuguese diacritics and cedillas;
 **only 5×7 supports lowercase and bold**. The native VDG uses its hardware font
 and transliterates unsupported Portuguese letters. Graphical modes keep accents.
 
-- Arrow keys or H/J/K/L: pan horizontally/vertically, without deleting text.
+- Arrow keys or H/J/K/L: pan horizontally or vertically. With wrap off,
+  each of the two long sentences stays on its own row. The other rows stay in place.
+- **Home** (CLEAR on the CoCo) or **B**: go to the start of the long sentence.
+  **End** or **E**: go to its end. On XRoar, use `-kbd-bind End=pre:e` for the
+  PC End key, which has no key of its own on the CoCo keyboard.
+- **Shift+Up** and **Shift+Down**: move by the full height of the text window,
+  clamped at the start or end.
 - W: toggle word wrapping. The top source line/column remains the anchor, and
   switching wrap off restores the previous horizontal offset.
 - C: cycle contrasting foreground/background and the available color sets.
 - S: load the next font layout, retaining the palette and W state.
 - Q or Esc: return to the menu. Menu 0 returns to BASIC.
 
-The fixed header shows `W:ON/OFF`. The original three-line ASCII box is a
+The fixed header shows `W:ON/OFF`. The bordered viewport includes the original
+long sentence, the Kowalsky sentence, and examples of reverse video, solid
+underline and dashed underline. The original three-line ASCII box is a
 `TextLine::verbatim` block, so wrapping never splits it. It scrolls as document
 content; the native-pixel outer frame and its header stay fixed.
 
@@ -90,30 +98,33 @@ lookup, including unused margins and partial bottom rows. Glyphs stay cached;
 no font drawing is required for a color change. Native VDG inversion also
 inverts semigraphics border masks while preserving their ink code.
 
-The BASIC-compatible VSYNC guard starts an update at a new frame and chains the
-previous firmware handler. Full redraws exceed one blanking interval. They
-continue with interrupts enabled; they are not claimed to be atomic VBlank
-updates. Unsupported interrupt configurations use a bounded fallback. The
-vector, PIA control and interrupt masks are restored when returning to BASIC.
+Each video page keeps its own glyph and style cache. Drawing goes only to the
+hidden page. A horizontal pan with the same vertical position skips stationary
+rows, and other updates redraw only changed cell rectangles. A full repaint is
+needed the first time each page is used. Color changes remap a prepared page.
 
-Rust uses Oz + fat LTO, one codegen unit and panic=abort. Native support code
-uses O2. There is no heap, full-screen backbuffer, ROM unmapping or disk swap.
+The menu uses the 64 KiB returning loader. During the demo, IRQ/FIRQ are
+masked, and the PIA's falling FS edge triggers the swap before the SAM reloads
+its display address. The front page remains readable and unchanged while the
+hidden page is being painted. BASIC's ROM, stack and video are restored on
+return. The menu is for CoCo 1/2 with 64 KiB even when using native VDG text.
+
+Rust uses Oz + fat LTO, one codegen unit and panic=abort. The demo allocates no heap.
 
 ## Memory / Memória
 
 | Reserved RAM | Purpose / finalidade |
 |---|---|
-| $0E00–$25FF | Up to 6144 native video bytes |
-| $2600–$261F | Diagnostic mailbox used by emulator tests |
-| $2620–$2CFF | Glyph cache capacity, 1760 bytes; current maximum usage 816 |
-| $2D00–$31FF | Font bank: 1280 bytes for 3×5; 1120 bytes for 5×7 |
-| $3200–$37DF | Reserved application stack, growing down from $37E0 |
-| $37F0–$37FF | Launcher action, palette, font layout, wrap state and saved BASIC S |
-| $3800 upward | BASIC launcher; original S restored before returning |
+| $0E00–$25FF | First video page |
+| $2600–$3DFF | Second video page |
+| $3E00–$4BFF | BASIC menu, variables and firmware stack |
+| $4C00–$4C1F | Diagnostic mailbox |
+| $4C20–$59DF | Independent caches, up to 1760 bytes per page |
+| $5A00–$5EFF | Font bank |
+| $5F00–$64DF | Application stack |
+| $64F0–$64FF | Menu arguments and saved BASIC stack pointer |
+| $6500 upward | Direct page and banked application image |
 
-The screen cache stores no hidden text. The complete document remains borrowed
-from the original strings; it is not reconstructed from the visible cache.
-Font changes load only a bank when code for the selected mode is already active.
 
 Standalone builds remain available through `tools/cargo_coco.py`, with `pmode4`,
 `columns40`, `columns42`, `columns51`, `pmode2`, `pmode3`, `sg8`, `sg12` or `sg24`.
@@ -123,7 +134,10 @@ the new menu and VSYNC integration tests do not claim all OS-9 graphics devices.
 
 ## Português
 
-As setas ou H/J/K/L movem a janela sem apagar o texto. W alterna a quebra por
+As setas ou H/J/K/L movem a janela sem apagar o texto. Home (CLEAR ou B)
+vai ao começo da frase, e End (E no CoCo) vai ao fim. Shift+↑ e Shift+↓
+movem uma página. Com o wrap desligado, as duas frases longas permanecem em
+linhas separadas dentro do retângulo. W alterna a quebra por
 palavras, preservando a referência da linha original; desligar W restaura o
 panning horizontal anterior. C recolore toda a área ativa, inclusive margens e
 sobras abaixo da última linha, sem redesenhar fontes. S troca a fonte mantendo
@@ -141,10 +155,9 @@ atravessa o espaço entre letras. O tracejado é outro atributo, com padrão 3/1
 No SG8, pontos quadrados exigem expansão de 3×4 pixels nativos: há uma linha de
 texto legível por vez, percorrida com as setas.
 
-O desenho dos glifos usa ASM 6809, com a pilha S disponível para IRQ. A atualização
-começa em VSYNC; um redesenho completo demora mais de um VBlank. O cache evita
-reescritas de células iguais. Os testes comparam toda a memória de vídeo com
-um oráculo de pixels e conferem o retorno ao BASIC, a pilha e a restauração do IRQ.
+Os glifos são desenhados na página oculta, apenas nas células que mudaram.
+A troca de página ocorre no VSYNC. Os testes conferem os pixels, a moldura,
+o retorno ao BASIC e que a página visível permanece intacta durante o desenho.
 
 ## Compiled PMODE 4 / 40 columns · PMODE 4/40 compilado
 

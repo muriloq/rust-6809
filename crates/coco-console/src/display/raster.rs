@@ -72,6 +72,11 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   }
   coco_graphics::RawSurface::new(self.buffer.memory_mut()?).remap_bytes(&table);self.foreground=fg;self.background=bg;Ok(())
  }
+ /// Access the presentation owner when finished drawing into its current page.
+ pub fn video_mut(&mut self)->&mut B{&mut self.buffer}
+ /// Return the current presentation owner without drawing.
+ pub fn video(&self)->&B{&self.buffer}
+
  /// PT: CSS do hardware, independente dos índices. EN: Hardware CSS, independent of color indices.
  pub fn set_color_set(&mut self,set:ColorSet)->Result<()>{self.buffer.set_color_set(set)?;Ok(())}
  /// PT: Limpa todos os bytes físicos, incluindo bordas, margens e linhas parciais.
@@ -86,6 +91,20 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   for y in g.frame_y+1..g.frame_y+g.frame_height-1{surface.write_pixel(g.frame_x,y,ink,ColorConflictPolicy::RecolorGroup)?;surface.write_pixel(g.frame_x+g.frame_width-1,y,ink,ColorConflictPolicy::RecolorGroup)?;}
   let separator=g.header_y+5*g.scale_y as u16+1;surface.span(g.frame_x,separator,g.frame_width,ink,ColorConflictPolicy::RecolorGroup)?;
   drop(surface);self.label(wrap,0)
+ }
+ /// Draw a one-pixel border immediately around the scrolling cells.
+ pub fn viewport_border(&mut self)->Result<()>{
+  let g=self.geometry;
+  let left=g.x-1;let right=g.x+g.columns*g.cell_width;
+  let top=g.y-1;let bottom=g.y+g.rows*g.cell_height;
+  let ink=M::Color::from_code(self.foreground);
+  let mut surface=Surface::<M>::from_bytes(self.buffer.memory_mut()?)?;
+  for y in [top,bottom]{surface.span(left,y,right-left+1,ink,ColorConflictPolicy::RecolorGroup)?;}
+  for y in top+1..bottom{
+   surface.write_pixel(left,y,ink,ColorConflictPolicy::RecolorGroup)?;
+   surface.write_pixel(right,y,ink,ColorConflictPolicy::RecolorGroup)?;
+  }
+  Ok(())
  }
  /// PT: Atualiza somente os dois caracteres variáveis do indicador.
  /// EN: Update only the two changing status characters.

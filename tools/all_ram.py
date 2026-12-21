@@ -15,6 +15,15 @@ def layout(console=False):
                 console_buffers=console,interrupts='IRQ/FIRQ masked',
                 scope='64 KiB machine mapping; firmware workspace, screen, stack, loader and hardware remain reserved')
 
+def stage_gate(folder):
+    folder=Path(folder)
+    subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
+                    '-T'+str(ROOT/'runtime/decb-bank-stage.ld'),str(ROOT/'runtime/std_bank_stage.S'),'-o',str(folder/'bank.bin')],check=True,capture_output=True)
+    gate=(folder/'bank.bin').read_bytes()
+    validate_decb(gate,minimum=0x2500,maximum=0x2600)
+    return gate
+
+
 def package(binary,disk,console=False):
     config=layout(console);start=config['load_address'];raw=Path(binary).read_bytes()
     validate_decb(raw,minimum=start,maximum=MAXIMUM)
@@ -23,10 +32,7 @@ def package(binary,disk,console=False):
         raise ValueError('all-RAM staging requires one contiguous DECB load record at the selected direct page')
     payload=raw[5:5+size];entry=int.from_bytes(raw[-2:],'big');padded=payload+bytes((-len(payload))%256)
     if start+len(padded)>MAXIMUM:raise ValueError('padded payload exceeds all-RAM application region')
-    folder=Path(disk).parent
-    subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
-                    '-T'+str(ROOT/'runtime/decb-bank-stage.ld'),str(ROOT/'runtime/std_bank_stage.S'),'-o',str(folder/'bank.bin')],check=True,capture_output=True)
-    gate=(folder/'bank.bin').read_bytes();validate_decb(gate,minimum=0x2500,maximum=0x2600)
+    gate=stage_gate(Path(disk).parent)
     launcher=('10 PCLEAR '+('7'if console else'1')+'\r20 CLEAR 200,&H'+('3EFF'if console else'23EF')+'\r30 LOADM "BANK.BIN"\r40 OPEN "R",#1,"PROGRAM.DAT",256\r50 FIELD #1,255 AS A$,1 AS B$\r60 FOR I=1 TO '+str(len(padded)//256)+'\r70 GET #1,I\r80 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r90 POKE &H26F2,&H'+format(start>>8,'X')+'+I-1:POKE &H26F3,0\r100 EXEC &H2500\r110 NEXT I:CLOSE #1\r120 EXEC &H'+format(entry,'X')+'\r130 POKE &H3E10,66\r').encode()
     files=[('PROGRAM.DAT',1,0,padded),('BANK.BIN',2,0,gate),('TEST.BAS',0,255,launcher)]
     image=disk_image(files);decoded=read_files(image)

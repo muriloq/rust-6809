@@ -153,7 +153,10 @@ pub fn finish_escape(&mut self) -> Option<Key> {
                     8 => return Some(Key::Left), 9 => return Some(Key::Right),
                     10 => return Some(Key::Down),
                     12 if self.encoding == KeyEncoding::Os9 => return Some(Key::Up),
+                    12 if self.encoding == KeyEncoding::ColorBasic => return Some(Key::Home),
                     94 if self.encoding == KeyEncoding::ColorBasic => return Some(Key::Up),
+                    b'_' if self.encoding == KeyEncoding::ColorBasic => return Some(Key::PageUp),
+                    b'[' if self.encoding == KeyEncoding::ColorBasic => return Some(Key::PageDown),
                     _ => (),
                 }
             }

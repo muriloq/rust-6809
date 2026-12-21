@@ -31,6 +31,17 @@ impl<B:TextMemory> NativeVdgRenderer<B>{
         }Ok(())
     }
     pub fn memory(&self)->Result<&[u8]>{self.buffer.bytes()}
+    /// Get the buffer owner for presentation after drawing.
+    pub fn buffer_mut(&mut self)->&mut B{&mut self.buffer}
+    pub fn buffer(&self)->&B{&self.buffer}
+    /// Set the drawing state of an already-painted page without modifying pixels.
+    /// Use only when the caller knows the current page's actual inverse state.
+    pub fn use_page_reverse_state(&mut self,reverse:bool)->Result<()>{
+        if self.closed{return Err(Error::Closed);}
+        self.hide()?;
+        self.reverse=reverse;
+        Ok(())
+    }
     fn hide(&mut self)->Result<()>{if let Some(p)=self.cursor.take(){let memory=self.buffer.bytes_mut()?;if memory.len()<512{return Err(Error::BufferTooSmall);}
         let b=&mut memory[p.row as usize*32+p.column as usize];unsafe{write_volatile(b,read_volatile(b)^0x40);}}Ok(())}
     /// PT: Byte VDG raw, para molduras nativas fora da interpretação de texto.

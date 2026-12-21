@@ -4,14 +4,18 @@ use crate::{Cell,CellRenderer,Error,Position,Result,Size,Style};
 const fn char_count(text:&str)->u16{let bytes=text.as_bytes();let mut at=0;let mut count=0u16;while at<bytes.len(){if bytes[at]&0xc0!=0x80{count=count.saturating_add(1);}at+=1;}count}
 /// PT: Uma linha original e seu atributo. EN: An original line and its style.
 #[derive(Clone,Copy)]
-pub struct TextLine<'a>{text:&'a str,pub style:Style,pub wrap:bool,columns:u16}
+pub struct TextLine<'a>{text:&'a str,pub style:Style,pub wrap:bool,pan:bool,columns:u16}
 impl<'a> TextLine<'a>{
     /// PT: Texto original sem cópia. EN: Original text without copying.
     pub const fn text(&self)->&'a str{self.text}
     /// PT: Linha que pode quebrar por palavras. EN: Word-wrappable line.
-    pub const fn new(text:&'a str,style:Style)->Self{Self{text,style,wrap:true,columns:char_count(text)}}
+    pub const fn new(text:&'a str,style:Style)->Self{Self{text,style,wrap:true,pan:true,columns:char_count(text)}}
     /// PT: Bloco literal; W nunca o reorganiza. EN: Literal block; W never reflows it.
-    pub const fn verbatim(text:&'a str,style:Style)->Self{Self{text,style,wrap:false,columns:char_count(text)}}
+    pub const fn verbatim(text:&'a str,style:Style)->Self{Self{text,style,wrap:false,pan:true,columns:char_count(text)}}
+    /// A wrappable line that remains at the left when the viewport pans.
+    pub const fn stationary(text:&'a str,style:Style)->Self{
+        Self{text,style,wrap:true,pan:false,columns:char_count(text)}
+    }
 }
 /// PT: Trecho visual referenciando os bytes originais. EN: Visual span borrowing original bytes.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -51,7 +55,7 @@ impl<'a,'b> DocumentView<'a,'b>{
  pub fn new(lines:&'b[TextLine<'a>],size:Size)->Result<Self>{
   size.cells()?;
   if lines.len()>u16::MAX as usize||lines.iter().any(|l|l.text.len()>u16::MAX as usize){return Err(Error::InvalidInput);}
-  let width=lines.iter().map(|l|l.columns).max().unwrap_or(0);
+  let width=lines.iter().filter(|l|l.pan).map(|l|l.columns).max().unwrap_or(0);
   Ok(Self{lines,size,x:0,y:0,unwrapped_x:0,wrap:false,total:lines.len()as u16,width,anchor:Position::default()})
  }
  fn spans(&self)->Spans<'a,'b>{Spans{lines:self.lines,width:self.size.columns,wrap:self.wrap,line:0,start:0,column:0}}
@@ -69,7 +73,7 @@ impl<'a,'b> DocumentView<'a,'b>{
  /// EN: Toggle wrap while preserving the top source anchor and previous horizontal panning.
  pub fn set_word_wrap(&mut self,enabled:bool){
   if enabled==self.wrap{return;}
-  let anchor=(self.anchor.row,if self.wrap{self.anchor.column}else{self.x});
+  let anchor=(self.anchor.row,if self.wrap{self.anchor.column}else if self.lines.get(self.anchor.row as usize).is_some_and(|line|line.pan){self.x}else{0});
   if enabled{self.unwrapped_x=self.x;self.x=0;}else{self.x=self.unwrapped_x;}
   self.wrap=enabled;let mut top=0;let mut total=0;
   for span in self.spans(){if total==u16::MAX{break;}if span.line==anchor.0&&span.column<=anchor.1{top=total;}total+=1;}
@@ -78,9 +82,28 @@ impl<'a,'b> DocumentView<'a,'b>{
  /// PT: Move a janela sem alterar a fonte; linhas curtas permanecem centralizadas.
  /// EN: Pan without modifying source; short lines remain centered.
  pub fn pan(&mut self,dx:i16,dy:i16){
-  self.x=if self.wrap{0}else{self.x.saturating_add_signed(dx).min(self.width.saturating_sub(self.size.columns))};
-  let y=self.y.saturating_add_signed(dy).min(self.rows().saturating_sub(self.size.rows));
+  // Separate the direction from the magnitude so a pan past zero never
+  // wraps to the opposite edge on the 16-bit target.
+  fn moved(position:u16,delta:i16)->u16{
+   if delta<0{position.saturating_sub(delta.unsigned_abs())}
+   else{position.saturating_add(delta as u16)}
+  }
+  self.x=if self.wrap{0}else{moved(self.x,dx).min(self.width.saturating_sub(self.size.columns))};
+  let y=moved(self.y,dy).min(self.rows().saturating_sub(self.size.rows));
   if y!=self.y{self.y=y;self.update_anchor();}
+ }
+ /// Go to the start or end of a source line, including when wrapped.
+ pub fn seek_line(&mut self,line:u16,end:bool){
+  let Some(source)=self.lines.get(line as usize) else{return;};
+  self.x=if end&&!self.wrap&&source.pan{source.columns.saturating_sub(self.size.columns)}else{0};
+  let mut row=0;
+  for (index,span) in self.spans().enumerate(){
+   if span.line>line{break;}
+   row=index as u16;
+   if span.line==line&&!end{break;}
+  }
+  self.y=row.min(self.total.saturating_sub(self.size.rows));
+  self.update_anchor();
  }
  fn update_anchor(&mut self){self.anchor=self.span(self.y).map(|s|Position::new(s.column,s.line)).unwrap_or_default();}
  fn top_spans(&self)->Spans<'a,'b>{
@@ -98,14 +121,26 @@ impl<'a,'b> DocumentView<'a,'b>{
  /// EN: Draw only changed glyphs/styles using caller-owned caches.
  #[inline(never)]
  pub fn draw<B:CellRenderer>(&self,display:&mut B,glyphs:&mut[u8],styles:&mut[LineState])->Result<u16>{
+  self.draw_inner(display,glyphs,styles,false)
+ }
+ /// Redraw a horizontal pan using a cache from the same visual row and wrap state.
+ pub fn draw_horizontal<B:CellRenderer>(&self,display:&mut B,glyphs:&mut[u8],styles:&mut[LineState])->Result<u16>{
+  self.draw_inner(display,glyphs,styles,true)
+ }
+ #[inline(never)]
+ fn draw_inner<B:CellRenderer>(&self,display:&mut B,glyphs:&mut[u8],styles:&mut[LineState],horizontal_only:bool)->Result<u16>{
   if display.size()!=self.size||glyphs.len()<self.size.cells()?||styles.len()<self.size.rows as usize{return Err(Error::BufferTooSmall);}
   let rows=self.rows();let top=if rows<self.size.rows{(self.size.rows-rows)/2}else{0};let mut drawn=0;
   let mut spans=self.top_spans();
   for y in 0..self.size.rows{
    let span=if y>=top{spans.next()}else{None};let style=span.map_or(Style::DEFAULT,|s|s.style);
-   let len=span.map_or(0,|s|s.columns);let left=if len<self.size.columns{(self.size.columns-len)/2}else{0};
-   let end=left+len.saturating_sub(if len>self.size.columns{self.x}else{0}).min(self.size.columns);let key=(style.colors as u16)<<8|style.flags as u16;let old=styles[y as usize];let unknown=old.start==u16::MAX;
-   let mut chars=span.map(|s|s.text.chars().skip(if len>self.size.columns{self.x as usize}else{0}));
+   let len=span.map_or(0,|s|s.columns);
+   let pans=len>self.size.columns&&span.is_some_and(|s|self.lines[s.line as usize].pan);
+   if horizontal_only&&!pans{continue;}
+   let left=if len<self.size.columns{(self.size.columns-len)/2}else{0};
+   let skip=if pans{self.x.min(len-self.size.columns)}else{0};
+   let end=left+len.saturating_sub(skip).min(self.size.columns);let key=(style.colors as u16)<<8|style.flags as u16;let old=styles[y as usize];let unknown=old.start==u16::MAX;
+   let mut chars=span.map(|s|s.text.chars().skip(skip as usize));
    for x in 0..self.size.columns{
     let ch=if x>=left{chars.as_mut().and_then(|c|c.next())}else{None};let glyph=ch.map_or(b' ',|c|if c as u32<=255{c as u8}else{b'?'});
     let at=y as usize*self.size.columns as usize+x as usize;

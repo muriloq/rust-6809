@@ -129,7 +129,7 @@ pub const fn set_underline(&mut self, enabled: bool) { self.flag(2, enabled); if
     pub const fn set_dashed_underline(&mut self,enabled:bool){self.flag(8,enabled);if enabled{self.flag(2,false);}}
 
 #[doc = "PT: Operação `set_inverse`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `set_inverse`; arguments and return follow the signature under the type contract in the library guide."]
-pub fn set_inverse(&mut self, enabled: bool) { self.flag(4, enabled); }
+pub const fn set_inverse(&mut self, enabled: bool) { self.flag(4, enabled); }
     const fn flag(&mut self, bit: u8, enabled: bool) {
         if enabled { self.flags |= bit; } else { self.flags &= !bit; }
     }
