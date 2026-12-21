@@ -72,14 +72,15 @@ def oracle(mode,packet):
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,default=ROOT/'build/sprites-demo');p.add_argument('--output',type=Path,default=ROOT/'build/sprites-validation');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');disk=a.output/'test.dsk';disk.write_bytes(prepare((a.build/'sprites-demo.dsk').read_bytes()));reports=[]
- scene=json.loads((a.build/'manifest.json').read_text())['scene']
+ manifest=json.loads((a.build/'manifest.json').read_text())
  with CoCo(disk,a.output/'xroar.log','decb',pseudo_regs=True,input_text='1\r')as machine:
   r=machine.remote;r.sock.settimeout(30);print('attached',flush=True);release(r);print('released',flush=True)
-  for index,mode in enumerate(MODES):
-   labels=symbols(a.build/mode/'program.map');print('loading',mode,flush=True);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');cycles=[];frame_cycles=[];last_present=None;native=verify(r,labels,mode)if 'coco_gfx_sprite'in labels else[]
+  for case in manifest['modes']:
+   mode=case['mode'];scene=case.get('scene',manifest['scene']);directory=case.get('directory',mode)
+   labels=symbols(a.build/directory/'program.map');print('loading',scene,mode,flush=True);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');cycles=[];frame_cycles=[];last_present=None;native=verify(r,labels,mode)if 'coco_gfx_sprite'in labels else[]
    for frame in range(14):
     print(mode,frame,flush=True)
-    r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,38);assert packet[:4]==b'SPRT'and packet[4]==index
+    r.until(labels['sprites_draw_begin']);packet=r.read(0x4c00,38);assert packet[:4]==b'SPRT'and packet[4]==MODES.index(mode)
     check_motion(mode,packet,frame,scene)
     back=int.from_bytes(packet[21:23],'big');front=((r.registers()['sam']>>3)&127)*512;assert {front,back}=={0xe00,0x2600}
     if frame==0:assert r.read(front,6144)==bytes([0x80 if mode=='sg24'else 0])*6144,'screen was not cleared'
@@ -94,7 +95,7 @@ def main():
     if actual!=expected:
      diffs=[(i,a,b)for i,(a,b)in enumerate(zip(actual,expected))if a!=b];raise AssertionError((mode,frame,diffs[:12]))
     if frame==0:
-     (a.output/(mode+'-frame0.bin')).write_bytes(actual)
+     (a.output/(scene+'-'+mode+'-frame0.bin')).write_bytes(actual)
     assert r.read(front,6144)==visible
     if frame==3:
      # Suppress the FS status read inside the actual bounded hardware wait,
@@ -129,7 +130,7 @@ def main():
     last_present=presented
     if frame==0:assert latency<1500,latency
     assert ((r.registers()['sam']>>3)&127)*512==back
-   reports.append(dict(mode=mode,entry_sp=entry['s'],native_packets=native,frames=14,draw_cycles=cycles,frame_cycles=frame_cycles,timeout_retry=True,fs_edge_to_first_sam_write_cycles=latency))
+   reports.append(dict(scene=scene,mode=mode,entry_sp=entry['s'],native_packets=native,frames=14,draw_cycles=cycles,frame_cycles=frame_cycles,timeout_retry=True,fs_edge_to_first_sam_write_cycles=latency))
    r.until(labels['coco_basic_poll']);monitor(r,'input reset')
    for _ in range(64):
     monitor(r,'input key 32 1');end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end);accepted=r.registers()['b']==32;monitor(r,'input reset')

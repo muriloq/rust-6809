@@ -1,5 +1,15 @@
 # CoCo sprites
 
+For the PMODE 3 disk with both scenes, run
+`python3 tools/build_sprites_demo.py --pmode3`. Open
+`build/sprites-pmode3/sprites-demo.dsk` and enter `RUN "DEMO"`.
+Select 1 for the dragon, spider and wasp or 2 for Invaders. Space switches
+between the scenes, M returns to the menu, and Q/Esc exits to BASIC.
+Both scenes use the default opaque renderer with on-demand caching, unrolled
+word copies and dirty strips. With the locked palettes, the PMODE 3 disk
+measured 18.62 FPS for the three creatures and 13.99 FPS for Invaders in XRoar.
+Each run verified 48 frames, the VSYNC flip and timeout recovery.
+
 Build with `python3 tools/build_sprites_demo.py`. The resulting disk is
 `build/sprites-demo/sprites-demo.dsk`. RUN "DEMO" offers PMODE 3, PMODE 4 and
 SG24. Space advances modes, M returns to the menu, Q/Esc exits to BASIC.
@@ -20,13 +30,20 @@ See [MOTION-BENCHMARKS.md](MOTION-BENCHMARKS.md) for the two-axis retest and
 [BENCHMARKS.md](BENCHMARKS.md) for the earlier horizontal-only comparison.
 
 Frames are checked in under `generated/`; the CoCo build needs no image tools.
-Regenerate with `.tools/venv/bin/python tools/convert_sprites.py` (Pillow).
-PNG and WebP sources are accepted. Dragon alpha is preserved through one shared
-crop and nearest-neighbour sampling to 32 x 32. Sheets use fixed panel interiors
+Regenerate both scenes with `.tools/venv/bin/python tools/convert_sprites.py`
+(Pillow). The dragon uses `dragon-1.webp` through `dragon-3.webp` or a
+three-frame animated `dragon.webp`. Dragon alpha is preserved through one shared
+crop and nearest-neighbour sampling to 32 x 32. The spider and wasp sheets live
+beside the dragon and Invaders sources. PNG and WebP sheets use fixed interiors
 and cell-centre samples, black transparent, four 16 x 16 frames each.
 `generated/preview.png` shows original samples, PMODE 3, PMODE 4, and SG24.
 SG24 minimizes total squared RGB error over the two source colors; ties choose
 left. Occupancy is independent of the selected pair color.
+Every animation is quantized using the visible hardware colors present in its
+first frame, independently in each mode. Later pixels use the nearest available
+color while keeping their original opacity. PMODE 3 reserves color zero for
+the green background. Palette indices per actor and mode are stored in the
+generated `frames.json` files.
 Pass `--invaders` to the converter to sample the five rows and four columns of
 `invaders.webp`. The crab, beetle, scorpion, mantis, and defender each have four
 16 × 16 frames. Their packed frames, PMODE 4 AND masks and palette preview are

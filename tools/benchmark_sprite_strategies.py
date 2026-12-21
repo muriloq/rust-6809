@@ -6,7 +6,7 @@ from coco import CoCo
 from smoke import symbols
 from bench_measure import monitor,ticks,delta_cycles
 from std_disk_gate import prepare,release
-from test_sprites_demo import oracle,check_motion,MODES
+from test_sprites_demo import oracle,check_motion
 ROOT=Path(__file__).resolve().parents[1]
 STRATEGIES=['runtime-shift','cache-generic','cache-unrolled','cache-stack','dirty-rect-unrolled','dirty-strips-unrolled','dirty-strips-stack','dirty-skip-stack','lazy-strips-unrolled','lazy-strips-stack','lazy-strips-skip-stack','dirty-strips-rust-cache','opaque-pixels','dirty-rect-stack-clear','dirty-strips-stack-clear']
 def write(r,address,data):
@@ -83,13 +83,14 @@ def main():
  disk=out/'test.dsk'
  disk.write_bytes(prepare((a.build/'sprites-demo.dsk').read_bytes()))
  results=[]
- scene=manifest['scene']
  for strategy in strategies:
   print('strategy',strategy,STRATEGIES[strategy],flush=True)
   with CoCo(disk,out/f'{strategy}.log','decb',pseudo_regs=True,input_text='1\r')as machine:
    r=machine.remote;r.sock.settimeout(60);release(r)
-   for mode in MODES:
-    labels=symbols(a.build/mode/'program.map');r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
+   for case in manifest['modes']:
+    mode=case['mode'];scene=case.get('scene',manifest['scene']);directory=case.get('directory',mode)
+    folder=a.build/directory
+    labels=symbols(folder/'program.map');r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
     probes=abi(r,labels,mode)if strategy==0 or a.qualify else[]
     r.write(0x4c30,bytes([0xa5,strategy]));samples=[];last=None
     for frame in range(a.frames):
@@ -112,7 +113,7 @@ def main():
      actual=r.read(back,6144)
      assert actual==expected,(strategy,mode,frame,[(i,x,y)for i,(x,y)in enumerate(zip(actual,expected))if x!=y][:12])
      assert r.read(front,6144)==visible
-     if frame==0:(out/f'{strategy}-{mode}.bin').write_bytes(actual)
+     if frame==0:(out/f'{strategy}-{scene}-{mode}.bin').write_bytes(actual)
      # Exercise a real bounded-wait timeout for every strategy/mode.
      if frame==3:
       r.command('Z3,ff03,1');r.command('c');r.command('c');poll=r.registers()['pc']-2;ins=r.read(poll,2);assert ins in [b'\xe6\x84',b'\xa6\x84'],ins.hex();r.write(poll,b'\xc6\0'if ins[0]==0xe6 else b'\x86\0');r.set_register('b'if ins[0]==0xe6 else'a',0);r.command('z3,ff03,1')
@@ -130,10 +131,16 @@ def main():
      if last is not None and frame!=3:sample['frame_interval']=delta_cycles(last,now)
      last=now;samples.append(sample)
     key(r,labels,32);r.until(ret);assert r.registers()['x']==0
-    binary=a.build/mode/'test.bin'
-    row=dict(scene=scene,entry_sp=entry['s'],build=str(a.build),binary_bytes=binary.stat().st_size,binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),strategy=strategy,name=STRATEGIES[strategy],mode=mode,status='PASS',samples=samples,abi=probes)
-    row['mean']={k:statistics.mean(s[k]for s in samples if k in s)for k in ['cache','clear','blit','draw','frame_interval']};row['fps']=894886/row['mean']['frame_interval'];results.append(row);print(mode,{k:round(v)for k,v in row['mean'].items()},round(row['fps'],2),flush=True)
+    binary=folder/'test.bin'
+    row=dict(scene=scene,entry_sp=entry['s'],build=str(a.build),binary_directory=directory,binary_bytes=binary.stat().st_size,binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),strategy=strategy,name=STRATEGIES[strategy],mode=mode,status='PASS',samples=samples,abi=probes)
+    row['mean']={k:statistics.mean(s[k]for s in samples if k in s)for k in ['cache','clear','blit','draw','frame_interval']};row['fps']=894886/row['mean']['frame_interval'];results.append(row);print(scene,mode,{k:round(v)for k,v in row['mean'].items()},round(row['fps'],2),flush=True)
     (out/'summary.json').write_text(json.dumps(dict(status='RUNNING',results=results),indent=2)+'\n')
+   if manifest['scene']=='both':
+    first=manifest['modes'][0]
+    labels=symbols(a.build/first['directory']/'program.map')
+    r.until(labels['coco_main'])
+    r.until(labels['sprites_draw_begin'])
+    check_motion(first['mode'],r.read(0x4c00,38),0,first['scene'])
  if a.qualify:
   for strategy in strategies:
    minimum=65535
