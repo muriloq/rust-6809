@@ -22,13 +22,13 @@ class Images(HTMLParser):
 
 
 class GalleryTests(unittest.TestCase):
-    def test_pmode4_square_pixels_and_pair_color(self):
-        # 00 01 10 11: eight physical pixels, four shared colors.
+    def test_pmode4_square_frames_and_pair_color(self):
+        # Each packed pair selects one square color cell in the gallery.
         image = decode(bytes([0x1b]) * 64, 16, 'pmode4')
-        self.assertEqual(image.size, (32, 16))
-        self.assertEqual([image.getpixel((x, 0)) for x in range(8)],
-                         [(0, 0, 0)] * 2 + [(255, 128, 0)] * 2 +
-                         [(0, 0, 255)] * 2 + [(255, 255, 255)] * 2)
+        self.assertEqual(image.size, (16, 16))
+        self.assertEqual([image.getpixel((x, 0)) for x in range(4)],
+                         [(0, 0, 0), (255, 128, 0), (0, 0, 255), (255, 255, 255)])
+        self.assertEqual(decode(bytes(256), 32, 'pmode4').size, (32, 32))
 
     def test_sg24_masks(self):
         for bits, expected in [(0, (False, False)), (10, (True, False)),

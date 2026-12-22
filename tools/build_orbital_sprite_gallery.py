@@ -29,18 +29,16 @@ def decode(data, size, mode):
     stride = size // (2 if mode == 'sg24-orig' else 4)
     if len(data) != stride * size:
         raise ValueError('incorrect frame length')
-    # PMODE 4: eight square 1x1 pixels per byte; even x and x+1 share
-    # the artifact color selected by their two bits. PMODE 3 pixels are 2x2;
-    # SG24 original pixels occupy 4x1 (without square-pixel row repeats).
-    sx, sy = {'pmode4': (2, 1), 'pmode3': (2, 2), 'sg24-orig': (4, 1)}[mode]
-    image = Image.new('RGB', (size * 2 if mode == 'pmode4' else size, size))
+    # Gallery PMODE 4 cells are square: one color sample per packed pair.
+    # PMODE 3 pixels are 2x2; original SG24 pixels are 4x1.
+    sx, sy = {'pmode4': (1, 1), 'pmode3': (2, 2), 'sg24-orig': (4, 1)}[mode]
+    image = Image.new('RGB', (size, size))
     pixels = []
     from PIL import ImageColor
     for byte in data:
         colors = sg_pair(byte) if mode == 'sg24-orig' else tuple(
             PALETTES[mode][(byte >> shift) & 3] for shift in (6, 4, 2, 0))
-        for color in colors:
-            pixels.extend([ImageColor.getrgb(color)] * (2 if mode == 'pmode4' else 1))
+        pixels.extend(ImageColor.getrgb(color) for color in colors)
     image.putdata(pixels)
     return image if mode == 'pmode4' else image.resize(
         (size * sx, size * sy), Image.Resampling.NEAREST)
@@ -121,10 +119,10 @@ img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16p
 @media(max-width:1000px){.comparison{grid-template-columns:1fr}}
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
 <p>8 sprites · 29 quadros por modo · 87 quadros estáticos · 24 GIFs animados.
-Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3× sobre as proporções físicas.</p>
+Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3×. PMODE 4 exibido em células quadradas de cor: 16×16 (Dragon: 32×32).</p>
 <p>PMODE 4: resolução 256×192, pixels físicos 1×1. O pixel em x par e seu vizinho
 x+1 compartilham a cor determinada pelo par de bits: preto, laranja, azul ou branco
-(fase de cor fixa).
+(fase de cor fixa). Na galeria, cada par é representado por uma célula quadrada.
 PMODE 3: pixels físicos 2×2, fundo verde. SG24 original: pixels físicos 4×1,
 cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.
 Os GIFs usam 160 ms por quadro para inspeção. Página autônoma, disponível offline.</p>
