@@ -76,6 +76,9 @@ def main():
     args = parser.parse_args()
     if args.soak_fields < 4:
         parser.error('--soak-fields needs at least four fields to cover the next drum hit')
+    manifest = json.loads((args.build / "manifest.json").read_text())
+    if not manifest.get("wobble_opening", bool(manifest.get("opening_footer"))):
+        parser.error('this test needs an Orbital Patrol disk built with --wobble-opening')
     args.output.mkdir(parents=True, exist_ok=False)
     os.environ.setdefault('XROAR', str(ROOT/'.tools/xroar-input/bin/xroar'))
     raster = args.output.resolve()/'raster.bin'
@@ -89,7 +92,6 @@ def main():
     bitmap = files['OPENING.BIN']['data'][5:-5]
     intro = symbols(args.build/'intro.map')
     labels = symbols(args.build/'game/program.map')
-    manifest = json.loads((args.build / "manifest.json").read_text())
     mode = manifest["mode"]
     square = manifest.get("square_music", False)
     triangle = manifest.get("triangle_music", False) or manifest.get("wavetable_music", False) or square
@@ -148,8 +150,8 @@ def main():
         assert game.presented()[0] == TITLE
         remote.until(labels['orbital_menu_mix'])
         if triangle:
-            handoff = remote.read(0x4c50, 15)
-            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 14)
+            handoff = remote.read(0x4c50, 22)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 21)
         else:
             handoff = remote.read(0x4c60, 11)
             assert handoff[0] == 0

@@ -92,14 +92,16 @@ def main():
     parser.add_argument('--mode',choices=MODES,default='pmode3')
     music = parser.add_mutually_exclusive_group()
     music.add_argument('--triangle-music', dest='music', action='store_const', const='triangle-music',
-                       help='play the two violin parts with triangle waves')
+                       help='play Violin I, Violin II and Viola with triangle waves (default)')
     music.add_argument('--wavetable-music', dest='music', action='store_const', const='wavetable-music',
-                       help='play the two violin parts with a wavetable (default)')
+                       help='play the three string parts with a wavetable')
     music.add_argument('--square-music', dest='music', action='store_const', const='square-music',
-                       help='play the two violin parts with square waves')
+                       help='play the three string parts with square waves')
     music.add_argument('--pcm-music', dest='music', action='store_const', const=None,
                        help='use the earlier sampled drumline')
-    parser.set_defaults(music='wavetable-music')
+    parser.set_defaults(music='triangle-music')
+    parser.add_argument('--wobble-opening', action='store_true',
+                        help='include the Wobblemode cover before the title')
     parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
@@ -136,15 +138,16 @@ def main():
     program = staged['PROGRAM.DAT']['data']
     entry = int.from_bytes(game[-2:],'big')
     files = [
-        ('DEMO.BAS',0,255,loader(len(program),entry)),
+        ('DEMO.BAS',0,255,loader(len(program),entry,opening=args.wobble_opening)),
         ('TITLE.BAS',0,255,loader(len(program),entry,opening=False)),
-        ('TEST.BAS',0,255,b'10 RUN "TITLE"\r'),
-        *opening_files(out, bool(args.music), wavetable=args.music=='wavetable-music',
-                       square=args.music=='square-music'),
+        ('TEST.BAS',0,255,b'10 RUN "TITLE"\r' if args.wobble_opening else b'10 RUN "DEMO"\r'),
         ('BANK.BIN',2,0,stage_gate(out,address=BANK_GATE)),('PROGRAM.DAT',1,0,program),
         ('SCORES.BIN',2,0,overlay),
         ('SCORES.DAT',1,0,bytes(512)),
     ]
+    if args.wobble_opening:
+        files.extend(opening_files(out, bool(args.music), wavetable=args.music=='wavetable-music',
+                                   square=args.music=='square-music'))
     disk = disk_image(files)
     contents = read_files(disk)
     for name,_,_,data in files:
@@ -156,8 +159,8 @@ def main():
     manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
                     triangle_music=args.music=='triangle-music',
                     wavetable_music=args.music=='wavetable-music',square_music=args.music=='square-music',
-                    music_voices=2 if args.music else 3,
-                    opening_footer="semigraphics",
+                    music_voices=3, wobble_opening=args.wobble_opening,
+                    opening_footer="semigraphics" if args.wobble_opening else None,
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
                     score_records=5,route_count=18,sprite_row_repeat=row_repeat,lap_cycle=10 if args.test_medals else 100)

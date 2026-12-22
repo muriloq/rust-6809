@@ -103,12 +103,12 @@ def verify_menu_music(game, state, triangle, violin, square):
     for row in range(6):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
-        packet = remote.read(remote.registers()['x'], 14 if triangle else 10)
+        packet = remote.read(remote.registers()['x'], 21 if triangle else 10)
         assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
         if row == 0:
             if triangle:
-                assert packet[6::7] == bytes([1])*2
-                assert len(set(packet[i:i+2] for i in range(4,14,7))) == 2
+                assert packet[6::7] == bytes([1])*3
+                assert len(set(packet[i:i+2] for i in range(4,21,7))) == 3
             else:
                 assert int.from_bytes(packet[6:8], 'big') == base
                 assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
@@ -119,10 +119,10 @@ def verify_menu_music(game, state, triangle, violin, square):
                 registers = remote.registers()
                 sample = registers['a'] >> 2
                 if violin or square:
-                    phases = remote.read(registers['x'], 14)[::7]
+                    phases = remote.read(registers['x'], 21)[::7]
                     values = [wave[phase ^ 128] if violin else (8 if phase == 0 else 13 if phase < 128 else 3)
                               for phase in phases]
-                    assert sample == sum(values) + 14
+                    assert sample == sum(values) + 6
                 samples.append(sample)
                 cycles.append(ticks(remote))
             periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]

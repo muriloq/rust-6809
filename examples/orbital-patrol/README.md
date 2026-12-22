@@ -3,9 +3,10 @@
 A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
 root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose a
 mode from the table. Use `--output` to preserve an existing disk and its
-records. Open `orbital-patrol.dsk` and enter `RUN "DEMO"`.
-Space or joystick fire leaves the opening and shows the score menu. Press
-Space again to begin the first wave. `RUN "TITLE"` opens the score menu directly.
+records. Open `orbital-patrol.dsk` and enter `RUN "DEMO"` to load the score
+menu. Press Space to begin the first wave. Build with `--wobble-opening` to
+add the cover for comparison. On that disk, Space or joystick fire advances
+from the cover to the menu. `RUN "TITLE"` goes straight to the menu on either disk.
 
 | Mode | Video | Sprite rows per source row |
 |---|---|---:|
@@ -31,7 +32,7 @@ MC6847 generates its own buff overscan around that picture.
 | Enter | Confirm three initials after a record. |
 | Left or Z | Move left. |
 | Right or X | Move right. |
-| Space | Advance from the cover, start or restart a game, or fire during a wave. |
+| Space | Start or restart a game, fire during a wave, or advance from the optional cover. |
 | Down or C | Hold to raise the shield during a wave. |
 | Joystick fire | Advance from the Wobblemode cover to the score menu. |
 | Left in initials entry | Erase the last letter. |
@@ -75,20 +76,20 @@ Destroying an enemy and letting one escape have distinct sound effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
-The cover places the cropped Wobblemode scene above semigraphics lettering.
+The optional cover places the cropped Wobblemode scene above semigraphics lettering.
 The footer keeps the scene's video mode and uses blank cells on both sides
 to keep the composite margins black. A black video page covers the loader
 handoff, then the prepared title is selected at VSYNC. The menu keeps the
 DAC connected across keyboard scans.
 
-The cover, score menu and Game Over play the two violin parts of
-`mars-the-bringer-of-war-gustav-holst-mars.mid`. The default uses a violin
-wavetable. The arrangement keeps Violin I and Violin II at their
-original pitches. It cuts passages of at least one second without a note
+The score menu, Game Over and optional cover play Violin I, Violin II and
+Viola from `mars-the-bringer-of-war-gustav-holst-mars.mid` using triangle
+waves by default. The arrangement keeps all three parts at their original
+pitches and doubles the tempo. It cuts passages of at least one second without a note
 at or above middle C among those parts, keeping short rests and connective
 notes. Use `--triangle-music`, `--wavetable-music`, or `--square-music`
 to compare waveforms with the same arrangement and sample cadence.
-The cover uses horizontal-sync waits between the two-voice DAC writes
+The optional cover uses horizontal-sync waits between the three-voice DAC writes
 and passes the oscillator phases and score cursors to the title.
 Use `--pcm-music` to build the earlier sampled percussion version from
 `mars-drumline.mid`.
@@ -149,7 +150,8 @@ python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
-python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --output build/orbital-opening-validation
+python3 tools/build_orbital_patrol.py --mode pmode4 --wobble-opening --output build/orbital-patrol-pmode4-cover
+python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4-cover --input right-fire --output build/orbital-opening-validation
 ```
 
 The historical enemy-cap benchmark used the complete gameplay loop during 145 updates

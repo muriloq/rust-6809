@@ -93,7 +93,7 @@ unsafe extern "C" {
     fn orbital_menu_mix(packet: *mut u16);
 }
 
-const MENU_WORDS: usize = if cfg!(feature = "triangle-music") { 7 } else { 5 };
+const MENU_WORDS: usize = if cfg!(feature = "triangle-music") { 11 } else { 5 };
 
 pub struct MenuMusic([u16; MENU_WORDS]);
 
