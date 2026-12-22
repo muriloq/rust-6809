@@ -1,15 +1,32 @@
 //! Distinct four-frame, two-field-tall destruction and departure sprites.
 use crate::game::EffectKind;
 
+const fn pixel_code(value:u8)->u8 { match value { b'Y'=>1, b'B'=>2, b'R'=>3, _=>0 } }
+
 const fn pack(rows: [&[u8;8];8]) -> [u8;16] {
     let mut result=[0;16];
     let mut y=0;
     while y<8 {
         let mut x=0;
         while x<8 {
-            let code= match rows[y][x] { b'Y'=>1, b'B'=>2, b'R'=>3, _=>0 };
-            result[y*2+x/4] |= code << (6-2*(x&3));
-            x+=1;
+            let code=pixel_code(rows[y][x]);
+            if crate::screen::SG {
+                let next=pixel_code(rows[y][x+1]);
+                let index=y*2+x/4;
+                let color=if code>next {code}else{next};
+                let pair=(if code!=0 {10}else{0}) | if next!=0 {5}else{0};
+                if x&2==0 {
+                    result[index]=0x80|(color<<4)|pair;
+                } else {
+                    let old=result[index];
+                    let ink=if pair!=0 {color<<4}else{old&0x70};
+                    result[index]=0x80|ink|(old&15)|pair;
+                }
+                x+=2;
+            } else {
+                result[y*2+x/4] |= crate::screen::bitmap_ink(code) << (6-2*(x&3));
+                x+=1;
+            }
         }
         y+=1;
     }

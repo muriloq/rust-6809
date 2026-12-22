@@ -117,6 +117,15 @@ impl<'a> DoubleBuffer<'a> {
             Ok(())
         })
     }
+
+    /// Release the buffers while leaving the current page selected.
+    ///
+    /// # Safety
+    /// The caller must keep the displayed RAM reserved and intact until
+    /// another owner claims the video hardware or selects another page.
+    pub unsafe fn leave_displayed(mut self) {
+        self.front.closed = true;
+    }
 }
 
 impl VideoMemory for DoubleBuffer<'_> {

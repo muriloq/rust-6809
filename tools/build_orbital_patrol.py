@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and package the PMODE 3 game and its separate record I/O program."""
+"""Build and package Orbital Patrol and its separate record I/O program."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -9,12 +9,18 @@ import subprocess
 import sys
 
 from ebdt_disk import disk_image, read_files
+from all_ram import stage_gate
 
 ROOT = Path(__file__).resolve().parents[1]
+SCORES_PAGE = 0x3b00
+BANK_GATE = 0x2800
+
 def loader(size,entry):
     return (
         '10 POKE &H7F80,1\r'
-        '20 PCLEAR 1:CLEAR 200,&H25FF\r'
+        # Four reserved graphics blocks keep $0e00..$25ff displayed while
+        # the score overlay runs above BASIC and its temporary stack.
+        f'20 PCLEAR 4:CLEAR 200,&H{SCORES_PAGE-1:X}\r'
         '30 LOADM "SCORES.BIN":EXEC\r'
         '40 CLEAR 200,&H43FF:PCLEAR 8\r'
         '50 FOR N=0 TO 51:POKE &H4C80+N,PEEK(&H7F80+N):NEXT N\r'
@@ -22,13 +28,13 @@ def loader(size,entry):
         '70 FIELD #1,255 AS A$,1 AS B$\r'
         f'80 FOR I=1 TO {size//256}:GET #1,I\r'
         '90 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r'
-        '100 POKE &H26F2,&H4D+I-1:POKE &H26F3,0:EXEC &H2500\r'
+        f'100 POKE &H26F2,&H4D+I-1:POKE &H26F3,0:EXEC &H{BANK_GATE:X}\r'
         '110 NEXT I:CLOSE #1\r'
         f'120 EXEC &H{entry:X}\r'
         '130 IF PEEK(&H4C80)<>2 THEN 160\r'
         '140 FOR N=0 TO 51:POKE &H7F80+N,PEEK(&H4C80+N):NEXT N\r'
         '150 GOTO 20\r'
-        '160 POKE &H4C40,66:END\r'
+        '160 SCREEN 0,0:POKE &H4C40,66:END\r'
     ).encode()
 
 
@@ -58,9 +64,11 @@ def payload(folder, maximum):
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('--output',type=Path,default=ROOT/'build/orbital-patrol')
+    parser.add_argument('--mode',choices=('pmode3','pmode4','sg24'),default='pmode3')
+    parser.add_argument('--output',type=Path)
     args = parser.parse_args()
-    out = args.output.resolve()
+    default = ROOT/'build'/('orbital-patrol' if args.mode=='pmode3' else 'orbital-patrol-'+args.mode)
+    out = (args.output or default).resolve()
     out.mkdir(parents=True,exist_ok=False)
 
     def build(item):
@@ -70,9 +78,11 @@ def main():
                    'examples/orbital-patrol/Cargo.toml','--target','decb',
                    '--release','--output',str(folder)]
         if feature:
-            command += ['--features',feature,'--decb-dp-page','0x26']
+            command += ['--features',feature,'--decb-dp-page',hex(SCORES_PAGE>>8)]
         else:
             command += ['--all-ram','--graphics-double-buffer']
+            if args.mode != 'pmode3':
+                command += ['--features',args.mode]
         with (out/(name+'.log')).open('w') as log:
             subprocess.run(command,cwd=ROOT,stdout=log,stderr=log,check=True)
         binary = payload(folder,0x7f80 if feature else 0xfe00)
@@ -86,7 +96,7 @@ def main():
     entry = int.from_bytes(game[-2:],'big')
     files = [
         ('DEMO.BAS',0,255,loader(len(program),entry)),('TEST.BAS',0,255,b'10 RUN "DEMO"\r'),
-        ('BANK.BIN',2,0,staged['BANK.BIN']['data']),('PROGRAM.DAT',1,0,program),
+        ('BANK.BIN',2,0,stage_gate(out,address=BANK_GATE)),('PROGRAM.DAT',1,0,program),
         ('SCORES.BIN',2,0,overlay),
         ('SCORES.DAT',1,0,bytes(512)),
     ]
@@ -96,8 +106,9 @@ def main():
         assert contents[name]['data'] == data
     artifact = out/'orbital-patrol.dsk'
     artifact.write_bytes(disk)
-    manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode='pmode3',
-                    viewport=[128,192],framebuffer_bytes=12288,heap_bytes=0,
+    width = {'pmode3':128,'pmode4':256,'sg24':64}[args.mode]
+    manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
+                    viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
                     score_records=5,route_count=18)
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

@@ -1,14 +1,13 @@
 //! Connects the game rules to the CoCo's keyboard, graphics and video crates.
-use coco_graphics::{
-    Index2, Pmode3,
-    font::{Font, FONT_4X8}, sprite::Frame,
-};
+use coco_graphics::Index2;
+#[cfg(not(feature="sg24"))]
+use coco_graphics::font::{Font, FONT_4X8};
 use coco_runtime::{basic::Firmware, critical, hardware};
 use coco_video::{DisplayConfig, VideoMemory, hdb::{DoubleBuffer, Machine, VideoState}};
 use crate::{
     audio::Sound,
     blit::{self,Cache},
-    effects, lettering,
+    effects, lettering, screen,
     game::{Enemy, Game, Input, Point, State, HUD_Y, SHIP_Y},
     scores::{Score, Table, mailbox},
 };
@@ -17,79 +16,19 @@ const GREEN: Index2 = Index2::new(0).unwrap();
 const YELLOW: Index2 = Index2::new(1).unwrap();
 const BLUE: Index2 = Index2::new(2).unwrap();
 const RED: Index2 = Index2::new(3).unwrap();
+const SAVING: u8 = 2;
 
-macro_rules! asset {
-    ($name:literal) => { include_bytes!(concat!("../../sprites/generated/", $name, ".pmode3")) };
-}
-const ART: [[&[u8]; 4]; 8] = [
-    [asset!("invaders/crab-1"),asset!("invaders/crab-2"),asset!("invaders/crab-3"),asset!("invaders/crab-4")],
-    [asset!("invaders/beetle-1"),asset!("invaders/beetle-2"),asset!("invaders/beetle-3"),asset!("invaders/beetle-4")],
-    [asset!("invaders/scorpion-1"),asset!("invaders/scorpion-2"),asset!("invaders/scorpion-3"),asset!("invaders/scorpion-4")],
-    [asset!("invaders/mantis-1"),asset!("invaders/mantis-2"),asset!("invaders/mantis-3"),asset!("invaders/mantis-4")],
-    [asset!("spider-1"),asset!("spider-2"),asset!("spider-3"),asset!("spider-4")],
-    [asset!("wasp-1"),asset!("wasp-2"),asset!("wasp-3"),asset!("wasp-4")],
-    [asset!("dragon-1"),asset!("dragon-2"),asset!("dragon-3"),asset!("dragon-2")],
-    [asset!("invaders/defender-1"),asset!("invaders/defender-2"),asset!("invaders/defender-3"),asset!("invaders/defender-4")],
-];
+const ART: &[u8;2496] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
 
-const fn downsample<const N:usize>(image:&[u8], width:usize, size:usize) -> [u8;N] {
-    let scale=width/size;
-    let mut result=[0;N];
-    let mut y=0;
-    while y<size {
-        let mut x=0;
-        while x<size {
-            let mut votes=[0u8;4];
-            let mut dy=0;
-            while dy<scale {
-                let mut dx=0;
-                while dx<scale {
-                    let sx=x*scale+dx;
-                    let sy=y*scale+dy;
-                    let code=(image[sy*(width/4)+sx/4]>>(6-2*(sx&3)))&3;
-                    if code!=0 { votes[code as usize]+=1; }
-                    dx+=1;
-                }
-                dy+=1;
-            }
-            let mut color=0;
-            let mut code=1;
-            while code<4 {
-                if votes[code]>votes[color] { color=code; }
-                code+=1;
-            }
-            result[y*(size/4)+x/4]|=(color as u8)<<(6-2*(x&3));
-            x+=1;
-        }
-        y+=1;
-    }
-    result
+fn actor_art(kind:u8,pose:u8,compact:bool) -> &'static [u8] {
+    let index = usize::from(kind)*4 + usize::from(pose&3);
+    let (start,stride) = if compact { (2048,16) } else { (0,64) };
+    let offset = start + index*stride;
+    &ART[offset..offset+stride]
 }
-
-const fn compact_art() -> [[[u8;16];4];7] {
-    let mut result=[[[0;16];4];7];
-    let mut kind=0;
-    while kind<7 {
-        let mut pose=0;
-        while pose<4 {
-            result[kind][pose]=downsample(ART[kind][pose],if kind==6 {32}else{16},8);
-            pose+=1;
-        }
-        kind+=1;
-    }
-    result
-}
-static SMALL: [[[u8;16];4];7] = compact_art();
-static DRAGON: [[u8;64];4] = [
-    downsample(ART[6][0],32,16), downsample(ART[6][1],32,16),
-    downsample(ART[6][2],32,16), downsample(ART[6][3],32,16),
-];
 
 fn enemy_art(enemy:Enemy) -> &'static [u8] {
-    let pose=usize::from(enemy.pose&3);
-    if enemy.size==8 { &SMALL[usize::from(enemy.kind)][pose] }
-    else if enemy.kind==6 { &DRAGON[pose] }
-    else { ART[usize::from(enemy.kind)][pose] }
+    actor_art(enemy.kind,enemy.pose,enemy.size==8)
 }
 
 fn opaque(enemy: Enemy, point: Point) -> bool {
@@ -98,7 +37,7 @@ fn opaque(enemy: Enemy, point: Point) -> bool {
     if x>=enemy.size || y>=2*enemy.size { return false; }
     let art=enemy_art(enemy);
     let byte=art[usize::from(y/2)*usize::from(enemy.size/4)+usize::from(x/4)];
-    byte & (0xc0 >> (2*(x&3))) != 0
+    screen::occupied(byte,x)
 }
 
 #[derive(Clone, Copy, Default)]
@@ -182,17 +121,25 @@ fn decimal(mut number: u32, out: &mut [u8]) {
 }
 
 fn text(memory:&mut[u8],x:Option<u8>,y:u8,value:&[u8],color:Index2) {
-    lettering::paint(memory,value,x,y,color.value());
+    #[cfg(feature="sg24")]
+    lettering::sg_paint(memory,value,x.map(|x|x/2),y,color.value(),2);
+    #[cfg(not(feature="sg24"))]
+    lettering::paint(memory,value,x,y,screen::bitmap_ink(color.value()));
 }
 
 /// These HUD and projectile rectangles are already clipped. Work in packed
 /// groups and preserve the neighbouring pixels in the first and last byte.
 #[inline(never)]
 fn rect(memory: &mut [u8], x:u8,y:u8,width:u8,height:u8,color:Index2) {
+    if screen::SG {
+        let last=(x+width).div_ceil(2);
+        for row in y..y+height { screen::sg_span(memory,row,x/2,last,color.value()); }
+        return;
+    }
     let end = x + width - 1;
     let left = usize::from(x >> 2);
     let right = usize::from(end >> 2);
-    let ink = color.value()*0x55;
+    let ink = screen::bitmap_ink(color.value())*0x55;
     let first = [0xff,0x3f,0x0f,0x03][usize::from(x&3)];
     let last = [0xc0,0xf0,0xfc,0xff][usize::from(end&3)];
     for row in y..y+height {
@@ -212,9 +159,18 @@ fn rect(memory: &mut [u8], x:u8,y:u8,width:u8,height:u8,color:Index2) {
 
 fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
     if game.state == State::Title {
-        let font=Font::new(&FONT_4X8,32,4,8).unwrap();
-        lettering::label(memory,&font,b"ORBITAL PATROL",None,17,YELLOW.value(),2);
-        text(memory,None,43,b"Press Start to Begin",BLUE);
+        #[cfg(not(feature="sg24"))]
+        {
+            let font=Font::new(&FONT_4X8,32,4,8).unwrap();
+            lettering::label(memory,&font,b"ORBITAL PATROL",None,17,screen::bitmap_ink(YELLOW.value()),2);
+            text(memory,None,43,b"Press Start to Begin",BLUE);
+        }
+        #[cfg(feature="sg24")]
+        {
+            lettering::sg_paint(memory,b"ORBITAL PATROL",None,13,YELLOW.value(),3);
+            text(memory,None,38,b"Press Start",BLUE);
+            text(memory,None,49,b"to Begin",BLUE);
+        }
     } else {
         text(memory,None,23,b"Game Over",RED);
         let mut score=*b"Score 000000";
@@ -227,30 +183,42 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
         row[0]+=i as u8;
         row[3..6].copy_from_slice(&entry.initials);
         if entry.points!=0 { decimal(entry.points,&mut row[7..]); }
-        text(memory,Some(25),77+i as u8*9,&row,BLUE);
+        text(memory,Some(25),77+i as u8*if screen::SG {11}else{9},&row,BLUE);
     }
     if game.state==State::Initials {
         text(memory,None,149,b"Enter to save",BLUE);
+    } else if status==SAVING {
+        text(memory,None,138,if screen::SG { b"Saving score..." } else { b"Saving high score..." },BLUE);
     } else if game.state==State::Over {
-        text(memory,None,138,b"Press Start to Begin",BLUE);
+        if screen::SG {
+            text(memory,None,134,b"Press Start",BLUE);
+            text(memory,None,145,b"to Begin",BLUE);
+        } else { text(memory,None,138,b"Press Start to Begin",BLUE); }
     }
     if status==mailbox::SESSION_ONLY {
-        text(memory,None,162,b"Record in RAM only",RED);
+        text(memory,None,162,if screen::SG { b"RAM record only" } else { b"Record in RAM only" },RED);
     }
 }
 
 fn initial_line(memory:&mut[u8],initials:[u8;3],len:u8) {
-    blit::clear(memory,0,32,133,142);
+    blit::clear(memory,0,32,133,144);
     let mut name=*b"Initials ___";
     name[9..9+usize::from(len)].copy_from_slice(&initials[..usize::from(len)]);
     text(memory,None,134,&name,RED);
 }
 
 fn summary(memory:&mut[u8],game:&Game) {
-    let mut wave=*b"Lap 00000 Route 00";
-    decimal(u32::from(game.lap),&mut wave[4..9]);
-    decimal(u32::from(game.route)+1,&mut wave[16..]);
-    text(memory,None,49,&wave,BLUE);
+    if screen::SG {
+        let mut wave=*b"LAP 00000 R 00";
+        decimal(u32::from(game.lap),&mut wave[4..9]);
+        decimal(u32::from(game.route)+1,&mut wave[12..]);
+        text(memory,None,49,&wave,BLUE);
+    } else {
+        let mut wave=*b"Lap 00000 Route 00";
+        decimal(u32::from(game.lap),&mut wave[4..9]);
+        decimal(u32::from(game.route)+1,&mut wave[16..]);
+        text(memory,None,49,&wave,BLUE);
+    }
     let mut hit=*b"Hits 00000/00000";
     decimal(u32::from(game.hits),&mut hit[5..10]);
     decimal(u32::from(game.total()),&mut hit[11..]);
@@ -275,11 +243,18 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
     let color = if game.state==State::Refill && game.recovery!=0 { YELLOW } else { RED };
     if game.energy != 0 {
         rect(memory,14,HUD_Y as u8+14,game.energy,5,color);
+        if screen::MONO && color==YELLOW {
+            rect(memory,14,HUD_Y as u8+16,game.energy,1,GREEN);
+        }
     }
 }
 
 #[inline(never)]
 fn draw_shot(memory:&mut[u8],at:Point) {
+    if screen::SG || screen::MONO {
+        rect(memory,at.x as u8,at.y as u8,1,4,BLUE);
+        return;
+    }
     let bit = (at.x as u8)&3;
     let ink = [128,32,8,2][usize::from(bit)];
     let offset = at.y as usize*32+at.x as usize/4;
@@ -328,8 +303,7 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     }
     if changed && game.state==State::Refill { summary(memory,game); }
     if move_ship {
-        let frame=Frame::new(16,16,ART[7][usize::from(pose)],GREEN).unwrap().with_square_pixels().unwrap();
-        cache.draw_ship(memory,&frame,ship,pose);
+        cache.draw_ship(memory,actor_art(7,pose,false),ship,pose);
         page.previous[0]=Bounds::sprite(ship,16,32);
         page.ship=ship_tag;
     }
@@ -367,6 +341,10 @@ pub extern "C" fn orbital_presented() { trace(31,1); }
 #[inline(never)]
 pub extern "C" fn orbital_drawing() { trace(31,2); }
 
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn orbital_saving() { trace(31,3); }
+
 pub fn run() -> Result<(),()> {
     let mut firmware = unsafe { Firmware::claim() }.map_err(|_| ())?;
     // PCLEAR 8 reserves both complete pages; the BASIC loader places its
@@ -374,10 +352,11 @@ pub fn run() -> Result<(),()> {
     let [front,back] = [0x0e00,0x2600].map(|address| {
         unsafe { core::slice::from_raw_parts_mut(address as *mut u8,6144) }
     });
-    front.fill(0);
-    back.fill(0);
+    let from_save = mailbox::command() == mailbox::OVER;
+    if !from_save { front.fill(screen::BACKGROUND); }
+    back.fill(screen::BACKGROUND);
     let mut video = unsafe {
-        DoubleBuffer::claim(coco_graphics::Mode::Pmode3, front, back, VideoState::BASIC,
+        DoubleBuffer::claim(screen::MODE, front, back, VideoState::BASIC,
                             Machine::Coco12, DisplayConfig::default())
     }.map_err(|_| ())?;
     let mut pages = [Page::default();2];
@@ -385,7 +364,7 @@ pub fn run() -> Result<(),()> {
     let mut sound = Sound::new();
     let mut game = Game::new();
     let mut table = mailbox::table();
-    if mailbox::command() == mailbox::OVER {
+    if from_save {
         game.state = State::Over;
         game.score = mailbox::final_score();
         game.energy = 0;
@@ -421,7 +400,22 @@ pub fn run() -> Result<(),()> {
                     mailbox::set_table(table);
                     mailbox::set_final_score(game.score);
                     mailbox::set_command(mailbox::SAVE);
-                    break;
+                    game.state = State::Over;
+                    let page = video.back_index();
+                    draw(video.memory_mut().map_err(|_| ())?,&mut pages[page],
+                         &mut cache,&game,table,initials,len,SAVING);
+                    while video.present().is_err() {}
+                    // The disk loader can use the second page. Park the
+                    // saving screen in the first page before returning.
+                    if video.back_index() == 0 {
+                        let (front,back)=video.pages().map_err(|_| ())?;
+                        blit::copy_rows(front,back,0,192);
+                        while video.present().is_err() {}
+                    }
+                    orbital_saving();
+                    // The loader reserves this page until the game resumes.
+                    unsafe { video.leave_displayed(); }
+                    return Ok(());
                 }
             }
             State::Wave | State::Refill => {
@@ -497,7 +491,7 @@ pub fn run() -> Result<(),()> {
             pages[page^1]=pages[page];
         } else if game.state==State::Initials && pages[page^1].initials!=pages[page].initials {
             let (front,back)=video.pages().map_err(|_| ())?;
-            blit::copy_rows(front,back,133,9);
+            blit::copy_rows(front,back,133,11);
             pages[page^1].initials=pages[page].initials;
         } else if copy_score {
             let (front,back)=video.pages().map_err(|_| ())?;

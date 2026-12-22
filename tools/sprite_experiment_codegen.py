@@ -1,8 +1,9 @@
 """Generate mode-specific opaque row-copy kernels; data remains borrowed, not compiled into code."""
 from pathlib import Path
 
-def generate(mode,output,sizes=(16,32)):
+def generate(mode,output,sizes=(16,32),*,row_repeat=None):
  unit,repeat={'pmode3':(4,2),'pmode4':(8,1),'sg24':(2,4)}[mode]
+ if row_repeat is not None:repeat=row_repeat
  widths=sorted({size//unit+extra for size in sizes for extra in (0,1)})
  text=['/* Generated opaque sprite kernels. X=packet(dst,src,rows,width,repeat). S stays valid for IRQ. */']
  for width in widths:

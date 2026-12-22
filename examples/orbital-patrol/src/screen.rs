@@ -1,0 +1,48 @@
+//! The game uses 128 logical columns and 192 rows in each video mode.
+use coco_graphics::Mode;
+
+#[cfg(feature = "sg24")]
+pub const MODE: Mode = Mode::Sg24;
+#[cfg(all(not(feature = "sg24"), feature = "pmode4"))]
+pub const MODE: Mode = Mode::Pmode4;
+#[cfg(not(any(feature = "sg24", feature = "pmode4")))]
+pub const MODE: Mode = Mode::Pmode3;
+
+pub const SG: bool = cfg!(feature = "sg24");
+pub const MONO: bool = cfg!(feature = "pmode4");
+pub const BACKGROUND: u8 = if SG { 0x80 } else { 0 };
+
+pub const fn bitmap_ink(index: u8) -> u8 {
+    if MONO && index != 0 { 3 } else { index }
+}
+
+pub fn occupied(byte: u8, x: u8) -> bool {
+    if SG { byte & (if x & 2 == 0 { 10 } else { 5 }) != 0 }
+    else { byte & (0xc0 >> (2*(x&3))) != 0 }
+}
+
+pub fn sg_span(memory: &mut [u8], row: u8, first: u8, last: u8, index: u8) {
+    let attr=0x80 | (index<<4);
+    let filled=if index==0 { BACKGROUND } else { attr|15 };
+    let mut dst=usize::from(row)*32+usize::from(first/2);
+    let mut x=first;
+    if x&1!=0 {
+        sg_half(&mut memory[dst],5,attr,index);
+        dst+=1;
+        x+=1;
+    }
+    let pairs=usize::from((last-x)/2);
+    memory[dst..dst+pairs].fill(filled);
+    if last&1!=0 {
+        sg_half(&mut memory[dst+pairs],10,attr,index);
+    }
+}
+
+fn sg_half(byte:&mut u8,mask:u8,attribute:u8,index:u8) {
+    if index==0 {
+        let remaining=*byte&!mask;
+        *byte=if remaining&15==0 { BACKGROUND } else { remaining };
+    } else {
+        *byte=attribute|(*byte&15)|mask;
+    }
+}

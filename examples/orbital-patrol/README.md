@@ -1,9 +1,19 @@
 # Patrulha Orbital
 
-A PMODE 3 shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the
-repository root with
-`python3 tools/build_orbital_patrol.py --output build/orbital-patrol-synchronized`,
-open `build/orbital-patrol-synchronized/orbital-patrol.dsk`, and enter `RUN "DEMO"`.
+A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
+root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose
+`--mode pmode4` or `--mode sg24`. Use `--output` to build a fresh disk in a
+different directory while preserving an existing disk and its records.
+Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
+
+| Mode | Native resolution | Display |
+|---|---:|---|
+| PMODE 3 | 128 × 192 | Four-color graphics |
+| PMODE 4 | 256 × 192 | Monochrome sprites and a striped refill bar |
+| SG24 | 64 × 192 | Shared-color pixel pairs and a condensed font |
+
+All three modes use the same playfield geometry, paths, controls, and record
+format. The builder packs each mode's sprite sources for that mode.
 
 | Key | Action |
 |---|---|
@@ -38,15 +48,17 @@ wraps from 18 to 1. The HUD sits immediately below the ship.
 
 Destroying an enemy earns points. Each enemy that escapes costs five energy.
 A perfect wave adds 500 points. Surviving a wave restores eight energy for each
-enemy destroyed, up to 100. The bar turns yellow and grows before play resumes.
+enemy destroyed, up to 100. The bar grows before play resumes. It turns yellow
+in the color modes and gains a stripe in the monochrome build.
 A rising sequence of DAC notes follows each formation's remaining route.
 Firing, destroying an enemy and letting a formation escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
 The title and Game Over screens show the five best scores. Enter three initials
-for a qualifying score. Use a writable copy of the disk and enable disk
-write-back in the emulator to retain scores after closing it.
+for a qualifying score. The graphics screen displays “Saving high score...”
+while the disk write completes. Use a writable copy of the disk and enable
+disk write-back in the emulator to retain records after closing it.
 Menu lettering has one pixel between the ink of adjacent letters. The centered
 `Enter to save` prompt stays in place while the three-initial field updates.
 
@@ -66,8 +78,9 @@ Menu lettering has one pixel between the ink of adjacent letters. The centered
   The separate record program uses its bounded `fs` and `io` APIs to update
   the older of two records in `SCORES.DAT`. Each record occupies a separate
   sector and can be checked independently. Disk BASIC invokes this program with
-  ROM mapped, before gameplay and after a new record. Its memory overlaps the
-  video pages only while the game has returned them to BASIC.
+  ROM mapped, before gameplay and after a new record. While saving, the game
+  parks the visible screen in the first video page, which BASIC and the reload
+  gate leave reserved.
 
 The game uses the banked DECB loader to use the upper RAM while reserving
 12,288 bytes for video, 240 bytes for the ship's packed sprite cache and 1,792
@@ -76,13 +89,9 @@ the BASIC stack before returning to Disk BASIC. Both programs use fixed
 buffers and require no heap.
 
 The XRoar harness verifies simultaneous appearance, movement during effects and
-between waves, the centered prompt, visible initials after each key, fallback
-from a corrupted record, and a write-protected disk. It reports gameplay and
-input timing at the NTSC slow CPU clock.
-In the opening-wave run, initials appeared 36–46 ms after each key and the next
-frame after a blast appeared after 47 ms. Gameplay averaged 17.45 FPS over the
-12 measured frames, including a destruction frame. The game loads 43,457
-bytes and the score overlay loads 16,734 bytes.
+between waves, the centered prompt, initials entry, and persistent records.
+It watches the visible page and the video selectors during the disk write and
+reload. It reports gameplay and input timing at the NTSC slow CPU clock.
 
 ## Routes and tests
 
@@ -94,6 +103,7 @@ signed deltas from the packed paths and does no floating-point work per frame.
 ```sh
 .tools/venv/bin/python tools/convert_orbital_routes.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib
-python3 tools/test_orbital_patrol.py --build build/orbital-patrol-synchronized --output build/orbital-sync-validation
-python3 tools/test_orbital_patrol.py --build build/orbital-patrol-synchronized --write-protected --output build/orbital-sync-protected
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24 --output build/orbital-sg24-validation
 ```

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Orbital Patrol through its PMODE 3 disk and the XRoar debugger."""
+"""Check Orbital Patrol from its Disk BASIC image in the XRoar debugger."""
 import argparse
 import json
 import os
@@ -9,6 +9,7 @@ import statistics
 from bench_measure import delta_cycles, monitor, ticks
 from coco import CoCo
 from ebdt_disk import granule_offset, read_files
+from pack_orbital_art import pack
 from smoke import symbols
 from std_disk_gate import prepare, release
 
@@ -32,6 +33,13 @@ def front(remote):
 def stable_frame(marker):
     # Byte 31 is the progress marker written by the two breakpoint hooks.
     return marker[:31] + marker[32:]
+
+
+def logical_pixel(data, offset, x, mode):
+    byte = data[offset+x//4]
+    if mode == 'sg24':
+        return bool(byte & (10 if x&2 == 0 else 5))
+    return (byte>>(6-2*(x&3)))&3
 
 
 class Session:
@@ -81,6 +89,8 @@ def main():
     parser.add_argument('--write-protected',action='store_true')
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=False)
+    mode = json.loads((args.build/'manifest.json').read_text())['mode']
+    graphics_bits = {'pmode3':0xe0,'pmode4':0xf0,'sg24':0}[mode]
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
     disk = args.output/('test.vdk' if args.write_protected else 'test.dsk')
@@ -99,7 +109,9 @@ def main():
         canary = bytes(range(0xa0,0xb0))
         remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
-        assert 0x55 in title[17*32:33*32], 'missing double-scale yellow title'
+        assert remote.read(0xff22,1)[0]&0xf0 == graphics_bits
+        ink = {'pmode3':0x55, 'pmode4':0xff, 'sg24':0x9f}[mode]
+        assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
         key(remote,13)
@@ -109,7 +121,8 @@ def main():
         wave_start = remote.read(front(remote),6144)
         first_x = started[8]-8
         for x in (first_x,first_x+24):
-            assert any(wave_start[y*32+x//4:y*32+x//4+4]!=bytes(4) for y in range(32))
+            assert any(logical_pixel(wave_start,y*32,x+dx,mode)
+                       for y in range(32) for dx in range(16))
         key(remote,13,0)
         game.step()
         x = remote.read(0x4c03,1)[0]
@@ -125,13 +138,15 @@ def main():
         assert frame[29]&1 and frame[30]&1,frame.hex()
         ship_pose=frame[23]
         assert ship_pose == 2,frame.hex()
-        ship=(ROOT/f'examples/sprites/generated/invaders/defender-{ship_pose+1}.pmode3').read_bytes()
+        offset=(7*4+ship_pose)*64
+        ship=pack(mode)[offset:offset+64]
         video=remote.read(front(remote),6144)
         for y in range(32):
             for x in range(16):
-                screen_x=frame[3]+x
-                value=video[(SHIP_Y+y)*32+screen_x//4]>>(6-2*(screen_x&3))&3
-                expected=ship[y//2*4+x//4]>>(6-2*(x&3))&3
+                origin=frame[3]&~1 if mode=='sg24' else frame[3]
+                screen_x=origin+x
+                value=logical_pixel(video,(SHIP_Y+y)*32,screen_x,mode)
+                expected=logical_pixel(ship,y//2*4,x,mode)
                 assert value==expected,(frame[3],x,y,value,expected)
         key(remote,120)
         opposed = game.step()
@@ -211,12 +226,12 @@ def main():
         refill = game.pulse(122)
         assert refill[1] > energy and refill[3] == frame[3]-1
         bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
-        assert bar_byte == 0x55,hex(bar_byte)
+        assert bar_byte == ink,hex(bar_byte)
         (args.output/'refill.pmode3').write_bytes(remote.read(front(remote),6144))
-        progress += ['yellow title','formation launch','one projectile and firing frame',
+        progress += ['mode-appropriate title ink','formation launch','one projectile and firing frame',
                      'movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','three DAC effects and rising notes',
-                     'destroying scores without damage, escaping damages','yellow expanding refill']
+                     'destroying scores without damage, escaping damages','expanding refill bar']
         print('first wave and yellow refill verified',flush=True)
         frame = game.wait(WAVE)
         assert int.from_bytes(frame[27:29],'big') == 3
@@ -233,7 +248,7 @@ def main():
         score = int.from_bytes(frame[12:16],'big')
         initials_picture = remote.read(front(remote),6144)
         prompt = [x for x in range(128) if any(
-            (initials_picture[y*32+x//4] >> (6-2*(x&3)))&3 for y in range(149,156)
+            logical_pixel(initials_picture,y*32,x,mode) for y in range(149,159)
         )]
         assert abs(prompt[0]+prompt[-1]-127)<=2, prompt
         initial_cycles = []
@@ -244,7 +259,7 @@ def main():
             initial_cycles.append(delta_cycles(start,ticks(remote)))
             assert typed[10] == length and typed[36:36+length] == b'ABC'[:length],typed.hex()
             letter_picture = remote.read(front(remote),6144)
-            assert letter_picture[134*32:141*32] != initials_picture[134*32:141*32]
+            assert letter_picture[134*32:144*32] != initials_picture[134*32:144*32]
             assert initial_cycles[-1] < 75000, initial_cycles
             initials_picture = letter_picture
             key(remote,value,0)
@@ -252,9 +267,23 @@ def main():
         assert remote.read(0x4c0a,1) == b'\x03'
         assert remote.read(STACK_GUARD,len(canary)) == canary, 'game stack crossed its reserved boundary'
         key(remote,13)
-        # Overlay saves, reloads the game, and returns to Game Over.
-        remote.until(symbols(args.build/'scores/program.map')['coco_main'])
-        key(remote,13,0)
+        remote.until(labels['orbital_saving'])
+        assert front(remote) == 0x0e00
+        waiting = remote.read(0x0e00,6144)
+        # Watch the whole saving screen, all SAM video selectors and the
+        # PIA graphics selector through the ROM overlay and banked reload.
+        watches = ('e00,1800','ffc0,14','ff22,1')
+        for watch in watches:
+            assert remote.command(f'Z2,{watch}') == 'OK'
+        try:
+            remote.until(symbols(args.build/'scores/program.map')['coco_main'])
+            key(remote,13,0)
+            remote.until(labels['orbital_game_main'])
+        finally:
+            for watch in watches:
+                remote.command(f'z2,{watch}')
+        assert front(remote) == 0x0e00 and remote.read(0x0e00,6144) == waiting
+        progress.append('saving screen survives BASIC overlay and reload')
         frame = game.presented()
         assert frame[0] == OVER and frame[11] == int(args.write_protected),frame.hex()
         assert int.from_bytes(frame[12:16],'big') == score
@@ -294,7 +323,7 @@ def main():
         progress += ['initials entry','disk write-back','new session restores score',
                      'invalid record falls back to the other copy']
     mean = statistics.mean(intervals)
-    report = dict(status='PASS',checks=progress,points_saved=score,initials_cycles=initial_cycles,
+    report = dict(status='PASS',mode=mode,checks=progress,points_saved=score,initials_cycles=initial_cycles,
                   blast_frame_cycles=blast_frame,
                   gameplay_frame_cycles=intervals,mean_frame_cycles=mean,
                   gameplay_fps=894886/mean)

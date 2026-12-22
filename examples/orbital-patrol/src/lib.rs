@@ -12,6 +12,11 @@ mod scores;
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod coco;
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+mod screen;
+
+#[cfg(all(feature = "sg24", feature = "pmode4"))]
+compile_error!("Select one video mode");
+#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod blit;
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod effects;

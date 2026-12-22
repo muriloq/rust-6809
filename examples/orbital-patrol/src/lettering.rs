@@ -169,3 +169,40 @@ mod standard {
 
 #[cfg(target_arch = "mc6809")]
 pub use standard::paint;
+
+/// SG24 uses the compact 3×5 font and shared-color pixel pairs.
+#[cfg(all(target_arch = "mc6809", feature = "sg24"))]
+pub fn sg_paint(memory:&mut[u8],text:&[u8],x:Option<u8>,y:u8,ink:u8,height:u8) {
+    use coco_graphics::font::FONT_3X5_UPPER;
+    fn glyph(value:u8) -> &'static [u8] {
+        let first=usize::from(value.to_ascii_uppercase().clamp(32,95)-32)*5;
+        &FONT_3X5_UPPER[first..first+5]
+    }
+    let width=text.iter().map(|&value| {
+        let width=bounds(glyph(value)).1;
+        if width==0 {4} else {width+1}
+    }).sum::<u8>().saturating_sub(1);
+    let mut cursor=x.unwrap_or_else(||64u8.saturating_sub(width)/2);
+    let attr=0x80|(ink<<4);
+    for &value in text {
+        let rows=glyph(value);
+        let (shift,width)=bounds(rows);
+        if width==0 { cursor+=4; continue; }
+        if cursor+width>64 { break; }
+        let odd=cursor&1!=0;
+        let start=usize::from(y)*32+usize::from(cursor/2);
+        for (row,&raw) in rows.iter().enumerate() {
+            let bits=(raw<<shift)>>5;
+            let a=if bits&4!=0 {10}else{0};
+            let b=if bits&2!=0 {10}else{0};
+            let c=if bits&1!=0 {10}else{0};
+            let (first,second)=if odd {(a>>1,b|(c>>1))}else{(a|(b>>1),c)};
+            for dy in 0..height {
+                let col=start+(row*usize::from(height)+usize::from(dy))*32;
+                if first!=0 { memory[col]=attr|(memory[col]&15)|first; }
+                if second!=0 { memory[col+1]=attr|(memory[col+1]&15)|second; }
+            }
+        }
+        cursor+=width+1;
+    }
+}

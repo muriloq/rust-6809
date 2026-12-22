@@ -14,10 +14,23 @@ fn main() {
     let audio = out.join("patrol_audio.o");
     let lettering = out.join("patrol_lettering.o");
     let archive = out.join("libpatrol_blit.a");
-    assert!(Command::new("python3").current_dir(&repo).args([
-        "-c",
-        "import sys;sys.path.insert(0,'tools');from sprite_experiment_codegen import generate;generate('pmode3',sys.argv[1],sizes=(8,16,32))",
-    ]).arg(&source).status().unwrap().success());
+    let sg24 = env::var_os("CARGO_FEATURE_SG24").is_some();
+    let mode = if sg24 { "sg24" } else if env::var_os("CARGO_FEATURE_PMODE4").is_some() {
+        "pmode4"
+    } else { "pmode3" };
+    assert!(Command::new("python3").current_dir(&repo)
+        .arg("tools/pack_orbital_art.py").arg(mode).arg(out.join("art.bin"))
+        .status().unwrap().success());
+    // Each PMODE 4 logical pixel is a doubled pair of bits, with the
+    // same byte shifts and two scanline repeats as PMODE 3.
+    let generator = if sg24 {
+        "generate('sg24',sys.argv[1],sizes=(4,8),row_repeat=2)"
+    } else {
+        "generate('pmode3',sys.argv[1],sizes=(8,16,32))"
+    };
+    let script = format!("import sys;sys.path.insert(0,'tools');from sprite_experiment_codegen import generate;{generator}");
+    assert!(Command::new("python3").current_dir(&repo).args(["-c",&script])
+        .arg(&source).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(source).arg("-o").arg(&object).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
@@ -29,6 +42,8 @@ fn main() {
     println!("cargo:rustc-link-search=native={}",out.display());
     println!("cargo:rustc-link-lib=static=patrol_blit");
     println!("cargo:rerun-if-changed=../../tools/sprite_experiment_codegen.py");
+    println!("cargo:rerun-if-changed=../../tools/pack_orbital_art.py");
+    println!("cargo:rerun-if-changed=../sprites/generated");
     println!("cargo:rerun-if-changed=src/audio.S");
     println!("cargo:rerun-if-changed=src/lettering.S");
 }
