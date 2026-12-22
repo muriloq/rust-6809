@@ -1,5 +1,6 @@
 //! The game uses 128 logical columns and 192 rows in each video mode.
 use coco_graphics::Mode;
+use coco_video::{ColorSet, DisplayConfig};
 
 #[cfg(feature = "sg24")]
 pub const MODE: Mode = Mode::Sg24;
@@ -9,11 +10,15 @@ pub const MODE: Mode = Mode::Pmode4;
 pub const MODE: Mode = Mode::Pmode3;
 
 pub const SG: bool = cfg!(feature = "sg24");
-pub const MONO: bool = cfg!(feature = "pmode4");
+pub const ARTIFACT: bool = cfg!(feature = "pmode4");
+pub const CONFIG: DisplayConfig = DisplayConfig {
+    color_set: if ARTIFACT { ColorSet::Alternate } else { ColorSet::Primary },
+};
 pub const BACKGROUND: u8 = if SG { 0x80 } else { 0 };
 
 pub const fn bitmap_ink(index: u8) -> u8 {
-    if MONO && index != 0 { 3 } else { index }
+    // Use white for yellow and orange for red on the composite palette.
+    if ARTIFACT { [0, 3, 2, 1][index as usize] } else { index }
 }
 
 pub fn occupied(byte: u8, x: u8) -> bool {

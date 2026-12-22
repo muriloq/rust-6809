@@ -27,7 +27,7 @@ fn main() {
     let generator = if native {
         "generate('sg24',sys.argv[1],sizes=(4,16,32),row_repeat=1)"
     } else if sg24 {
-        "generate('sg24',sys.argv[1],sizes=(4,8),row_repeat=2)"
+        "generate('sg24',sys.argv[1],sizes=(4,8,16),row_repeat=2)"
     } else {
         "generate('pmode3',sys.argv[1],sizes=(8,16,32))"
     };

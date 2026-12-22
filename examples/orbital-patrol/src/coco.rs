@@ -3,7 +3,7 @@ use coco_graphics::Index2;
 #[cfg(not(feature="sg24"))]
 use coco_graphics::font::{Font, FONT_4X8};
 use coco_runtime::{basic::Firmware, critical, hardware};
-use coco_video::{DisplayConfig, VideoMemory, hdb::{DoubleBuffer, Machine, VideoState}};
+use coco_video::{VideoMemory, hdb::{DoubleBuffer, Machine, VideoState}};
 use crate::{
     audio::Sound,
     blit::{self,Cache},
@@ -18,27 +18,21 @@ const BLUE: Index2 = Index2::new(2).unwrap();
 const RED: Index2 = Index2::new(3).unwrap();
 const SAVING: u8 = 2;
 
-const ART: &[u8; if NATIVE_SG { 5632 } else { 2496 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
+const ART: &[u8; if NATIVE_SG { 5632 } else { 2816 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
 
-fn actor_art(kind:u8,pose:u8,compact:bool) -> &'static [u8] {
-    let pose = usize::from(pose & 3);
-    if NATIVE_SG {
-        let (start, stride) = match kind {
-            6 => (6 * 512, 512),
-            7 => (10 * 512, 128),
-            _ => (usize::from(kind) * 512, 128),
-        };
-        let offset = start + pose * stride;
-        return &ART[offset..offset + stride];
-    }
-    let index = usize::from(kind)*4 + pose;
-    let (start,stride) = if compact { (2048,16) } else { (0,64) };
-    let offset = start + index*stride;
-    &ART[offset..offset+stride]
+fn actor_art(kind: u8, pose: u8) -> &'static [u8] {
+    let stride = usize::from(SHIP_WIDTH / 4) * 16;
+    let (base, frame) = match kind {
+        6 => (24 * stride, 4 * stride),
+        7 => (40 * stride, stride),
+        _ => (usize::from(kind) * 4 * stride, stride),
+    };
+    let offset = base + usize::from(pose & 3) * frame;
+    &ART[offset..offset + frame]
 }
 
-fn enemy_art(enemy:Enemy) -> &'static [u8] {
-    actor_art(enemy.kind,enemy.pose,enemy.size==8)
+fn enemy_art(enemy: Enemy) -> &'static [u8] {
+    actor_art(enemy.kind, enemy.pose)
 }
 
 fn opaque(enemy: Enemy, point: Point) -> bool {
@@ -148,7 +142,7 @@ fn text(memory:&mut[u8],x:Option<u8>,y:u8,value:&[u8],color:Index2) {
     #[cfg(feature="sg24")]
     lettering::sg_paint(memory,value,x.map(|x|x/2),y,color.value(),2);
     #[cfg(not(feature="sg24"))]
-    lettering::paint(memory,value,x,y,screen::bitmap_ink(color.value()));
+    lettering::paint(memory,value,x,y,if screen::ARTIFACT { 3 } else { color.value() });
 }
 
 /// These HUD and projectile rectangles are already clipped. Work in packed
@@ -272,15 +266,12 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
     let color = if game.state==State::Refill && game.recovery!=0 { YELLOW } else { RED };
     if game.energy != 0 {
         rect(memory,14,HUD_Y as u8+14,game.energy,5,color);
-        if screen::MONO && color==YELLOW {
-            rect(memory,14,HUD_Y as u8+16,game.energy,1,GREEN);
-        }
     }
 }
 
 #[inline(never)]
 fn draw_shot(memory:&mut[u8],at:Point) {
-    if screen::SG || screen::MONO {
+    if screen::SG || screen::ARTIFACT {
         rect(memory,at.x as u8,at.y as u8,1,4,BLUE);
         return;
     }
@@ -332,7 +323,7 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     }
     if changed && game.state==State::Refill { summary(memory,game); }
     if move_ship {
-        cache.draw_ship(memory,actor_art(7,pose,false),ship,pose);
+        cache.draw_ship(memory,actor_art(7,pose),ship,pose);
         page.previous[0]=Bounds::sprite(ship, i16::from(SHIP_WIDTH), i16::from(SHIP_HEIGHT));
         page.ship=ship_tag;
     }
@@ -382,7 +373,7 @@ pub fn run() -> Result<(),()> {
     back.fill(screen::BACKGROUND);
     let mut video = unsafe {
         DoubleBuffer::claim(screen::MODE, front, back, VideoState::BASIC,
-                            Machine::Coco12, DisplayConfig::default())
+                            Machine::Coco12, screen::CONFIG)
     }.map_err(|_| ())?;
     let mut pages = [Page::default();2];
     let mut cache = Cache::new();

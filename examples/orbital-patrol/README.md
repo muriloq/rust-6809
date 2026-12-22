@@ -9,13 +9,19 @@ Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
 | Mode | Native resolution | Display |
 |---|---:|---|
 | PMODE 3 | 128 × 192 | Four-color graphics |
-| PMODE 4 | 256 × 192 | Monochrome sprites and a striped refill bar |
+| PMODE 4 | 256 × 192 | White text on black, black picture margins, and composite artifact colors |
 | SG24 | 64 × 192 | Aspect-adjusted sprites, shared-color pixel pairs, and a green start prompt |
 | SG24 native | 64 × 192 | Unscaled sprite frames using the hardware’s 4:1 pixel aspect ratio |
 
 All builds share the paths, controls, and record format. The native SG24 build
 copies the original packed frames with one source row per scanline. Most frames
 are 16 × 16 pixels, and the dragon is 32 × 32.
+
+PMODE 4 uses the alternate black-and-white color set and writes these
+high-bit-first pairs for composite video: `00` black, `01` orange, `10` blue,
+and `11` white. In XRoar the matching settings are `-tv-input cmp-rb -ccr simple`.
+The 256 × 192 picture has a black margin on each side. On a CoCo 1/2 the
+MC6847 generates its own buff overscan around that picture.
 
 | Key | Action |
 |---|---|
@@ -34,8 +40,10 @@ projectile in flight, and the ship still responds between waves.
 
 Enemies enter one at a time, 12 gameplay updates apart. Each follows the same
 route using its own position and can share the playfield with earlier arrivals.
-A surviving enemy costs energy when it reaches the end of its route. Each new
-wave adds one enemy, including when the route wraps from 18 to 1. The HUD sits
+Enemies use the same full-size frames throughout the game. At five flying
+enemies, the oldest despawns in the same update that the next enemy enters.
+A despawn costs five energy, whether triggered by the limit or by reaching the
+end of the route. Each new wave adds one enemy, including when the route wraps from 18 to 1. The HUD sits
 below the ship.
 
 | Enemy | Shots | Points |
@@ -51,7 +59,7 @@ below the ship.
 Destroying an enemy earns points. Each enemy that escapes costs five energy.
 A perfect wave adds 500 points. Surviving a wave restores eight energy for each
 enemy destroyed, up to 100. The bar grows before play resumes. It turns yellow
-in the color modes and gains a stripe in the monochrome build.
+in PMODE 3 and SG24. In PMODE 4 the bar changes from orange to white.
 A rising sequence of DAC notes follows the remaining route of the lead enemy.
 Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along

@@ -1,5 +1,7 @@
 //! Pure rules. The frontend supplies input snapshots and an opacity query.
-const SLOTS: usize = 24;
+const ACTIVE_LIMIT: u8 = 5;
+// Keep retiring sprites' effects alive while their replacements fly.
+const SLOTS: usize = 2 * ACTIVE_LIMIT as usize + 1;
 const ENTRY_INTERVAL: u8 = 12;
 
 include!("../generated/offsets.rs");
@@ -12,6 +14,7 @@ pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
 pub const ESCAPE_SOUND: u8 = 4;
 pub const NATIVE_SG: bool = cfg!(feature = "sg24-native");
+pub const PLAY_MARGIN: i16 = if cfg!(feature = "pmode4") { 4 } else { 0 };
 pub const ROW_REPEAT: u8 = if NATIVE_SG { 1 } else { 2 };
 pub const SHIP_WIDTH: u8 = if NATIVE_SG { 32 } else { 16 };
 pub const SHIP_HEIGHT: u8 = 16 * ROW_REPEAT;
@@ -90,8 +93,8 @@ impl Flight {
         let width = i16::from(width);
         let height = i16::from(height);
         Point {
-            x: (self.center.x - width / 2).clamp(0, 128 - width) & !3,
-            y: (self.center.y + 24 - height / 2).clamp(0, SHIP_Y - height),
+            x: (self.center.x - width / 2).clamp(PLAY_MARGIN, 128 - PLAY_MARGIN - width) & !3,
+            y: (self.center.y + 24 - height / 2).clamp(PLAY_MARGIN, SHIP_Y - height),
         }
     }
 
@@ -123,7 +126,6 @@ pub struct Game {
     active_slots: u8,
     next_kind: u8,
     entry_delay: u8,
-    compact: bool,
     delay: u8,
     firing: u8,
     trigger: bool,
@@ -136,7 +138,7 @@ impl Game {
             state: State::Title, route: 0, lap: 1, score: 0, energy: 100,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
-            pending: 0, active_slots: 0, next_kind: 0, entry_delay: 0, compact: false, delay: 0, firing: 0, trigger: false, refill_target: 100,
+            pending: 0, active_slots: 0, next_kind: 0, entry_delay: 0, delay: 0, firing: 0, trigger: false, refill_target: 100,
         }
     }
 
@@ -158,13 +160,9 @@ impl Game {
     }
 
     fn enemy(&self, slot: &Slot) -> Enemy {
-        let (size, height) = if NATIVE_SG {
-            if slot.kind == 6 { (64, 32) } else { (32, 16) }
-        } else if self.compact {
-            (8, 16)
-        } else {
-            (16, 32)
-        };
+        let source_size = if slot.kind == 6 { 32 } else { 16 };
+        let size = if NATIVE_SG { source_size * 2 } else { source_size };
+        let height = source_size * ROW_REPEAT;
         Enemy { origin: slot.flight.origin(size, height), size, height,
                 pose: self.ticks >> 3, kind: slot.kind, health: slot.health }
     }
@@ -180,7 +178,6 @@ impl Game {
     fn launch(&mut self) {
         self.state = State::Wave;
         self.pending = self.total();
-        self.compact = self.pending > 5;
         self.next_kind = ((self.pending - 2) % 7) as u8;
         self.admit();
     }
@@ -234,25 +231,37 @@ impl Game {
     }
 
     fn advance_enemies(&mut self) {
-        let mut lead = Flight::EMPTY;
+        let mut lead = None;
         for index in 0..SLOTS {
             let slot = &mut self.slots[index];
             if slot.health == 0 { continue; }
-            let flight = slot.flight;
-            if flight.offset > lead.offset { lead = flight; }
             if !slot.flight.advance() {
                 self.escape(index);
-                if self.energy == 0 {
-                    self.pending = 0;
-                    self.active_slots = 0;
-                    for slot in &mut self.slots { slot.health = 0; }
-                    return;
-                }
+                if self.energy == 0 { break; }
+                continue;
+            }
+            if lead.is_none_or(|(_, offset)| slot.flight.offset > offset) {
+                lead = Some((index, slot.flight.offset));
             }
         }
-        if lead.offset != 0 { self.pitch = Some(lead.pitch()); }
         self.entry_delay = self.entry_delay.saturating_sub(1);
-        if self.pending != 0 && self.entry_delay == 0 { self.admit(); }
+        if self.energy != 0 && self.pending != 0 && self.entry_delay == 0 {
+            if self.active_slots == ACTIVE_LIMIT {
+                // Each entry starts at the same offset and advances once per
+                // update. The furthest along the route entered first.
+                let (oldest, _) = lead.unwrap();
+                self.escape(oldest);
+                lead = None;
+            }
+            if self.energy != 0 { self.admit(); }
+        }
+        if self.energy == 0 {
+            self.pending = 0;
+            self.active_slots = 0;
+            for slot in &mut self.slots { slot.health = 0; }
+        } else if let Some((index, _)) = lead {
+            self.pitch = Some(self.slots[index].flight.pitch());
+        }
     }
 
     fn finish_wave(&mut self) {
@@ -274,7 +283,7 @@ impl Game {
     #[inline(never)]
     fn step_shot(&mut self, previous: Point, mut opaque: impl FnMut(Enemy, Point) -> bool) {
         let next = Point { x: previous.x, y: previous.y-SHOT_SPEED };
-        self.shot = (next.y >= 0).then_some(next);
+        self.shot = (next.y >= PLAY_MARGIN).then_some(next);
         // Take the first opaque pixel in the shot's direction of travel.
         let mut target = None;
         for (index, slot) in self.slots.iter().enumerate() {
@@ -283,7 +292,7 @@ impl Game {
             let origin = enemy.origin;
             if (next.x - origin.x) as u16 >= u16::from(enemy.size) { continue; }
             let bottom = previous.y.min(origin.y + i16::from(enemy.height) - 1);
-            let start = next.y.max(origin.y).max(0);
+            let start = next.y.max(origin.y);
             if start > bottom || target.is_some_and(|(_, old_y)| old_y >= bottom) { continue; }
             if let Some(y) = (start..=bottom).rev().find(|y| opaque(enemy, Point { x: next.x, y: *y })) {
                 target = Some((index, y));
@@ -299,7 +308,7 @@ impl Game {
         self.firing = self.firing.saturating_sub(1);
         self.trigger = self.state==State::Wave && self.energy!=0 && input.fire;
         let direction = i16::from(input.right)-i16::from(input.left);
-        self.ship_x = (self.ship_x+direction).clamp(0,128-i16::from(SHIP_WIDTH));
+        self.ship_x = (self.ship_x+direction).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
             self.energy = (self.energy+4).min(self.refill_target);
             self.delay -= 1;
@@ -372,6 +381,7 @@ mod tests {
                 overlapping_flights |= game.active_slots() > 1;
                 game.energy = 100;
                 game.step(Input::default(), |_, _| false);
+                assert!(game.active_slots() <= ACTIVE_LIMIT);
                 assert!(game.resolved - resolved <= 1 && pending - game.pending <= 1);
                 lead.advance();
                 tick = tick.saturating_add(1);
@@ -379,6 +389,29 @@ mod tests {
             assert!(overlapping_flights);
             assert_eq!(game.resolved, game.total());
         }
+    }
+
+    #[test]
+    fn replaces_the_oldest_enemy_on_the_same_update_at_capacity() {
+        let mut game = Game::new();
+        game.route = 10; // A route long enough to fill the screen before an enemy reaches the end.
+        game.launch();
+        let step = |game: &mut Game| game.step(Input::default(), |_, _| false);
+        for _ in 0..ACTIVE_LIMIT * ENTRY_INTERVAL - 1 { step(&mut game); }
+        assert_eq!(game.active_slots(), ACTIVE_LIMIT);
+        let pending = game.pending;
+        let oldest = game.slots.iter().position(|slot| slot.health != 0).unwrap();
+        let newest_kind = game.next_kind;
+        step(&mut game);
+        assert_eq!(game.slots[oldest].health, 0);
+        assert_eq!(game.slots[oldest].effect.unwrap().kind, EffectKind::Escape);
+        assert_eq!(game.active_slots(), ACTIVE_LIMIT);
+        assert_eq!(game.pending, pending - 1);
+        assert_eq!(game.energy, 95);
+        assert_eq!(game.resolved, 1);
+        assert_eq!(game.sound, ESCAPE_SOUND);
+        assert!(game.slots.iter().any(|slot| slot.health != 0 && slot.kind == newest_kind
+            && slot.flight.offset == slot.flight.start));
     }
 
     #[test]
@@ -424,7 +457,7 @@ mod tests {
         game.finish_wave();
         let x=game.ship_x;
         for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_,_|false); }
-        assert_eq!(game.ship_x,(x+28).min(128-i16::from(SHIP_WIDTH)));
+        assert_eq!(game.ship_x,(x+28).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
         assert_eq!((game.state,game.route,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
         assert_eq!((game.energy,game.score),(100,500));
     }

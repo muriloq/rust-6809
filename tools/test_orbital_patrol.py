@@ -94,7 +94,7 @@ def main():
     sg = mode.startswith('sg24')
     native = mode == 'sg24-native'
     ship_width, repeat = (32, 1) if native else (16, 2)
-    graphics_bits = {'pmode3':0xe0,'pmode4':0xf0}.get(mode,0)
+    graphics_bits = {'pmode3':0xe0,'pmode4':0xf8}.get(mode,0)
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
     disk = args.output/('test.vdk' if args.write_protected else 'test.dsk')
@@ -107,13 +107,17 @@ def main():
         remote = machine.remote
         remote.sock.settimeout(20)
         release(remote)
+        # Stop below the ROM window before setting any game breakpoints in it.
+        remote.until(labels['_start'])
         game = Session(remote,labels,ship_width)
         frame = game.presented()
         assert frame[0] == TITLE
         canary = bytes(range(0xa0,0xb0))
         remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
-        assert remote.read(0xff22,1)[0]&0xf0 == graphics_bits
+        mode_mask = 0xf8 if mode == 'pmode4' else 0xf0
+        selector = remote.read(0xff22, 1)[0]
+        assert selector & mode_mask == graphics_bits, (mode, hex(selector), remote.registers())
         ink = {'pmode3':0x55, 'pmode4':0xff}.get(mode,0x9f)
         assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
@@ -161,7 +165,7 @@ def main():
         ship_pose=frame[23]
         assert ship_pose == 2,frame.hex()
         stride = ship_width//4
-        offset = 5120 + ship_pose*128 if native else (7*4+ship_pose)*64
+        offset = (40 + ship_pose) * 16 * stride
         ship = art[offset:offset+16*stride]
         video=remote.read(front(remote),6144)
         for y in range(16*repeat):
@@ -250,12 +254,22 @@ def main():
         assert refill[1] > energy and refill[3] == frame[3]-1
         bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
         assert bar_byte == ink,hex(bar_byte)
-        (args.output/'refill.pmode3').write_bytes(remote.read(front(remote),6144))
+        refill_image = remote.read(front(remote),6144)
+        if mode == 'pmode4':
+            for packed in (title, wave_start, queued, video, refill_image):
+                assert not any(packed[:4*32]) and not any(packed[-4*32:])
+                assert not any(packed[::32]) and not any(packed[31::32])
+            assert any(logical_pixel(queued, y*32, x, mode) == 1
+                       for y in range(SHIP_Y) for x in range(128))
+            assert any(logical_pixel(video, y*32, x, mode) == 2
+                       for y in range(SHIP_Y) for x in range(128))
+            progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
+        (args.output/'refill.pmode3').write_bytes(refill_image)
         progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','one projectile and firing frame',
                      'movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','three DAC effects and rising notes',
                      'destroying scores without damage, escaping damages','expanding refill bar']
-        print('first wave and yellow refill verified',flush=True)
+        print('first wave and energy refill verified',flush=True)
         frame = game.wait(WAVE)
         assert int.from_bytes(frame[27:29],'big') == 3
         assert frame[24] == 1
@@ -301,7 +315,7 @@ def main():
         try:
             remote.until(symbols(args.build/'scores/program.map')['coco_main'])
             key(remote,13,0)
-            remote.until(labels['orbital_game_main'])
+            remote.until(labels['_start'])
         finally:
             for watch in watches:
                 remote.command(f'z2,{watch}')
@@ -323,6 +337,7 @@ def main():
             remote = machine.remote
             remote.sock.settimeout(20)
             release(remote)
+            remote.until(labels['_start'])
             frame = Session(remote,labels,ship_width).presented()
             assert frame[0] == TITLE
             assert remote.read(0x4c8e,7) == b'ABC'+score.to_bytes(4,'big')

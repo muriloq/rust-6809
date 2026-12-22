@@ -107,9 +107,9 @@ pub fn aligned(memory:&mut[u8], data:&[u8], at:Point, width:u8, overlap:bool) {
     let packet=[d0,d1,s0,s1,rows as u8];
     unsafe {
         if width == 8 { sprite_words_2(packet.as_ptr()); }
-        else if !NATIVE_SG { sprite_words_4(packet.as_ptr()); }
         else if width == 32 { sprite_words_8(packet.as_ptr()); }
-        else { sprite_words_16(packet.as_ptr()); }
+        else if NATIVE_SG { sprite_words_16(packet.as_ptr()); }
+        else { sprite_words_4(packet.as_ptr()); }
     }
 }
 
