@@ -91,7 +91,8 @@ def main():
     labels = symbols(args.build/'game/program.map')
     manifest = json.loads((args.build / "manifest.json").read_text())
     mode = manifest["mode"]
-    triangle = manifest.get("triangle_music", False) or manifest.get("wavetable_music", False)
+    square = manifest.get("square_music", False)
+    triangle = manifest.get("triangle_music", False) or manifest.get("wavetable_music", False) or square
     semigraphics = manifest.get("opening_footer") == "semigraphics"
     ship_y = 162 - max(32, 16 * manifest["sprite_row_repeat"])
     with CoCo(disk,args.output/'xroar.log','decb',pseudo_regs=True) as machine:
@@ -120,7 +121,7 @@ def main():
             samples.append(remote.registers()['a'] >> 2)
             writes.append(ticks(remote))
         cadence = [delta_cycles(a,b) for a,b in zip(writes,writes[1:])]
-        assert len(set(samples)) >= 5 and statistics.median(cadence) == (342 if triangle else 285), (samples,cadence)
+        assert len(set(samples)) >= (2 if square else 5) and statistics.median(cadence) == (342 if triangle else 285), (samples,cadence)
         # A new score event can update several voices. Verify every
         # field across score boundaries, including the wrap in a long run.
         remote.until(intro['orbital_opening_field'])
@@ -147,8 +148,8 @@ def main():
         assert game.presented()[0] == TITLE
         remote.until(labels['orbital_menu_mix'])
         if triangle:
-            handoff = remote.read(0x4c50, 43)
-            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 42)
+            handoff = remote.read(0x4c50, 22)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 21)
         else:
             handoff = remote.read(0x4c60, 11)
             assert handoff[0] == 0

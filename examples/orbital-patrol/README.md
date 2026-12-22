@@ -71,7 +71,7 @@ wave restores four energy for each enemy destroyed, up to 24 per wave and
 rising recharge tone. The new segment is yellow in PMODE 3 and SG24 and
 white in PMODE 4.
 Short rising DAC cues follow the remaining route of the lead enemy.
-Autofire is silent. Destroying an enemy and letting one escape have distinct effects.
+Silent autofire launches at most once every 16 game updates and keeps one shot in flight. Destroying an enemy and letting one escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
@@ -84,15 +84,15 @@ to keep the composite margins black. A black video page covers the loader
 handoff, then the prepared title is selected at VSYNC. The menu keeps the
 DAC connected across keyboard scans.
 
-Build with `--triangle-music` to try
+Build with `--triangle-music`, `--wavetable-music`, or `--square-music`
+to compare the three upper parts of
 `mars-the-bringer-of-war-gustav-holst-mars.mid` in the cover, title and
-Game Over. Its six voices represent Violin I, Violin II, viola, cello,
-contrabass and acoustic bass. Each part keeps one note at a time,
-preserving the highest held string notes and lowest held bass notes.
-Use `--wavetable-music` for the same six parts at the same sample cadence
-with the four-bit violin sustain waveform. Both builds pass the oscillator
-phases and score cursors from the cover to the title. The game continues
-to use the regular effect sounds.
+Game Over. The arrangement keeps Violin I, Violin II and viola at their
+original pitches. It cuts passages of at least one second without a note
+at or above middle C among those parts, keeping short rests and connective
+notes. The three versions use the same arrangement and sample cadence.
+The cover uses horizontal-sync waits between the three-voice DAC writes
+and passes the oscillator phases and score cursors to the title.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”

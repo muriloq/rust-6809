@@ -36,7 +36,7 @@ orbital_menu_mix:
         lda $ff20
         anda #3
         sta ,s
-.irp voice,0,7,14,21,28,35
+.irp voice,0,7,14
         leay \voice,x
         lbsr .Ltriangle_lane
 .endr
@@ -48,11 +48,11 @@ orbital_menu_sample:
         sta $ff20
         tst $ff03
         bmi .Lmenu_end
-        nop
-#ifndef ORBITAL_VIOLIN
+        orcc #0
+#if defined(ORBITAL_VIOLIN) || defined(ORBITAL_SQUARE)
         nop
 #endif
-        ldb #16
+        ldb #35
 .Lmenu_delay:
         decb
         bne .Lmenu_delay

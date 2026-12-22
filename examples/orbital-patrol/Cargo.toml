@@ -16,6 +16,7 @@ sg24-square = ["sg24"]
 test-medals = []
 triangle-music = []
 wavetable-music = ["triangle-music"]
+square-music = ["triangle-music"]
 
 [dependencies]
 coco-runtime = { path = "../../crates/coco-runtime", default-features = false }

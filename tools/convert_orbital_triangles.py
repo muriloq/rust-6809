@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the Holst arrangement into six independent triangle-wave parts."""
+"""Convert the Holst arrangement into three upper string voices."""
 
 from collections import Counter
 from itertools import groupby
@@ -9,8 +9,9 @@ from runpy import run_path
 ROOT = Path(__file__).resolve().parents[1]
 MIDI = ROOT / 'examples/sprites/mars-the-bringer-of-war-gustav-holst-mars.mid'
 OUTPUT = ROOT / 'examples/orbital-patrol/generated/mars-triangles.bin'
-# Violin I, Violin II, viola, cello, contrabass and acoustic bass patches.
-PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (10, 11, 12), (13,), (14, 15))
+# Violin I, Violin II and viola.
+PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8))
+UPPER_NOTE = 60
 ROW_HZ = 15
 SAMPLE_CYCLES = 342
 SAMPLE_HZ = 894886 / SAMPLE_CYCLES
@@ -45,11 +46,27 @@ def arrange(midi_events):
                     notes[note] -= 1
                 else:
                     notes.pop(note, None)
-        row = tuple((max if i < 3 else min)(
-            (note for channel in channels for note in held[channel]), default=0)
-            for i, channels in enumerate(PARTS))
+        row = tuple(max((note for channel in channels for note in held[channel]), default=0)
+                    for channels in PARTS)
     advance(ending)
     return score
+
+
+def trim_low_register(score):
+    """Cut long runs without a note at or above middle C in the upper parts."""
+    upper = [i for i, row in enumerate(score) if max(row) >= UPPER_NOTE]
+    assert upper, 'no upper-register material'
+    trimmed = []
+    start = previous = upper[0]
+    for current in upper[1:]:
+        # Keep rests and lower connective notes inside phrases.
+        if current - previous > ROW_HZ:
+            trimmed.extend(score[start:previous+1])
+            trimmed.append((0,) * len(PARTS))
+            start = current
+        previous = current
+    trimmed.extend(score[start:previous+1])
+    return trimmed
 
 
 def packed(score):
@@ -77,7 +94,7 @@ def packed(score):
     pointers = bytearray()
     stream = bytearray()
     for voice in runs:
-        origin = (12 + len(dictionary) + len(table) + len(stream)).to_bytes(2, 'big')
+        origin = (2*len(PARTS) + len(dictionary) + len(table) + len(stream)).to_bytes(2, 'big')
         pointers.extend(origin)
         stream.extend(index[pair] for pair in voice)
         stream.extend(b'\0' + origin)
@@ -87,6 +104,7 @@ def packed(score):
 if __name__ == '__main__':
     events = run_path(str(ROOT.parent / 'ebdt/CoCo/port/midi_sg24.py'))['midi_events']
     score = arrange(events)
+    score = trim_low_register(score)
     data = packed(score)
     OUTPUT.write_bytes(data)
-    print(f'{len(score) / ROW_HZ:.1f} seconds, {len(data)} bytes, six parts')
+    print(f'{len(score) / ROW_HZ:.1f} seconds, {len(data)} bytes, three parts')

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCORES_PAGE = 0x3b00
 BANK_GATE = 0x2800
 
-def opening_files(out, triangle=False, *, wavetable=False):
+def opening_files(out, triangle=False, *, wavetable=False, square=False):
     bitmap = (ROOT/'examples/orbital-patrol/generated/opening.bin').read_bytes()
     assert len(bitmap) == 0x1820
     picture = b'\0' + len(bitmap).to_bytes(2,'big') + b'\x0f\xe0' + bitmap + b'\xff\0\0\0\0'
@@ -26,8 +26,9 @@ def opening_files(out, triangle=False, *, wavetable=False):
     subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
                     f'-DORBITAL_PCM="{generated / "mars-pcm.bin"}"',
                     f'-DORBITAL_SCORE="{generated / "mars.bin"}"',
-                    *([f'-DORBITAL_TRIANGLES="{generated / "mars-triangles.bin"}"'] if triangle or wavetable else []),
+                    *([f'-DORBITAL_TRIANGLES="{generated / "mars-triangles.bin"}"'] if triangle or wavetable or square else []),
                     *(['-DORBITAL_VIOLIN=1'] if wavetable else []),
+                    *(['-DORBITAL_SQUARE=1'] if square else []),
                     '-T'+str(ROOT/'runtime/decb-orbital-opening.ld'),
                     str(ROOT/'examples/orbital-patrol/src/opening.S'),
                     '-Wl,-Map='+str(out/'intro.map'),'-o',str(program)],
@@ -90,8 +91,9 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--mode',choices=MODES,default='pmode3')
     music = parser.add_mutually_exclusive_group()
-    music.add_argument('--triangle-music', action='store_true', help='use the six-part triangle arrangement')
-    music.add_argument('--wavetable-music', action='store_true', help='use the six-part violin wavetable arrangement')
+    music.add_argument('--triangle-music', action='store_true', help='use the upper-string triangle arrangement')
+    music.add_argument('--wavetable-music', action='store_true', help='use the upper-string violin wavetable arrangement')
+    music.add_argument('--square-music', action='store_true', help='use the upper-string square wave arrangement')
     parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
@@ -114,6 +116,8 @@ def main():
                 command += ['--features',mode_feature]
             if args.wavetable_music:
                 command += ['--features','wavetable-music']
+            elif args.square_music:
+                command += ['--features','square-music']
             elif args.triangle_music:
                 command += ['--features','triangle-music']
             if args.test_medals:
@@ -133,7 +137,7 @@ def main():
         ('DEMO.BAS',0,255,loader(len(program),entry)),
         ('TITLE.BAS',0,255,loader(len(program),entry,opening=False)),
         ('TEST.BAS',0,255,b'10 RUN "TITLE"\r'),
-        *opening_files(out, args.triangle_music, wavetable=args.wavetable_music),
+        *opening_files(out, args.triangle_music, wavetable=args.wavetable_music, square=args.square_music),
         ('BANK.BIN',2,0,stage_gate(out,address=BANK_GATE)),('PROGRAM.DAT',1,0,program),
         ('SCORES.BIN',2,0,overlay),
         ('SCORES.DAT',1,0,bytes(512)),
@@ -147,7 +151,8 @@ def main():
     width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
     row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
     manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,triangle_music=args.triangle_music,
-                    wavetable_music=args.wavetable_music,opening_footer="semigraphics",
+                    wavetable_music=args.wavetable_music,square_music=args.square_music,
+                    music_voices=3,opening_footer="semigraphics",
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
                     score_records=5,route_count=18,sprite_row_repeat=row_repeat,lap_cycle=10 if args.test_medals else 100)

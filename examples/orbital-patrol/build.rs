@@ -45,6 +45,9 @@ fn main() {
     if env::var_os("CARGO_FEATURE_WAVETABLE_MUSIC").is_some() {
         music.arg("-DORBITAL_VIOLIN=1");
     }
+    if env::var_os("CARGO_FEATURE_SQUARE_MUSIC").is_some() {
+        music.arg("-DORBITAL_SQUARE=1");
+    }
     assert!(music.args(["-mcpu=mc6809","-c"])
         .arg(format!("-DORBITAL_PCM=\"{}\"",here.join("generated/mars-pcm.bin").display()))
         .arg(format!("-DORBITAL_SCORE=\"{}\"",here.join("generated/mars.bin").display()))

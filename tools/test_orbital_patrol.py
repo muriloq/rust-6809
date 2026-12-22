@@ -85,7 +85,7 @@ class Session:
         return self.step()
 
 
-def verify_menu_music(game, state, triangle, violin):
+def verify_menu_music(game, state, triangle, violin, square):
     remote = game.remote
     data = SCORE.read_bytes()
     if not triangle:
@@ -101,12 +101,12 @@ def verify_menu_music(game, state, triangle, violin):
     for row in range(6):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
-        packet = remote.read(remote.registers()['x'], 42 if triangle else 10)
+        packet = remote.read(remote.registers()['x'], 21 if triangle else 10)
         assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
         if row == 0:
             if triangle:
-                assert packet[6::7] == bytes([1])*6
-                assert len(set(packet[i:i+2] for i in range(4,42,7))) == 6
+                assert packet[6::7] == bytes([1])*3
+                assert len(set(packet[i:i+2] for i in range(4,21,7))) == 3
             else:
                 assert int.from_bytes(packet[6:8], 'big') == base
                 assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
@@ -116,13 +116,15 @@ def verify_menu_music(game, state, triangle, violin):
                 remote.until(game.labels['orbital_menu_sample'])
                 registers = remote.registers()
                 sample = registers['a'] >> 2
-                if violin:
-                    phases = remote.read(registers['x'], 42)[::7]
-                    assert sample == sum(wave[phase ^ 128] for phase in phases)//2 + 6
+                if violin or square:
+                    phases = remote.read(registers['x'], 21)[::7]
+                    values = [wave[phase ^ 128] if violin else (8 if phase == 0 else 13 if phase < 128 else 3)
+                              for phase in phases]
+                    assert sample == sum(values) + 6
                 samples.append(sample)
                 cycles.append(ticks(remote))
             periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]
-            assert len(set(samples)) > 6 and max(samples) < 64, samples
+            assert len(set(samples)) >= (2 if square else 5) and max(samples) < 64, samples
             assert statistics.median(periods) == (342 if triangle else SAMPLE_CYCLES), periods
         frame = game.presented()
         assert frame[0] == state and frame[30] == 16, frame.hex()
@@ -150,7 +152,8 @@ def main():
     manifest = json.loads((args.build/'manifest.json').read_text())
     mode = manifest['mode']
     violin = manifest.get('wavetable_music', False)
-    triangle = manifest.get('triangle_music', False) or violin
+    square = manifest.get('square_music', False)
+    triangle = manifest.get('triangle_music', False) or violin or square
     sg = mode.startswith('sg24')
     repeat = manifest['sprite_row_repeat']
     ship_width = 32 if sg else 16
@@ -184,7 +187,7 @@ def main():
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
         idle_gate = remote.read(0xff23, 1)[0] & 0x38
-        title_music = verify_menu_music(game, TITLE, triangle, violin)
+        title_music = verify_menu_music(game, TITLE, triangle, violin, square)
         if mode == 'pmode4':
             assert 0xaa in title[43*32:50*32]
         if sg:
@@ -456,8 +459,8 @@ def main():
                 assert pixels == {0,pair}, (start,pixels)
         (args.output/'over.pmode3').write_bytes(over)
         print('Game Over and save status verified',flush=True)
-        over_music = verify_menu_music(game, OVER, triangle, violin)
-        arrangement = 'violin wavetable' if violin else 'triangle voices' if triangle else 'drumline PCM'
+        over_music = verify_menu_music(game, OVER, triangle, violin, square)
+        arrangement = 'violin wavetable' if violin else 'square waves' if square else 'triangle voices' if triangle else 'drumline PCM'
         progress.append(f'Mars {arrangement} on title and Game Over')
         key(remote,113)
         assert remote.command('Z2,4c40,1') == 'OK'
