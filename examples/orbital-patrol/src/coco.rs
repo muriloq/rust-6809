@@ -1,11 +1,11 @@
 //! Connects the game rules to the CoCo's keyboard, graphics and video crates.
 use coco_graphics::Index2;
 #[cfg(not(feature="sg24"))]
-use coco_graphics::font::{Font, FONT_4X8};
+use coco_graphics::font::Font;
 use coco_runtime::{basic::Firmware, critical, hardware};
 use coco_video::{VideoMemory, hdb::{DoubleBuffer, Machine, VideoState}};
 use crate::{
-    audio::Sound,
+    audio::{MenuMusic, Sound},
     blit::{self,Cache},
     effects, lettering, screen,
     game::{Enemy, Game, Input, Point, State, HUD_Y, NATIVE_SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y},
@@ -175,10 +175,19 @@ fn rect(memory: &mut [u8], x:u8,y:u8,width:u8,height:u8,color:Index2) {
     }
 }
 
+fn artifact_text(memory: &mut [u8], y: u8, value: &[u8], ink: u8) {
+    #[cfg(not(feature = "sg24"))]
+    lettering::paint(memory, value, None, y, ink);
+    #[cfg(feature = "sg24")]
+    let _ = (memory, y, value, ink);
+}
+
 fn start_prompt(memory: &mut [u8], y: u8) {
     if screen::SG {
         text(memory, None, y, b"Press Space", GREEN);
         text(memory, None, y + 11, b"to Begin", GREEN);
+    } else if screen::ARTIFACT {
+        artifact_text(memory, y, b"Press Space to Begin", 2);
     } else {
         text(memory, None, y, b"Press Space to Begin", BLUE);
     }
@@ -188,8 +197,8 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
     if game.state == State::Title {
         #[cfg(not(feature="sg24"))]
         {
-            let font=Font::new(&FONT_4X8,32,4,8).unwrap();
-            lettering::label(memory,&font,b"ORBITAL PATROL",None,17,screen::bitmap_ink(YELLOW.value()),2);
+            let font=Font::new(&lettering::TITLE_FONT,32,4,8).unwrap();
+            lettering::label(memory,&font,b"ORBITAL PATROL",None,17,if screen::ARTIFACT { 1 } else { YELLOW.value() },2);
             start_prompt(memory, 43);
         }
         #[cfg(feature="sg24")]
@@ -232,15 +241,15 @@ fn initial_line(memory:&mut[u8],initials:[u8;3],len:u8) {
 
 fn summary(memory:&mut[u8],game:&Game) {
     if screen::SG {
-        let mut wave=*b"LAP 00000 R 00";
-        decimal(u32::from(game.lap),&mut wave[4..9]);
-        decimal(u32::from(game.route)+1,&mut wave[12..]);
-        text(memory,None,49,&wave,BLUE);
+        let mut wave = *b"L00000 Wave 00";
+        decimal(u32::from(game.lap), &mut wave[1..6]);
+        decimal(u32::from(game.wave) + 1, &mut wave[12..]);
+        text(memory, None, 49, &wave, BLUE);
     } else {
-        let mut wave=*b"Lap 00000 Route 00";
-        decimal(u32::from(game.lap),&mut wave[4..9]);
-        decimal(u32::from(game.route)+1,&mut wave[16..]);
-        text(memory,None,49,&wave,BLUE);
+        let mut wave = *b"Lap 00000 Wave 00";
+        decimal(u32::from(game.lap), &mut wave[4..9]);
+        decimal(u32::from(game.wave) + 1, &mut wave[15..]);
+        text(memory, None, 49, &wave, BLUE);
     }
     let mut hit=*b"Hits 00000/00000";
     decimal(u32::from(game.hits),&mut hit[5..10]);
@@ -378,6 +387,7 @@ pub fn run() -> Result<(),()> {
     let mut pages = [Page::default();2];
     let mut cache = Cache::new();
     let mut sound = Sound::new();
+    let mut music = MenuMusic::new();
     let mut game = Game::new();
     let mut table = mailbox::table();
     if from_save {
@@ -455,7 +465,7 @@ pub fn run() -> Result<(),()> {
         let page = video.back_index();
         trace(0,game.state as u8);
         trace(1,game.energy);
-        trace(2,game.route);
+        trace(2,game.wave);
         trace(3,game.ship_x as u8);
         trace(4,game.hits as u8);
         trace(5,game.resolved as u8);
@@ -483,9 +493,15 @@ pub fn run() -> Result<(),()> {
         trace(27,total[0]);
         trace(28,total[1]);
         trace(29,game.sound);
-        let played = if matches!(game.state,State::Wave|State::Refill) || game.sound!=0 {
-            sound.tick(&mut firmware,&game)
-        } else { 0 };
+        let screen = game.state as u8 + 1;
+        let played = if matches!(game.state, State::Title | State::Over) {
+            if pages[page].screen == screen { music.tick(&mut firmware) } else { 0 }
+        } else {
+            music.stop();
+            if matches!(game.state, State::Wave | State::Refill) || game.sound != 0 {
+                sound.tick(&mut firmware, &game)
+            } else { 0 }
+        };
         trace(30,played);
         trace(32,game.active().to_be_bytes()[0]);
         trace(33,game.active().to_be_bytes()[1]);
@@ -495,6 +511,12 @@ pub fn run() -> Result<(),()> {
         trace(36,initials[0]);
         trace(37,initials[1]);
         trace(38,initials[2]);
+        for (i, value) in [(&game.wave as *const u8 as u16).to_be_bytes(),
+                           (&game.screen_limit as *const u8 as u16).to_be_bytes()]
+            .into_iter().flatten().enumerate()
+        {
+            trace(39 + i, value);
+        }
         game.sound=0;
         orbital_drawing();
         let menu=matches!(game.state,State::Title|State::Initials|State::Over);
@@ -504,7 +526,7 @@ pub fn run() -> Result<(),()> {
         draw(video.memory_mut().map_err(|_| ())?,&mut pages[page],&mut cache,&game,table,initials,len,status);
         // If rendering did not cross a field edge, wait for one before
         // present() waits for the next. This caps fast frames at 30 Hz on NTSC.
-        if unsafe { core::ptr::read_volatile(0xff03 as *const u8) } & 0x80 == 0 {
+        if played & 16 == 0 && unsafe { core::ptr::read_volatile(0xff03 as *const u8) } & 0x80 == 0 {
             critical::with(|_| unsafe { hardware::wait_for_vsync() });
         }
         while video.present().is_err() {}

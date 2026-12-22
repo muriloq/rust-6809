@@ -9,7 +9,7 @@ Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
 | Mode | Native resolution | Display |
 |---|---:|---|
 | PMODE 3 | 128 × 192 | Four-color graphics |
-| PMODE 4 | 256 × 192 | White text on black, black picture margins, and composite artifact colors |
+| PMODE 4 | 256 × 192 | Orange title, blue start prompt, black picture margins, and composite artifact colors |
 | SG24 | 64 × 192 | Aspect-adjusted sprites, shared-color pixel pairs, and a green start prompt |
 | SG24 native | 64 × 192 | Unscaled sprite frames using the hardware’s 4:1 pixel aspect ratio |
 
@@ -38,22 +38,21 @@ Its first two frames animate normal flight. Its last two stay active while
 the trigger is held or a projectile is in flight. There is only one player
 projectile in flight, and the ship still responds between waves.
 
-Enemies enter one at a time, 12 gameplay updates apart. Each follows the same
-route using its own position and can share the playfield with earlier arrivals.
-Enemies use the same full-size frames throughout the game. At five flying
-enemies, the oldest despawns in the same update that the next enemy enters.
-A despawn costs five energy, whether triggered by the limit or by reaching the
-end of the route. Each new wave adds one enemy, including when the route wraps from 18 to 1. The HUD sits
-below the ship.
+Enemies enter one at a time, 18 gameplay updates apart, through wider
+curves. Each wave starts with Spider and follows the order below, cycling
+back to Spider after Dragon. Enemy sprites keep their size. With two enemies
+in flight, the oldest despawns as the next enters. Each despawn costs five
+energy. Each new wave adds one enemy, including when the wave number wraps
+from 18 to 1. The HUD sits below the ship.
 
 | Enemy | Shots | Points |
 |---|---:|---:|
-| Crab | 2 | 100 |
-| Beetle | 3 | 150 |
-| Scorpion | 4 | 200 |
-| Mantis | 3 | 250 |
 | Spider | 1 | 300 |
 | Wasp | 2 | 350 |
+| Crab | 2 | 100 |
+| Beetle | 3 | 150 |
+| Mantis | 3 | 250 |
+| Scorpion | 4 | 200 |
 | Dragon | 5 | 400 |
 
 Destroying an enemy earns points. Each enemy that escapes costs five energy.
@@ -64,6 +63,12 @@ A rising sequence of DAC notes follows the remaining route of the lead enemy.
 Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
+
+The title and Game Over screens both loop *Mars, the Bringer of War*. The
+two-voice DAC arrangement follows the full 6:28 MIDI timeline with a bass
+ostinato and a melodic voice. It uses the Goblin duration-and-phase commands
+and 256-byte backward-copy format. Music playback pauses during gameplay and
+initials entry.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”
@@ -103,14 +108,16 @@ between waves, the centered prompt, initials entry, and persistent records.
 It watches the visible page and the video selectors during the disk write and
 reload. It reports gameplay and input timing at the NTSC slow CPU clock.
 
-## Routes and tests
+## Waves and tests
 
 `tools/convert_orbital_routes.py` regenerates the sampled paths from ordered
 anchors on the source drawing. Yellow marks entry and cyan marks the explosion
-point. See [the route overlay](generated/route-preview.png). The game reads
+point. See [the wave overlay](generated/route-preview.png). The game reads
 signed deltas from the packed paths and does no floating-point work per frame.
 
 ```sh
+# The MIDI converter reuses the sibling EBDT checkout's Standard MIDI reader.
+python3 tools/convert_orbital_music.py
 .tools/venv/bin/python tools/convert_orbital_routes.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
@@ -118,3 +125,21 @@ python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --outpu
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24 --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-native --output build/orbital-sg24-native-validation
 ```
+
+The enemy-cap benchmark uses the complete gameplay loop during 145 updates
+of Wave 11 with the same movement and firing inputs. It reports full-run FPS
+and separately measures the frames that reach each cap.
+
+```sh
+python3 tools/benchmark_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-cap-pmode4
+```
+
+| Mode | Cap 2 | Cap 3 | Cap 4 | Cap 5 |
+|---|---:|---:|---:|---:|
+| PMODE 3 | 15.68 FPS | 12.32 FPS | 11.51 FPS | 11.23 FPS |
+| PMODE 4 | 15.32 FPS | 11.94 FPS | 11.15 FPS | 10.90 FPS |
+| SG24 | 15.80 FPS | 12.63 FPS | 11.71 FPS | 11.49 FPS |
+| SG24 native | 15.19 FPS | 12.52 FPS | 11.79 FPS | 11.79 FPS |
+
+The native SG24 run reached four enemies with cap five. At cap two the 95th
+percentile for saturated updates was about 83 ms in all four modes.

@@ -74,3 +74,122 @@ impl Sound {
         game.sound | if note.is_some() { 8 } else { 0 }
     }
 }
+
+const MARS: &[u8] = include_bytes!("../generated/mars.bin");
+
+struct MusicVoice {
+    window: [u8; 256],
+    input: usize,
+    remaining: u8,
+    distance: u8,
+    copying: bool,
+    cursor: u8,
+    hold: u8,
+    step: u16,
+}
+
+impl MusicVoice {
+    const fn new() -> Self {
+        Self {
+            window: [0; 256], input: 0, remaining: 0, distance: 0,
+            copying: false, cursor: 0, hold: 0, step: 0,
+        }
+    }
+
+    fn rewind(&mut self, input: usize) {
+        self.input = input;
+        self.remaining = 0;
+        self.cursor = 0;
+        self.hold = 0;
+        self.step = 0;
+    }
+
+    fn byte(&mut self) -> u8 {
+        if self.remaining == 0 {
+            let command = MARS[self.input];
+            self.input += 1;
+            self.copying = command >= 128;
+            self.remaining = if self.copying { (command & 127) + 3 } else { command + 1 };
+            if self.copying {
+                self.distance = MARS[self.input];
+                self.input += 1;
+            }
+        }
+        let value = if self.copying {
+            self.window[usize::from(self.cursor.wrapping_sub(self.distance))]
+        } else {
+            let value = MARS[self.input];
+            self.input += 1;
+            value
+        };
+        self.window[usize::from(self.cursor)] = value;
+        self.cursor = self.cursor.wrapping_add(1);
+        self.remaining -= 1;
+        value
+    }
+
+    fn update(&mut self) -> bool {
+        if self.hold == 0 {
+            self.hold = self.byte();
+            if self.hold == 0 { return false; }
+            self.step = u16::from_be_bytes([self.byte(), self.byte()]);
+        }
+        self.hold -= 1;
+        true
+    }
+}
+
+unsafe extern "C" {
+    fn orbital_menu_mix(packet: *mut u16);
+}
+
+pub struct MenuMusic {
+    bass: MusicVoice,
+    lead: MusicVoice,
+    packet: [u16; 4],
+    playing: bool,
+    half: bool,
+}
+
+impl MenuMusic {
+    pub const fn new() -> Self {
+        Self {
+            bass: MusicVoice::new(), lead: MusicVoice::new(),
+            packet: [0; 4], playing: false, half: false,
+        }
+    }
+
+    pub fn stop(&mut self) {
+        self.playing = false;
+    }
+
+    fn rewind(&mut self) {
+        let split = usize::from(u16::from_be_bytes([MARS[0], MARS[1]]));
+        self.bass.rewind(2);
+        self.lead.rewind(2 + split);
+        self.packet = [0x4000, 0x4000, 0, 0];
+        self.half = false;
+        self.playing = true;
+    }
+
+    #[inline(never)]
+    pub fn tick(&mut self, firmware: &mut Firmware) -> u8 {
+        if !self.playing { self.rewind(); }
+        if !self.half {
+            if !self.bass.update() || !self.lead.update() {
+                self.rewind();
+                self.bass.update();
+                self.lead.update();
+            }
+            for (i, step) in [self.bass.step, self.lead.step].into_iter().enumerate() {
+                self.packet[2+i] = step;
+                if step == 0 { self.packet[i] = 0x4000; }
+            }
+        }
+        self.half = !self.half;
+        let _dac = firmware.audio();
+        // The mixer only reads the two steps and updates their two phases.
+        unsafe { orbital_menu_mix(self.packet.as_mut_ptr()); }
+        16
+    }
+}

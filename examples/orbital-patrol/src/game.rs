@@ -1,8 +1,9 @@
 //! Pure rules. The frontend supplies input snapshots and an opacity query.
-const ACTIVE_LIMIT: u8 = 5;
+const ACTIVE_LIMIT: u8 = 2;
+const ENEMY_ORDER: [u8; 7] = [4, 5, 0, 1, 3, 2, 6];
 // Keep retiring sprites' effects alive while their replacements fly.
-const SLOTS: usize = 2 * ACTIVE_LIMIT as usize + 1;
-const ENTRY_INTERVAL: u8 = 12;
+const SLOTS: usize = 11; // Also fits the five-enemy comparison in the emulator harness.
+const ENTRY_INTERVAL: u8 = 18;
 
 include!("../generated/offsets.rs");
 const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
@@ -108,7 +109,7 @@ pub struct Input { pub left: bool, pub right: bool, pub fire: bool }
 
 pub struct Game {
     pub state: State,
-    pub route: u8,
+    pub wave: u8,
     pub lap: u16,
     pub score: u32,
     pub energy: u8,
@@ -124,6 +125,7 @@ pub struct Game {
     slots: [Slot; SLOTS],
     pending: u16,
     active_slots: u8,
+    pub screen_limit: u8,
     next_kind: u8,
     entry_delay: u8,
     delay: u8,
@@ -135,10 +137,10 @@ pub struct Game {
 impl Game {
     pub const fn new() -> Self {
         Self {
-            state: State::Title, route: 0, lap: 1, score: 0, energy: 100,
+            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
-            pending: 0, active_slots: 0, next_kind: 0, entry_delay: 0, delay: 0, firing: 0, trigger: false, refill_target: 100,
+            pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, firing: 0, trigger: false, refill_target: 100,
         }
     }
 
@@ -148,7 +150,7 @@ impl Game {
     }
 
     pub fn total(&self) -> u16 {
-        (self.lap-1).saturating_mul(18).saturating_add(u16::from(self.route)+2)
+        (self.lap-1).saturating_mul(18).saturating_add(u16::from(self.wave)+2)
     }
 
     pub fn active(&self) -> u16 { self.pending + u16::from(self.active_slots) }
@@ -178,17 +180,17 @@ impl Game {
     fn launch(&mut self) {
         self.state = State::Wave;
         self.pending = self.total();
-        self.next_kind = ((self.pending - 2) % 7) as u8;
+        self.next_kind = 0;
         self.admit();
     }
 
     fn admit(&mut self) {
         let Some(slot) = self.slots.iter_mut().find(|slot| slot.health == 0 && slot.effect.is_none())
         else { return; };
-        let kind = self.next_kind;
-        *slot = Slot { kind, flight: Flight::new(self.route),
+        let kind = ENEMY_ORDER[usize::from(self.next_kind)];
+        *slot = Slot { kind, flight: Flight::new(self.wave),
                        health: ARMOR[usize::from(kind)], effect: None };
-        self.next_kind = (kind + 1) % 7;
+        self.next_kind = (self.next_kind + 1) % 7;
         self.pending -= 1;
         self.active_slots += 1;
         self.entry_delay = ENTRY_INTERVAL;
@@ -246,7 +248,7 @@ impl Game {
         }
         self.entry_delay = self.entry_delay.saturating_sub(1);
         if self.energy != 0 && self.pending != 0 && self.entry_delay == 0 {
-            if self.active_slots == ACTIVE_LIMIT {
+            if self.active_slots == self.screen_limit {
                 // Each entry starts at the same offset and advances once per
                 // update. The furthest along the route entered first.
                 let (oldest, _) = lead.unwrap();
@@ -313,9 +315,9 @@ impl Game {
             self.energy = (self.energy+4).min(self.refill_target);
             self.delay -= 1;
             if self.delay == 0 {
-                self.route += 1;
-                if self.route == 18 {
-                    self.route = 0;
+                self.wave += 1;
+                if self.wave == 18 {
+                    self.wave = 0;
                     self.lap = self.lap.saturating_add(1);
                 }
                 self.resolved = 0;
@@ -356,7 +358,7 @@ mod tests {
         for (lap, route) in (0..18).map(|route| (1, route)).chain([(10, 17)]) {
             let mut game = Game::new();
             game.lap = lap;
-            game.route = route;
+            game.wave = route;
             game.launch();
             assert_eq!(game.active(), game.total());
             assert_eq!(game.active_slots(), 1);
@@ -376,6 +378,7 @@ mod tests {
                 }
                 if tick == ENTRY_INTERVAL {
                     let second = game.enemies().nth(1).unwrap();
+                    assert_eq!((game.enemies().next().unwrap().kind, second.kind), (4, 5));
                     assert_eq!(second.origin, Flight::new(route).origin(second.size, second.height));
                 }
                 overlapping_flights |= game.active_slots() > 1;
@@ -392,16 +395,39 @@ mod tests {
     }
 
     #[test]
+    fn repeats_the_same_enemy_order_within_each_wave() {
+        for wave in [8, 10] {
+            let mut game = Game::new();
+            game.wave = wave;
+            game.launch();
+            let mut order = [0; 8];
+            order[0] = game.enemies().next().unwrap().kind;
+            let mut written = 1;
+            for _ in 0..8 * ENTRY_INTERVAL {
+                game.step(Input::default(), |_, _| false);
+                if let Some(slot) = game.slots.iter().find(|slot|
+                    slot.health != 0 && slot.flight.offset == slot.flight.start)
+                {
+                    order[written] = slot.kind;
+                    written += 1;
+                    if written == order.len() { break; }
+                }
+            }
+            assert_eq!(order, [4, 5, 0, 1, 3, 2, 6, 4]);
+        }
+    }
+
+    #[test]
     fn replaces_the_oldest_enemy_on_the_same_update_at_capacity() {
         let mut game = Game::new();
-        game.route = 10; // A route long enough to fill the screen before an enemy reaches the end.
+        game.wave = 10; // A route long enough to fill the screen before an enemy reaches the end.
         game.launch();
         let step = |game: &mut Game| game.step(Input::default(), |_, _| false);
         for _ in 0..ACTIVE_LIMIT * ENTRY_INTERVAL - 1 { step(&mut game); }
         assert_eq!(game.active_slots(), ACTIVE_LIMIT);
         let pending = game.pending;
         let oldest = game.slots.iter().position(|slot| slot.health != 0).unwrap();
-        let newest_kind = game.next_kind;
+        let newest_kind = ENEMY_ORDER[usize::from(game.next_kind)];
         step(&mut game);
         assert_eq!(game.slots[oldest].health, 0);
         assert_eq!(game.slots[oldest].effect.unwrap().kind, EffectKind::Escape);
@@ -420,7 +446,7 @@ mod tests {
         game.start();
         game.slots[0].health=1;
         game.hit(0);
-        assert_eq!(game.score,100);
+        assert_eq!(game.score,300);
         assert_eq!(game.energy,100);
         assert_eq!(game.effects().next().unwrap().kind,EffectKind::Blast);
         let x=game.ship_x;
@@ -438,6 +464,8 @@ mod tests {
     fn destroys_award_points_only_after_armor_is_gone() {
         let mut game=Game::new();
         game.start();
+        game.slots[0].kind = 0;
+        game.slots[0].health = ARMOR[0];
         assert_eq!(game.enemies().next().unwrap().health,2);
         game.hit(0);
         assert_eq!(game.score,0);
@@ -453,12 +481,12 @@ mod tests {
     fn wave_wrap_adds_enemies_and_lets_player_move_during_refill() {
         let mut game=Game::new();
         game.start();
-        game.route=17;game.energy=5;game.hits=19;game.resolved=19;game.pending=0;game.active_slots=0;game.slots=[Slot::EMPTY;SLOTS];
+        game.wave=17;game.energy=5;game.hits=19;game.resolved=19;game.pending=0;game.active_slots=0;game.slots=[Slot::EMPTY;SLOTS];
         game.finish_wave();
         let x=game.ship_x;
         for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_,_|false); }
         assert_eq!(game.ship_x,(x+28).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
-        assert_eq!((game.state,game.route,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
+        assert_eq!((game.state,game.wave,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
         assert_eq!((game.energy,game.score),(100,500));
     }
 

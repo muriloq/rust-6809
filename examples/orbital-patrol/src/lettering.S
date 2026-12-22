@@ -1,5 +1,5 @@
-/* X = destination, packed glyph rows (two mask bytes each), repeated ink.
- * Seven native scanlines; OR transparent gaps into the validated rectangle. */
+/* X = destination, seven left-aligned packed rows, repeated ink, phase.
+ * Shift each row to its destination and OR through the transparent gaps. */
 .section .text.orbital_glyph,"ax",@progbits
 .globl orbital_glyph
 orbital_glyph:
@@ -9,17 +9,43 @@ orbital_glyph:
         lda #7
         pshs a
 .Lglyph_row:
-        lda ,u+
+        ldd ,u++
+        tst 5,x
+        beq .Lglyph_draw
+        lsra
+        rorb
+        lsra
+        rorb
+        pshs b
+        ldb 5,x
+        decb
+        puls b
+        beq .Lglyph_draw
+        lsra
+        rorb
+        lsra
+        rorb
+        pshs b
+        ldb 5,x
+        cmpb #2
+        puls b
+        beq .Lglyph_draw
+        lsra
+        rorb
+        lsra
+        rorb
+.Lglyph_draw:
+        tsta
         beq .Lglyph_right
         anda 4,x
         ora ,y
         sta ,y
 .Lglyph_right:
-        lda ,u+
+        tstb
         beq .Lglyph_next
-        anda 4,x
-        ora 1,y
-        sta 1,y
+        andb 4,x
+        orb 1,y
+        stb 1,y
 .Lglyph_next:
         leay 32,y
         dec ,s

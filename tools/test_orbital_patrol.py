@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import statistics
 
+from convert_orbital_music import SCORE, unpack_voice
+
 from bench_measure import delta_cycles, monitor, ticks
 from coco import CoCo
 from ebdt_disk import granule_offset, read_files
@@ -17,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLE, WAVE, REFILL, INITIALS, OVER = range(5)
 SHIP_Y = 136
 BAR_ROW = 182
-MARKER_SIZE = 39
+MARKER_SIZE = 43
 STACK_GUARD = 0x44f0
 
 
@@ -83,6 +85,38 @@ class Session:
         return self.step()
 
 
+def verify_menu_music(game, state):
+    remote = game.remote
+    data = SCORE.read_bytes()
+    split = 2 + int.from_bytes(data[:2], 'big')
+    bass = unpack_voice(data[2:split])
+    intro_frames, first_step = bass[0], int.from_bytes(bass[4:6], 'big')
+    elapsed = []
+    for row in range(intro_frames * 2 + 1):
+        before = ticks(remote)
+        remote.until(game.labels['orbital_menu_mix'])
+        packet = remote.read(remote.registers()['x'], 8)
+        assert int.from_bytes(packet[4:6], 'big') == (0 if row < intro_frames * 2 else first_step), packet.hex()
+        if row == intro_frames * 2:
+            assert remote.command('Z2,ff20,1') == 'OK'
+            samples, cycles = [], []
+            try:
+                for _ in range(32):
+                    assert remote.command('c') == 'S05'
+                    samples.append(remote.read(0xff20, 1)[0] >> 2)
+                    cycles.append(ticks(remote))
+            finally:
+                remote.command('z2,ff20,1')
+            periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]
+            assert len(set(samples)) > 6 and max(samples) < 64, samples
+            assert min(periods) >= 175 and max(periods) <= 185, periods
+        frame = game.presented()
+        assert frame[0] == state and frame[30] == 16, frame.hex()
+        elapsed.append(delta_cycles(before,ticks(remote)))
+    assert 28500 < statistics.median(elapsed) < 31500, elapsed
+    return elapsed
+
+
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--build',type=Path,default=ROOT/'build/orbital-patrol')
@@ -118,10 +152,13 @@ def main():
         mode_mask = 0xf8 if mode == 'pmode4' else 0xf0
         selector = remote.read(0xff22, 1)[0]
         assert selector & mode_mask == graphics_bits, (mode, hex(selector), remote.registers())
-        ink = {'pmode3':0x55, 'pmode4':0xff}.get(mode,0x9f)
+        ink = {'pmode3':0x55, 'pmode4':0x55}.get(mode,0x9f)
         assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
+        title_music = verify_menu_music(game, TITLE)
+        if mode == 'pmode4':
+            assert 0xaa in title[43*32:50*32]
         if sg:
             for y in (38, 49):
                 prompt = [byte for byte in title[y*32:(y+10)*32] if byte & 15]
@@ -135,17 +172,19 @@ def main():
         first_x = started[8] - ship_width//2
         first_y = started[9] - 8*repeat
         art = pack(mode)
+        assert started[21] == 4
+        spider = art[4*4*16*(ship_width//4):]
         for y in range(16*repeat):
             for x in range(ship_width):
-                expected = logical_pixel(art,y//repeat*(ship_width//4),x,mode)
+                expected = logical_pixel(spider,y//repeat*(ship_width//4),x,mode)
                 actual = logical_pixel(wave_start,(first_y+y)*32,first_x+x,mode)
                 assert expected == actual, (x,y,expected,actual)
         held = game.step()
         assert held[0] == WAVE and held[7] == 0
         key(remote,32,0)
-        for n in range(2,13):
+        for n in range(2,19):
             frame = game.step()
-            assert frame[24] == (2 if n == 12 else 1), (n, frame.hex())
+            assert frame[24] == (2 if n == 18 else 1), (n, frame.hex())
         assert (frame[8],frame[9]) != (started[8],started[9]), frame.hex()
         queued = remote.read(front(remote),6144)
         assert any(logical_pixel(queued,y*32,x,mode)
@@ -178,6 +217,33 @@ def main():
         key(remote,120)
         opposed = game.step()
         assert opposed[3] == frame[3] and opposed[7]==1 and not(opposed[29]&1)
+        frame = opposed
+        intervals = []
+        notes = set()
+        previous = ticks(remote)
+        for _ in range(24):
+            frame = game.track(frame)
+            now = ticks(remote)
+            intervals.append(delta_cycles(previous,now))
+            previous = now
+            if frame[30]&8: notes.add(frame[25])
+            if frame[4]: break
+        for _ in range(300):
+            if frame[4]: break
+            frame = game.track(frame)
+            if frame[30]&8: notes.add(frame[25])
+        assert frame[4]==1 and frame[1]==100 and frame[30]&2 and frame[34]==0,frame.hex()
+        assert frame[35] == 0
+        monitor(remote,'input reset')
+        key(remote,120)
+        ship_x = frame[3]
+        now = ticks(remote)
+        frame = game.step()
+        assert frame[3] == ship_x+1 and frame[34] == 0
+        blast_frame = delta_cycles(now,ticks(remote))
+        print('cycles for frame after blast:',blast_frame,flush=True)
+        assert blast_frame < 90000, ('blast stalled the next frame',blast_frame)
+        key(remote,120,0)
         monitor(remote,'input reset')
         # XRoar's physical CoCo arrows use the same byte values as BASIC.
         assert game.pulse(8)[3] == frame[3]-1
@@ -212,32 +278,6 @@ def main():
         assert stable_frame(remote.read(0x4c00,MARKER_SIZE)) == stable_frame(prepared)
         frame = game.presented()
         assert front(remote) != old_front and stable_frame(frame) == stable_frame(prepared)
-        intervals = []
-        notes = set()
-        previous = ticks(remote)
-        for _ in range(24):
-            frame = game.track(frame)
-            now = ticks(remote)
-            intervals.append(delta_cycles(previous,now))
-            previous = now
-            if frame[30]&8: notes.add(frame[25])
-            if frame[4]: break
-        for _ in range(300):
-            if frame[4]: break
-            frame = game.track(frame)
-            if frame[30]&8: notes.add(frame[25])
-        assert frame[4]==1 and frame[1]==100 and frame[30]&2 and frame[34]==0,frame.hex()
-        assert frame[35] == 0
-        monitor(remote,'input reset')
-        key(remote,120)
-        ship_x = frame[3]
-        now = ticks(remote)
-        frame = game.step()
-        assert frame[3] == ship_x+1 and frame[34] == 0
-        blast_frame = delta_cycles(now,ticks(remote))
-        print('cycles for frame after blast:',blast_frame,flush=True)
-        assert blast_frame < 90000, ('blast stalled the next frame',blast_frame)
-        key(remote,120,0)
         escaped = False
         escape_phases = set()
         for _ in range(300):
@@ -253,7 +293,7 @@ def main():
         refill = game.pulse(122)
         assert refill[1] > energy and refill[3] == frame[3]-1
         bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
-        assert bar_byte == ink,hex(bar_byte)
+        assert bar_byte == (0xff if mode == 'pmode4' else ink),hex(bar_byte)
         refill_image = remote.read(front(remote),6144)
         if mode == 'pmode4':
             for packed in (title, wave_start, queued, video, refill_image):
@@ -327,6 +367,8 @@ def main():
         assert remote.read(0x4c8e,7) == b'ABC'+score.to_bytes(4,'big')
         (args.output/'over.pmode3').write_bytes(remote.read(front(remote),6144))
         print('Game Over and save status verified',flush=True)
+        over_music = verify_menu_music(game, OVER)
+        progress.append('Mars score and 6-bit DAC timing on title and Game Over')
         key(remote,113)
         assert remote.command('Z2,4c40,1') == 'OK'
         remote.command('c')
@@ -362,7 +404,8 @@ def main():
                      'invalid record falls back to the other copy']
     mean = statistics.mean(intervals)
     report = dict(status='PASS',mode=mode,checks=progress,points_saved=score,initials_cycles=initial_cycles,
-                  blast_frame_cycles=blast_frame,
+                  blast_frame_cycles=blast_frame, title_music_frame_cycles=title_music,
+                  over_music_frame_cycles=over_music,
                   gameplay_frame_cycles=intervals,mean_frame_cycles=mean,
                   gameplay_fps=894886/mean)
     (args.output/'summary.json').write_text(json.dumps(report,indent=2)+'\n')

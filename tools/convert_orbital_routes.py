@@ -35,6 +35,14 @@ TRACES = (
 ORIGINS = [(x,y) for y in (173,432,690,948,1207,1466) for x in (98,445,792)]
 
 
+def widen(trace):
+    """Open up the bends while preserving the order of all tracing anchors."""
+    center_x = (min(x for x, _ in trace) + max(x for x, _ in trace)) / 2
+    center_y = (min(y for _, y in trace) + max(y for _, y in trace)) / 2
+    return [(max(6, min(190, center_x + (x-center_x)*1.24)),
+             max(-16, min(148, center_y + (y-center_y)*1.12))) for x, y in trace]
+
+
 def sample(trace):
     # x is half as dense as y on a PMODE 3 screen. Pad rows 146..191
     # for the HUD and ship, including the half-height of the dragon.
@@ -67,6 +75,7 @@ def main():
     for i,(trace,(ox,oy)) in enumerate(zip(TRACES,ORIGINS,strict=True)):
         if i == 13:
             trace = trace[::-1]
+        trace = widen(trace)
         data.extend(sample(trace))
         offsets.append(len(data))
         points = [(ox+round(x*.768),oy+round(y*.768)) for x,y in trace]

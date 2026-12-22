@@ -1,6 +1,17 @@
 //! Packed PMODE 3 lettering with one blank pixel between glyph ink bounds.
 use coco_graphics::font::Font;
 
+#[cfg(all(target_arch = "mc6809", not(feature = "sg24")))]
+pub const TITLE_FONT: [u8; (b'T' - b' ' + 1) as usize * 8] = {
+    let mut rows = [0; (b'T' - b' ' + 1) as usize * 8];
+    let mut i = 0;
+    while i < rows.len() {
+        rows[i] = coco_graphics::font::FONT_4X8[i];
+        i += 1;
+    }
+    rows
+};
+
 const fn masks() -> [u16; 32] {
     let mut table = [0; 32];
     let mut bits = 0;
@@ -102,10 +113,10 @@ mod standard {
     const COUNT: usize = CHARS.len();
 
     #[derive(Clone, Copy)]
-    struct Glyph { width: u8, masks: [[u8;14];4] }
+    struct Glyph { width: u8, masks: [u8;14] }
 
     const fn table() -> ([Glyph;COUNT],[u8;128]) {
-        let mut glyphs=[Glyph { width:0, masks:[[0;14];4] };COUNT];
+        let mut glyphs=[Glyph { width:0, masks:[0;14] };COUNT];
         let mut lookup=[0;128];
         let mut i=0;
         while i<COUNT {
@@ -118,17 +129,13 @@ mod standard {
             if ink!=0 {
                 let left=ink.leading_zeros() as u8;
                 glyphs[i].width=8-left-ink.trailing_zeros() as u8;
-                let mut phase=0;
-                while phase<4 {
-                    row=0;
-                    while row<7 {
-                        let bits=((FONT_5X7[offset+row]<<left)>>3) as usize;
-                        let word=MASKS[bits]<<(6-2*phase);
-                        glyphs[i].masks[phase][row*2]=(word>>8) as u8;
-                        glyphs[i].masks[phase][row*2+1]=word as u8;
-                        row+=1;
-                    }
-                    phase+=1;
+                row=0;
+                while row<7 {
+                    let bits=((FONT_5X7[offset+row]<<left)>>3) as usize;
+                    let word=MASKS[bits]<<6;
+                    glyphs[i].masks[row*2]=(word>>8) as u8;
+                    glyphs[i].masks[row*2+1]=word as u8;
+                    row+=1;
                 }
             }
             i+=1;
@@ -157,8 +164,8 @@ mod standard {
             let end=x+u16::from(glyph.width);
             if end>128 { break; }
             let [d0,d1]=(base+x/4).to_be_bytes();
-            let [s0,s1]=(glyph.masks[usize::from(x&3)].as_ptr() as u16).to_be_bytes();
-            let packet=[d0,d1,s0,s1,ink*0x55];
+            let [s0,s1]=(glyph.masks.as_ptr() as u16).to_be_bytes();
+            let packet=[d0,d1,s0,s1,ink*0x55,(x&3) as u8];
             // All callers draw into the pre-cleared seven-row region. The
             // native routine skips a zero mask rather than touching a neighbour.
             unsafe { orbital_glyph(packet.as_ptr()); }
