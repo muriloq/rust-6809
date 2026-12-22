@@ -40,7 +40,7 @@ MC6847 generates its own buff overscan around that picture.
 
 The ship moves one horizontal pixel per update while a direction is held.
 Two opposing directions cancel. The two flight frames animate continuously.
-During waves, the ship fires silently every 16 updates after the initial entry
+During waves, the ship fires silently every eight updates after the initial entry
 delay. Shots alternate between the side cannons, with one projectile in flight.
 The ship still responds between waves.
 
@@ -87,7 +87,7 @@ The score menu, Game Over and optional cover play four triangle-wave voices
 from `mars-the-bringer-of-war-gustav-holst-mars.mid` by default. Violin I,
 Violin II and Viola each have a voice. Violoncello and Contrabass share the
 fourth, which plays the lowest active bass note. The arrangement keeps the
-original pitches and doubles the tempo. It cuts passages of at least one second without a note
+original pitches and plays at 1.25× the original tempo. It cuts passages of at least one second without a note
 at or above middle C among those parts, keeping short rests and connective
 notes. Use `--triangle-music`, `--wavetable-music`, or `--square-music`
 to compare waveforms with the same arrangement and sample cadence.

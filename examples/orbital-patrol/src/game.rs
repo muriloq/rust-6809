@@ -4,7 +4,7 @@ const ENEMY_ORDER: [u8; 7] = [4, 5, 0, 1, 3, 2, 6];
 // Keep retiring sprites' effects alive while their replacements fly.
 const SLOTS: usize = 11; // Also fits the five-enemy comparison in the emulator harness.
 const ENTRY_INTERVAL: u8 = 18;
-const AUTOFIRE_INTERVAL: u8 = 16;
+const AUTOFIRE_INTERVAL: u8 = 8;
 
 include!("../generated/offsets.rs");
 const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
@@ -597,12 +597,12 @@ mod tests {
         game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
         assert!(game.ship_pose() < 2);
-        // A cleared projectile must not bypass the timer between launches.
-        game.shot = None;
+        // An unobstructed shot must clear in time for the next launch.
         for _ in 1..AUTOFIRE_INTERVAL {
             game.step(input, |_, _| false);
-            assert!(game.shot.is_none());
+            assert!(game.right_cannon_next);
         }
+        assert!(game.shot.is_none());
         game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_RIGHT);
         assert!(game.ship_pose() < 2);

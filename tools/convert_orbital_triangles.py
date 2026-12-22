@@ -2,6 +2,7 @@
 """Convert the Holst arrangement into four string voices."""
 
 from collections import Counter
+from fractions import Fraction
 from itertools import groupby
 from pathlib import Path
 from runpy import run_path
@@ -15,8 +16,8 @@ PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8))
 BASS_CHANNELS = (10, 11, 12, 13, 14, 15)
 UPPER_NOTE = 60
 ROW_HZ = 15
-TEMPO_MULTIPLIER = 2
-FIELDS_PER_ROW = 60 // (ROW_HZ * TEMPO_MULTIPLIER)
+TEMPO_MULTIPLIER = Fraction(5, 4)
+FIELDS_PER_ROW = Fraction(60, ROW_HZ) / TEMPO_MULTIPLIER
 SAMPLE_CYCLES = 342
 SAMPLE_HZ = 894886 / SAMPLE_CYCLES
 
@@ -79,8 +80,15 @@ def packed(score):
     runs = []
     for voice in zip(*score, strict=True):
         part = []
+        rows = 0
+        boundary = 0
         for note, same in groupby(voice):
-            fields = sum(1 for _ in same) * FIELDS_PER_ROW
+            rows += sum(1 for _ in same)
+            # Round from the same score origin for every voice so the
+            # fractional number of fields per row never drifts.
+            end = round(rows * FIELDS_PER_ROW)
+            fields = end - boundary
+            boundary = end
             while fields:
                 count = min(255, fields)
                 part.append((count, note))
@@ -113,4 +121,4 @@ if __name__ == '__main__':
     score = trim_low_register(score)
     data = packed(score)
     OUTPUT.write_bytes(data)
-    print(f'{len(score) * FIELDS_PER_ROW / 60:.1f} seconds, {len(data)} bytes, four parts')
+    print(f'{round(len(score) * FIELDS_PER_ROW) / 60:.1f} seconds, {len(data)} bytes, four parts')
