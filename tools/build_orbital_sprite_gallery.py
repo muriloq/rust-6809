@@ -10,7 +10,7 @@ from PIL import Image
 
 from pack_orbital_art import ACTORS, ROOT, frames, pack
 
-MODES = ('pmode4', 'pmode3', 'sg24-orig')
+MODES = ('pmode4', 'pmode3', 'sg24-orig', 'sg24-x4')
 PALETTES = {
     'pmode4': ('#000000', '#ff8000', '#0000ff', '#ffffff'),
     'pmode3': ('#00ff00', '#ffff00', '#0000ff', '#ff0000'),
@@ -26,17 +26,17 @@ def sg_pair(byte):
 
 
 def decode(data, size, mode):
-    stride = size // (2 if mode == 'sg24-orig' else 4)
+    stride = size // (2 if mode.startswith('sg24') else 4)
     if len(data) != stride * size:
         raise ValueError('incorrect frame length')
     # Gallery PMODE 4 cells are square: one color sample per packed pair.
     # PMODE 3 pixels are 2x2; original SG24 pixels are 4x1.
-    sx, sy = {'pmode4': (1, 1), 'pmode3': (2, 2), 'sg24-orig': (4, 1)}[mode]
+    sx, sy = {'pmode4': (1, 1), 'pmode3': (2, 2), 'sg24-orig': (4, 1), 'sg24-x4': (4, 4)}[mode]
     image = Image.new('RGB', (size, size))
     pixels = []
     from PIL import ImageColor
     for byte in data:
-        colors = sg_pair(byte) if mode == 'sg24-orig' else tuple(
+        colors = sg_pair(byte) if mode.startswith('sg24') else tuple(
             PALETTES[mode][(byte >> shift) & 3] for shift in (6, 4, 2, 0))
         pixels.extend(ImageColor.getrgb(color) for color in colors)
     image.putdata(pixels)
@@ -54,10 +54,10 @@ def generate(output):
     groups = {mode: defaultdict(list) for mode in MODES}
     for mode in MODES:
         packed = pack(mode)
-        assert len(packed) == (4864 if mode == 'sg24-orig' else 2432)
+        assert len(packed) == (4864 if mode.startswith('sg24') else 2432)
         offset = 0
         for actor, pose, size in frames():
-            length = size * size // (2 if mode == 'sg24-orig' else 4)
+            length = size * size // (2 if mode.startswith('sg24') else 4)
             image = decode(packed[offset:offset + length], size, mode)
             groups[mode][actor].append((pose, offset, image))
             offset += length
@@ -80,15 +80,16 @@ def generate(output):
             stills = ''.join('<figure>' + tag(uri(im), im, f'{name}, quadro {pose}, {mode}', 'frame') +
                              f'<figcaption>Quadro {pose} · <code>0x{offset:04X}</code></figcaption></figure>'
                              for pose, offset, im in entries)
-            label = {'pmode4': 'PMODE 4', 'pmode3': 'PMODE 3', 'sg24-orig': 'SG24 original'}[mode]
-            colors = PALETTES[mode]
+            label = {'pmode4': 'PMODE 4', 'pmode3': 'PMODE 3', 'sg24-orig': 'SG24 original', 'sg24-x4': 'SG24 ×4'}[mode]
+            palette_mode = 'sg24-orig' if mode.startswith('sg24') else mode
+            colors = PALETTES[palette_mode]
             names = {
                 'pmode4': ('Preto', 'Laranja', 'Azul', 'Branco'),
                 'pmode3': ('Verde', 'Amarelo', 'Azul', 'Vermelho'),
                 'sg24-orig': ('Verde', 'Amarelo', 'Azul', 'Vermelho',
                               'Bege', 'Ciano', 'Magenta', 'Laranja'),
-            }[mode]
-            if mode == 'sg24-orig':
+            }[palette_mode]
+            if mode.startswith('sg24'):
                 colors = ('#000000', *colors)
                 names = ('Preto (fundo)', *names)
             palette = '<div class="palette"><h4>Paleta disponível</h4><ul>' + ''.join(
@@ -108,7 +109,7 @@ def generate(output):
 *{box-sizing:border-box}body{margin:0;background:#101621;color:#e7eef9;font:16px system-ui,sans-serif}
 main{max-width:1600px;margin:auto;padding:24px}h1{font-size:2rem}p{color:#bdcbe0;line-height:1.6}
 section{border-top:1px solid #415069;margin-top:32px;padding-top:16px}
-.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .mode{background:#1c2636;border-radius:12px;padding:16px;overflow:auto}
 img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16px 0}
 .frames{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}figcaption{font-size:13px;margin-top:8px}
@@ -118,18 +119,19 @@ img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16p
 .swatch{display:inline-block;width:20px;height:20px;border:1px solid #8290a5;flex-shrink:0}
 @media(max-width:1000px){.comparison{grid-template-columns:1fr}}
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
-<p>8 sprites · 29 quadros por modo · 87 quadros estáticos · 24 GIFs animados.
+<p>8 sprites · 29 quadros por modo · 116 quadros estáticos · 32 GIFs animados.
 Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3×. PMODE 4 exibido em células quadradas de cor: 16×16 (Dragon: 32×32).</p>
 <p>PMODE 4: resolução 256×192, pixels físicos 1×1. O pixel em x par e seu vizinho
 x+1 compartilham a cor determinada pelo par de bits: preto, laranja, azul ou branco
 (fase de cor fixa). Na galeria, cada par é representado por uma célula quadrada.
 PMODE 3: pixels físicos 2×2, fundo verde. SG24 original: pixels físicos 4×1,
-cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.
+SG24 ×4: pixels 4×4, com cada linha original repetida quatro vezes.
+Cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.
 Os GIFs usam 160 ms por quadro para inspeção. Página autônoma, disponível offline.</p>
 ''' + ''.join(sections) + '</main></html>\n'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding='utf-8')
-    print(f'{output}: 87 quadros estáticos, 24 GIFs')
+    print(f'{output}: 116 quadros estáticos, 32 GIFs')
 
 
 if __name__ == '__main__':

@@ -30,6 +30,16 @@ class GalleryTests(unittest.TestCase):
                          [(0, 0, 0), (255, 128, 0), (0, 0, 255), (255, 255, 255)])
         self.assertEqual(decode(bytes(256), 32, 'pmode4').size, (32, 32))
 
+    def test_sg24_x4_repeats_original_rows(self):
+        for size in (16, 32):
+            data = bytes(0x80 | (i % 128) for i in range(size * size // 2))
+            original = decode(data, size, 'sg24-orig')
+            square = decode(data, size, 'sg24-x4')
+            self.assertEqual(square.size, (size * 4, size * 4))
+            for y in range(size * 4):
+                self.assertEqual(square.crop((0, y, size * 4, y + 1)).tobytes(),
+                                 original.crop((0, y // 4, size * 4, y // 4 + 1)).tobytes())
+
     def test_sg24_masks(self):
         for bits, expected in [(0, (False, False)), (10, (True, False)),
                                (5, (False, True)), (15, (True, True))]:
@@ -39,14 +49,14 @@ class GalleryTests(unittest.TestCase):
     def test_embedded_frames_and_gifs(self):
         html = (ROOT / 'build/orbital-sprite-gallery/index.html').read_text()
         images = Images(html).images
-        self.assertEqual(sum(i['class'] == 'frame' for i in images), 87)
-        self.assertEqual(sum(i['class'] == 'animation' for i in images), 24)
+        self.assertEqual(sum(i['class'] == 'frame' for i in images), 116)
+        self.assertEqual(sum(i['class'] == 'animation' for i in images), 32)
         for mode in MODES:
             packed = pack(mode)
-            self.assertEqual(len(packed), 4864 if mode == 'sg24-orig' else 2432)
+            self.assertEqual(len(packed), 4864 if mode.startswith('sg24') else 2432)
             offset = 0
             for actor, pose, size in frames():
-                length = size * size // (2 if mode == 'sg24-orig' else 4)
+                length = size * size // (2 if mode.startswith('sg24') else 4)
                 expected = decode(packed[offset:offset+length], size, mode)
                 name = actor.split('/')[-1].title()
                 item = next(i for i in images if i['alt'] == f'{name}, quadro {pose}, {mode}')
@@ -59,7 +69,7 @@ class GalleryTests(unittest.TestCase):
             if item['class'] != 'animation':
                 continue
             name, label = item['alt'].split(', animação em ')
-            mode = {'PMODE 4': 'pmode4', 'PMODE 3': 'pmode3', 'SG24 original': 'sg24-orig'}[label]
+            mode = {'PMODE 4': 'pmode4', 'PMODE 3': 'pmode3', 'SG24 original': 'sg24-orig', 'SG24 ×4': 'sg24-x4'}[label]
             poses = [1, 2, 3, 2] if name == 'Dragon' else [1, 2] if name == 'Defender' else [1, 2, 3, 4]
             gif = Image.open(BytesIO(base64.b64decode(item['src'].split(',')[1])))
             self.assertEqual(gif.n_frames, len(poses))
