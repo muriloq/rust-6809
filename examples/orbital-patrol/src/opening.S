@@ -1,22 +1,9 @@
-/* NTSC Wobblemode/PMODE4 split. The 70/71-edge SAM phase follows Simon
- * Jonassen. Audio runs in bounded five-HS groups in the foreground; no
- * interrupt handler or firmware call can delay a video mode write. */
-
-/* The address-dependent SAM rate advances the PIA write at the
- * right edge without speeding the RAM instruction fetches. Restore
- * the ordinary rate before the next horizontal sync. */
-.macro right_border_strobe
-        .rept 5
-        nop
-        .endr
-        sta <$d7
-        stb <$22
-        sta <$d6
-.endm
+/* NTSC Wobblemode with foreground audio synchronized to horizontal
+ * edges. The semigraphics footer uses the same video mode as the scene. */
 
 .section .text,"ax",@progbits
 .globl orbital_opening, orbital_opening_field, orbital_opening_buttons
-.globl orbital_opening_audio, orbital_opening_split, orbital_opening_note
+.globl orbital_opening_audio, orbital_opening_note
 .globl orbital_opening_fsync, orbital_opening_delay
 orbital_opening:
         pshs cc,dp,x,y,u
@@ -34,12 +21,6 @@ orbital_opening:
         anda #7
         ora #8
         sta .Lsg
-        ora #$f0
-        sta .Lpm
-        /* Keep CSS high across the transition so the first graphics
-         * cells inherit black while the VDG latches the new mode. */
-        anda #$1f
-        sta .Lborder
         lda <$21
         sta .Lold_da
         ora #4
@@ -144,71 +125,10 @@ orbital_opening_field:
 #endif
         subb orbital_opening_delay
         lbsr .Lsegment
-orbital_opening_split:
-        ldy #47
-        lda .Lpm
-        ldb .Lborder
-        pshs a
-        lda orbital_opening_delay
-        cmpa #68
-        puls a
-        bne .Lfooter_begin
-        /* Realign the earlier SAM field over the blank footer seam. */
-        tst <$00
-        sync
-        sta <$c4
-        nop
-        nop
-        stb <$22
-        tst <$00
-        leay -1,y
-        orcc #0
-        .rept 7
-        nop
-        .endr
-        stb <$22
-        sync
-        sta <$c5
-        nop
-        nop
-        stb <$22
-        tst <$00
-        leay -1,y
-        orcc #0
-        .rept 7
-        nop
-        .endr
-        stb <$22
-        bra .Lfooter_sync
-.Lfooter_begin:
-        /* Both fields display the blank seam in semigraphics. */
-        tst <$00
-        .rept 2
-        sync
-        .rept 4
-        nop
-        .endr
-        stb <$22
-        tst <$00
-        leay -1,y
-        .rept 7
-        nop
-        .endr
-        stb <$22
-        .endr
-.Lfooter_sync:
-        sync
-        .rept 4
-        nop
-        .endr
-        sta <$22
-        tst <$00
-        leay -1,y
-        beq .Lfooter_last
-        right_border_strobe
-        bra .Lfooter_sync
-.Lfooter_last:
-        right_border_strobe
+        /* Hold the established DAC level through the footer and keep
+         * the field and input scan at the same horizontal edges. */
+        ldb #47
+        lbsr .Ltail_edges
 
         lda #$ff
         sta <$02
@@ -258,7 +178,7 @@ orbital_opening_buttons:
         sta <$21
         /* A reserved 512-byte SG4 page gives the BASIC loader a black
          * display while it transfers control to the Rust title. */
-        lda .Lborder
+        lda .Lsg
         sta <$22
         clr <$c0
         clr <$c2
@@ -307,7 +227,9 @@ orbital_opening_buttons:
         ora .Ldac_low
 orbital_opening_audio:
         sta <$20
-#ifdef ORBITAL_TRIANGLES
+#ifdef ORBITAL_VIOLIN
+        .rept 1
+#elif defined(ORBITAL_TRIANGLES)
         .rept 2
 #else
         .rept 23
@@ -371,8 +293,6 @@ orbital_opening_note:
 
 #endif
 .Lsg:           .byte 0
-.Lpm:           .byte 0
-.Lborder:       .byte 0
 .Lold_da:       .byte 0
 .Lold_dac:      .byte 0
 .Lold_ddr:      .byte 0

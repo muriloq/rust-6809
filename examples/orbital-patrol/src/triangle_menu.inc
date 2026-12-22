@@ -49,7 +49,9 @@ orbital_menu_sample:
         tst $ff03
         bmi .Lmenu_end
         nop
+#ifndef ORBITAL_VIOLIN
         nop
+#endif
         ldb #16
 .Lmenu_delay:
         decb

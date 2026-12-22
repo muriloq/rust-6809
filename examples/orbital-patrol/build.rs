@@ -42,6 +42,9 @@ fn main() {
     if env::var_os("CARGO_FEATURE_TRIANGLE_MUSIC").is_some() {
         music.arg(format!("-DORBITAL_TRIANGLES=\"{}\"", here.join("generated/mars-triangles.bin").display()));
     }
+    if env::var_os("CARGO_FEATURE_WAVETABLE_MUSIC").is_some() {
+        music.arg("-DORBITAL_VIOLIN=1");
+    }
     assert!(music.args(["-mcpu=mc6809","-c"])
         .arg(format!("-DORBITAL_PCM=\"{}\"",here.join("generated/mars-pcm.bin").display()))
         .arg(format!("-DORBITAL_SCORE=\"{}\"",here.join("generated/mars.bin").display()))
@@ -59,6 +62,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/audio.S");
     println!("cargo:rerun-if-changed=src/drum_track.inc");
     println!("cargo:rerun-if-changed=src/triangle_track.inc");
+    println!("cargo:rerun-if-changed=src/violin_wave.inc");
     println!("cargo:rerun-if-changed=src/triangle_menu.inc");
     println!("cargo:rerun-if-changed=generated/mars-triangles.bin");
     println!("cargo:rerun-if-changed=generated/mars-pcm.bin");

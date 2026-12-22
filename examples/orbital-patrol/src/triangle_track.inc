@@ -2,6 +2,11 @@
  * and remaining fields. Both overlays share this 42-byte packet. */
 .set TRIANGLE_HANDOFF, 0x4c50
 .set TRIANGLE_SIZE, 42
+#ifdef ORBITAL_VIOLIN
+.set REST_PHASE, 0
+#else
+.set REST_PHASE, 0x4000
+#endif
 
 .Ltriangle_reset:
         pshs y
@@ -10,7 +15,7 @@
         ldb #6
         pshs b
 .Ltriangle_reset_voice:
-        ldd #$4000
+        ldd #REST_PHASE
         std ,u
         ldd #0
         std 2,u
@@ -65,13 +70,13 @@
         ldd d,u
         std 2,y
         bne .Ltriangle_live
-        ldd #$4000
+        ldd #REST_PHASE
         std ,y
 .Ltriangle_live:
         rts
 
-/* A signed accumulator index lets every phase use the same folded table.
- * Each of the six oscillators contributes 0..7 to the final DAC sample. */
+/* A signed accumulator index selects the common waveform. Mix in low
+ * bits and scale once. Six four-bit voices can sum to at most 90. */
 .Ltriangle_mix:
         ldu #.Ltriangle_wave+128
         clr ,-s
@@ -84,6 +89,9 @@
         sta ,s
 .endr
         puls a
+#ifdef ORBITAL_VIOLIN
+        lsra
+#endif
         adda #6
         lsla
         lsla
@@ -95,6 +103,9 @@
 .set .Ltriangle_dictionary, .Ltriangle_data+12
 .set .Ltriangle_steps, .Ltriangle_data+524
 .Ltriangle_wave:
+#ifdef ORBITAL_VIOLIN
+#include "violin_wave.inc"
+#else
         .set phase,128
         .rept 256
         .if (phase & 128)
@@ -104,4 +115,5 @@
         .endif
         .set phase,phase+1
         .endr
+#endif
 .endm

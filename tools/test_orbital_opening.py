@@ -19,7 +19,7 @@ TRACE_RECORD = 777  # scanline index, 744 digital pixels, and 32 fetched bytes
 TRACE_FIELD = TRACE_RECORD * 192
 
 
-def raster_phases(path, bitmap):
+def raster_phases(path, bitmap, semigraphics):
     trace = path.read_bytes()
     starts = [i for i in range(0, len(trace), TRACE_RECORD)
               if trace[i] == 0 and i + TRACE_FIELD <= len(trace)]
@@ -30,8 +30,24 @@ def raster_phases(path, bitmap):
         assert field[::TRACE_RECORD] == bytes(range(192))
         rows = [field[i-32:i] for i in range(TRACE_RECORD, TRACE_FIELD+1, TRACE_RECORD)]
         scene = b''.join(rows[:142])
-        phases.append(next((phase for phase in (0,1)
-                            if scene == bitmap[phase*32:(phase+142)*32]), None))
+        phase = next((offset for offset in (0,1)
+                      if scene == bitmap[offset*32:(offset+142)*32]), None)
+        phases.append(phase)
+        if semigraphics:
+            assert phase is not None
+            assert b''.join(rows) == bitmap[phase*32:(phase+192)*32]
+            for y in range(144,192):
+                row = field[y*TRACE_RECORD:(y+1)*TRACE_RECORD]
+                expected = bytearray([8])*120
+                for cell in rows[y]:
+                    assert cell & 128 and ((cell >> 2) & 3) == (cell & 3), (y, cell)
+                    color = (cell >> 4) & 7
+                    expected.extend(bytes([color if cell & 2 else 8])*8)
+                    expected.extend(bytes([color if cell & 1 else 8])*8)
+                expected.extend(bytes([8])*112)
+                assert row[1:745] == expected, ('semigraphics footer', y)
+                assert set(row[601:745]) == {8}, ('right gutter and overscan', y)
+            continue
         assert b''.join(rows[144:]) == bitmap[144*32:192*32], 'PMODE 4 footer moved'
         for y in range(144,192):
             row = field[y*TRACE_RECORD:(y+1)*TRACE_RECORD]
@@ -75,7 +91,8 @@ def main():
     labels = symbols(args.build/'game/program.map')
     manifest = json.loads((args.build / "manifest.json").read_text())
     mode = manifest["mode"]
-    triangle = manifest.get("triangle_music", False)
+    triangle = manifest.get("triangle_music", False) or manifest.get("wavetable_music", False)
+    semigraphics = manifest.get("opening_footer") == "semigraphics"
     ship_y = 162 - max(32, 16 * manifest["sprite_row_repeat"])
     with CoCo(disk,args.output/'xroar.log','decb',pseudo_regs=True) as machine:
         remote = machine.remote
@@ -116,7 +133,7 @@ def main():
             expected = interval[(i + phases.index(phase)) % 2]
             assert abs(period - expected) <= 2, ('score raster drift', i, period, expected)
             previous = now
-        fetched_phases = raster_phases(raster, bitmap) if args.raster_verify else None
+        fetched_phases = raster_phases(raster, bitmap, semigraphics) if args.raster_verify else None
         if args.input == 'space':
             key(remote,32)
         else:

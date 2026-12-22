@@ -78,20 +78,21 @@ the end of the route. Both use four animation frames while the game keeps tickin
 The cover, score menu and Game Over loop the supplied `mars-drumline.mid`
 using three lanes of sampled percussion. When the cover advances to the
 score menu, it passes along the row countdown and the PCM playback cursors.
-The cover places the cropped Wobblemode scene above a PMODE 4 footer with an
-artifact-color title and the 40-column console's 5×7 lettering. A raster
-strobe blanks the overscan. The DAC holds its last sample during the footer
-strobe. A black video page covers the loader handoff, then the prepared
-title is selected at VSYNC. The menu keeps the DAC connected across keyboard
-scans.
+The cover places the cropped Wobblemode scene above semigraphics lettering.
+The footer keeps the scene's video mode and uses blank cells on both sides
+to keep the composite margins black. A black video page covers the loader
+handoff, then the prepared title is selected at VSYNC. The menu keeps the
+DAC connected across keyboard scans.
 
 Build with `--triangle-music` to try
 `mars-the-bringer-of-war-gustav-holst-mars.mid` in the cover, title and
-Game Over. The six triangle oscillators represent Violin I, Violin II,
-viola, cello, contrabass and acoustic bass. Each part keeps one note at a
-time, preserving the highest held string notes and lowest held bass notes.
-The opening passes all six oscillator phases and score cursors to the title.
-The game continues to use the regular effect sounds.
+Game Over. Its six voices represent Violin I, Violin II, viola, cello,
+contrabass and acoustic bass. Each part keeps one note at a time,
+preserving the highest held string notes and lowest held bass notes.
+Use `--wavetable-music` for the same six parts at the same sample cadence
+with the four-bit violin sustain waveform. Both builds pass the oscillator
+phases and score cursors from the cover to the title. The game continues
+to use the regular effect sounds.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”
