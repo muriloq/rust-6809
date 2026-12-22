@@ -76,8 +76,8 @@ class Session:
         remote = self.remote
         monitor(remote,'input reset')
         if frame[8] != 255:
-            cannon = 12*self.ship_width//16 if frame[43] else 3*self.ship_width//16
-            delta = frame[8]-(frame[3]+cannon)
+            offsets = (3*self.ship_width//16, 12*self.ship_width//16)
+            delta = min((frame[8] - (frame[3] + cannon) for cannon in offsets), key=abs)
             if delta <= -2:
                 key(remote,122)
             if delta >= 2:
@@ -235,16 +235,20 @@ def main():
         x = remote.read(0x4c03,1)[0]
         key(remote,122)
         frame = game.step()
-        assert frame[3] == x-1 and frame[7]==1 and frame[24]==2,frame.hex()
+        assert frame[3] == x-1 and frame[7]==2 and frame[24]==2,frame.hex()
         assert frame[29] == 0 and frame[30] in (0, 8),frame.hex()
         left_cannon = 3*ship_width//16
-        assert frame[43] == 1 and frame[44] == frame[3]+left_cannon,frame.hex()
+        right_cannon = 12*ship_width//16
+        assert (frame[44], frame[43]) == (frame[3]+left_cannon, frame[3]+right_cannon),frame.hex()
         ship_pose=frame[23]
         assert ship_pose < 2,frame.hex()
         stride = ship_width//4
         offset = (36 + ship_pose) * 16 * stride
         ship = art[offset:offset+16*stride]
         video=remote.read(front(remote),6144)
+        for shot_x in (frame[44], frame[43]):
+            assert all(logical_pixel(video, y*32, shot_x, mode)
+                       for y in range(ship_y-4, ship_y)), (shot_x, frame.hex())
         for y in range(16*repeat):
             for x in range(ship_width):
                 origin=frame[3]&~1 if sg else frame[3]
@@ -261,7 +265,7 @@ def main():
         before_opposed = ticks(remote)
         opposed = game.step()
         assert opposed[3] == frame[3] and not(opposed[29]&1)
-        assert opposed[7] == 1 or opposed[4] == 1, opposed.hex()
+        assert opposed[7] == 2 or opposed[4] == 1, opposed.hex()
         frame = opposed
         intervals = [delta_cycles(before_opposed,ticks(remote))] if frame[4] else []
         previous = ticks(remote)
@@ -376,7 +380,7 @@ def main():
                        for y in range(ship_y) for x in range(128))
             progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
         (args.output/'refill.pmode3').write_bytes(refill_image)
-        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','silent autofire from alternating side cannons',
+        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','silent autofire from both side cannons',
                      'held movement and autofire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','enemy movement and DAC effects',
                      'destroying scores without damage','animated refill with rising DAC tones','four-phase ship explosion']

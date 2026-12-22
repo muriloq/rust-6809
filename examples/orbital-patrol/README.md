@@ -40,8 +40,8 @@ MC6847 generates its own buff overscan around that picture.
 
 The ship moves one horizontal pixel per update while a direction is held.
 Two opposing directions cancel. The two flight frames animate continuously.
-During waves, the ship fires silently every eight updates after the initial entry
-delay. Shots alternate between the side cannons, with one projectile in flight.
+During waves, the ship fires a silent volley every eight updates after the initial
+entry delay. Each side cannon launches one projectile.
 The ship still responds between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider

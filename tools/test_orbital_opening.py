@@ -169,15 +169,16 @@ def main():
         wave = game.pulse(32)
         assert wave[0] == WAVE and wave[7] == 0
         # The first shot comes after the wave's entry delay; subsequent
-        # silent shots alternate cannons every eight updates without input.
+        # silent volleys fire both cannons every eight updates without input.
         for _ in range(17):
             assert game.step()[7] == 0
         shot = game.step()
-        assert shot[7] == 1 and shot[29] == 0
+        assert shot[7] == 2 and shot[43] > shot[44] and shot[29] == 0
         for _ in range(7):
-            assert game.step()[43] == shot[43]
+            idle = game.step()
+        assert idle[7] == 0
         wave = game.step()
-        assert wave[7] == 1 and wave[43] != shot[43] and wave[29] == 0
+        assert wave[7] == 2 and wave[43:45] == shot[43:45] and wave[29] == 0
         controls = ["scan 44", "key 99"] if args.physical_down else ["key 99"]
         for control in controls:
             assert not monitor(remote, f"input {control} 1")

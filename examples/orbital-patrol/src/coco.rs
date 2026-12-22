@@ -134,7 +134,7 @@ impl Bounds {
 
 #[derive(Clone, Copy, Default)]
 struct Page {
-    previous: [Bounds;5],
+    previous: [Bounds;6],
     initials: u32,
     screen: u8,
     energy: u8,
@@ -385,7 +385,7 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     let changed = page.screen != screen;
     if changed {
         blit::clear(memory,0,32,0,192);
-        page.previous=[Bounds::default();5];
+        page.previous=[Bounds::default();6];
     }
     page.screen=screen;
     if !matches!(game.state,State::Wave|State::Refill|State::Dying) {
@@ -405,10 +405,9 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     let ship_tag=(game.ship_x as u16)*4+u16::from(pose);
     let move_ship=changed||page.ship!=ship_tag;
     if move_ship { page.previous[0].erase(memory); }
-    page.previous[1].erase(memory);
-    page.previous[2].erase(memory);
-    page.previous[3].erase(memory);
-    page.previous[4].erase(memory);
+    for bounds in &page.previous[1..] {
+        bounds.erase(memory);
+    }
     if changed || page.energy!=game.energy || page.score!=game.score {
         hud(memory,game,changed,page.score!=game.score);
         page.energy=game.energy;
@@ -442,15 +441,17 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
         }
     }
     page.previous[1] = region;
-    page.previous[2]=if let Some(at)=game.shot {
-        draw_shot(memory,at);
-        Bounds::sprite(at,1,4)
-    } else { Bounds::default() };
-    page.previous[3] = if let Some(at) = game.enemy_shot {
+    for (bounds, shot) in page.previous[2..4].iter_mut().zip(game.shots) {
+        *bounds = if let Some(at) = shot {
+            draw_shot(memory, at);
+            Bounds::sprite(at, 1, 4)
+        } else { Bounds::default() };
+    }
+    page.previous[4] = if let Some(at) = game.enemy_shot {
         rect(memory, at.x as u8, at.y as u8, 1, 4, RED);
         Bounds::sprite(at, 1, 4)
     } else { Bounds::default() };
-    page.previous[4] = if game.shielding {
+    page.previous[5] = if game.shielding {
         let at = Point { x: ship.x, y: SHIP_Y - SHIELD_HEIGHT };
         draw_shield(memory, at);
         Bounds::sprite(at, i16::from(SHIP_WIDTH), SHIELD_HEIGHT)
@@ -595,7 +596,8 @@ pub fn run() -> Result<(),()> {
         trace(4,game.hits as u8);
         trace(5,game.resolved as u8);
         trace(6,page as u8);
-        trace(7,u8::from(game.shot.is_some()));
+        let [left_shot, right_shot] = game.shots;
+        trace(7,u8::from(left_shot.is_some()) + u8::from(right_shot.is_some()));
         let first = game.enemies().next();
         trace(8,first.map_or(255, |enemy| (enemy.origin.x+i16::from(enemy.size/2)) as u8));
         trace(9,first.map_or(255, |enemy| (enemy.origin.y+i16::from(enemy.height/2)) as u8));
@@ -636,8 +638,8 @@ pub fn run() -> Result<(),()> {
         {
             trace(39 + i, value);
         }
-        trace(43, u8::from(game.right_cannon_next));
-        trace(44, game.shot.map_or(255, |shot| shot.x as u8));
+        trace(43, right_shot.map_or(255, |shot| shot.x as u8));
+        trace(44, left_shot.map_or(255, |shot| shot.x as u8));
         trace(45, game.enemy_shot.map_or(255, |shot| shot.x as u8));
         trace(46, game.lap_display());
         trace(47, game.medals().min(255) as u8);

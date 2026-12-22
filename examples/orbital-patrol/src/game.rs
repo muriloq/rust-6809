@@ -133,7 +133,7 @@ pub struct Game {
     wave_medal: bool,
     shot_delay: u8,
     pub ship_x: i16,
-    pub shot: Option<Point>,
+    pub shots: [Option<Point>; 2],
     pub enemy_shot: Option<Point>,
     aim_x: i16,
     random: u8,
@@ -151,7 +151,6 @@ pub struct Game {
     next_kind: u8,
     entry_delay: u8,
     delay: u8,
-    pub right_cannon_next: bool,
     refill_target: u8,
 }
 
@@ -159,9 +158,9 @@ impl Game {
     pub const fn new() -> Self {
         Self {
             state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false, shot_delay: 0,
-            ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
+            ship_x: 64 - SHIP_WIDTH as i16 / 2, shots: [None; 2], enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
-            pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, right_cannon_next: false, refill_target: 100,
+            pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, refill_target: 100,
         }
     }
 
@@ -233,7 +232,6 @@ impl Game {
     }
 
     fn hit(&mut self, index: usize) {
-        self.shot = None;
         self.slots[index].health -= 1;
         if self.slots[index].health != 0 { return; }
         let enemy = self.enemy(&self.slots[index]);
@@ -304,7 +302,7 @@ impl Game {
         self.state = State::Refill;
         self.shielding = false;
         if self.lap == 1 && self.wave == 9 { self.wave_medal = true; }
-        self.shot = None;
+        self.shots = [None; 2];
         self.enemy_shot = None;
         self.bonus = if self.hits == self.total() { PERFECT } else { 0 };
         self.add(self.bonus);
@@ -322,7 +320,7 @@ impl Game {
     fn explode(&mut self) {
         self.state = State::Dying;
         self.delay = DEATH_TICKS;
-        self.shot = None;
+        self.shots = [None; 2];
         self.shielding = false;
         self.pitch = None;
         self.sound |= DEATH_SOUND;
@@ -365,9 +363,8 @@ impl Game {
     }
 
     #[inline(never)]
-    fn step_shot(&mut self, previous: Point, mut opaque: impl FnMut(Enemy, Point) -> bool) {
+    fn step_shot(&mut self, previous: Point, mut opaque: impl FnMut(Enemy, Point) -> bool) -> Option<Point> {
         let next = Point { x: previous.x, y: previous.y-SHOT_SPEED };
-        self.shot = (next.y >= PLAY_MARGIN).then_some(next);
         // Take the first opaque pixel in the shot's direction of travel.
         let mut target = None;
         for (index, slot) in self.slots.iter().enumerate() {
@@ -382,10 +379,14 @@ impl Game {
                 target = Some((index, y));
             }
         }
-        if let Some((index, _)) = target { self.hit(index); }
+        if let Some((index, _)) = target {
+            self.hit(index);
+            return None;
+        }
+        (next.y >= PLAY_MARGIN).then_some(next)
     }
 
-    pub fn step(&mut self, input: Input, opaque: impl FnMut(Enemy, Point) -> bool) {
+    pub fn step(&mut self, input: Input, mut opaque: impl FnMut(Enemy, Point) -> bool) {
         self.sound = 0;
         self.pitch = None;
         self.ticks = self.ticks.wrapping_add(1);
@@ -434,12 +435,12 @@ impl Game {
             self.finish_wave();
             return;
         }
-        if let Some(previous) = self.shot {
-            self.step_shot(previous, opaque);
+        if self.shots.iter().any(Option::is_some) {
+            self.shots = self.shots.map(|shot| shot.and_then(|point| self.step_shot(point, &mut opaque)));
         } else if self.shot_delay == 0 && self.energy != 0 {
-            let cannon = if self.right_cannon_next { CANNON_RIGHT } else { CANNON_LEFT };
-            self.shot = Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 });
-            self.right_cannon_next = !self.right_cannon_next;
+            self.shots = [CANNON_LEFT, CANNON_RIGHT].map(|cannon| {
+                Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 })
+            });
             self.shot_delay = AUTOFIRE_INTERVAL;
         }
         if self.active() != 0 { self.advance_enemies(); }
@@ -589,23 +590,44 @@ mod tests {
     }
 
     #[test]
-    fn alternates_cannons_and_uses_only_the_two_idle_frames() {
+    fn fires_from_both_cannons_and_uses_only_the_two_idle_frames() {
         let mut game = Game::new();
         game.start();
         let input = Input::default();
         for _ in 0..ENTRY_INTERVAL { game.step(input, |_, _| false); }
         game.step(input, |_, _| false);
-        assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
+        let volley = [CANNON_LEFT, CANNON_RIGHT].map(|cannon| {
+            Some(Point { x: game.ship_x + cannon, y: SHIP_Y - 4 })
+        });
+        assert_eq!(game.shots, volley);
         assert!(game.ship_pose() < 2);
         // An unobstructed shot must clear in time for the next launch.
-        for _ in 1..AUTOFIRE_INTERVAL {
+        for tick in 1..AUTOFIRE_INTERVAL {
             game.step(input, |_, _| false);
-            assert!(game.right_cannon_next);
+            let y = SHIP_Y - 4 - i16::from(tick) * SHOT_SPEED;
+            assert_eq!(game.shots, volley.map(|shot| {
+                (y >= PLAY_MARGIN).then(|| Point { y, ..shot.unwrap() })
+            }));
         }
-        assert!(game.shot.is_none());
+        assert_eq!(game.shots, [None; 2]);
         game.step(input, |_, _| false);
-        assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_RIGHT);
+        assert_eq!(game.shots, volley);
         assert!(game.ship_pose() < 2);
+    }
+
+    #[test]
+    fn a_hit_consumes_only_its_own_projectile() {
+        let mut game = Game::new();
+        game.start();
+        let enemy = game.enemies().next().unwrap();
+        let y = (enemy.origin.y + i16::from(enemy.height)).max(PLAY_MARGIN + SHOT_SPEED);
+        game.shots = [Some(Point { x: enemy.origin.x, y }),
+                      Some(Point { x: enemy.origin.x + i16::from(enemy.size), y })];
+        let survivor_x = game.shots[1].unwrap().x;
+        game.step(Input::default(), |_, _| true);
+        assert_eq!(game.hits, 1);
+        assert_eq!(game.score, 300);
+        assert_eq!(game.shots, [None, Some(Point { x: survivor_x, y: y - SHOT_SPEED })]);
     }
 
     #[test]
