@@ -91,9 +91,15 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--mode',choices=MODES,default='pmode3')
     music = parser.add_mutually_exclusive_group()
-    music.add_argument('--triangle-music', action='store_true', help='use the upper-string triangle arrangement')
-    music.add_argument('--wavetable-music', action='store_true', help='use the upper-string violin wavetable arrangement')
-    music.add_argument('--square-music', action='store_true', help='use the upper-string square wave arrangement')
+    music.add_argument('--triangle-music', dest='music', action='store_const', const='triangle-music',
+                       help='play the two violin parts with triangle waves')
+    music.add_argument('--wavetable-music', dest='music', action='store_const', const='wavetable-music',
+                       help='play the two violin parts with a wavetable (default)')
+    music.add_argument('--square-music', dest='music', action='store_const', const='square-music',
+                       help='play the two violin parts with square waves')
+    music.add_argument('--pcm-music', dest='music', action='store_const', const=None,
+                       help='use the earlier sampled drumline')
+    parser.set_defaults(music='wavetable-music')
     parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
@@ -114,12 +120,8 @@ def main():
             mode_feature = {'sg24':'sg24-double','sg24-native':'sg24','sg24-orig':'sg24'}.get(args.mode,args.mode)
             if args.mode != 'pmode3':
                 command += ['--features',mode_feature]
-            if args.wavetable_music:
-                command += ['--features','wavetable-music']
-            elif args.square_music:
-                command += ['--features','square-music']
-            elif args.triangle_music:
-                command += ['--features','triangle-music']
+            if args.music:
+                command += ['--features',args.music]
             if args.test_medals:
                 command += ['--features','test-medals']
         with (out/(name+'.log')).open('w') as log:
@@ -137,7 +139,8 @@ def main():
         ('DEMO.BAS',0,255,loader(len(program),entry)),
         ('TITLE.BAS',0,255,loader(len(program),entry,opening=False)),
         ('TEST.BAS',0,255,b'10 RUN "TITLE"\r'),
-        *opening_files(out, args.triangle_music, wavetable=args.wavetable_music, square=args.square_music),
+        *opening_files(out, bool(args.music), wavetable=args.music=='wavetable-music',
+                       square=args.music=='square-music'),
         ('BANK.BIN',2,0,stage_gate(out,address=BANK_GATE)),('PROGRAM.DAT',1,0,program),
         ('SCORES.BIN',2,0,overlay),
         ('SCORES.DAT',1,0,bytes(512)),
@@ -150,9 +153,11 @@ def main():
     artifact.write_bytes(disk)
     width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
     row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
-    manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,triangle_music=args.triangle_music,
-                    wavetable_music=args.wavetable_music,square_music=args.square_music,
-                    music_voices=3,opening_footer="semigraphics",
+    manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
+                    triangle_music=args.music=='triangle-music',
+                    wavetable_music=args.music=='wavetable-music',square_music=args.music=='square-music',
+                    music_voices=2 if args.music else 3,
+                    opening_footer="semigraphics",
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
                     score_records=5,route_count=18,sprite_row_repeat=row_repeat,lap_cycle=10 if args.test_medals else 100)

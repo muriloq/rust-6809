@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the Holst arrangement into three upper string voices."""
+"""Convert the Holst arrangement into the two violin parts."""
 
 from collections import Counter
 from itertools import groupby
@@ -9,8 +9,8 @@ from runpy import run_path
 ROOT = Path(__file__).resolve().parents[1]
 MIDI = ROOT / 'examples/sprites/mars-the-bringer-of-war-gustav-holst-mars.mid'
 OUTPUT = ROOT / 'examples/orbital-patrol/generated/mars-triangles.bin'
-# Violin I, Violin II and viola.
-PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8))
+# Violin I and Violin II.
+PARTS = ((0, 1, 2), (3, 4, 5))
 UPPER_NOTE = 60
 ROW_HZ = 15
 SAMPLE_CYCLES = 342
@@ -107,4 +107,4 @@ if __name__ == '__main__':
     score = trim_low_register(score)
     data = packed(score)
     OUTPUT.write_bytes(data)
-    print(f'{len(score) / ROW_HZ:.1f} seconds, {len(data)} bytes, three parts')
+    print(f'{len(score) / ROW_HZ:.1f} seconds, {len(data)} bytes, two parts')

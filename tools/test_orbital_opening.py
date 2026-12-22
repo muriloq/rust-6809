@@ -148,8 +148,8 @@ def main():
         assert game.presented()[0] == TITLE
         remote.until(labels['orbital_menu_mix'])
         if triangle:
-            handoff = remote.read(0x4c50, 22)
-            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 21)
+            handoff = remote.read(0x4c50, 15)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 14)
         else:
             handoff = remote.read(0x4c60, 11)
             assert handoff[0] == 0
@@ -165,7 +165,22 @@ def main():
             assert not monitor(remote,'input buttons 0')
         assert game.step()[0] == TITLE
         wave = game.pulse(32)
-        assert wave[0] == WAVE
+        assert wave[0] == WAVE and wave[7] == 0
+        # Hold Space through the entire first projectile and several
+        # idle updates. A second shot requires a fresh key press.
+        key(remote, 32)
+        shot = game.step()
+        assert shot[7] == 1
+        for _ in range(12):
+            wave = game.step()
+            assert wave[43] == shot[43], 'held Space fired again'
+        assert wave[7] == 0
+        key(remote, 32, 0)
+        game.step()
+        key(remote, 32)
+        wave = game.step()
+        assert wave[7] == 1 and wave[43] != shot[43], 'next press failed to fire'
+        key(remote, 32, 0)
         controls = ["scan 44", "key 99"] if args.physical_down else ["key 99"]
         for control in controls:
             assert not monitor(remote, f"input {control} 1")

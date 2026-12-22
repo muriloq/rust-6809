@@ -31,7 +31,7 @@ MC6847 generates its own buff overscan around that picture.
 | Enter | Confirm three initials after a record. |
 | Left or Z | Move left. |
 | Right or X | Move right. |
-| Space | Advance from the cover, start a game or restart. |
+| Space | Advance from the cover, start or restart a game, or fire during a wave. |
 | Down or C | Hold to raise the shield during a wave. |
 | Joystick fire | Advance from the Wobblemode cover to the score menu. |
 | Left in initials entry | Erase the last letter. |
@@ -39,8 +39,8 @@ MC6847 generates its own buff overscan around that picture.
 
 The ship moves one horizontal pixel per update while a direction is held.
 Two opposing directions cancel. The two flight frames animate continuously.
-During waves, autofire alternates between the side cannons with one projectile
-in flight. The ship still responds between waves.
+During waves, press Space for each silent shot. Shots alternate between the side
+cannons, with one projectile in flight. The ship still responds between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider
 curves. Each wave starts with Spider and follows the order below, cycling
@@ -71,28 +71,27 @@ wave restores four energy for each enemy destroyed, up to 24 per wave and
 rising recharge tone. The new segment is yellow in PMODE 3 and SG24 and
 white in PMODE 4.
 Short rising DAC cues follow the remaining route of the lead enemy.
-Silent autofire launches at most once every 16 game updates and keeps one shot in flight. Destroying an enemy and letting one escape have distinct effects.
+Destroying an enemy and letting one escape have distinct sound effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
-The cover, score menu and Game Over loop the supplied `mars-drumline.mid`
-using three lanes of sampled percussion. When the cover advances to the
-score menu, it passes along the row countdown and the PCM playback cursors.
 The cover places the cropped Wobblemode scene above semigraphics lettering.
 The footer keeps the scene's video mode and uses blank cells on both sides
 to keep the composite margins black. A black video page covers the loader
 handoff, then the prepared title is selected at VSYNC. The menu keeps the
 DAC connected across keyboard scans.
 
-Build with `--triangle-music`, `--wavetable-music`, or `--square-music`
-to compare the three upper parts of
-`mars-the-bringer-of-war-gustav-holst-mars.mid` in the cover, title and
-Game Over. The arrangement keeps Violin I, Violin II and viola at their
+The cover, score menu and Game Over play the two violin parts of
+`mars-the-bringer-of-war-gustav-holst-mars.mid`. The default uses a violin
+wavetable. The arrangement keeps Violin I and Violin II at their
 original pitches. It cuts passages of at least one second without a note
 at or above middle C among those parts, keeping short rests and connective
-notes. The three versions use the same arrangement and sample cadence.
-The cover uses horizontal-sync waits between the three-voice DAC writes
+notes. Use `--triangle-music`, `--wavetable-music`, or `--square-music`
+to compare waveforms with the same arrangement and sample cadence.
+The cover uses horizontal-sync waits between the two-voice DAC writes
 and passes the oscillator phases and score cursors to the title.
+Use `--pcm-music` to build the earlier sampled percussion version from
+`mars-drumline.mid`.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”

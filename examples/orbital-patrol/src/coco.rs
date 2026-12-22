@@ -86,11 +86,12 @@ impl Keys {
         None
     }
 
-    fn controls(self) -> Input {
+    fn controls(self, before: Self) -> Input {
         Input {
             left: self.held(5,3) || self.held(2,3),
             right: self.held(6,3) || self.held(0,3),
             shield: self.held(4,3) || self.held(3,0),
+            fire_pressed: self.pressed(before,7,3),
         }
     }
 }
@@ -579,7 +580,7 @@ pub fn run() -> Result<(),()> {
             }
             State::Wave | State::Refill | State::Dying => {
                 if quit { break; }
-                game.step(keys.controls(), opaque);
+                game.step(keys.controls(before), opaque);
                 if game.state == State::Over && table.rank(game.score).is_some() {
                     game.state = State::Initials;
                     initials = *b"___";

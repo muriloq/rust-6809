@@ -88,7 +88,7 @@ orbital_opening_fsync:
 #ifdef ORBITAL_TRIANGLES
         /* Each voice has its own slot in vertical blank. */
         leay ,x
-        lda #3
+        lda #2
         sta .Lvoices_left
 .Lvoice_slot:
         tst <$00
@@ -101,7 +101,7 @@ orbital_opening_fsync:
         dec .Lvoices_left
         bne .Lvoice_slot
         ldb orbital_opening_delay
-        subb #12
+        subb #8
 #else
         /* Score rows are serviced between two HS edges in vertical blank.
          * Match the work and idle paths so the second SYNC always takes
@@ -228,9 +228,9 @@ orbital_opening_buttons:
 orbital_opening_audio:
         sta <$20
 #ifdef ORBITAL_TRIANGLES
-        /* With three voices the mix fits before the third edge. Let
+        /* With two voices the mix fits before the third edge. Let
          * horizontal sync supply the remaining delay without busy work. */
-        .rept 3
+        .rept 6
         nop
         .endr
         .rept 3
