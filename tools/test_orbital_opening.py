@@ -49,7 +49,11 @@ def main():
     parser.add_argument('--input', choices=('space','right-fire','left-fire'), required=True)
     parser.add_argument('--raster-verify', action='store_true', help='requires the raster-patched XRoar')
     parser.add_argument("--physical-down", action="store_true", help="requires the XRoar scan monitor command")
+    parser.add_argument('--soak-fields', type=int, default=24,
+                        help='additional fields to verify after the initial six')
     args = parser.parse_args()
+    if args.soak_fields < 4:
+        parser.error('--soak-fields needs at least four fields to cover the next drum hit')
     args.output.mkdir(parents=True, exist_ok=False)
     os.environ.setdefault('XROAR', str(ROOT/'.tools/xroar-input/bin/xroar'))
     raster = args.output.resolve()/'raster.bin'
@@ -85,7 +89,6 @@ def main():
         interval = [delta_cycles(a,b) for a,b in zip(stamp,stamp[1:])]
         assert all(14680 <= cycles <= 15200 for cycles in interval), interval
         assert all(abs(a+b-29868) < 45 for a,b in zip(interval,interval[1:])), interval
-        fetched_phases = raster_phases(raster, bitmap) if args.raster_verify else None
         samples, writes = [], []
         for _ in range(200):
             remote.until(intro['orbital_opening_audio'])
@@ -94,8 +97,19 @@ def main():
             writes.append(ticks(remote))
         cadence = [delta_cycles(a,b) for a,b in zip(writes,writes[1:])]
         assert len(set(samples)) >= 5 and statistics.median(cadence) == 285, (samples,cadence)
-        for _ in range(10):
+        # A new score event can retrigger all three voices. Verify every
+        # field across score boundaries, including the wrap in a long run.
+        remote.until(intro['orbital_opening_field'])
+        phase = remote.read(intro['orbital_opening_delay'], 1)[0]
+        previous = ticks(remote)
+        for i in range(args.soak_fields):
             remote.until(intro['orbital_opening_field'])
+            now = ticks(remote)
+            period = delta_cycles(previous, now)
+            expected = interval[(i + phases.index(phase)) % 2]
+            assert abs(period - expected) <= 2, ('drumline raster drift', i, period, expected)
+            previous = now
+        fetched_phases = raster_phases(raster, bitmap) if args.raster_verify else None
         if args.input == 'space':
             key(remote,32)
         else:
@@ -143,7 +157,7 @@ def main():
                    for y in range(ship_y,162) for x in range(128))
     print(mode,args.input,'PASS',phases,fetched_phases)
     (args.output/'summary.json').write_text(json.dumps(dict(mode=mode,input=args.input,phase_delays=phases,
-        field_cycles=interval,fetched_phases=fetched_phases,opening_sample_cycles=cadence,
+        field_cycles=interval,soak_fields=args.soak_fields,fetched_phases=fetched_phases,opening_sample_cycles=cadence,
         first_state='Title'),indent=2)+'\n')
 
 

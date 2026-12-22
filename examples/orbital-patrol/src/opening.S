@@ -66,7 +66,8 @@ orbital_opening:
         sta <$22
         ldx #.Ldrums
         lbsr .Ldrum_reset
-        lbsr orbital_opening_note
+        lbsr .Ldrum_frame
+        inc 9,x                /* The first field already has its row. */
         lda #1
         sta .Lheld
         lda #68
@@ -79,7 +80,17 @@ orbital_opening_fsync:
         sta <$c4
         lda .Lsg
         sta <$22
+        /* Score rows are serviced between two HS edges in vertical blank.
+         * Match the work and idle paths so the second SYNC always takes
+         * the same edge. The remaining delay still lands on the SAM phase. */
+        tst <$00
+        sync
+        tst <$00
+        lbsr orbital_opening_note
+        tst <$00
+        sync
         ldb orbital_opening_delay
+        subb #5                /* HS edges spent in the score slot. */
         lbsr .Lsegment
         sta <$c5
 orbital_opening_field:
@@ -152,12 +163,6 @@ orbital_opening_split:
         nop
         stb <$22
 
-        dec 9,x
-        bne .Lopening_scan
-        lda #2
-        sta 9,x
-        lbsr orbital_opening_note
-.Lopening_scan:
         lda #$ff
         sta <$02
         nop
@@ -185,6 +190,8 @@ orbital_opening_buttons:
         lbra orbital_opening_fsync
 
 .Lopening_exit:
+        /* Hand the title the row state for the next field. */
+        lbsr orbital_opening_note
         lbsr .Lexport_drums
         lda .Lold_gate
         sta <$23
@@ -252,6 +259,16 @@ orbital_opening_audio:
         rts
 
 orbital_opening_note:
+        dec 9,x
+        beq .Lopening_advance
+        ldb #38
+.Lopening_idle:
+        decb
+        bne .Lopening_idle
+        rts
+.Lopening_advance:
+        lda #2
+        sta 9,x
         lbra .Ldrum_frame
 
 .Lexport_drums:
@@ -281,5 +298,6 @@ orbital_opening_delay:        .byte 0
 .Lheld:         .byte 0
 .Lsegment_left: .byte 0
 .Ldrums:        .space 10
+#define DRUM_RASTER_TIMING
 #include "drum_track.inc"
         drum_data

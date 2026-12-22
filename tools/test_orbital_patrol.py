@@ -164,6 +164,7 @@ def main():
         assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
+        idle_gate = remote.read(0xff23, 1)[0] & 0x38
         title_music = verify_menu_music(game, TITLE)
         if mode == 'pmode4':
             assert 0xaa in title[43*32:50*32]
@@ -172,9 +173,14 @@ def main():
                 prompt = [byte for byte in title[y*32:(y+10)*32] if byte & 15]
                 assert prompt and all(byte & 0xf0 == 0x80 for byte in prompt), prompt
         assert game.pulse(13)[0] == TITLE
+        # Every gameplay step expects its own breakpoint. Entry into the
+        # menu mixer before score entry would stop it at the wrong PC.
+        music_entry = labels['orbital_menu_mix']
+        remote.breakpoint(music_entry)
         key(remote,32)
         started = game.step()
         assert started[0] == WAVE and started[24] == 1 and started[7] == 0
+        assert remote.read(0xff23, 1)[0] & 0x38 == idle_gate
         assert int.from_bytes(started[32:34],'big') == 2
         wave_start = remote.read(front(remote),6144)
         first_x = started[8] - ship_width//2
@@ -379,6 +385,8 @@ def main():
                 death.append(remote.read(front(remote), 6144)[ship_y*32:HUD_ROW*32])
             if frame[0] == INITIALS:
                 break
+        remote.breakpoint(music_entry, False)
+        progress.append('title soundtrack stops when gameplay begins')
         monitor(remote,'input reset')
         assert frame[0] == INITIALS and frame[1] == 0,frame.hex()
         assert len(death) == 16 and len(set(death)) == 4

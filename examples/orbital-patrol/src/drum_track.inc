@@ -21,15 +21,44 @@
         mul
         addd #.Ldrum_samples
         std \offset,x
+#ifdef DRUM_RASTER_TIMING
+        bra .Ltrigger_done\@
 .Lno_hit\@:
+        .rept 12
+        nop
+        .endr
+.Ltrigger_done\@:
+#else
+.Lno_hit\@:
+#endif
 .endm
 
 .Ldrum_frame:
         dec 8,x
+#ifdef DRUM_RASTER_TIMING
+        beq .Ldrum_load
+        /* Match a decoded row closely enough to stay within the same HS. */
+        ldb #34
+.Ldrum_hold:
+        decb
+        bne .Ldrum_hold
+        rts
+.Ldrum_load:
+#else
         bne .Ldrum_unchanged
+#endif
         ldu 6,x
         ldb ,u+
+#ifdef DRUM_RASTER_TIMING
+        beq .Ldrum_loop
+        .rept 3
+        nop
+        .endr
+        bra .Ldrum_row
+.Ldrum_loop:
+#else
         bne .Ldrum_row
+#endif
         ldu #.Ldrum_score
         ldb ,u+
 .Ldrum_row:
