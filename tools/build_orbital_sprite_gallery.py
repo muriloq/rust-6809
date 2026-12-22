@@ -83,10 +83,24 @@ def generate(output):
                              f'<figcaption>Quadro {pose} · <code>0x{offset:04X}</code></figcaption></figure>'
                              for pose, offset, im in entries)
             label = {'pmode4': 'PMODE 4', 'pmode3': 'PMODE 3', 'sg24-orig': 'SG24 original'}[mode]
+            colors = PALETTES[mode]
+            names = {
+                'pmode4': ('Preto', 'Laranja', 'Azul', 'Branco'),
+                'pmode3': ('Verde', 'Amarelo', 'Azul', 'Vermelho'),
+                'sg24-orig': ('Verde', 'Amarelo', 'Azul', 'Vermelho',
+                              'Bege', 'Ciano', 'Magenta', 'Laranja'),
+            }[mode]
+            if mode == 'sg24-orig':
+                colors = ('#000000', *colors)
+                names = ('Preto (fundo)', *names)
+            palette = '<div class="palette"><h4>Paleta disponível</h4><ul>' + ''.join(
+                f'<li><span class="swatch" style="background:{color}" aria-hidden="true"></span>'
+                f'{color_name} <code>{color.upper()}</code></li>'
+                for color_name, color in zip(names, colors)) + '</ul></div>'
             columns.append(f'<div class="mode"><h3>{label}</h3>' +
                            tag(animation, images[0], f'{name}, animação em {label}', 'animation') +
                            '<p>Sequência: ' + ' → '.join(str(i+1) for i in sequence) +
-                           f' · 160 ms/quadro</p><div class="frames">{stills}</div></div>')
+                           f' · 160 ms/quadro</p><div class="frames">{stills}</div>{palette}</div>')
         sections.append(f'<section><h2>{name}</h2><p>Origem: <code>{source}</code></p>' +
                         '<div class="comparison">' + ''.join(columns) + '</div></section>')
     html = '''<!doctype html><html lang="pt-BR"><meta charset="utf-8">
@@ -100,6 +114,10 @@ section{border-top:1px solid #415069;margin-top:32px;padding-top:16px}
 .mode{background:#1c2636;border-radius:12px;padding:16px;overflow:auto}
 img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16px 0}
 .frames{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}figcaption{font-size:13px;margin-top:8px}
+.palette{margin-top:24px;border-top:1px solid #415069;padding-top:8px}
+.palette h4{margin:8px 0}.palette ul{display:flex;flex-wrap:wrap;gap:10px 16px;list-style:none;padding:0}
+.palette li{display:flex;align-items:center;gap:6px;font-size:13px}.palette code{color:#bdcbe0}
+.swatch{display:inline-block;width:20px;height:20px;border:1px solid #8290a5;flex-shrink:0}
 @media(max-width:1000px){.comparison{grid-template-columns:1fr}}
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
 <p>8 sprites · 29 quadros por modo · 87 quadros estáticos · 24 GIFs animados.
