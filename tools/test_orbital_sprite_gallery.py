@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Validate packed-byte rendering, embedded animations and offline browser layout."""
+import base64
+from html.parser import HTMLParser
+from io import BytesIO
+import unittest
+
+from PIL import Image, ImageSequence
+from build_orbital_sprite_gallery import ROOT, MODES, decode, sg_pair
+from pack_orbital_art import frames, pack
+
+
+class Images(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.images = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'img':
+            self.images.append(dict(attrs))
+
+
+class GalleryTests(unittest.TestCase):
+    def test_sg24_masks(self):
+        for bits, expected in [(0, (False, False)), (10, (True, False)),
+                               (5, (False, True)), (15, (True, True))]:
+            self.assertEqual(tuple(c != '#000000' for c in sg_pair(0xb0 | bits)), expected)
+        self.assertEqual(sg_pair(0xba), ('#ff0000', '#000000'))
+
+    def test_embedded_frames_and_gifs(self):
+        html = (ROOT / 'build/orbital-sprite-gallery/index.html').read_text()
+        images = Images(html).images
+        self.assertEqual(sum(i['class'] == 'frame' for i in images), 87)
+        self.assertEqual(sum(i['class'] == 'animation' for i in images), 24)
+        for mode in MODES:
+            packed = pack(mode)
+            self.assertEqual(len(packed), 4864 if mode == 'sg24-orig' else 2432)
+            offset = 0
+            for actor, pose, size in frames():
+                length = size * size // (2 if mode == 'sg24-orig' else 4)
+                expected = decode(packed[offset:offset+length], size, mode)
+                name = actor.split('/')[-1].title()
+                item = next(i for i in images if i['alt'] == f'{name}, quadro {pose}, {mode}')
+                actual = Image.open(BytesIO(base64.b64decode(item['src'].split(',')[1])))
+                self.assertEqual(actual.size, expected.size)
+                self.assertEqual(actual.tobytes(), expected.tobytes())
+                offset += length
+            self.assertEqual(offset, len(packed))
+        for item in images:
+            if item['class'] != 'animation':
+                continue
+            name, label = item['alt'].split(', animação em ')
+            mode = {'PMODE 4': 'pmode4', 'PMODE 3': 'pmode3', 'SG24 original': 'sg24-orig'}[label]
+            poses = [1, 2, 3, 2] if name == 'Dragon' else [1, 2] if name == 'Defender' else [1, 2, 3, 4]
+            gif = Image.open(BytesIO(base64.b64decode(item['src'].split(',')[1])))
+            self.assertEqual(gif.n_frames, len(poses))
+            self.assertEqual(gif.info['loop'], 0)
+            for frame, pose in zip(ImageSequence.Iterator(gif), poses):
+                self.assertEqual(frame.info['duration'], 160)
+                still = next(i for i in images if i['alt'] == f'{name}, quadro {pose}, {mode}')
+                expected = Image.open(BytesIO(base64.b64decode(still['src'].split(',')[1])))
+                self.assertEqual(frame.convert('RGB').tobytes(), expected.tobytes())
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -16,19 +16,24 @@ BLUE_BYTE = bytes(sum(2 << shift for shift in (6, 4, 2, 0) if (value >> shift) &
 CYAN_BYTE = bytes(0xd0 | (value & 15) if value & 15 else 0x80 for value in range(256))
 
 
+def frames():
+    """Yield (actor, pose, logical size) in the game's packed order."""
+    for actor in ACTORS:
+        poses = (1, 2) if actor == ACTORS[-1] else (1, 2, 3) if actor == 'dragon' else (1, 2, 3, 4)
+        for pose in poses:
+            yield actor, pose, 32 if actor == 'dragon' else 16
+
+
 def pack(mode):
     source_mode = 'sg24' if mode.startswith('sg24') else 'pmode3'
     art = bytearray()
-    for actor in ACTORS:
-        poses = (1, 2) if actor == ACTORS[-1] else (1, 2, 3) if actor == 'dragon' else (1, 2, 3, 4)
-        size = 32 if actor == 'dragon' else 16
-        for pose in poses:
-            data = (ASSETS / f'{actor}-{pose}.{source_mode}').read_bytes()
-            if actor == ACTORS[-1]:
-                data = data.translate(CYAN_BYTE if source_mode == 'sg24' else BLUE_BYTE)
-            elif mode == 'pmode4':
-                data = data.translate(ARTIFACT_BYTE)
-            art.extend(data)
+    for actor, pose, size in frames():
+        data = (ASSETS / f'{actor}-{pose}.{source_mode}').read_bytes()
+        if actor == ACTORS[-1]:
+            data = data.translate(CYAN_BYTE if source_mode == 'sg24' else BLUE_BYTE)
+        elif mode == 'pmode4':
+            data = data.translate(ARTIFACT_BYTE)
+        art.extend(data)
     assert len(art) == (4864 if source_mode == 'sg24' else 2432)
     return bytes(art)
 
