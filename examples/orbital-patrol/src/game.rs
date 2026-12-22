@@ -363,7 +363,9 @@ impl Game {
     }
 
     #[inline(never)]
-    fn step_shot(&mut self, previous: Point, mut opaque: impl FnMut(Enemy, Point) -> bool) -> Option<Point> {
+    fn step_shot(
+        &mut self, previous: Point, mut first_opaque: impl FnMut(Enemy, i16, i16, i16) -> Option<i16>,
+    ) -> Option<Point> {
         let next = Point { x: previous.x, y: previous.y-SHOT_SPEED };
         // Take the first opaque pixel in the shot's direction of travel.
         let mut target = None;
@@ -375,7 +377,9 @@ impl Game {
             let bottom = previous.y.min(origin.y + i16::from(enemy.height) - 1);
             let start = next.y.max(origin.y);
             if start > bottom || target.is_some_and(|(_, old_y)| old_y >= bottom) { continue; }
-            if let Some(y) = (start..=bottom).rev().find(|y| opaque(enemy, Point { x: next.x, y: *y })) {
+            if let Some(y) = first_opaque(enemy, next.x, start, bottom)
+                .filter(|&y| target.is_none_or(|(_, old_y)| y > old_y))
+            {
                 target = Some((index, y));
             }
         }
@@ -386,7 +390,7 @@ impl Game {
         (next.y >= PLAY_MARGIN).then_some(next)
     }
 
-    pub fn step(&mut self, input: Input, mut opaque: impl FnMut(Enemy, Point) -> bool) {
+    pub fn step(&mut self, input: Input, mut first_opaque: impl FnMut(Enemy, i16, i16, i16) -> Option<i16>) {
         self.sound = 0;
         self.pitch = None;
         self.ticks = self.ticks.wrapping_add(1);
@@ -436,7 +440,7 @@ impl Game {
             return;
         }
         if self.shots.iter().any(Option::is_some) {
-            self.shots = self.shots.map(|shot| shot.and_then(|point| self.step_shot(point, &mut opaque)));
+            self.shots = self.shots.map(|shot| shot.and_then(|point| self.step_shot(point, &mut first_opaque)));
         } else if self.shot_delay == 0 && self.energy != 0 {
             self.shots = [CANNON_LEFT, CANNON_RIGHT].map(|cannon| {
                 Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 })
@@ -482,7 +486,7 @@ mod tests {
                 }
                 overlapping_flights |= game.active_slots() > 1;
                 game.energy = 100;
-                game.step(Input::default(), |_, _| false);
+                game.step(Input::default(), |_, _, _, _| None);
                 assert!(game.active_slots() <= ACTIVE_LIMIT);
                 assert!(game.resolved - resolved <= 1 && pending - game.pending <= 1);
                 lead.advance();
@@ -503,7 +507,7 @@ mod tests {
             order[0] = game.enemies().next().unwrap().kind;
             let mut written = 1;
             for _ in 0..8 * ENTRY_INTERVAL {
-                game.step(Input::default(), |_, _| false);
+                game.step(Input::default(), |_, _, _, _| None);
                 if let Some(slot) = game.slots.iter().find(|slot|
                     slot.health != 0 && slot.flight.offset == slot.flight.start)
                 {
@@ -521,7 +525,7 @@ mod tests {
         let mut game = Game::new();
         game.wave = 10; // A route long enough to fill the screen before an enemy reaches the end.
         game.launch();
-        let step = |game: &mut Game| game.step(Input::default(), |_, _| false);
+        let step = |game: &mut Game| game.step(Input::default(), |_, _, _, _| None);
         for _ in 0..ACTIVE_LIMIT * ENTRY_INTERVAL - 1 { step(&mut game); }
         assert_eq!(game.active_slots(), ACTIVE_LIMIT);
         let pending = game.pending;
@@ -549,10 +553,10 @@ mod tests {
         assert_eq!(game.energy,100);
         assert_eq!(game.effects().next().unwrap().kind,EffectKind::Blast);
         let x=game.ship_x;
-        for _ in 0..4 { game.step(Input{right:true,..Input::default()},|_,_|false); }
+        for _ in 0..4 { game.step(Input{right:true,..Input::default()},|_, _, _, _| None); }
         assert_eq!(game.ship_x,x+4);
         assert_eq!(game.effects().next().unwrap().phase(),2);
-        while game.active_slots() == 0 { game.step(Input::default(), |_, _| false); }
+        while game.active_slots() == 0 { game.step(Input::default(), |_, _, _, _| None); }
         let next = game.slots.iter().position(|slot| slot.health != 0).unwrap();
         game.escape(next);
         assert!(game.energy <= 90);
@@ -583,7 +587,7 @@ mod tests {
         game.wave=17;game.energy=5;game.hits=19;game.resolved=19;game.pending=0;game.active_slots=0;game.slots=[Slot::EMPTY;SLOTS];
         game.finish_wave();
         let x=game.ship_x;
-        for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_,_|false); }
+        for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_, _, _, _| None); }
         assert_eq!(game.ship_x,(x+28).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
         assert_eq!((game.state,game.wave,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
         assert_eq!((game.energy,game.score),(29,500));
@@ -594,8 +598,8 @@ mod tests {
         let mut game = Game::new();
         game.start();
         let input = Input::default();
-        for _ in 0..ENTRY_INTERVAL { game.step(input, |_, _| false); }
-        game.step(input, |_, _| false);
+        for _ in 0..ENTRY_INTERVAL { game.step(input, |_, _, _, _| None); }
+        game.step(input, |_, _, _, _| None);
         let volley = [CANNON_LEFT, CANNON_RIGHT].map(|cannon| {
             Some(Point { x: game.ship_x + cannon, y: SHIP_Y - 4 })
         });
@@ -603,14 +607,14 @@ mod tests {
         assert!(game.ship_pose() < 2);
         // An unobstructed shot must clear in time for the next launch.
         for tick in 1..AUTOFIRE_INTERVAL {
-            game.step(input, |_, _| false);
+            game.step(input, |_, _, _, _| None);
             let y = SHIP_Y - 4 - i16::from(tick) * SHOT_SPEED;
             assert_eq!(game.shots, volley.map(|shot| {
                 (y >= PLAY_MARGIN).then(|| Point { y, ..shot.unwrap() })
             }));
         }
         assert_eq!(game.shots, [None; 2]);
-        game.step(input, |_, _| false);
+        game.step(input, |_, _, _, _| None);
         assert_eq!(game.shots, volley);
         assert!(game.ship_pose() < 2);
     }
@@ -624,7 +628,7 @@ mod tests {
         game.shots = [Some(Point { x: enemy.origin.x, y }),
                       Some(Point { x: enemy.origin.x + i16::from(enemy.size), y })];
         let survivor_x = game.shots[1].unwrap().x;
-        game.step(Input::default(), |_, _| true);
+        game.step(Input::default(), |_, _, _, bottom| Some(bottom));
         assert_eq!(game.hits, 1);
         assert_eq!(game.score, 300);
         assert_eq!(game.shots, [None, Some(Point { x: survivor_x, y: y - SHOT_SPEED })]);
@@ -656,7 +660,7 @@ mod tests {
         game.wave = 17;
         let total = game.total();
         game.finish_wave();
-        for _ in 0..28 { game.step(Input::default(), |_, _| false); }
+        for _ in 0..28 { game.step(Input::default(), |_, _, _, _| None); }
         assert_eq!(game.lap_display(), 0);
         assert_eq!(game.medals(), 1);
         assert_eq!(game.total(), total + 1);
@@ -670,15 +674,15 @@ mod tests {
         game.aim_x = game.ship_x + 2;
         game.enemy_shot = Some(Point { x: game.aim_x, y: SHIP_Y - SHIELD_HEIGHT - 6 });
         let hold = Input { shield: true, ..Input::default() };
-        game.step(hold, |_, _| false);
+        game.step(hold, |_, _, _, _| None);
         assert_eq!(game.energy, 1);
         assert_eq!(game.enemy_shot, None);
         assert_eq!(game.sound, SHIELD_SOUND);
-        while game.state == State::Wave { game.step(hold, |_, _| false); }
+        while game.state == State::Wave { game.step(hold, |_, _, _, _| None); }
         assert_eq!(game.state, State::Dying);
         assert_eq!(game.death_phase(), 0);
         assert_ne!(game.sound & DEATH_SOUND, 0);
-        for _ in 0..DEATH_TICKS { game.step(Input::default(), |_, _| false); }
+        for _ in 0..DEATH_TICKS { game.step(Input::default(), |_, _, _, _| None); }
         assert_eq!(game.state, State::Over);
     }
 
@@ -701,11 +705,11 @@ mod tests {
         game.finish_wave();
         assert_eq!(game.recovery, 8);
         for note in 0..8 {
-            game.step(Input::default(), |_, _| false);
+            game.step(Input::default(), |_, _, _, _| None);
             assert_eq!(game.recovered(), note + 1);
             assert_eq!(game.pitch, Some(note));
         }
-        game.step(Input::default(), |_, _| false);
+        game.step(Input::default(), |_, _, _, _| None);
         assert_eq!(game.energy, 88);
         assert_eq!(game.pitch, None);
     }

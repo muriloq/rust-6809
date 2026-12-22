@@ -40,13 +40,22 @@ fn enemy_art(enemy: Enemy) -> &'static [u8] {
     &actor_art(enemy.kind, enemy.pose)[start..end]
 }
 
-fn opaque(enemy: Enemy, point: Point) -> bool {
-    let x=(point.x-enemy.origin.x) as u8;
-    let y=(point.y-enemy.origin.y) as u8;
-    if x>=enemy.size || y>=enemy.height { return false; }
-    let art=enemy_art(enemy);
-    let byte=art[usize::from(y/ROW_REPEAT)*usize::from(enemy.size/4)+usize::from(x/4)];
-    screen::occupied(byte,x)
+fn first_opaque(enemy: Enemy, x: i16, top: i16, bottom: i16) -> Option<i16> {
+    // The sweep is already clipped to the enemy. All screen rows copied
+    // from the same source row share an opacity test.
+    let x = (x - enemy.origin.x) as u8;
+    let first = (top - enemy.origin.y) as u8 / ROW_REPEAT;
+    let last = (bottom - enemy.origin.y) as u8 / ROW_REPEAT;
+    let art = enemy_art(enemy);
+    let stride = usize::from(enemy.size / 4);
+    for row in (first..=last).rev() {
+        let byte = art[usize::from(row) * stride + usize::from(x / 4)];
+        if screen::occupied(byte, x) {
+            let last_y = enemy.origin.y + i16::from((row + 1) * ROW_REPEAT) - 1;
+            return Some(last_y.min(bottom));
+        }
+    }
+    None
 }
 
 #[derive(Clone, Copy, Default)]
@@ -330,13 +339,14 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
 }
 
 #[inline(never)]
-fn draw_shot(memory:&mut[u8],at:Point) {
-    if screen::SG || screen::ARTIFACT {
-        rect(memory,at.x as u8,at.y as u8,1,4,BLUE);
-        return;
-    }
-    let bit = (at.x as u8)&3;
-    let ink = [128,32,8,2][usize::from(bit)];
+fn draw_shot(memory: &mut [u8], at: Point, color: Index2) {
+    let (keep, ink) = if screen::SG {
+        let half = if at.x & 2 == 0 { 10 } else { 5 };
+        (15, 0x80 | (color.value() << 4) | half)
+    } else {
+        let shift = [6, 4, 2, 0][usize::from(at.x as u8 & 3)];
+        (!(3 << shift), screen::bitmap_ink(color.value()) << shift)
+    };
     let offset = at.y as usize*32+at.x as usize/4;
     // The game accepts only nonnegative playfield coordinates and keeps
     // the whole four-row bolt above the ship.
@@ -344,7 +354,7 @@ fn draw_shot(memory:&mut[u8],at:Point) {
     unsafe {
         for dy in [0,32,64,96] {
             let pixel = page.add(offset+dy);
-            *pixel = (*pixel&!(ink|(ink>>1)))|ink;
+            *pixel = (*pixel & keep) | ink;
         }
     }
 }
@@ -443,12 +453,12 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     page.previous[1] = region;
     for (bounds, shot) in page.previous[2..4].iter_mut().zip(game.shots) {
         *bounds = if let Some(at) = shot {
-            draw_shot(memory, at);
+            draw_shot(memory, at, BLUE);
             Bounds::sprite(at, 1, 4)
         } else { Bounds::default() };
     }
     page.previous[4] = if let Some(at) = game.enemy_shot {
-        rect(memory, at.x as u8, at.y as u8, 1, 4, RED);
+        draw_shot(memory, at, RED);
         Bounds::sprite(at, 1, 4)
     } else { Bounds::default() };
     page.previous[5] = if game.shielding {
@@ -580,7 +590,7 @@ pub fn run() -> Result<(),()> {
             }
             State::Wave | State::Refill | State::Dying => {
                 if quit { break; }
-                game.step(keys.controls(), opaque);
+                game.step(keys.controls(), first_opaque);
                 if game.state == State::Over && table.rank(game.score).is_some() {
                     game.state = State::Initials;
                     initials = *b"___";
