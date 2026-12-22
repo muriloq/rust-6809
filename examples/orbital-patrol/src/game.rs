@@ -14,6 +14,11 @@ pub const HUD_Y: i16 = 168;
 pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
 pub const ESCAPE_SOUND: u8 = 4;
+const ESCAPE_DAMAGE: u8 = 10;
+const ENERGY_PER_HIT: u8 = 4;
+const MAX_RECOVERY: u8 = 24;
+pub const CANNON_LEFT: i16 = if cfg!(feature = "sg24") && !NATIVE_SG { 2 } else { (SHIP_WIDTH as i16 * 3) / 16 };
+pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
 pub const NATIVE_SG: bool = cfg!(feature = "sg24-native");
 pub const PLAY_MARGIN: i16 = if cfg!(feature = "pmode4") { 4 } else { 0 };
 pub const ROW_REPEAT: u8 = if NATIVE_SG { 1 } else { 2 };
@@ -129,8 +134,7 @@ pub struct Game {
     next_kind: u8,
     entry_delay: u8,
     delay: u8,
-    firing: u8,
-    trigger: bool,
+    pub right_cannon_next: bool,
     refill_target: u8,
 }
 
@@ -140,7 +144,7 @@ impl Game {
             state: State::Title, wave: 0, lap: 1, score: 0, energy: 100,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
-            pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, firing: 0, trigger: false, refill_target: 100,
+            pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, right_cannon_next: false, refill_target: 100,
         }
     }
 
@@ -156,9 +160,12 @@ impl Game {
     pub fn active(&self) -> u16 { self.pending + u16::from(self.active_slots) }
     pub fn active_slots(&self) -> u8 { self.active_slots }
     pub fn ship_pose(&self) -> u8 {
-        if self.firing > 4 { 2 }
-        else if self.shot.is_some() || self.trigger || self.firing != 0 { 2 + ((self.ticks >> 2) & 1) }
+        if self.shot.is_some() { 2 + u8::from(!self.right_cannon_next) }
         else { (self.ticks >> 2) & 1 }
+    }
+
+    pub fn recovered(&self) -> u8 {
+        self.recovery - (self.refill_target - self.energy)
     }
 
     fn enemy(&self, slot: &Slot) -> Enemy {
@@ -228,7 +235,7 @@ impl Game {
         slot.health = 0;
         self.active_slots -= 1;
         self.resolved += 1;
-        self.energy = self.energy.saturating_sub(5);
+        self.energy = self.energy.saturating_sub(ESCAPE_DAMAGE);
         self.sound |= ESCAPE_SOUND;
     }
 
@@ -273,11 +280,9 @@ impl Game {
         }
         self.state = State::Refill;
         self.shot = None;
-        self.trigger = false;
-        self.firing = 0;
         self.bonus = if self.hits == self.total() { PERFECT } else { 0 };
         self.add(self.bonus);
-        self.refill_target = (self.energy + (self.hits.min(13) as u8*8).min(100)).min(100);
+        self.refill_target = (self.energy + self.hits.min(u16::from(MAX_RECOVERY / ENERGY_PER_HIT)) as u8 * ENERGY_PER_HIT).min(100);
         self.recovery = self.refill_target-self.energy;
         self.delay = 28;
     }
@@ -307,12 +312,13 @@ impl Game {
         self.sound = 0;
         self.pitch = None;
         self.ticks = self.ticks.wrapping_add(1);
-        self.firing = self.firing.saturating_sub(1);
-        self.trigger = self.state==State::Wave && self.energy!=0 && input.fire;
         let direction = i16::from(input.right)-i16::from(input.left);
         self.ship_x = (self.ship_x+direction).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
-            self.energy = (self.energy+4).min(self.refill_target);
+            if self.energy < self.refill_target {
+                self.energy += 1;
+                self.pitch = Some(((self.recovered() - 1) * 8) / self.recovery);
+            }
             self.delay -= 1;
             if self.delay == 0 {
                 self.wave += 1;
@@ -341,8 +347,9 @@ impl Game {
         if let Some(previous) = self.shot {
             self.step_shot(previous, opaque);
         } else if input.fire && self.energy != 0 {
-            self.shot = Some(Point { x: self.ship_x+i16::from(SHIP_WIDTH/2), y: SHIP_Y-4 });
-            self.firing = 8;
+            let cannon = if self.right_cannon_next { CANNON_RIGHT } else { CANNON_LEFT };
+            self.shot = Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 });
+            self.right_cannon_next = !self.right_cannon_next;
             self.sound |= SHOT_SOUND;
         }
         if self.active() != 0 { self.advance_enemies(); }
@@ -433,7 +440,7 @@ mod tests {
         assert_eq!(game.slots[oldest].effect.unwrap().kind, EffectKind::Escape);
         assert_eq!(game.active_slots(), ACTIVE_LIMIT);
         assert_eq!(game.pending, pending - 1);
-        assert_eq!(game.energy, 95);
+        assert_eq!(game.energy, 90);
         assert_eq!(game.resolved, 1);
         assert_eq!(game.sound, ESCAPE_SOUND);
         assert!(game.slots.iter().any(|slot| slot.health != 0 && slot.kind == newest_kind
@@ -456,7 +463,7 @@ mod tests {
         while game.active_slots() == 0 { game.step(Input::default(), |_, _| false); }
         let next = game.slots.iter().position(|slot| slot.health != 0).unwrap();
         game.escape(next);
-        assert_eq!(game.energy,95);
+        assert_eq!(game.energy,90);
         assert!(game.effects().any(|effect| effect.kind == EffectKind::Escape));
     }
 
@@ -487,19 +494,40 @@ mod tests {
         for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_,_|false); }
         assert_eq!(game.ship_x,(x+28).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
         assert_eq!((game.state,game.wave,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
-        assert_eq!((game.energy,game.score),(100,500));
+        assert_eq!((game.energy,game.score),(29,500));
     }
 
     #[test]
-    fn keeps_firing_pose_while_the_trigger_is_held_and_returns_to_idle() {
-        let mut game=Game::new();
+    fn alternates_cannons_and_retracts_them_as_soon_as_the_shot_leaves() {
+        let mut game = Game::new();
         game.start();
-        let input=Input { fire:true,..Input::default() };
-        for _ in 0..24 {
-            game.step(input,|_,_|false);
-            assert!(game.ship_pose()>=2);
+        let input = Input { fire: true, ..Input::default() };
+        game.step(input, |_, _| false);
+        assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
+        assert_eq!(game.ship_pose(), 2);
+        while game.shot.is_some() {
+            game.step(input, |_, _| false);
         }
-        for _ in 0..10 { game.step(Input::default(),|_,_|false); }
-        assert!(game.ship_pose()<2);
+        assert!(game.ship_pose() < 2);
+        game.step(input, |_, _| false);
+        assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_RIGHT);
+        assert_eq!(game.ship_pose(), 3);
+    }
+
+    #[test]
+    fn small_recovery_moves_one_point_at_a_time_with_rising_notes() {
+        let mut game = Game::new();
+        game.energy = 80;
+        game.hits = 2;
+        game.finish_wave();
+        assert_eq!(game.recovery, 8);
+        for note in 0..8 {
+            game.step(Input::default(), |_, _| false);
+            assert_eq!(game.recovered(), note + 1);
+            assert_eq!(game.pitch, Some(note));
+        }
+        game.step(Input::default(), |_, _| false);
+        assert_eq!(game.energy, 88);
+        assert_eq!(game.pitch, None);
     }
 }

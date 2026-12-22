@@ -37,6 +37,7 @@ fn main() {
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(source).arg("-o").arg(&object).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
+        .arg(format!("-DORBITAL_PCM=\"{}\"",here.join("generated/mars-pcm.bin").display()))
         .arg(here.join("src/audio.S")).arg("-o").arg(&audio).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(here.join("src/lettering.S")).arg("-o").arg(&lettering).status().unwrap().success());
@@ -48,5 +49,6 @@ fn main() {
     println!("cargo:rerun-if-changed=../../tools/pack_orbital_art.py");
     println!("cargo:rerun-if-changed=../sprites/generated");
     println!("cargo:rerun-if-changed=src/audio.S");
+    println!("cargo:rerun-if-changed=generated/mars-pcm.bin");
     println!("cargo:rerun-if-changed=src/lettering.S");
 }

@@ -78,7 +78,6 @@ impl Sound {
 const MARS: &[u8] = include_bytes!("../generated/mars.bin");
 
 struct MusicVoice {
-    window: [u8; 256],
     input: usize,
     remaining: u8,
     distance: u8,
@@ -91,7 +90,7 @@ struct MusicVoice {
 impl MusicVoice {
     const fn new() -> Self {
         Self {
-            window: [0; 256], input: 0, remaining: 0, distance: 0,
+            input: 0, remaining: 0, distance: 0,
             copying: false, cursor: 0, hold: 0, step: 0,
         }
     }
@@ -104,7 +103,7 @@ impl MusicVoice {
         self.step = 0;
     }
 
-    fn byte(&mut self) -> u8 {
+    fn byte(&mut self, window: &mut [u8; 256]) -> u8 {
         if self.remaining == 0 {
             let command = MARS[self.input];
             self.input += 1;
@@ -116,23 +115,25 @@ impl MusicVoice {
             }
         }
         let value = if self.copying {
-            self.window[usize::from(self.cursor.wrapping_sub(self.distance))]
+            window[usize::from(self.cursor.wrapping_sub(self.distance))]
         } else {
             let value = MARS[self.input];
             self.input += 1;
             value
         };
-        self.window[usize::from(self.cursor)] = value;
+        window[usize::from(self.cursor)] = value;
         self.cursor = self.cursor.wrapping_add(1);
         self.remaining -= 1;
         value
     }
 
-    fn update(&mut self) -> bool {
+    fn update(&mut self, window: &mut [u8; 256], phase: &mut u16, pcm: bool) -> bool {
         if self.hold == 0 {
-            self.hold = self.byte();
+            self.hold = self.byte(window);
             if self.hold == 0 { return false; }
-            self.step = u16::from_be_bytes([self.byte(), self.byte()]);
+            self.step = u16::from_be_bytes([self.byte(window), self.byte(window)]);
+            if pcm { *phase = if self.step == 0 { 0xff00 } else { 0 }; }
+            else if self.step == 0 { *phase = 0x4000; }
         }
         self.hold -= 1;
         true
@@ -143,40 +144,44 @@ unsafe extern "C" {
     fn orbital_menu_mix(packet: *mut u16);
 }
 
-pub struct MenuMusic {
-    bass: MusicVoice,
-    lead: MusicVoice,
-    packet: [u16; 4],
+pub struct MenuMusic<'a> {
+    windows: &'a mut [[u8; 256]; 3],
+    voices: [MusicVoice; 3],
+    packet: [u16; 6],
     half: bool,
 }
 
-impl MenuMusic {
-    pub const fn new() -> Self {
+impl<'a> MenuMusic<'a> {
+    pub const fn new(windows: &'a mut [[u8; 256]; 3]) -> Self {
         Self {
-            bass: MusicVoice::new(), lead: MusicVoice::new(),
-            packet: [0; 4], half: false,
+            windows, voices: [const { MusicVoice::new() }; 3], packet: [0; 6], half: false,
         }
     }
 
     pub fn rewind(&mut self) {
-        let split = usize::from(u16::from_be_bytes([MARS[0], MARS[1]]));
-        self.bass.rewind(2);
-        self.lead.rewind(2 + split);
-        self.packet = [0x4000, 0x4000, 0, 0];
+        let second = 4 + usize::from(u16::from_be_bytes([MARS[0], MARS[1]]));
+        let third = second + usize::from(u16::from_be_bytes([MARS[2], MARS[3]]));
+        for (voice, start) in self.voices.iter_mut().zip([4, second, third]) { voice.rewind(start); }
+        self.packet = [0xff00, 0xff00, 0x4000, 0, 0, 0];
         self.half = false;
+    }
+
+    fn advance(&mut self) -> bool {
+        for (i, voice) in self.voices.iter_mut().enumerate() {
+            let pcm = i < 2;
+            let at_command = voice.hold == 0;
+            if !voice.update(&mut self.windows[i], &mut self.packet[i], pcm) { return false; }
+            if at_command { self.packet[3 + i] = voice.step; }
+        }
+        true
     }
 
     #[inline(never)]
     pub fn tick(&mut self, _: &mut Audio<'_>) {
         if !self.half {
-            if !self.bass.update() || !self.lead.update() {
+            if !self.advance() {
                 self.rewind();
-                self.bass.update();
-                self.lead.update();
-            }
-            for (i, step) in [self.bass.step, self.lead.step].into_iter().enumerate() {
-                self.packet[2+i] = step;
-                if step == 0 { self.packet[i] = 0x4000; }
+                self.advance();
             }
         }
         self.half = !self.half;

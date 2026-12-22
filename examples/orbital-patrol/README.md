@@ -4,7 +4,10 @@ A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
 root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose
 `--mode pmode4`, `--mode sg24`, or `--mode sg24-native`. Use `--output` to build a fresh disk in a
 different directory while preserving an existing disk and its records.
-Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
+Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`. The cover
+uses full-screen Wobblemode in every build. Press Space or either joystick's
+fire button to begin the first wave. `RUN "TITLE"` opens the score and music
+menu directly.
 
 | Mode | Native resolution | Display |
 |---|---:|---|
@@ -29,19 +32,21 @@ MC6847 generates its own buff overscan around that picture.
 | Left or Z | Move left. |
 | Right or X | Move right. |
 | Space | Start or restart. During a wave, hold it to fire again when the projectile is gone. |
+| Joystick fire | Start from the Wobblemode cover. |
 | Left in initials entry | Erase the last letter. |
 | Q or Break | Return to BASIC. Break cancels initials entry. |
 
 The arrows and Z/X read the same direction state and can be held with Space.
 Two opposing directions cancel. The ship moves one horizontal pixel per update.
-Its first two frames animate normal flight. Its last two stay active while
-the trigger is held or a projectile is in flight. There is only one player
-projectile in flight, and the ship still responds between waves.
+Its first two frames animate normal flight. The last two frames show the
+side cannons. A shot alternates between the left and right cannon and the
+ship returns to normal flight as soon as the projectile hits or leaves the
+screen. The ship still responds between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider
 curves. Each wave starts with Spider and follows the order below, cycling
 back to Spider after Dragon. Enemy sprites keep their size. With two enemies
-in flight, the oldest despawns as the next enters. Each despawn costs five
+in flight, the oldest despawns as the next enters. Each despawn costs ten
 energy. Each new wave adds one enemy, including when the wave number wraps
 from 18 to 1. The HUD sits below the ship.
 
@@ -55,22 +60,22 @@ from 18 to 1. The HUD sits below the ship.
 | Scorpion | 4 | 200 |
 | Dragon | 5 | 400 |
 
-Destroying an enemy earns points. Each enemy that escapes costs five energy.
-A perfect wave adds 500 points. Surviving a wave restores eight energy for each
-enemy destroyed, up to 100. The bar grows before play resumes. It turns yellow
-in PMODE 3 and SG24. In PMODE 4 the bar changes from orange to white.
+Destroying an enemy earns points. A perfect wave adds 500 points. Surviving a
+wave restores four energy for each enemy destroyed, up to 24 per wave and
+100 total. The bonus counter and bar advance one point at a time with a
+rising recharge tone. The new segment is yellow in PMODE 3 and SG24 and
+white in PMODE 4.
 A rising sequence of DAC notes follows the remaining route of the lead enemy.
 Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
-The title and Game Over screens both loop *Mars, the Bringer of War*. The
-two-voice DAC arrangement follows the full 6:28 MIDI timeline with a bass
-ostinato and a melodic voice, with the original upper string octave in the
-opening. It uses the Goblin duration-and-phase commands and 256-byte
-backward-copy format. The menu mixer keeps the DAC connected across keyboard
-scans and uses field sync to pace the score. Music playback pauses during
-gameplay and initials entry.
+The score menu and Game Over loop the supplied Gustav Holst Mars MIDI.
+The 2:34 arrangement uses a melodic DAC voice and two independent pitched
+PCM attacks for the bass and counterbass. It uses the Goblin
+duration-and-phase commands and 256-byte backward-copy format, with an
+extra voice. The mixer keeps the DAC connected across keyboard scans and
+uses field sync to pace the score.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”
@@ -120,12 +125,14 @@ signed deltas from the packed paths and does no floating-point work per frame.
 ```sh
 # The MIDI converter reuses the sibling EBDT checkout's Standard MIDI reader.
 python3 tools/convert_orbital_music.py
+.tools/venv/bin/python tools/convert_orbital_opening.py
 .tools/venv/bin/python tools/convert_orbital_routes.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24 --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-native --output build/orbital-sg24-native-validation
+python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --output build/orbital-opening-validation
 ```
 
 The enemy-cap benchmark uses the complete gameplay loop during 145 updates

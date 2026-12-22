@@ -10,12 +10,27 @@ import sys
 
 from ebdt_disk import disk_image, read_files
 from all_ram import stage_gate
+from smoke import validate_decb
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORES_PAGE = 0x3b00
 BANK_GATE = 0x2800
 
-def loader(size,entry):
+def opening_files(out):
+    bitmap = (ROOT/'examples/orbital-patrol/generated/opening.bin').read_bytes()
+    assert len(bitmap) == 0x1820
+    picture = b'\0' + len(bitmap).to_bytes(2,'big') + b'\x0f\xe0' + bitmap + b'\xff\0\0\0\0'
+    program = out/'intro.bin'
+    subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
+                    '-T'+str(ROOT/'runtime/decb-orbital-opening.ld'),
+                    str(ROOT/'examples/orbital-patrol/src/opening.S'),
+                    '-Wl,-Map='+str(out/'intro.map'),'-o',str(program)],
+                   cwd=ROOT,check=True)
+    validate_decb(program.read_bytes(),minimum=0x2800,maximum=0x2900)
+    return [('OPENING.BIN',2,0,picture), ('INTRO.BIN',2,0,program.read_bytes())]
+
+
+def loader(size,entry,*,opening=True):
     return (
         '10 POKE &H7F80,1\r'
         # Four reserved graphics blocks keep $0e00..$25ff displayed while
@@ -30,7 +45,10 @@ def loader(size,entry):
         '90 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r'
         f'100 POKE &H26F2,&H4D+I-1:POKE &H26F3,0:EXEC &H{BANK_GATE:X}\r'
         '110 NEXT I:CLOSE #1\r'
-        f'120 EXEC &H{entry:X}\r'
+        '113 POKE &H4C7F,0\r'
+        + ('115 IF PEEK(&H4C80)=0 THEN POKE &H4C7F,1:LOADM "OPENING.BIN":LOADM "INTRO.BIN":EXEC\r'
+           if opening else '')
+        + f'120 EXEC &H{entry:X}\r'
         '130 IF PEEK(&H4C80)<>2 THEN 160\r'
         '140 FOR N=0 TO 51:POKE &H7F80+N,PEEK(&H4C80+N):NEXT N\r'
         '150 GOTO 20\r'
@@ -95,7 +113,10 @@ def main():
     program = staged['PROGRAM.DAT']['data']
     entry = int.from_bytes(game[-2:],'big')
     files = [
-        ('DEMO.BAS',0,255,loader(len(program),entry)),('TEST.BAS',0,255,b'10 RUN "DEMO"\r'),
+        ('DEMO.BAS',0,255,loader(len(program),entry)),
+        ('TITLE.BAS',0,255,loader(len(program),entry,opening=False)),
+        ('TEST.BAS',0,255,b'10 RUN "TITLE"\r'),
+        *opening_files(out),
         ('BANK.BIN',2,0,stage_gate(out,address=BANK_GATE)),('PROGRAM.DAT',1,0,program),
         ('SCORES.BIN',2,0,overlay),
         ('SCORES.DAT',1,0,bytes(512)),

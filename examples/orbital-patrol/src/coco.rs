@@ -183,21 +183,21 @@ fn rect(memory: &mut [u8], x:u8,y:u8,width:u8,height:u8,color:Index2) {
     }
 }
 
-fn artifact_text(memory: &mut [u8], y: u8, value: &[u8], ink: u8) {
+fn score_text(memory: &mut [u8], x: Option<u8>, y: u8, value: &[u8], color: Index2) {
     #[cfg(not(feature = "sg24"))]
-    lettering::paint(memory, value, None, y, ink);
-    #[cfg(feature = "sg24")]
-    let _ = (memory, y, value, ink);
+    if screen::ARTIFACT {
+        lettering::paint(memory, value, x, y, screen::bitmap_ink(color.value()));
+        return;
+    }
+    text(memory, x, y, value, color);
 }
 
 fn start_prompt(memory: &mut [u8], y: u8) {
     if screen::SG {
         text(memory, None, y, b"Press Space", GREEN);
         text(memory, None, y + 11, b"to Begin", GREEN);
-    } else if screen::ARTIFACT {
-        artifact_text(memory, y, b"Press Space to Begin", 2);
     } else {
-        text(memory, None, y, b"Press Space to Begin", BLUE);
+        score_text(memory, None, y, b"Press Space to Begin", BLUE);
     }
 }
 
@@ -215,18 +215,18 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
             start_prompt(memory, 38);
         }
     } else {
-        text(memory,None,23,b"Game Over",RED);
+        score_text(memory,None,23,b"Game Over",RED);
         let mut score=*b"Score 000000";
         decimal(game.score,&mut score[6..]);
-        text(memory,None,40,&score,BLUE);
+        score_text(memory,None,40,&score,BLUE);
     }
-    text(memory,None,62,b"High Scores",BLUE);
+    score_text(memory,None,62,b"High Scores",BLUE);
     for (i,entry) in table.0.iter().enumerate() {
         let mut row=*b"1. --- ------";
         row[0]+=i as u8;
         row[3..6].copy_from_slice(&entry.initials);
         if entry.points!=0 { decimal(entry.points,&mut row[7..]); }
-        text(memory,Some(25),77+i as u8*if screen::SG {11}else{9},&row,BLUE);
+        score_text(memory,Some(25),77+i as u8*if screen::SG {11}else{9},&row,BLUE);
     }
     if game.state==State::Initials {
         text(memory,None,149,b"Enter to save",BLUE);
@@ -266,9 +266,6 @@ fn summary(memory:&mut[u8],game:&Game) {
     let mut bonus=*b"Bonus 000";
     decimal(u32::from(game.bonus),&mut bonus[6..]);
     text(memory,None,81,&bonus,BLUE);
-    let mut recovery=*b"Energy +000";
-    decimal(u32::from(game.recovery),&mut recovery[8..]);
-    text(memory,None,97,&recovery,RED);
 }
 
 fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
@@ -276,13 +273,22 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
         blit::clear(memory,0,32,HUD_Y as u8,HUD_Y as u8+10);
         let mut row = *b"Score 000000";
         decimal(game.score,&mut row[6..]);
-        text(memory,Some(4),HUD_Y as u8+2,&row,BLUE);
+        score_text(memory,Some(4),HUD_Y as u8+2,&row,BLUE);
     }
     if changed { rect(memory,12,HUD_Y as u8+13,104,7,BLUE); }
     rect(memory,14,HUD_Y as u8+14,100,5,GREEN);
-    let color = if game.state==State::Refill && game.recovery!=0 { YELLOW } else { RED };
     if game.energy != 0 {
-        rect(memory,14,HUD_Y as u8+14,game.energy,5,color);
+        let gain = if game.state == State::Refill { game.recovered() } else { 0 };
+        let base = game.energy - gain;
+        if base != 0 { rect(memory,14,HUD_Y as u8+14,base,5,RED); }
+        if gain != 0 { rect(memory,14+base,HUD_Y as u8+14,gain,5,YELLOW); }
+        if game.state == State::Refill {
+            blit::clear(memory,0,32,97,107);
+            let mut recovery = *b"Energy +00";
+            recovery[8] += gain / 10;
+            recovery[9] += gain % 10;
+            text(memory,None,97,&recovery,YELLOW);
+        }
     }
 }
 
@@ -386,6 +392,10 @@ pub fn run() -> Result<(),()> {
         unsafe { core::slice::from_raw_parts_mut(address as *mut u8,6144) }
     });
     let from_save = mailbox::command() == mailbox::OVER;
+    // The ROM loader sets this byte only for the artwork entry path.
+    let opening = 0x4c7f as *mut u8;
+    let started_from_opening = unsafe { core::ptr::read_volatile(opening) } == 1;
+    unsafe { core::ptr::write_volatile(opening, 0) };
     if !from_save { front.fill(screen::BACKGROUND); }
     back.fill(screen::BACKGROUND);
     let mut video = unsafe {
@@ -395,13 +405,18 @@ pub fn run() -> Result<(),()> {
     let mut pages = [Page::default();2];
     let mut cache = Cache::new();
     let mut sound = Sound::new();
-    let mut music = MenuMusic::new();
+    static mut MUSIC_WINDOWS: [[u8; 256]; 3] = [[0; 256]; 3];
+    // The unique firmware claim prevents re-entry into this game session.
+    // The decoder owns these windows until run returns.
+    let mut music = MenuMusic::new(unsafe { &mut *core::ptr::addr_of_mut!(MUSIC_WINDOWS) });
     let mut game = Game::new();
     let mut table = mailbox::table();
     if from_save {
         game.state = State::Over;
         game.score = mailbox::final_score();
         game.energy = 0;
+    } else if started_from_opening {
+        game.start();
     }
     let status = mailbox::status();
     mailbox::set_command(0);
@@ -409,7 +424,7 @@ pub fn run() -> Result<(),()> {
     let mut len = 0;
     let mut before = Keys::scan();
     let mut tick = 0u16;
-    let mut start_held = false;
+    let mut start_held = started_from_opening;
     loop {
         let page = video.back_index();
         let mut keys = Keys::scan();
@@ -533,6 +548,8 @@ pub fn run() -> Result<(),()> {
         {
             trace(39 + i, value);
         }
+        trace(43, u8::from(game.right_cannon_next));
+        trace(44, game.shot.map_or(255, |shot| shot.x as u8));
         game.sound=0;
         orbital_drawing();
         let menu=matches!(game.state,State::Title|State::Initials|State::Over);
