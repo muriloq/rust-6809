@@ -29,7 +29,7 @@ def pack(mode):
     source_mode = 'sg24' if mode.startswith('sg24') else 'pmode3'
     art = bytearray()
     for actor in ACTORS:
-        poses = (1, 2, 3, 2) if actor == 'dragon' else (1, 2, 3, 4)
+        poses = (1, 2, 3) if actor == 'dragon' else (1, 2, 3, 4)
         size = 32 if actor == 'dragon' else 16
         for pose in poses:
             data = (ASSETS / f'{actor}-{pose}.{source_mode}').read_bytes()
@@ -38,7 +38,7 @@ def pack(mode):
             elif mode == 'sg24':
                 data = correct_sg_aspect(data, size)
             art.extend(data)
-    assert len(art) == (5632 if mode == 'sg24-native' else 2816)
+    assert len(art) == (5120 if mode == 'sg24-native' else 2560)
     return bytes(art)
 
 

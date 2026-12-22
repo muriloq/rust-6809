@@ -18,16 +18,18 @@ const BLUE: Index2 = Index2::new(2).unwrap();
 const RED: Index2 = Index2::new(3).unwrap();
 const SAVING: u8 = 2;
 
-const ART: &[u8; if NATIVE_SG { 5632 } else { 2816 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
+const ART: &[u8; if NATIVE_SG { 5120 } else { 2560 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
 
 fn actor_art(kind: u8, pose: u8) -> &'static [u8] {
     let stride = usize::from(SHIP_WIDTH / 4) * 16;
     let (base, frame) = match kind {
         6 => (24 * stride, 4 * stride),
-        7 => (40 * stride, stride),
+        7 => (36 * stride, stride),
         _ => (usize::from(kind) * 4 * stride, stride),
     };
-    let offset = base + usize::from(pose & 3) * frame;
+    let pose = pose & 3;
+    let pose = if kind == 6 && pose == 3 { 1 } else { pose };
+    let offset = base + usize::from(pose) * frame;
     &ART[offset..offset + frame]
 }
 
@@ -48,9 +50,10 @@ fn opaque(enemy: Enemy, point: Point) -> bool {
 struct Keys([u8;8]);
 
 impl Keys {
-    fn scan(_: &mut Firmware) -> Self {
+    #[inline(never)]
+    fn scan() -> Self {
         let mut keys = Self::default();
-        // The borrowed Firmware owns PIA0, and the visitor only copies row bits.
+        // The game owns PIA0. The raw scan restores the shared mux selects.
         unsafe { hardware::scan_keyboard(|column,rows| {
             keys.0[usize::from(column)] = rows;
             false
@@ -64,6 +67,11 @@ impl Keys {
 
     fn pressed(self, before: Self, column: usize, row: u8) -> bool {
         self.held(column,row) && !before.held(column,row)
+    }
+
+    fn break_pressed(self, before: Self) -> bool {
+        // Z, Space and Shift can form the other corners of a phantom Break.
+        self.pressed(before, 2, 6) && !(self.held(2, 3) && self.held(7, 3) && self.held(7, 6))
     }
 
     fn letter(self, before: Self) -> Option<u8> {
@@ -399,18 +407,33 @@ pub fn run() -> Result<(),()> {
     mailbox::set_command(0);
     let mut initials = *b"___";
     let mut len = 0;
-    let mut before = Keys::scan(&mut firmware);
+    let mut before = Keys::scan();
     let mut tick = 0u16;
     let mut start_held = false;
     loop {
-        let keys = Keys::scan(&mut firmware);
+        let page = video.back_index();
+        let mut keys = Keys::scan();
+        if matches!(game.state, State::Title | State::Over)
+            && pages[page].screen == game.state as u8 + 1
+        {
+            let mut dac = firmware.audio();
+            music.rewind();
+            loop {
+                if keys.pressed(before, 1, 2) || keys.pressed(before, 7, 3)
+                    || keys.break_pressed(before)
+                { break; }
+                before = keys;
+                music.tick(&mut dac);
+                trace(30, 16);
+                orbital_drawing();
+                orbital_presented();
+                keys = Keys::scan();
+            }
+        }
         start_held &= keys.held(7, 3);
         let enter = keys.pressed(before,0,6);
         let quit = keys.pressed(before,1,2);
-        // Z, Space and Shift form the other three corners of Break's
-        // matrix rectangle. The CoCo cannot distinguish a phantom Break.
-        let ghost_break = keys.held(2,3) && keys.held(7,3) && keys.held(7,6);
-        if keys.pressed(before,2,6) && !ghost_break {
+        if keys.break_pressed(before) {
             if game.state == State::Initials { game.state = State::Over; } else { break; }
         }
         match game.state {
@@ -462,7 +485,6 @@ pub fn run() -> Result<(),()> {
             }
         }
         before = keys;
-        let page = video.back_index();
         trace(0,game.state as u8);
         trace(1,game.energy);
         trace(2,game.wave);
@@ -493,15 +515,9 @@ pub fn run() -> Result<(),()> {
         trace(27,total[0]);
         trace(28,total[1]);
         trace(29,game.sound);
-        let screen = game.state as u8 + 1;
-        let played = if matches!(game.state, State::Title | State::Over) {
-            if pages[page].screen == screen { music.tick(&mut firmware) } else { 0 }
-        } else {
-            music.stop();
-            if matches!(game.state, State::Wave | State::Refill) || game.sound != 0 {
-                sound.tick(&mut firmware, &game)
-            } else { 0 }
-        };
+        let played = if matches!(game.state, State::Wave | State::Refill) || game.sound != 0 {
+            sound.tick(&mut firmware, &game)
+        } else { 0 };
         trace(30,played);
         trace(32,game.active().to_be_bytes()[0]);
         trace(33,game.active().to_be_bytes()[1]);
@@ -526,7 +542,7 @@ pub fn run() -> Result<(),()> {
         draw(video.memory_mut().map_err(|_| ())?,&mut pages[page],&mut cache,&game,table,initials,len,status);
         // If rendering did not cross a field edge, wait for one before
         // present() waits for the next. This caps fast frames at 30 Hz on NTSC.
-        if played & 16 == 0 && unsafe { core::ptr::read_volatile(0xff03 as *const u8) } & 0x80 == 0 {
+        if unsafe { core::ptr::read_volatile(0xff03 as *const u8) } & 0x80 == 0 {
             critical::with(|_| unsafe { hardware::wait_for_vsync() });
         }
         while video.present().is_err() {}

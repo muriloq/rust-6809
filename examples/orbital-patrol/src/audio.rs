@@ -1,5 +1,5 @@
 //! Short DAC bursts leave the PIA available for keyboard scans and VSYNC.
-use coco_runtime::basic::Firmware;
+use coco_runtime::{basic::{Audio, Firmware}, critical};
 use crate::game::{Game, SHOT_SOUND, HIT_SOUND, ESCAPE_SOUND};
 
 unsafe extern "C" {
@@ -147,7 +147,6 @@ pub struct MenuMusic {
     bass: MusicVoice,
     lead: MusicVoice,
     packet: [u16; 4],
-    playing: bool,
     half: bool,
 }
 
@@ -155,26 +154,20 @@ impl MenuMusic {
     pub const fn new() -> Self {
         Self {
             bass: MusicVoice::new(), lead: MusicVoice::new(),
-            packet: [0; 4], playing: false, half: false,
+            packet: [0; 4], half: false,
         }
     }
 
-    pub fn stop(&mut self) {
-        self.playing = false;
-    }
-
-    fn rewind(&mut self) {
+    pub fn rewind(&mut self) {
         let split = usize::from(u16::from_be_bytes([MARS[0], MARS[1]]));
         self.bass.rewind(2);
         self.lead.rewind(2 + split);
         self.packet = [0x4000, 0x4000, 0, 0];
         self.half = false;
-        self.playing = true;
     }
 
     #[inline(never)]
-    pub fn tick(&mut self, firmware: &mut Firmware) -> u8 {
-        if !self.playing { self.rewind(); }
+    pub fn tick(&mut self, _: &mut Audio<'_>) {
         if !self.half {
             if !self.bass.update() || !self.lead.update() {
                 self.rewind();
@@ -187,9 +180,8 @@ impl MenuMusic {
             }
         }
         self.half = !self.half;
-        let _dac = firmware.audio();
-        // The mixer only reads the two steps and updates their two phases.
-        unsafe { orbital_menu_mix(self.packet.as_mut_ptr()); }
-        16
+        // The guard keeps the analog mux selected across input scans.
+        // With interrupts masked the mixer owns the field sync flag.
+        critical::with(|_| unsafe { orbital_menu_mix(self.packet.as_mut_ptr()); });
     }
 }

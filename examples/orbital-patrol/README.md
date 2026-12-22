@@ -66,9 +66,11 @@ the end of the route. Both use four animation frames while the game keeps tickin
 
 The title and Game Over screens both loop *Mars, the Bringer of War*. The
 two-voice DAC arrangement follows the full 6:28 MIDI timeline with a bass
-ostinato and a melodic voice. It uses the Goblin duration-and-phase commands
-and 256-byte backward-copy format. Music playback pauses during gameplay and
-initials entry.
+ostinato and a melodic voice, with the original upper string octave in the
+opening. It uses the Goblin duration-and-phase commands and 256-byte
+backward-copy format. The menu mixer keeps the DAC connected across keyboard
+scans and uses field sync to pace the score. Music playback pauses during
+gameplay and initials entry.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”

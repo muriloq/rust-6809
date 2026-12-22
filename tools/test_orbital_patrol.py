@@ -90,13 +90,19 @@ def verify_menu_music(game, state):
     data = SCORE.read_bytes()
     split = 2 + int.from_bytes(data[:2], 'big')
     bass = unpack_voice(data[2:split])
+    lead = unpack_voice(data[split:])
     intro_frames, first_step = bass[0], int.from_bytes(bass[4:6], 'big')
+    assert lead[0] == intro_frames
+    first_lead = int.from_bytes(lead[4:6], 'big')
     elapsed = []
     for row in range(intro_frames * 2 + 1):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
         packet = remote.read(remote.registers()['x'], 8)
-        assert int.from_bytes(packet[4:6], 'big') == (0 if row < intro_frames * 2 else first_step), packet.hex()
+        assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
+        expected = (0, 0) if row < intro_frames * 2 else (first_step, first_lead)
+        actual = int.from_bytes(packet[4:6], 'big'), int.from_bytes(packet[6:8], 'big')
+        assert actual == expected, (packet.hex(), expected)
         if row == intro_frames * 2:
             assert remote.command('Z2,ff20,1') == 'OK'
             samples, cycles = [], []
@@ -114,6 +120,14 @@ def verify_menu_music(game, state):
         assert frame[0] == state and frame[30] == 16, frame.hex()
         elapsed.append(delta_cycles(before,ticks(remote)))
     assert 28500 < statistics.median(elapsed) < 31500, elapsed
+    # A burst-by-burst mixer clicks when it disconnects and reconnects the
+    # DAC. Across steady menu updates the audio-gate register stays untouched.
+    assert remote.command('Z2,ff23,1') == 'OK'
+    try:
+        game.presented()
+        game.presented()
+    finally:
+        remote.command('z2,ff23,1')
     return elapsed
 
 
@@ -204,7 +218,7 @@ def main():
         ship_pose=frame[23]
         assert ship_pose == 2,frame.hex()
         stride = ship_width//4
-        offset = (40 + ship_pose) * 16 * stride
+        offset = (36 + ship_pose) * 16 * stride
         ship = art[offset:offset+16*stride]
         video=remote.read(front(remote),6144)
         for y in range(16*repeat):

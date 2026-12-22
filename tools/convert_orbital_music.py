@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIDI = ROOT / 'examples/sprites/Mars-The-Bringer-Of-War.mid'
 SCORE = ROOT / 'examples/orbital-patrol/generated/mars.bin'
 FRAME_HZ = 15
-SAMPLE_HZ = 894886 / 180
+SAMPLE_HZ = 894886 / 176
 
 
 def arrange(midi, read_events):
@@ -22,6 +22,7 @@ def arrange(midi, read_events):
     tempo, elapsed, previous = 500_000, 0, 0
     frames = []
     chord = (None, None)
+    brass_entry = next((tick for tick, status, data in events if status == 0x91 and data[1]), ending)
 
     def advance(tick):
         nonlocal elapsed, previous
@@ -51,6 +52,11 @@ def arrange(midi, read_events):
                      if active[channel]), None)
         lead = next((max(active[channel]) for channel in (1, 2, 4, 6, 3, 8)
                      if active[channel]), None)
+        if tick < brass_entry and active[0]:
+            # The opening is the string ostinato in octaves. Keep its
+            # upper register alongside the low timpani rather than waiting
+            # for the first horn phrase before using the second voice.
+            lead = max(active[0])
         chord = bass, lead if lead != bass else None
     advance(ending)
     return frames

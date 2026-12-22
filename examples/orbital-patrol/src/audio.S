@@ -23,23 +23,36 @@ orbital_pcm_burst:
         rts
 
 /* X: two mutable 16-bit phases followed by two big-endian phase increments.
- * One menu burst fits inside two NTSC fields, including the next key scan. */
+ * Mix until the second field edge. U bounds the wait if FS is absent. */
 .section .text.orbital_menu_mix,"ax",@progbits
 .globl orbital_menu_mix
 orbital_menu_mix:
         pshs u
-        leas -2,s
+        leas -4,s
+        lda $ff03
+        anda #$3f
+        sta 2,s
+        anda #$3c
+        ora #4
+        sta $ff03
+        tst $ff02
+        lda #2
+        sta 3,s
         lda $ff20
         anda #3
         sta 1,s
-        ldu #124
+        ldu #240
 .Lmenu_sample:
         ldd ,x
         addd 4,x
         std ,x
         bpl .Lbass_positive
         coma
+        bra .Lbass_folded
 .Lbass_positive:
+        nop
+        bra .Lbass_folded
+.Lbass_folded:
         lsra
         lsra
         lsra
@@ -49,22 +62,34 @@ orbital_menu_mix:
         std 2,x
         bpl .Llead_positive
         coma
+        bra .Llead_folded
 .Llead_positive:
-        lsra
+        nop
+        bra .Llead_folded
+.Llead_folded:
         lsra
         lsra
         adda ,s
-        adda #16
+        adda #8
         lsla
         lsla
         ora 1,s
         sta $ff20
-        ldb #17
+        tst $ff03
+        bpl .Lmenu_delay_init
+        tst $ff02
+        dec 3,s
+        beq .Lmenu_done
+.Lmenu_delay_init:
+        ldb #13
 .Lmenu_delay:
         decb
         bne .Lmenu_delay
         leau -1,u
         cmpu #0
         bne .Lmenu_sample
-        leas 2,s
+.Lmenu_done:
+        lda 2,s
+        sta $ff03
+        leas 4,s
         puls u,pc
