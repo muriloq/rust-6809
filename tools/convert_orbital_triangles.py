@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Convert the Holst arrangement into six independent triangle-wave parts."""
+
+from collections import Counter
+from itertools import groupby
+from pathlib import Path
+from runpy import run_path
+
+ROOT = Path(__file__).resolve().parents[1]
+MIDI = ROOT / 'examples/sprites/mars-the-bringer-of-war-gustav-holst-mars.mid'
+OUTPUT = ROOT / 'examples/orbital-patrol/generated/mars-triangles.bin'
+# Violin I, Violin II, viola, cello, contrabass and acoustic bass patches.
+PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (10, 11, 12), (13,), (14, 15))
+ROW_HZ = 15
+SAMPLE_CYCLES = 342
+SAMPLE_HZ = 894886 / SAMPLE_CYCLES
+
+
+def arrange(midi_events):
+    division, ending, events = midi_events(MIDI.read_bytes())
+    held = [Counter() for _ in range(16)]
+    tempo, previous, elapsed = 500_000, 0, 0
+    row = (0,) * len(PARTS)
+    score = []
+
+    def advance(tick):
+        nonlocal previous, elapsed
+        elapsed += (tick - previous) * tempo
+        previous = tick
+        denominator = division * 1_000_000
+        end = (elapsed * ROW_HZ + denominator // 2) // denominator
+        score.extend([row] * (end - len(score)))
+
+    for tick, group in groupby(events, key=lambda event: event[0]):
+        advance(tick)
+        for _, tag, data in group:
+            if tag == 0xff:
+                tempo = int.from_bytes(data, 'big')
+            elif tag >> 4 in (8, 9):
+                note, velocity = data
+                notes = held[tag & 15]
+                if tag >> 4 == 9 and velocity:
+                    notes[note] += 1
+                elif notes[note] > 1:
+                    notes[note] -= 1
+                else:
+                    notes.pop(note, None)
+        row = tuple((max if i < 3 else min)(
+            (note for channel in channels for note in held[channel]), default=0)
+            for i, channels in enumerate(PARTS))
+    advance(ending)
+    return score
+
+
+def packed(score):
+    runs = []
+    for voice in zip(*score, strict=True):
+        part = []
+        for note, same in groupby(voice):
+            fields = sum(1 for _ in same) * (60 // ROW_HZ)
+            while fields:
+                count = min(255, fields)
+                part.append((count, note))
+                fields -= count
+        assert any(note for _, note in part)
+        runs.append(part)
+    index = {pair: i for i, pair in enumerate(dict.fromkeys(
+        [(0, 0), *(pair for voice in runs for pair in voice)]))}
+    assert len(index) <= 256
+    dictionary = bytes(value for pair in index for value in pair).ljust(512, b'\0')
+    notes = {note for _, note in index}
+    steps = [0] + [round(65536 * 440 * 2 ** ((note - 69) / 12) / SAMPLE_HZ)
+                   if note in notes else 0
+                   for note in range(1, 128)]
+    assert max(steps) < 32768, 'a note exceeds the DAC Nyquist frequency'
+    table = b''.join(step.to_bytes(2, 'big') for step in steps)
+    pointers = bytearray()
+    stream = bytearray()
+    for voice in runs:
+        origin = (12 + len(dictionary) + len(table) + len(stream)).to_bytes(2, 'big')
+        pointers.extend(origin)
+        stream.extend(index[pair] for pair in voice)
+        stream.extend(b'\0' + origin)
+    return pointers + dictionary + table + stream
+
+
+if __name__ == '__main__':
+    events = run_path(str(ROOT.parent / 'ebdt/CoCo/port/midi_sg24.py'))['midi_events']
+    score = arrange(events)
+    data = packed(score)
+    OUTPUT.write_bytes(data)
+    print(f'{len(score) / ROW_HZ:.1f} seconds, {len(data)} bytes, six parts')

@@ -35,14 +35,13 @@ def raster_phases(path, bitmap):
         assert b''.join(rows[144:]) == bitmap[144*32:192*32], 'PMODE 4 footer moved'
         for y in range(144,192):
             row = field[y*TRACE_RECORD:(y+1)*TRACE_RECORD]
-            assert set(row[1:121]) == set(row[635:745]) == {8}, ('overscan', y)
-            # The right strobe can leave one white pixel immediately past
-            # the picture. The entire active footer must match its pixels.
-            assert set(row[633:635]) <= {4, 8}, ('right edge', y)
+            assert set(row[1:121]) == set(row[633:745]) == {8}, ('overscan', y)
             packed = bytes(32) if y in (144,145,191) else b'\0' + rows[y][1:]
             expected = bytes(4 if byte & (128 >> bit) else 8
                              for byte in packed for bit in range(8) for _ in range(2))
-            assert row[121:633] == expected, ('active footer pixels', y)
+            assert row[121:629] == expected[:-4], ('active footer pixels', y)
+            # The A/G transition may shade the last two active pixels.
+            assert set(row[629:633]) <= {8, 10}, ('right edge', y)
         seam = field[143*TRACE_RECORD+121:143*TRACE_RECORD+633]
         assert not set(seam) & {9, 10}, 'colored seam above footer'
     assert set(phases) == {0,1}, phases
@@ -76,6 +75,7 @@ def main():
     labels = symbols(args.build/'game/program.map')
     manifest = json.loads((args.build / "manifest.json").read_text())
     mode = manifest["mode"]
+    triangle = manifest.get("triangle_music", False)
     ship_y = 162 - max(32, 16 * manifest["sprite_row_repeat"])
     with CoCo(disk,args.output/'xroar.log','decb',pseudo_regs=True) as machine:
         remote = machine.remote
@@ -103,8 +103,8 @@ def main():
             samples.append(remote.registers()['a'] >> 2)
             writes.append(ticks(remote))
         cadence = [delta_cycles(a,b) for a,b in zip(writes,writes[1:])]
-        assert len(set(samples)) >= 5 and statistics.median(cadence) == 285, (samples,cadence)
-        # A new score event can retrigger all three voices. Verify every
+        assert len(set(samples)) >= 5 and statistics.median(cadence) == (342 if triangle else 285), (samples,cadence)
+        # A new score event can update several voices. Verify every
         # field across score boundaries, including the wrap in a long run.
         remote.until(intro['orbital_opening_field'])
         phase = remote.read(intro['orbital_opening_delay'], 1)[0]
@@ -114,7 +114,7 @@ def main():
             now = ticks(remote)
             period = delta_cycles(previous, now)
             expected = interval[(i + phases.index(phase)) % 2]
-            assert abs(period - expected) <= 2, ('drumline raster drift', i, period, expected)
+            assert abs(period - expected) <= 2, ('score raster drift', i, period, expected)
             previous = now
         fetched_phases = raster_phases(raster, bitmap) if args.raster_verify else None
         if args.input == 'space':
@@ -123,16 +123,23 @@ def main():
             button = 1 if args.input == 'right-fire' else 2
             assert not monitor(remote,f'input buttons {button}')
         remote.until(labels['_start'])
+        regs = remote.registers()
+        assert regs['sam'] & 7 == 0 and ((regs['sam'] >> 3) & 127)*512 == 0x0e00
+        assert remote.read(0x0e00,512) == bytes([0x80])*512
         game = Session(remote,labels,32 if mode.startswith('sg24') else 16)
         assert game.presented()[0] == TITLE
         remote.until(labels['orbital_menu_mix'])
-        handoff = remote.read(0x4c60, 11)
-        assert handoff[0] == 0
-        packet = remote.read(remote.registers()['x'], 10)
-        for i, base in enumerate([labels['orbital_drum_samples']]*3 + [labels['orbital_drum_score']]):
-            assert int.from_bytes(packet[2*i:2*i+2], 'big') - base == int.from_bytes(handoff[1+2*i:3+2*i], 'big')
-        assert packet[8] == handoff[9] and packet[9] == handoff[10] | 0x80
-        assert int.from_bytes(handoff[7:9], 'big') >= 2
+        if triangle:
+            handoff = remote.read(0x4c50, 43)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 42)
+        else:
+            handoff = remote.read(0x4c60, 11)
+            assert handoff[0] == 0
+            packet = remote.read(remote.registers()['x'], 10)
+            for i, base in enumerate([labels['orbital_drum_samples']]*3 + [labels['orbital_drum_score']]):
+                assert int.from_bytes(packet[2*i:2*i+2], 'big') - base == int.from_bytes(handoff[1+2*i:3+2*i], 'big')
+            assert packet[8] == handoff[9] and packet[9] == handoff[10] | 0x80
+            assert int.from_bytes(handoff[7:9], 'big') >= 2
         assert game.presented()[0] == TITLE
         if args.input == 'space':
             key(remote,32,0)

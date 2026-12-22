@@ -85,33 +85,39 @@ class Session:
         return self.step()
 
 
-def verify_menu_music(game, state):
+def verify_menu_music(game, state, triangle):
     remote = game.remote
     data = SCORE.read_bytes()
-    base = game.labels['orbital_drum_score']
-    bank = game.labels['orbital_drum_samples']
+    if not triangle:
+        base = game.labels['orbital_drum_score']
+        bank = game.labels['orbital_drum_samples']
     elapsed = []
     for row in range(6):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
-        packet = remote.read(remote.registers()['x'], 10)
+        packet = remote.read(remote.registers()['x'], 42 if triangle else 10)
         assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
         if row == 0:
-            assert int.from_bytes(packet[6:8], 'big') == base
-            assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
-            assert packet[8] == 1 and data[256] != 0
+            if triangle:
+                assert packet[6::7] == bytes([1])*6
+                assert len(set(packet[i:i+2] for i in range(4,42,7))) == 6
+            else:
+                assert int.from_bytes(packet[6:8], 'big') == base
+                assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
+                assert packet[8] == 1 and data[256] != 0
             samples, cycles = [], []
-            for _ in range(64):
+            for _ in range(32 if triangle else 64):
                 remote.until(game.labels['orbital_menu_sample'])
                 samples.append(remote.registers()['a'] >> 2)
                 cycles.append(ticks(remote))
             periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]
             assert len(set(samples)) > 6 and max(samples) < 64, samples
-            assert statistics.median(periods) == SAMPLE_CYCLES, periods
+            assert statistics.median(periods) == (342 if triangle else SAMPLE_CYCLES), periods
         frame = game.presented()
         assert frame[0] == state and frame[30] == 16, frame.hex()
         elapsed.append(delta_cycles(before,ticks(remote)))
-    assert 28500 < statistics.median(elapsed) < 31500, elapsed
+    target = 14934 if triangle else 29868
+    assert abs(statistics.median(elapsed)-target) < 1600, elapsed
     # A burst-by-burst mixer clicks when it disconnects and reconnects the
     # DAC. Across steady menu updates the audio-gate register stays untouched.
     assert remote.command('Z2,ff23,1') == 'OK'
@@ -132,6 +138,7 @@ def main():
     args.output.mkdir(parents=True,exist_ok=False)
     manifest = json.loads((args.build/'manifest.json').read_text())
     mode = manifest['mode']
+    triangle = manifest.get('triangle_music', False)
     sg = mode.startswith('sg24')
     repeat = manifest['sprite_row_repeat']
     ship_width = 32 if sg else 16
@@ -165,7 +172,7 @@ def main():
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
         idle_gate = remote.read(0xff23, 1)[0] & 0x38
-        title_music = verify_menu_music(game, TITLE)
+        title_music = verify_menu_music(game, TITLE, triangle)
         if mode == 'pmode4':
             assert 0xaa in title[43*32:50*32]
         if sg:
@@ -437,8 +444,8 @@ def main():
                 assert pixels == {0,pair}, (start,pixels)
         (args.output/'over.pmode3').write_bytes(over)
         print('Game Over and save status verified',flush=True)
-        over_music = verify_menu_music(game, OVER)
-        progress.append('Mars drumline PCM on title and Game Over')
+        over_music = verify_menu_music(game, OVER, triangle)
+        progress.append('Mars triangle voices on title and Game Over' if triangle else 'Mars drumline PCM on title and Game Over')
         key(remote,113)
         assert remote.command('Z2,4c40,1') == 'OK'
         remote.command('c')

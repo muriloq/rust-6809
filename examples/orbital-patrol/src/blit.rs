@@ -1,6 +1,6 @@
 //! The sprite benchmark's packed word copies, used for a flat background.
 //! Sprites draw before projectiles; transparency for hits uses Frame::pixel.
-use crate::game::{SG, Point, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH};
+use crate::game::{SG, Point, SHIP_HEIGHT, SHIP_WIDTH};
 use crate::screen;
 
 unsafe extern "C" {
@@ -15,6 +15,7 @@ unsafe extern "C" {
     fn sprite_words_16(packet:*const u8);
     fn sprite_clear_rect(packet:*const u8);
     fn sprite_clear_rect_stack(packet:*const u8);
+    fn orbital_sprite_overlay(packet:*const u8);
     fn orbital_copy_rows(packet:*const u8);
 }
 
@@ -89,37 +90,21 @@ pub fn aligned(memory:&mut[u8], data:&[u8], at:Point, width:u8, overlap:bool) {
     let offset = at.y as usize * 32 + at.x as usize / 4;
     let stride = usize::from(width / 4);
     let rows = data.len() / stride;
-    if overlap {
-        for (row, packed) in data.chunks_exact(stride).enumerate() {
-            let offset = offset + row * usize::from(ROW_REPEAT) * 32;
-            for (column, &source) in packed.iter().enumerate() {
-                if source == screen::BACKGROUND { continue; }
-                for line in 0..usize::from(ROW_REPEAT) {
-                    let target = &mut memory[offset + line * 32 + column];
-                    *target = overlay(*target, source);
-                }
-            }
-        }
-        return;
-    }
     let [d0,d1]=((memory.as_mut_ptr() as u16)+offset as u16).to_be_bytes();
     let [s0,s1]=(data.as_ptr() as u16).to_be_bytes();
+    if overlap {
+        let packet = [d0,d1,s0,s1,stride as u8,rows as u8];
+        // Each packed source row and its repeated destinations fit the
+        // aligned rectangle calculated by the game.
+        unsafe { orbital_sprite_overlay(packet.as_ptr()); }
+        return;
+    }
     let packet=[d0,d1,s0,s1,rows as u8];
     unsafe {
         if width == 8 { sprite_words_2(packet.as_ptr()); }
         else if width == 32 { sprite_words_8(packet.as_ptr()); }
         else if SG { sprite_words_16(packet.as_ptr()); }
         else { sprite_words_4(packet.as_ptr()); }
-    }
-}
-
-fn overlay(target: u8, source: u8) -> u8 {
-    if screen::SG {
-        // The foreground sprite picks the shared color; both retain occupancy.
-        source | (target & 15)
-    } else {
-        let bits = (source | (source >> 1)) & 0x55;
-        (target & !(bits | (bits << 1))) | source
     }
 }
 

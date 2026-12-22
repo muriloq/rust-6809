@@ -55,11 +55,65 @@ def shield(sg, pm4, phase):
             yield f'        lda {offset},x\n        anda #{clear}\n        ora #{ink}\n        sta {offset},x\n'
 
 
+def overlap(sg, repeat):
+    yield """
+.section .text.orbital_sprite_overlay,"ax",@progbits
+.globl orbital_sprite_overlay
+orbital_sprite_overlay:
+        pshs y,u
+        ldu ,x
+        ldy 2,x
+        ldd 4,x
+        pshs a,b
+"""
+    yield """        leas -1,s
+.Lsprite_row:
+        lda 1,s
+        sta ,s
+.Lsprite_cell:
+        lda ,y+
+"""
+    if sg:
+        yield '        cmpa #$80\n'
+    yield '        beq .Lsprite_next\n        pshs a\n'
+    if not sg:
+        yield """        tfr a,b
+        lsrb
+        orb ,s
+        andb #$55
+        pshs b
+        lslb
+        orb ,s
+        comb
+        stb ,s
+"""
+    for row in range(repeat):
+        yield f'        lda {row*32},u\n'
+        yield '        anda #15\n        ora ,s\n' if sg else '        anda ,s\n        ora 1,s\n'
+        yield f'        sta {row*32},u\n'
+    yield f'        leas {1 if sg else 2},s\n'
+    yield f"""
+.Lsprite_next:
+        leau 1,u
+        dec ,s
+        bne .Lsprite_cell
+        ldb 1,s
+        negb
+        leau {repeat*32},u
+        leau b,u
+        dec 2,s
+        bne .Lsprite_row
+        leas 3,s
+        puls u,y,pc
+"""
+
+
 def main():
-    mode, assembler, bitmap = sys.argv[1:]
+    mode, assembler, bitmap, repeat = sys.argv[1:]
     sg, pm4 = mode.startswith('sg24'), mode == 'pmode4'
     Path(bitmap).write_bytes(earth(sg, pm4))
     with Path(assembler).open('a') as out:
+        out.writelines(overlap(sg, int(repeat)))
         for phase in range(2 if sg else 4):
             name = f'orbital_shield_{phase}'
             out.write(f'\n.section .text.{name},"ax",@progbits\n.globl {name}\n{name}:\n')

@@ -70,7 +70,7 @@ wave restores four energy for each enemy destroyed, up to 24 per wave and
 100 total. The bonus counter and bar advance one point at a time with a
 rising recharge tone. The new segment is yellow in PMODE 3 and SG24 and
 white in PMODE 4.
-A rising sequence of DAC notes follows the remaining route of the lead enemy.
+Short rising DAC cues follow the remaining route of the lead enemy.
 Autofire is silent. Destroying an enemy and letting one escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
@@ -80,8 +80,18 @@ using three lanes of sampled percussion. When the cover advances to the
 score menu, it passes along the row countdown and the PCM playback cursors.
 The cover places the cropped Wobblemode scene above a PMODE 4 footer with an
 artifact-color title and the 40-column console's 5×7 lettering. A raster
-strobe keeps the side borders black. The DAC holds its last sample during
-the footer strobe. The menu keeps the DAC connected across keyboard scans.
+strobe blanks the overscan. The DAC holds its last sample during the footer
+strobe. A black video page covers the loader handoff, then the prepared
+title is selected at VSYNC. The menu keeps the DAC connected across keyboard
+scans.
+
+Build with `--triangle-music` to try
+`mars-the-bringer-of-war-gustav-holst-mars.mid` in the cover, title and
+Game Over. The six triangle oscillators represent Violin I, Violin II,
+viola, cello, contrabass and acoustic bass. Each part keeps one note at a
+time, preserving the highest held string notes and lowest held bass notes.
+The opening passes all six oscillator phases and score cursors to the title.
+The game continues to use the regular effect sounds.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”
@@ -131,6 +141,7 @@ signed deltas from the packed paths and does no floating-point work per frame.
 ```sh
 # The MIDI converter reuses the sibling EBDT checkout's Standard MIDI reader.
 python3 tools/convert_orbital_music.py
+python3 tools/convert_orbital_triangles.py
 .tools/venv/bin/python tools/convert_orbital_opening.py
 .tools/venv/bin/python tools/convert_orbital_routes.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib

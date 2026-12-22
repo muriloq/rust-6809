@@ -9,11 +9,11 @@ unsafe extern "C" {
 const SIZE: usize = 48;
 const STEPS: [u16; 8] = [18, 21, 24, 28, 32, 38, 45, 53];
 
-const fn tone(step: u16) -> [u8; SIZE + 1] {
-    let mut bytes = [0; SIZE + 1];
+const fn tone<const N: usize>(step: u16) -> [u8; N] {
+    let mut bytes = [0; N];
     let mut phase = 0u16;
     let mut i = 0;
-    while i < SIZE {
+    while i < N - 1 {
         phase += step;
         bytes[i] = if phase & 128 == 0 { 38 } else { 26 };
         i += 1;
@@ -39,7 +39,11 @@ const fn effect(kind: u8) -> [u8; SIZE + 1] {
     bytes
 }
 
-static NOTES: [[u8; SIZE + 1]; 8] = [
+static RECHARGE: [[u8; SIZE + 1]; 8] = [
+    tone(STEPS[0]), tone(STEPS[1]), tone(STEPS[2]), tone(STEPS[3]),
+    tone(STEPS[4]), tone(STEPS[5]), tone(STEPS[6]), tone(STEPS[7]),
+];
+static ENEMY_NOTES: [[u8; 19]; 8] = [
     tone(STEPS[0]), tone(STEPS[1]), tone(STEPS[2]), tone(STEPS[3]),
     tone(STEPS[4]), tone(STEPS[5]), tone(STEPS[6]), tone(STEPS[7]),
 ];
@@ -62,10 +66,16 @@ impl Sound {
         if game.sound == 0 && note.is_none() { return 0; }
         let _dac = firmware.audio();
         // The guard owns and restores the analog mux. Each buffer contains
-        // 48 valid 6-bit samples followed by a zero terminator.
+        // a bounded run of 6-bit samples followed by a zero terminator.
         if let Some(pitch) = note {
-            unsafe { orbital_pcm_burst(NOTES[usize::from(pitch)].as_ptr()); }
-            self.last_note = Some(pitch);
+            let pitch = usize::from(pitch);
+            let pcm = if game.state == crate::game::State::Refill {
+                RECHARGE[pitch].as_ptr()
+            } else {
+                ENEMY_NOTES[pitch].as_ptr()
+            };
+            unsafe { orbital_pcm_burst(pcm); }
+            self.last_note = note;
         }
         for (flag, pcm) in [(HIT_SOUND, &HIT), (ESCAPE_SOUND, &ESCAPE),
                             (SHIELD_SOUND, &SHIELD), (DEATH_SOUND, &DEATH)] {
@@ -83,13 +93,15 @@ unsafe extern "C" {
     fn orbital_menu_mix(packet: *mut u16);
 }
 
-pub struct MenuMusic([u16; 5]);
+const MENU_WORDS: usize = if cfg!(feature = "triangle-music") { 21 } else { 5 };
+
+pub struct MenuMusic([u16; MENU_WORDS]);
 
 impl MenuMusic {
-    pub const fn new() -> Self { Self([0; 5]) }
+    pub const fn new() -> Self { Self([0; MENU_WORDS]) }
 
     pub fn prepare(&mut self) {
-        // The native sequencer owns five words for the lifetime of this call.
+        // The native sequencer owns the whole packet for the lifetime of this call.
         unsafe { orbital_menu_prepare(self.0.as_mut_ptr()); }
     }
 

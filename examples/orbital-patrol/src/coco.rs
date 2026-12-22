@@ -482,12 +482,11 @@ pub fn run() -> Result<(),()> {
         unsafe { core::slice::from_raw_parts_mut(address as *mut u8,6144) }
     });
     let from_save = mailbox::command() == mailbox::OVER;
-    if !from_save { front.fill(screen::BACKGROUND); }
-    back.fill(screen::BACKGROUND);
-    let mut video = unsafe {
-        DoubleBuffer::claim(screen::MODE, front, back, VideoState::BASIC,
-                            Machine::Coco12, screen::CONFIG)
-    }.map_err(|_| ())?;
+    // Both sequencers publish this marker only on a successful cover exit.
+    let from_cover = unsafe {
+        core::ptr::read_volatile(0x4c60 as *const u8) == 0xa5 ||
+        core::ptr::read_volatile(0x4c50 as *const u8) == 0xa5
+    };
     let mut pages = [Page::default();2];
     let mut cache = Cache::new();
     let mut sound = Sound::new();
@@ -500,6 +499,19 @@ pub fn run() -> Result<(),()> {
         game.energy = 0;
     }
     let status = mailbox::status();
+    let (front, back) = if from_cover {
+        draw(back, &mut pages[0], &mut cache, &game, table, *b"___", 0, status);
+        (back, front)
+    } else {
+        if !from_save { front.fill(screen::BACKGROUND); }
+        back.fill(screen::BACKGROUND);
+        (front, back)
+    };
+    let mut video = critical::with(|_| unsafe {
+        while from_cover && !hardware::wait_for_vsync() {}
+        DoubleBuffer::claim(screen::MODE, front, back, VideoState::BASIC,
+                            Machine::Coco12, screen::CONFIG)
+    }).map_err(|_| ())?;
     mailbox::set_command(0);
     let mut initials = *b"___";
     let mut len = 0;
@@ -554,8 +566,8 @@ pub fn run() -> Result<(),()> {
                     while video.present().is_err() {}
                     // The disk loader can use the second page. Park the
                     // saving screen in the first page before returning.
-                    if video.back_index() == 0 {
-                        let (front,back)=video.pages().map_err(|_| ())?;
+                    let (front, back) = video.pages().map_err(|_| ())?;
+                    if front.as_ptr() as u16 != 0x0e00 {
                         blit::copy_rows(front,back,0,192);
                         while video.present().is_err() {}
                     }

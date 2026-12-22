@@ -23,6 +23,9 @@ orbital_pcm_burst:
         rts
 
 
+#ifdef ORBITAL_TRIANGLES
+#include "triangle_menu.inc"
+#else
 /* X is an exclusive ten-byte packet. The opening publishes score-relative
  * cursors in low RAM because the two overlays link the same assets at
  * different addresses. The title consumes the handoff at most once. */
@@ -105,3 +108,4 @@ orbital_menu_sample:
 .set orbital_drum_score, .Ldrum_score
 .set orbital_drum_samples, .Ldrum_samples
         drum_data
+#endif

@@ -2,6 +2,18 @@
  * Jonassen. Audio runs in bounded five-HS groups in the foreground; no
  * interrupt handler or firmware call can delay a video mode write. */
 
+/* The address-dependent SAM rate advances the PIA write at the
+ * right edge without speeding the RAM instruction fetches. Restore
+ * the ordinary rate before the next horizontal sync. */
+.macro right_border_strobe
+        .rept 5
+        nop
+        .endr
+        sta <$d7
+        stb <$22
+        sta <$d6
+.endm
+
 .section .text,"ax",@progbits
 .globl orbital_opening, orbital_opening_field, orbital_opening_buttons
 .globl orbital_opening_audio, orbital_opening_split, orbital_opening_note
@@ -64,12 +76,22 @@ orbital_opening:
         clr <$c0
         sta <$c3
         sta <$c5
+        ldu #$0e00
+        lda #$80
+.Lblack_page:
+        sta ,u+
+        cmpu #$1000
+        bne .Lblack_page
         lda .Lsg
         sta <$22
         ldx #.Ldrums
+#ifdef ORBITAL_TRIANGLES
+        lbsr .Ltriangle_reset
+#else
         lbsr .Ldrum_reset
         lbsr .Ldrum_frame
         inc 9,x                /* The first field already has its row. */
+#endif
         lda #1
         sta .Lheld
         lda #68
@@ -82,6 +104,24 @@ orbital_opening_fsync:
         sta <$c4
         lda .Lsg
         sta <$22
+#ifdef ORBITAL_TRIANGLES
+        /* Each voice has its own slot in vertical blank. */
+        leay ,x
+        lda #6
+        sta .Lvoices_left
+.Lvoice_slot:
+        tst <$00
+        sync
+        tst <$00
+        lbsr .Ltriangle_lane
+        tst <$00
+        sync
+        leay 7,y
+        dec .Lvoices_left
+        bne .Lvoice_slot
+        ldb orbital_opening_delay
+        subb #24
+#else
         /* Score rows are serviced between two HS edges in vertical blank.
          * Match the work and idle paths so the second SYNC always takes
          * the same edge. The remaining delay still lands on the SAM phase. */
@@ -93,10 +133,15 @@ orbital_opening_fsync:
         sync
         ldb orbital_opening_delay
         subb #5                /* HS edges spent in the score slot. */
+#endif
         lbsr .Lsegment
         sta <$c5
 orbital_opening_field:
+#ifdef ORBITAL_TRIANGLES
+        ldb #213
+#else
         ldb #212
+#endif
         subb orbital_opening_delay
         lbsr .Lsegment
 orbital_opening_split:
@@ -160,16 +205,10 @@ orbital_opening_split:
         tst <$00
         leay -1,y
         beq .Lfooter_last
-        .rept 7
-        nop
-        .endr
-        stb <$22
+        right_border_strobe
         bra .Lfooter_sync
 .Lfooter_last:
-        .rept 7
-        nop
-        .endr
-        stb <$22
+        right_border_strobe
 
         lda #$ff
         sta <$02
@@ -199,7 +238,9 @@ orbital_opening_buttons:
 
 .Lopening_exit:
         /* Hand the title the row state for the next field. */
+#ifndef ORBITAL_TRIANGLES
         lbsr orbital_opening_note
+#endif
         lbsr .Lexport_drums
         lda .Lold_gate
         sta <$23
@@ -215,44 +256,62 @@ orbital_opening_buttons:
         sta <$20
         lda .Lold_da
         sta <$21
+        /* A reserved 512-byte SG4 page gives the BASIC loader a black
+         * display while it transfers control to the Rust title. */
+        lda .Lborder
+        sta <$22
         clr <$c0
         clr <$c2
         clr <$c4
-        clr <$c6
+        sta <$c7
         sta <$c9
-        clr <$ca
+        sta <$cb
         clr <$cc
         clr <$ce
         clr <$d0
         clr <$d2
         puls d
-        sta <$22
         stb <$02
         puls d
         sta <$01
         stb <$03
         puls u,y,x,dp,cc,pc
 
-/* Five horizontal edges per ordinary sample. The mixer and padding
+/* Five horizontal edges per drum sample or six per triangle sample.
+ * The mixer and padding
  * consume between three and four full scanlines after the first edge.
- * Acknowledging the pending flag then leaves the fifth edge to SYNC.
+ * Acknowledge the pending flag before the final edge of the group.
  * Leave up to five plain edges to keep the video endpoint independent
  * of the number of sample groups. */
 .Lsegment:
         stb .Lsegment_left
 .Lgroups:
+#ifdef ORBITAL_TRIANGLES
+        cmpb #7
+        blo .Ltail_edges
+        subb #6
+#else
         cmpb #6
         blo .Ltail_edges
         subb #5
+#endif
         stb .Lsegment_left
         tst <$00
         sync
         tst <$00
+#ifdef ORBITAL_TRIANGLES
+        lbsr .Ltriangle_mix
+#else
         lbsr .Ldrum_mix
+#endif
         ora .Ldac_low
 orbital_opening_audio:
         sta <$20
+#ifdef ORBITAL_TRIANGLES
+        .rept 2
+#else
         .rept 23
+#endif
         nop
         .endr
         tst <$00
@@ -266,6 +325,22 @@ orbital_opening_audio:
         bne .Ltail_edges
         rts
 
+#ifdef ORBITAL_TRIANGLES
+orbital_opening_note:
+.Lexport_drums:
+        leay ,x
+        ldu #TRIANGLE_HANDOFF+1
+        ldb #TRIANGLE_SIZE
+.Ltriangle_export:
+        lda ,y+
+        sta ,u+
+        decb
+        bne .Ltriangle_export
+        lda #$a5
+        sta TRIANGLE_HANDOFF
+        rts
+.Lvoices_left: .byte 0
+#else
 orbital_opening_note:
         dec 9,x
         beq .Lopening_advance
@@ -294,6 +369,7 @@ orbital_opening_note:
         sta DRUM_HANDOFF
         rts
 
+#endif
 .Lsg:           .byte 0
 .Lpm:           .byte 0
 .Lborder:       .byte 0
@@ -305,7 +381,15 @@ orbital_opening_note:
 orbital_opening_delay:        .byte 0
 .Lheld:         .byte 0
 .Lsegment_left: .byte 0
-.Ldrums:        .space 10
+.Ldrums:
+#ifdef ORBITAL_TRIANGLES
+        .space TRIANGLE_SIZE
+#define TRIANGLE_RASTER
+#include "triangle_track.inc"
+        triangle_data
+#else
+        .space 10
 #define DRUM_RASTER_TIMING
 #include "drum_track.inc"
         drum_data
+#endif
