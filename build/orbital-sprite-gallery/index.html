@@ -3,17 +3,18 @@
 <title>Orbital Patrol — Galeria de sprites</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101621;color:#e7eef9;font:16px system-ui,sans-serif}
-main{max-width:1600px;margin:auto;padding:24px}h1{font-size:2rem}p{color:#bdcbe0;line-height:1.6}
+main{max-width:2000px;margin:auto;padding:24px}h1{font-size:2rem}p{color:#bdcbe0;line-height:1.6}
 section{border-top:1px solid #415069;margin-top:32px;padding-top:16px}
 .comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.mode{background:#1c2636;border-radius:12px;padding:16px;overflow:auto}
-img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16px 0}
-.frames{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}figcaption{font-size:13px;margin-top:8px}
+.mode{background:#1c2636;border-radius:12px;padding:16px;min-width:0}
+img{image-rendering:pixelated;display:block;max-width:100%;height:auto}.animation{margin:16px 0}
+.frames{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;min-width:0;max-width:100%}figcaption{font-size:13px;margin-top:8px}
 .palette{margin-top:24px;border-top:1px solid #415069;padding-top:8px}
 .palette h4{margin:8px 0}.palette ul{display:flex;flex-wrap:wrap;gap:10px 16px;list-style:none;padding:0}
 .palette li{display:flex;align-items:center;gap:6px;font-size:13px}.palette code{color:#bdcbe0}
 .swatch{display:inline-block;width:20px;height:20px;border:1px solid #8290a5;flex-shrink:0}
-@media(max-width:1000px){.comparison{grid-template-columns:1fr}}
+@media(max-width:1900px){.comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:950px){.comparison{grid-template-columns:1fr}}
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
 <p>8 sprites · 29 quadros por modo · 116 quadros estáticos · 32 GIFs animados.
 Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3×. PMODE 4 exibido em células quadradas de cor: 16×16 (Dragon: 32×32).</p>
