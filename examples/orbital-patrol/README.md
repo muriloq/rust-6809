@@ -71,7 +71,7 @@ wave restores four energy for each enemy destroyed, up to 24 per wave and
 rising recharge tone. The new segment is yellow in PMODE 3 and SG24 and
 white in PMODE 4.
 A rising sequence of DAC notes follows the remaining route of the lead enemy.
-Firing, destroying an enemy and letting an enemy escape have distinct effects.
+Autofire is silent. Destroying an enemy and letting one escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 

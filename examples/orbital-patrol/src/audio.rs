@@ -1,6 +1,6 @@
 //! Short DAC bursts leave the PIA available for keyboard scans and VSYNC.
 use coco_runtime::{basic::{Audio, Firmware}, critical};
-use crate::game::{Game, SHOT_SOUND, HIT_SOUND, ESCAPE_SOUND, SHIELD_SOUND, DEATH_SOUND};
+use crate::game::{Game, HIT_SOUND, ESCAPE_SOUND, SHIELD_SOUND, DEATH_SOUND};
 
 unsafe extern "C" {
     fn orbital_pcm_burst(samples: *const u8);
@@ -45,7 +45,6 @@ static NOTES: [[u8; SIZE + 1]; 8] = [
 ];
 static SHIELD: [u8; SIZE + 1] = tone(72);
 static DEATH: [u8; SIZE + 1] = effect(DEATH_SOUND);
-static SHOT: [u8; SIZE + 1] = effect(SHOT_SOUND);
 static HIT: [u8; SIZE + 1] = effect(HIT_SOUND);
 static ESCAPE: [u8; SIZE + 1] = effect(ESCAPE_SOUND);
 
@@ -68,7 +67,7 @@ impl Sound {
             unsafe { orbital_pcm_burst(NOTES[usize::from(pitch)].as_ptr()); }
             self.last_note = Some(pitch);
         }
-        for (flag, pcm) in [(SHOT_SOUND, &SHOT), (HIT_SOUND, &HIT), (ESCAPE_SOUND, &ESCAPE),
+        for (flag, pcm) in [(HIT_SOUND, &HIT), (ESCAPE_SOUND, &ESCAPE),
                             (SHIELD_SOUND, &SHIELD), (DEATH_SOUND, &DEATH)] {
             if game.sound & flag != 0 {
                 unsafe { orbital_pcm_burst(pcm.as_ptr()); }

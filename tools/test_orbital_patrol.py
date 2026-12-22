@@ -210,12 +210,9 @@ def main():
         # Uppercase Z injects Shift as well. Z/Space/Shift can make
         # a phantom Break on the CoCo keyboard matrix.
         key(remote,90)
-        remote.until(labels['orbital_pcm_burst'])
-        pcm = remote.read(remote.registers()['x'],49)
-        assert max(pcm) <= 63 and pcm[-1] == 0 and min(pcm[:-1]) > 0
         frame = game.step()
         assert frame[3] == x-1 and frame[7]==1 and frame[24]==2,frame.hex()
-        assert frame[29]&1 and frame[30]&1,frame.hex()
+        assert frame[29] == 0 and frame[30] in (0, 8),frame.hex()
         left_cannon = 3*ship_width//16
         assert frame[43] == 1 and frame[44] == frame[3]+left_cannon,frame.hex()
         ship_pose=frame[23]
@@ -355,7 +352,7 @@ def main():
                        for y in range(ship_y) for x in range(128))
             progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
         (args.output/'refill.pmode3').write_bytes(refill_image)
-        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','one projectile from alternating side cannons',
+        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','silent autofire from alternating side cannons',
                      'held movement and autofire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','enemy movement and DAC effects',
                      'destroying scores without damage','animated refill with rising DAC tones','four-phase ship explosion']

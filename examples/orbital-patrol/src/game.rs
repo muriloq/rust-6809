@@ -11,7 +11,6 @@ pub const POINTS: [u16; 7] = [100, 150, 200, 250, 300, 350, 400];
 pub const ARMOR: [u8; 7] = [2, 3, 4, 3, 1, 2, 5];
 pub const SHIP_Y: i16 = HUD_Y - if SHIP_HEIGHT > 32 { SHIP_HEIGHT as i16 } else { 32 };
 pub const HUD_Y: i16 = 162;
-pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
 pub const ESCAPE_SOUND: u8 = 4;
 pub const SHIELD_SOUND: u8 = 32;
@@ -441,7 +440,6 @@ impl Game {
             self.shot = Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 });
             self.right_cannon_next = !self.right_cannon_next;
             self.shot_delay = 4;
-            self.sound |= SHOT_SOUND;
         }
         if self.active() != 0 { self.advance_enemies(); }
         if self.energy != 0 { self.step_enemy_shot(); }
