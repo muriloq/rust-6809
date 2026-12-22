@@ -107,12 +107,19 @@ impl<'a> DoubleBuffer<'a> {
     /// queued color unchanged. The previous front page becomes writable.
     pub fn present(&mut self) -> Result<()> {
         if self.front.closed { return Err(Error::Closed); }
+        let address = self.back.as_ptr() as u16;
         coco_runtime::critical::with(|_| {
             if !unsafe { coco_runtime::hardware::wait_for_vsync() } { return Err(Error::TimedOut); }
+            // The SAM latches the complete address at the rising FS edge.
+            // Commit it before updating the PIA or swapping the software state.
+            unsafe {
+                select_page(address);
+                if self.front.config.color_set != self.color {
+                    write_video_pins(self.front.mode.pia_bits() | DisplayConfig { color_set: self.color }.css());
+                }
+            }
             core::mem::swap(&mut self.front.memory, &mut self.back);
             self.front.config.color_set = self.color;
-            let mode = self.front.mode;
-            unsafe { select(mode, self.front.memory.as_ptr() as u16, mode.pia_bits() | self.front.config.css()); }
             self.back_index ^= 1;
             Ok(())
         })
@@ -149,10 +156,41 @@ impl VideoMemory for DoubleBuffer<'_> {
     fn close(&mut self) -> Result<()> { self.front.close() }
 }
 
+unsafe fn write_video_pins(pia: u8) {
+    unsafe {
+        let old = read_volatile(0xff22 as *const u8);
+        write_volatile(0xff22 as *mut u8, (old & 7) | (pia & 0xf8));
+    }
+}
+
+// Constant masks and register addresses keep the seven stores inside the
+// short interval between the FS edge we poll and the SAM address reload.
+unsafe fn select_page(address: u16) {
+    let [high, _] = address.to_be_bytes();
+    macro_rules! select_bit {
+        ($mask:literal, $register:literal) => {
+            unsafe {
+                if high & $mask == 0 {
+                    write_volatile($register as *mut u8, 0);
+                } else {
+                    write_volatile(($register + 1) as *mut u8, 0);
+                }
+            }
+        };
+    }
+    select_bit!(0x02, 0xffc6);
+    select_bit!(0x04, 0xffc8);
+    select_bit!(0x08, 0xffca);
+    select_bit!(0x10, 0xffcc);
+    select_bit!(0x20, 0xffce);
+    select_bit!(0x40, 0xffd0);
+    select_bit!(0x80, 0xffd2);
+}
+
 unsafe fn select(mode:Mode,address:u16,pia:u8){unsafe{
-    let old=read_volatile(0xff22 as*const u8);write_volatile(0xff22 as*mut u8,(old&7)|(pia&0xf8));
+    write_video_pins(pia);
     for bit in 0..3{write_volatile((0xffc0+bit*2+((mode.sam_bits()as usize>>bit)&1))as*mut u8,0);}
-    let base=address>>9;for bit in 0..7{write_volatile((0xffc6+bit*2+((base as usize>>bit)&1))as*mut u8,0);}
+    select_page(address);
 }}
 impl VideoMemory for HdbDisplay<'_>{
     fn mode(&self)->Mode{self.mode}

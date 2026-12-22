@@ -131,6 +131,9 @@ The XRoar harness verifies staggered arrivals, movement during effects and
 between waves, the centered prompt, initials entry, and persistent records.
 It watches the visible page and the video selectors during the disk write and
 reload. It reports gameplay and input timing at the NTSC slow CPU clock.
+The field test also compares every scanline fetched by the VDG with the
+visible framebuffer. This catches flashes from a partially written SAM page
+address even when both framebuffers contain the correct pixels.
 
 ## Waves and tests
 
@@ -150,6 +153,7 @@ python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
+python3 tools/test_orbital_fields.py --build build/orbital-patrol-pmode4 --output build/orbital-field-validation --xroar /path/to/raster-tracing/xroar
 python3 tools/build_orbital_patrol.py --mode pmode4 --wobble-opening --output build/orbital-patrol-pmode4-cover
 python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4-cover --input right-fire --output build/orbital-opening-validation
 ```
