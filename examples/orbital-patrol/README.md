@@ -83,14 +83,15 @@ to keep the composite margins black. A black video page covers the loader
 handoff, then the prepared title is selected at VSYNC. The menu keeps the
 DAC connected across keyboard scans.
 
-The score menu, Game Over and optional cover play Violin I, Violin II and
-Viola from `mars-the-bringer-of-war-gustav-holst-mars.mid` using triangle
-waves by default. The arrangement keeps all three parts at their original
-pitches and doubles the tempo. It cuts passages of at least one second without a note
+The score menu, Game Over and optional cover play four triangle-wave voices
+from `mars-the-bringer-of-war-gustav-holst-mars.mid` by default. Violin I,
+Violin II and Viola each have a voice. Violoncello and Contrabass share the
+fourth, which plays the lowest active bass note. The arrangement keeps the
+original pitches and doubles the tempo. It cuts passages of at least one second without a note
 at or above middle C among those parts, keeping short rests and connective
 notes. Use `--triangle-music`, `--wavetable-music`, or `--square-music`
 to compare waveforms with the same arrangement and sample cadence.
-The optional cover uses horizontal-sync waits between the three-voice DAC writes
+The optional cover uses horizontal-sync waits between the DAC writes
 and passes the oscillator phases and score cursors to the title.
 Use `--pcm-music` to build the earlier sampled percussion version from
 `mars-drumline.mid`.

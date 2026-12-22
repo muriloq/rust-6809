@@ -36,7 +36,7 @@ orbital_menu_mix:
         lda $ff20
         anda #3
         sta ,s
-.irp voice,0,7,14
+.irp voice,0,7,14,21
         leay \voice,x
         lbsr .Ltriangle_lane
 .endr
@@ -48,11 +48,13 @@ orbital_menu_sample:
         sta $ff20
         tst $ff03
         bmi .Lmenu_end
+        /* Match the opening's 342-cycle sample period. */
+        orcc #0
         orcc #0
 #if defined(ORBITAL_VIOLIN) || defined(ORBITAL_SQUARE)
         nop
 #endif
-        ldb #35
+        ldb #32
 .Lmenu_delay:
         decb
         bne .Lmenu_delay

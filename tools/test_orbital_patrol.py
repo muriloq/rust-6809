@@ -101,12 +101,12 @@ def verify_menu_music(game, state, triangle, violin, square):
     for row in range(6):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
-        packet = remote.read(remote.registers()['x'], 21 if triangle else 10)
+        packet = remote.read(remote.registers()['x'], 28 if triangle else 10)
         assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
         if row == 0:
             if triangle:
-                assert packet[6::7] == bytes([1])*3
-                assert len(set(packet[i:i+2] for i in range(4,21,7))) == 3
+                assert packet[6::7] == bytes([1])*4
+                assert len(set(packet[i:i+2] for i in range(4,28,7))) == 4
             else:
                 assert int.from_bytes(packet[6:8], 'big') == base
                 assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
@@ -116,11 +116,15 @@ def verify_menu_music(game, state, triangle, violin, square):
                 remote.until(game.labels['orbital_menu_sample'])
                 registers = remote.registers()
                 sample = registers['a'] >> 2
-                if violin or square:
-                    phases = remote.read(registers['x'], 21)[::7]
-                    values = [wave[phase ^ 128] if violin else (8 if phase == 0 else 13 if phase < 128 else 3)
-                              for phase in phases]
-                    assert sample == sum(values) + 6
+                if triangle:
+                    phases = remote.read(registers['x'], 28)[::7]
+                    if violin:
+                        expected = sum(wave[phase ^ 128] for phase in phases)
+                    elif square:
+                        expected = sum(8 if phase == 0 else 13 if phase < 128 else 3 for phase in phases)
+                    else:
+                        expected = 2 * sum(min(phase, 255 - phase) >> 4 for phase in phases)
+                    assert sample == expected
                 samples.append(sample)
                 cycles.append(ticks(remote))
             periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]

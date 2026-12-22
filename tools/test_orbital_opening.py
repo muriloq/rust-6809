@@ -150,8 +150,8 @@ def main():
         assert game.presented()[0] == TITLE
         remote.until(labels['orbital_menu_mix'])
         if triangle:
-            handoff = remote.read(0x4c50, 22)
-            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 21)
+            handoff = remote.read(0x4c50, 29)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 28)
         else:
             handoff = remote.read(0x4c60, 11)
             assert handoff[0] == 0

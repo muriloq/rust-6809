@@ -92,11 +92,11 @@ def main():
     parser.add_argument('--mode',choices=MODES,default='pmode3')
     music = parser.add_mutually_exclusive_group()
     music.add_argument('--triangle-music', dest='music', action='store_const', const='triangle-music',
-                       help='play Violin I, Violin II and Viola with triangle waves (default)')
+                       help='play the four string voices with triangle waves (default)')
     music.add_argument('--wavetable-music', dest='music', action='store_const', const='wavetable-music',
-                       help='play the three string parts with a wavetable')
+                       help='play the four string voices with a wavetable')
     music.add_argument('--square-music', dest='music', action='store_const', const='square-music',
-                       help='play the three string parts with square waves')
+                       help='play the four string voices with square waves')
     music.add_argument('--pcm-music', dest='music', action='store_const', const=None,
                        help='use the earlier sampled drumline')
     parser.set_defaults(music='triangle-music')
@@ -159,7 +159,7 @@ def main():
     manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
                     triangle_music=args.music=='triangle-music',
                     wavetable_music=args.music=='wavetable-music',square_music=args.music=='square-music',
-                    music_voices=3, wobble_opening=args.wobble_opening,
+                    music_voices=4 if args.music else 3, wobble_opening=args.wobble_opening,
                     opening_footer="semigraphics" if args.wobble_opening else None,
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,

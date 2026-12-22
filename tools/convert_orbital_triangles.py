@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the Holst arrangement into three upper string voices."""
+"""Convert the Holst arrangement into four string voices."""
 
 from collections import Counter
 from itertools import groupby
@@ -11,6 +11,8 @@ MIDI = ROOT / 'examples/sprites/mars-the-bringer-of-war-gustav-holst-mars.mid'
 OUTPUT = ROOT / 'examples/orbital-patrol/generated/mars-triangles.bin'
 # Violin I, Violin II and viola.
 PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8))
+# Violoncello and Contrabass share a voice. MIDI channel 10 is unused.
+BASS_CHANNELS = (10, 11, 12, 13, 14, 15)
 UPPER_NOTE = 60
 ROW_HZ = 15
 TEMPO_MULTIPLIER = 2
@@ -23,7 +25,7 @@ def arrange(midi_events):
     division, ending, events = midi_events(MIDI.read_bytes())
     held = [Counter() for _ in range(16)]
     tempo, previous, elapsed = 500_000, 0, 0
-    row = (0,) * len(PARTS)
+    row = (0,) * (len(PARTS) + 1)
     score = []
 
     def advance(tick):
@@ -50,13 +52,15 @@ def arrange(midi_events):
                     notes.pop(note, None)
         row = tuple(max((note for channel in channels for note in held[channel]), default=0)
                     for channels in PARTS)
+        bass = min((note for channel in BASS_CHANNELS for note in held[channel]), default=0)
+        row += (bass,)
     advance(ending)
     return score
 
 
 def trim_low_register(score):
     """Cut long runs without a note at or above middle C in the upper parts."""
-    upper = [i for i, row in enumerate(score) if max(row) >= UPPER_NOTE]
+    upper = [i for i, row in enumerate(score) if max(row[:-1]) >= UPPER_NOTE]
     assert upper, 'no upper-register material'
     trimmed = []
     start = previous = upper[0]
@@ -64,7 +68,7 @@ def trim_low_register(score):
         # Keep rests and lower connective notes inside phrases.
         if current - previous > ROW_HZ:
             trimmed.extend(score[start:previous+1])
-            trimmed.append((0,) * len(PARTS))
+            trimmed.append((0,) * len(score[0]))
             start = current
         previous = current
     trimmed.extend(score[start:previous+1])
@@ -96,7 +100,7 @@ def packed(score):
     pointers = bytearray()
     stream = bytearray()
     for voice in runs:
-        origin = (2*len(PARTS) + len(dictionary) + len(table) + len(stream)).to_bytes(2, 'big')
+        origin = (2*len(runs) + len(dictionary) + len(table) + len(stream)).to_bytes(2, 'big')
         pointers.extend(origin)
         stream.extend(index[pair] for pair in voice)
         stream.extend(b'\0' + origin)
@@ -109,4 +113,4 @@ if __name__ == '__main__':
     score = trim_low_register(score)
     data = packed(score)
     OUTPUT.write_bytes(data)
-    print(f'{len(score) * FIELDS_PER_ROW / 60:.1f} seconds, {len(data)} bytes, three parts')
+    print(f'{len(score) * FIELDS_PER_ROW / 60:.1f} seconds, {len(data)} bytes, four parts')

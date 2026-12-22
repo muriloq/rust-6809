@@ -1,7 +1,8 @@
-/* Three seven-byte voices: phase, phase increment, relative score cursor,
- * and remaining fields. Both overlays share this 21-byte packet. */
+/* Four seven-byte voices: phase, phase increment, relative score cursor,
+ * and remaining fields. Both overlays share this 28-byte packet. */
 .set TRIANGLE_HANDOFF, 0x4c50
-.set TRIANGLE_SIZE, 21
+.set TRIANGLE_VOICES, 4
+.set TRIANGLE_SIZE, TRIANGLE_VOICES*7
 #if defined(ORBITAL_VIOLIN) || defined(ORBITAL_SQUARE)
 .set REST_PHASE, 0
 #else
@@ -12,7 +13,7 @@
         pshs y
         ldy #.Ltriangle_data
         leau ,x
-        ldb #3
+        ldb #TRIANGLE_VOICES
         pshs b
 .Ltriangle_reset_voice:
         ldd #REST_PHASE
@@ -76,23 +77,27 @@
         rts
 
 /* A signed accumulator index selects the common waveform. Mix in low
- * bits and scale once. Three four-bit voices can sum to at most 45. */
+ * bits and scale once. The first voice seeds the sum and the last
+ * consumes it directly, keeping four voices within the raster slot. */
 .Ltriangle_mix:
         ldu #.Ltriangle_wave+128
-        clr ,-s
-.irp voice,0,7,14
+.irp voice,0,7,14,21
         ldd \voice,x
         addd \voice+2,x
         std \voice,x
         lda a,u
+        .if \voice == 0
+        pshs a
+        .elseif \voice == 21
+        adda ,s+
+        .else
         adda ,s
         sta ,s
+        .endif
 .endr
-        puls a
 #if !defined(ORBITAL_VIOLIN) && !defined(ORBITAL_SQUARE)
         lsla
 #endif
-        adda #6
         lsla
         lsla
         rts
@@ -100,8 +105,8 @@
 .macro triangle_data
 .Ltriangle_data:
         .incbin ORBITAL_TRIANGLES
-.set .Ltriangle_dictionary, .Ltriangle_data+6
-.set .Ltriangle_steps, .Ltriangle_data+518
+.set .Ltriangle_dictionary, .Ltriangle_data+2*TRIANGLE_VOICES
+.set .Ltriangle_steps, .Ltriangle_dictionary+512
 .Ltriangle_wave:
 #ifdef ORBITAL_VIOLIN
 #include "violin_wave.inc"
