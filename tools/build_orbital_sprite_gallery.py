@@ -29,18 +29,21 @@ def decode(data, size, mode):
     stride = size // (2 if mode == 'sg24-orig' else 4)
     if len(data) != stride * size:
         raise ValueError('incorrect frame length')
-    # One packed PMODE 4 pair occupies 2x1 physical pixels; PMODE 3 2x2;
+    # PMODE 4: eight square 1x1 pixels per byte; even x and x+1 share
+    # the artifact color selected by their two bits. PMODE 3 pixels are 2x2;
     # SG24 original pixels occupy 4x1 (without square-pixel row repeats).
     sx, sy = {'pmode4': (2, 1), 'pmode3': (2, 2), 'sg24-orig': (4, 1)}[mode]
-    image = Image.new('RGB', (size, size))
+    image = Image.new('RGB', (size * 2 if mode == 'pmode4' else size, size))
     pixels = []
     from PIL import ImageColor
     for byte in data:
         colors = sg_pair(byte) if mode == 'sg24-orig' else tuple(
             PALETTES[mode][(byte >> shift) & 3] for shift in (6, 4, 2, 0))
-        pixels.extend(ImageColor.getrgb(color) for color in colors)
+        for color in colors:
+            pixels.extend([ImageColor.getrgb(color)] * (2 if mode == 'pmode4' else 1))
     image.putdata(pixels)
-    return image.resize((size * sx, size * sy), Image.Resampling.NEAREST)
+    return image if mode == 'pmode4' else image.resize(
+        (size * sx, size * sy), Image.Resampling.NEAREST)
 
 
 def uri(image, kind='PNG', **options):
@@ -101,7 +104,9 @@ img{image-rendering:pixelated;display:block;max-width:none}.animation{margin:16p
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
 <p>8 sprites · 29 quadros por modo · 87 quadros estáticos · 24 GIFs animados.
 Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3× sobre as proporções físicas.</p>
-<p>PMODE 4: pares de bits em preto, laranja, azul e branco (fase de cor fixa).
+<p>PMODE 4: resolução 256×192, pixels físicos 1×1. O pixel em x par e seu vizinho
+x+1 compartilham a cor determinada pelo par de bits: preto, laranja, azul ou branco
+(fase de cor fixa).
 PMODE 3: pixels físicos 2×2, fundo verde. SG24 original: pixels físicos 4×1,
 cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.
 Os GIFs usam 160 ms por quadro para inspeção. Página autônoma, disponível offline.</p>
