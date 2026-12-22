@@ -5,6 +5,9 @@
 .globl orbital_opening, orbital_opening_field, orbital_opening_buttons
 .globl orbital_opening_audio, orbital_opening_note
 .globl orbital_opening_fsync, orbital_opening_delay
+.globl orbital_opening_reset
+.set BASIC_RESET_FLAG, 0x0071
+.set BASIC_RESET_VECTOR, 0x0072
 orbital_opening:
         pshs cc,dp,x,y,u
         orcc #$50
@@ -41,6 +44,45 @@ orbital_opening:
         sta <$21
         lda <$23
         sta .Lold_gate
+        sts .Lreturn_stack
+        lda BASIC_RESET_FLAG
+        sta .Lold_reset_flag
+        ldd BASIC_RESET_VECTOR
+        std .Lold_reset_vector
+        ldd #orbital_opening_reset
+        std BASIC_RESET_VECTOR
+        lda #$55
+        sta BASIC_RESET_FLAG
+        bra .Lstart_cover
+
+orbital_opening_reset:
+        nop                 /* Color BASIC checks this opcode before jumping. */
+        orcc #$50
+        lda #$ff
+        tfr a,dp
+        /* The ROM has initialized the PIA directions and may have selected
+         * 16 KiB SAM addressing. Restore the loader's 64 KiB ROM mapping
+         * before using the saved BASIC stack or handing off to the game. */
+        clr <$da
+        sta <$dd
+        clr <$d4
+        clr <$de
+        lds .Lreturn_stack
+        lda #$34
+        sta <$03
+        lda .Lold_da
+        anda #$3b
+        sta <$21
+        lda .Lold_ddr
+        ora #$fc
+        sta <$20
+        lda .Lold_da
+        ora #4
+        sta <$21
+        lda .Lold_dac
+        sta <$20
+.Lstart_cover:
+        lda .Lold_gate
         anda #$c7
         ora #$38
         sta <$23
@@ -157,6 +199,10 @@ orbital_opening_buttons:
         lbra orbital_opening_fsync
 
 .Lopening_exit:
+        ldd .Lold_reset_vector
+        std BASIC_RESET_VECTOR
+        lda .Lold_reset_flag
+        sta BASIC_RESET_FLAG
         /* Hand the title the row state for the next field. */
 #ifndef ORBITAL_TRIANGLES
         lbsr orbital_opening_note
@@ -303,6 +349,9 @@ orbital_opening_note:
 .Lold_dac:      .byte 0
 .Lold_ddr:      .byte 0
 .Lold_gate:     .byte 0
+.Lold_reset_flag:   .byte 0
+.Lold_reset_vector: .word 0
+.Lreturn_stack:    .word 0
 .Ldac_low:      .byte 0
 orbital_opening_delay:        .byte 0
 .Lheld:         .byte 0

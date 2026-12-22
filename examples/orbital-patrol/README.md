@@ -24,6 +24,10 @@ pixel shape. The ship stays cyan in SG24 and blue in PMODE 3 and PMODE 4.
 PMODE 4 uses the alternate black-and-white color set and writes these
 high-bit-first pairs for composite video: `00` black, `01` orange, `10` blue,
 and `11` white. In XRoar the matching settings are `-tv-input cmp-rb -ccr simple`.
+On an NTSC CoCo 1/2, press Reset during the cover to reopen it and give the
+hardware another chance to select the desired artifact phase. In XRoar use
+Soft Reset to return to the cover, and use Composite Phase to choose between
+Red–Blue and Blue–Red.
 The 256 × 192 picture has a black margin on each side. On a CoCo 1/2 the
 MC6847 generates its own buff overscan around that picture.
 
@@ -156,7 +160,7 @@ python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --outpu
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
 python3 tools/test_orbital_fields.py --build build/orbital-patrol-pmode4 --output build/orbital-field-validation --xroar /path/to/raster-tracing/xroar
-python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --output build/orbital-opening-validation
+python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --warm-reset --output build/orbital-opening-validation
 ```
 
 The historical enemy-cap benchmark used the complete gameplay loop during 145 updates

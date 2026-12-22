@@ -71,6 +71,7 @@ def main():
     parser.add_argument('--input', choices=('space','right-fire','left-fire'), required=True)
     parser.add_argument('--raster-verify', action='store_true', help='requires the raster-patched XRoar')
     parser.add_argument("--physical-down", action="store_true", help="requires the XRoar scan monitor command")
+    parser.add_argument('--warm-reset', action='store_true', help='exercise the Color BASIC reset vector twice')
     parser.add_argument('--soak-fields', type=int, default=24,
                         help='additional fields to verify after the initial six')
     args = parser.parse_args()
@@ -101,9 +102,22 @@ def main():
         remote = machine.remote
         remote.sock.settimeout(25)
         release(remote)
+        remote.until(intro['orbital_opening'])
+        reset_state = remote.read(0x0071, 3)
+        if args.warm_reset:
+            remote.until(intro['orbital_opening_field'])
+            for _ in range(2):
+                assert remote.read(0x0071, 3) == b'\x55' + intro['orbital_opening_reset'].to_bytes(2, 'big')
+                reboot = int.from_bytes(remote.read(0xfffe, 2), 'big')
+                remote.set_register('pc', reboot)
+                remote.until(intro['orbital_opening_reset'])
+                remote.until(intro['orbital_opening_field'])
+                assert remote.read(0x0fe0, len(bitmap)) == bitmap
+                assert remote.read(intro['orbital_opening_delay'], 1) == bytes([68])
         phases, stamp = [], []
         for i in range(6):
-            remote.until(intro['orbital_opening_field'])
+            if i != 0 or not args.warm_reset:
+                remote.until(intro['orbital_opening_field'])
             if i == 0:
                 assert remote.read(0x0fe0,len(bitmap)) == bitmap
             regs = remote.registers()
@@ -143,6 +157,7 @@ def main():
             button = 1 if args.input == 'right-fire' else 2
             assert not monitor(remote,f'input buttons {button}')
         remote.until(labels['_start'])
+        assert remote.read(0x0071, 3) == reset_state
         regs = remote.registers()
         assert regs['sam'] & 7 == 0 and ((regs['sam'] >> 3) & 127)*512 == 0x0e00
         assert remote.read(0x0e00,512) == bytes([0x80])*512
