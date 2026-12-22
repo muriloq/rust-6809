@@ -15,21 +15,20 @@ fn main() {
     let lettering = out.join("patrol_lettering.o");
     let archive = out.join("libpatrol_blit.a");
     let sg24 = env::var_os("CARGO_FEATURE_SG24").is_some();
-    let native = env::var_os("CARGO_FEATURE_SG24_NATIVE").is_some();
-    let mode = if native { "sg24-native" } else if sg24 { "sg24" } else if env::var_os("CARGO_FEATURE_PMODE4").is_some() {
+    let mode = if sg24 { "sg24-orig" } else if env::var_os("CARGO_FEATURE_PMODE4").is_some() {
         "pmode4"
     } else { "pmode3" };
     assert!(Command::new("python3").current_dir(&repo)
         .arg("tools/pack_orbital_art.py").arg(mode).arg(out.join("art.bin"))
         .status().unwrap().success());
-    // Each PMODE 4 logical pixel is a doubled pair of bits, with the
-    // same byte shifts and two scanline repeats as PMODE 3.
-    let generator = if native {
-        "generate('sg24',sys.argv[1],sizes=(4,16,32),row_repeat=1)"
-    } else if sg24 {
-        "generate('sg24',sys.argv[1],sizes=(4,8,16),row_repeat=2)"
+    let generator = if sg24 {
+        let repeat = if env::var_os("CARGO_FEATURE_SG24_SQUARE").is_some() { 4 }
+            else if env::var_os("CARGO_FEATURE_SG24_TRIPLE").is_some() { 3 }
+            else if env::var_os("CARGO_FEATURE_SG24_DOUBLE").is_some() { 2 }
+            else { 1 };
+        format!("generate('sg24',sys.argv[1],sizes=(4,16,32),row_repeat={repeat})")
     } else {
-        "generate('pmode3',sys.argv[1],sizes=(8,16,32))"
+        "generate('pmode3',sys.argv[1],sizes=(8,16,32))".to_owned()
     };
     let script = format!("import sys;sys.path.insert(0,'tools');from sprite_experiment_codegen import generate;{generator}");
     assert!(Command::new("python3").current_dir(&repo).args(["-c",&script])
@@ -49,6 +48,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../../tools/pack_orbital_art.py");
     println!("cargo:rerun-if-changed=../sprites/generated");
     println!("cargo:rerun-if-changed=src/audio.S");
+    println!("cargo:rerun-if-changed=src/pcm_voice.inc");
     println!("cargo:rerun-if-changed=generated/mars-pcm.bin");
     println!("cargo:rerun-if-changed=src/lettering.S");
 }

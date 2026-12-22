@@ -9,7 +9,7 @@ include!("../generated/offsets.rs");
 const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
 pub const POINTS: [u16; 7] = [100, 150, 200, 250, 300, 350, 400];
 pub const ARMOR: [u8; 7] = [2, 3, 4, 3, 1, 2, 5];
-pub const SHIP_Y: i16 = 136;
+pub const SHIP_Y: i16 = HUD_Y - if SHIP_HEIGHT > 32 { SHIP_HEIGHT as i16 } else { 32 };
 pub const HUD_Y: i16 = 168;
 pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
@@ -17,13 +17,19 @@ pub const ESCAPE_SOUND: u8 = 4;
 const ESCAPE_DAMAGE: u8 = 10;
 const ENERGY_PER_HIT: u8 = 4;
 const MAX_RECOVERY: u8 = 24;
-pub const CANNON_LEFT: i16 = if cfg!(feature = "sg24") && !NATIVE_SG { 2 } else { (SHIP_WIDTH as i16 * 3) / 16 };
-pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
-pub const NATIVE_SG: bool = cfg!(feature = "sg24-native");
+pub const SG: bool = cfg!(feature = "sg24");
 pub const PLAY_MARGIN: i16 = if cfg!(feature = "pmode4") { 4 } else { 0 };
-pub const ROW_REPEAT: u8 = if NATIVE_SG { 1 } else { 2 };
-pub const SHIP_WIDTH: u8 = if NATIVE_SG { 32 } else { 16 };
+pub const ROW_REPEAT: u8 = if !SG || cfg!(feature = "sg24-double") { 2 }
+    else if cfg!(feature = "sg24-triple") { 3 }
+    else if cfg!(feature = "sg24-square") { 4 }
+    else { 1 };
+pub const SHIP_WIDTH: u8 = if SG { 32 } else { 16 };
 pub const SHIP_HEIGHT: u8 = 16 * ROW_REPEAT;
+pub const CANNON_LEFT: i16 = (SHIP_WIDTH as i16 * 3) / 16;
+pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
+pub const LAP_CYCLE: u16 = if cfg!(feature = "test-medals") { 10 } else { 100 };
+const ENEMY_SHOT_DAMAGE: u8 = 12;
+const ENEMY_SHOT_SPEED: i16 = 6;
 
 const PERFECT: u16 = 500;
 const SHOT_SPEED: i16 = 20;
@@ -43,6 +49,7 @@ pub struct Enemy {
     pub health: u8,
     pub size: u8,
     pub height: u8,
+    pub row_start: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,6 +127,9 @@ pub struct Game {
     pub energy: u8,
     pub ship_x: i16,
     pub shot: Option<Point>,
+    pub enemy_shot: Option<Point>,
+    aim_x: i16,
+    random: u8,
     pub resolved: u16,
     pub hits: u16,
     pub bonus: u16,
@@ -142,7 +152,7 @@ impl Game {
     pub const fn new() -> Self {
         Self {
             state: State::Title, wave: 0, lap: 1, score: 0, energy: 100,
-            ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
+            ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
             pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, right_cannon_next: false, refill_target: 100,
         }
@@ -160,9 +170,12 @@ impl Game {
     pub fn active(&self) -> u16 { self.pending + u16::from(self.active_slots) }
     pub fn active_slots(&self) -> u8 { self.active_slots }
     pub fn ship_pose(&self) -> u8 {
-        if self.shot.is_some() { 2 + u8::from(!self.right_cannon_next) }
-        else { (self.ticks >> 2) & 1 }
+        (self.ticks >> 2) & 1
     }
+
+    pub fn lap_display(&self) -> u8 { (self.lap % LAP_CYCLE) as u8 }
+
+    pub fn medals(&self) -> u16 { self.lap / LAP_CYCLE }
 
     pub fn recovered(&self) -> u8 {
         self.recovery - (self.refill_target - self.energy)
@@ -170,9 +183,13 @@ impl Game {
 
     fn enemy(&self, slot: &Slot) -> Enemy {
         let source_size = if slot.kind == 6 { 32 } else { 16 };
-        let size = if NATIVE_SG { source_size * 2 } else { source_size };
-        let height = source_size * ROW_REPEAT;
-        Enemy { origin: slot.flight.origin(size, height), size, height,
+        let size = if SG { source_size * 2 } else { source_size };
+        // Fit the square dragon above the ship by clipping whole source
+        // rows symmetrically. Every visible pixel keeps its selected aspect.
+        let rows = source_size.min((SHIP_Y as u8 - PLAY_MARGIN as u8) / ROW_REPEAT);
+        let height = rows * ROW_REPEAT;
+        let row_start = (source_size - rows) / 2;
+        Enemy { origin: slot.flight.origin(size, height), size, height, row_start,
                 pose: self.ticks >> 3, kind: slot.kind, health: slot.health }
     }
 
@@ -265,9 +282,7 @@ impl Game {
             if self.energy != 0 { self.admit(); }
         }
         if self.energy == 0 {
-            self.pending = 0;
-            self.active_slots = 0;
-            for slot in &mut self.slots { slot.health = 0; }
+            self.stop_flight();
         } else if let Some((index, _)) = lead {
             self.pitch = Some(self.slots[index].flight.pitch());
         }
@@ -280,11 +295,52 @@ impl Game {
         }
         self.state = State::Refill;
         self.shot = None;
+        self.enemy_shot = None;
         self.bonus = if self.hits == self.total() { PERFECT } else { 0 };
         self.add(self.bonus);
         self.refill_target = (self.energy + self.hits.min(u16::from(MAX_RECOVERY / ENERGY_PER_HIT)) as u8 * ENERGY_PER_HIT).min(100);
         self.recovery = self.refill_target-self.energy;
         self.delay = 28;
+    }
+
+    fn fire_chance(&self) -> u8 {
+        (12u16 + u16::from(self.wave) * 5 + self.lap.min(60) * 3).min(180) as u8
+    }
+
+    fn stop_flight(&mut self) {
+        self.pending = 0;
+        self.active_slots = 0;
+        self.enemy_shot = None;
+        for slot in &mut self.slots { slot.health = 0; }
+    }
+
+    #[inline(never)]
+    fn step_enemy_shot(&mut self) {
+        if let Some(mut bolt) = self.enemy_shot {
+            bolt.x += (self.aim_x - bolt.x).clamp(-2, 2);
+            bolt.y += ENEMY_SHOT_SPEED;
+            if bolt.y + 4 >= SHIP_Y {
+                self.enemy_shot = None;
+                if ((bolt.x - self.ship_x) as u16) < u16::from(SHIP_WIDTH) {
+                    self.energy = self.energy.saturating_sub(ENEMY_SHOT_DAMAGE);
+                    self.sound |= HIT_SOUND;
+                    if self.energy == 0 { self.stop_flight(); }
+                }
+            } else {
+                self.enemy_shot = Some(bolt);
+            }
+            return;
+        }
+        if self.ticks & 7 != 0 { return; }
+        let old = self.random;
+        self.random = (old >> 1) ^ (0xb8 * (old & 1));
+        if self.random >= self.fire_chance() { return; }
+        let Some(enemy) = self.enemies().next() else { return; };
+        let y = enemy.origin.y + i16::from(enemy.height);
+        if y + 4 < SHIP_Y {
+            self.enemy_shot = Some(Point { x: enemy.origin.x + i16::from(enemy.size / 2), y });
+            self.aim_x = self.ship_x + i16::from(SHIP_WIDTH / 2);
+        }
     }
 
     #[inline(never)]
@@ -353,6 +409,7 @@ impl Game {
             self.sound |= SHOT_SOUND;
         }
         if self.active() != 0 { self.advance_enemies(); }
+        if self.energy != 0 { self.step_enemy_shot(); }
     }
 }
 
@@ -463,7 +520,7 @@ mod tests {
         while game.active_slots() == 0 { game.step(Input::default(), |_, _| false); }
         let next = game.slots.iter().position(|slot| slot.health != 0).unwrap();
         game.escape(next);
-        assert_eq!(game.energy,90);
+        assert!(game.energy <= 90);
         assert!(game.effects().any(|effect| effect.kind == EffectKind::Escape));
     }
 
@@ -498,20 +555,52 @@ mod tests {
     }
 
     #[test]
-    fn alternates_cannons_and_retracts_them_as_soon_as_the_shot_leaves() {
+    fn alternates_cannons_and_uses_only_the_two_idle_frames() {
         let mut game = Game::new();
         game.start();
         let input = Input { fire: true, ..Input::default() };
         game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
-        assert_eq!(game.ship_pose(), 2);
+        assert!(game.ship_pose() < 2);
         while game.shot.is_some() {
             game.step(input, |_, _| false);
         }
         assert!(game.ship_pose() < 2);
         game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_RIGHT);
-        assert_eq!(game.ship_pose(), 3);
+        assert!(game.ship_pose() < 2);
+    }
+
+    #[test]
+    fn enemy_fire_aims_at_the_ship_and_becomes_likelier() {
+        let mut game = Game::new();
+        game.start();
+        let first = game.fire_chance();
+        game.wave = 8;
+        assert!(game.fire_chance() > first);
+        let later = game.fire_chance();
+        game.lap = 12;
+        assert!(game.fire_chance() > later);
+        game.random = 2;
+        game.step_enemy_shot();
+        assert!(game.enemy_shot.is_some());
+        game.enemy_shot = Some(Point { x: game.aim_x, y: SHIP_Y - 8 });
+        game.step_enemy_shot();
+        assert_eq!(game.energy, 100 - ENEMY_SHOT_DAMAGE);
+        assert!(game.enemy_shot.is_none());
+    }
+
+    #[test]
+    fn lap_counter_wraps_and_awards_a_medal_without_resetting_progress() {
+        let mut game = Game::new();
+        game.lap = LAP_CYCLE - 1;
+        game.wave = 17;
+        let total = game.total();
+        game.finish_wave();
+        for _ in 0..28 { game.step(Input::default(), |_, _| false); }
+        assert_eq!(game.lap_display(), 0);
+        assert_eq!(game.medals(), 1);
+        assert_eq!(game.total(), total + 1);
     }
 
     #[test]

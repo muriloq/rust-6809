@@ -25,19 +25,7 @@ orbital_pcm_burst:
 /* X: three mutable phases, then the three big-endian increments.
  * The two bass voices play finite PCM attacks; the lead is a triangle.
  * Mix until the second field edge. U bounds the wait if FS is absent. */
-.macro pcm_voice phase, increment, samples
-        ldd \phase,x
-        addd \increment,x
-        bcc .Lpcm_active\@
-        ldd #$ff00
-        clr \increment,x
-        clr \increment+1,x
-.Lpcm_active\@:
-        std \phase,x
-        eora #$80
-        ldy #\samples+128
-        lda a,y
-.endm
+#include "pcm_voice.inc"
 .section .text.orbital_menu_mix,"ax",@progbits
 .globl orbital_menu_mix
 orbital_menu_mix:

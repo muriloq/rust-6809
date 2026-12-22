@@ -8,7 +8,7 @@ use crate::{
     audio::{MenuMusic, Sound},
     blit::{self,Cache},
     effects, lettering, screen,
-    game::{Enemy, Game, Input, Point, State, HUD_Y, NATIVE_SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y},
+    game::{Enemy, Game, Input, Point, State, HUD_Y, SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y},
     scores::{Score, Table, mailbox},
 };
 
@@ -18,7 +18,7 @@ const BLUE: Index2 = Index2::new(2).unwrap();
 const RED: Index2 = Index2::new(3).unwrap();
 const SAVING: u8 = 2;
 
-const ART: &[u8; if NATIVE_SG { 5120 } else { 2560 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
+const ART: &[u8; if SG { 4864 } else { 2432 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
 
 fn actor_art(kind: u8, pose: u8) -> &'static [u8] {
     let stride = usize::from(SHIP_WIDTH / 4) * 16;
@@ -34,7 +34,10 @@ fn actor_art(kind: u8, pose: u8) -> &'static [u8] {
 }
 
 fn enemy_art(enemy: Enemy) -> &'static [u8] {
-    actor_art(enemy.kind, enemy.pose)
+    let stride = usize::from(enemy.size / 4);
+    let start = usize::from(enemy.row_start) * stride;
+    let end = start + usize::from(enemy.height / ROW_REPEAT) * stride;
+    &actor_art(enemy.kind, enemy.pose)[start..end]
 }
 
 fn opaque(enemy: Enemy, point: Point) -> bool {
@@ -131,7 +134,7 @@ impl Bounds {
 
 #[derive(Clone, Copy, Default)]
 struct Page {
-    previous: [Bounds;3],
+    previous: [Bounds;4],
     initials: u32,
     screen: u8,
     energy: u8,
@@ -248,17 +251,9 @@ fn initial_line(memory:&mut[u8],initials:[u8;3],len:u8) {
 }
 
 fn summary(memory:&mut[u8],game:&Game) {
-    if screen::SG {
-        let mut wave = *b"L00000 Wave 00";
-        decimal(u32::from(game.lap), &mut wave[1..6]);
-        decimal(u32::from(game.wave) + 1, &mut wave[12..]);
-        text(memory, None, 49, &wave, BLUE);
-    } else {
-        let mut wave = *b"Lap 00000 Wave 00";
-        decimal(u32::from(game.lap), &mut wave[4..9]);
-        decimal(u32::from(game.wave) + 1, &mut wave[15..]);
-        text(memory, None, 49, &wave, BLUE);
-    }
+    let mut wave = *b"Wave 00";
+    decimal(u32::from(game.wave) + 1, &mut wave[5..]);
+    text(memory, None, 49, &wave, BLUE);
     let mut hit=*b"Hits 00000/00000";
     decimal(u32::from(game.hits),&mut hit[5..10]);
     decimal(u32::from(game.total()),&mut hit[11..]);
@@ -268,12 +263,45 @@ fn summary(memory:&mut[u8],game:&Game) {
     text(memory,None,81,&bonus,BLUE);
 }
 
+fn lap_label(memory: &mut [u8], game: &Game) {
+    let lap = game.lap_display();
+    let label = [b'L', b'0' + lap / 10, b'0' + lap % 10];
+    #[cfg(feature = "sg24")]
+    lettering::sg_paint(memory, &label, Some(53), 174, BLUE.value(), 1);
+    #[cfg(not(feature = "sg24"))]
+    score_text(memory, Some(105), 173, &label, BLUE);
+    if game.medals() != 0 {
+        let ink = if screen::ARTIFACT { RED } else { YELLOW };
+        rect(memory,104,168,5,2,ink);
+        rect(memory,105,170,3,2,ink);
+        if game.medals() > 1 {
+            const DIGITS: [u16; 10] = [
+                0o75557, 0o26227, 0o71747, 0o71717, 0o55711,
+                0o74717, 0o74757, 0o71222, 0o75757, 0o75717,
+            ];
+            let mut count = *b"000";
+            decimal(u32::from(game.medals()).min(999), &mut count);
+            for (column, digit) in count.into_iter().enumerate() {
+                let mask = DIGITS[usize::from(digit - b'0')];
+                for row in 0..5 {
+                    for bit in 0..3 {
+                        if mask & (1 << ((4 - row) * 3 + 2 - bit)) != 0 {
+                            rect(memory, 111 + column as u8 * 4 + bit, 168 + row, 1, 1, ink);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
     if changed || score_changed {
         blit::clear(memory,0,32,HUD_Y as u8,HUD_Y as u8+10);
         let mut row = *b"Score 000000";
         decimal(game.score,&mut row[6..]);
         score_text(memory,Some(4),HUD_Y as u8+2,&row,BLUE);
+        lap_label(memory, game);
     }
     if changed { rect(memory,12,HUD_Y as u8+13,104,7,BLUE); }
     rect(memory,14,HUD_Y as u8+14,100,5,GREEN);
@@ -317,7 +345,7 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     let changed = page.screen != screen;
     if changed {
         blit::clear(memory,0,32,0,192);
-        page.previous=[Bounds::default();3];
+        page.previous=[Bounds::default();4];
     }
     page.screen=screen;
     if !matches!(game.state,State::Wave|State::Refill) {
@@ -339,6 +367,7 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     if move_ship { page.previous[0].erase(memory); }
     page.previous[1].erase(memory);
     page.previous[2].erase(memory);
+    page.previous[3].erase(memory);
     if changed || page.energy!=game.energy || page.score!=game.score {
         hud(memory,game,changed,page.score!=game.score);
         page.energy=game.energy;
@@ -364,6 +393,10 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     page.previous[2]=if let Some(at)=game.shot {
         draw_shot(memory,at);
         Bounds::sprite(at,1,4)
+    } else { Bounds::default() };
+    page.previous[3] = if let Some(at) = game.enemy_shot {
+        rect(memory, at.x as u8, at.y as u8, 1, 4, RED);
+        Bounds::sprite(at, 1, 4)
     } else { Bounds::default() };
 }
 
@@ -394,7 +427,7 @@ pub fn run() -> Result<(),()> {
     let from_save = mailbox::command() == mailbox::OVER;
     // The ROM loader sets this byte only for the artwork entry path.
     let opening = 0x4c7f as *mut u8;
-    let started_from_opening = unsafe { core::ptr::read_volatile(opening) } == 1;
+
     unsafe { core::ptr::write_volatile(opening, 0) };
     if !from_save { front.fill(screen::BACKGROUND); }
     back.fill(screen::BACKGROUND);
@@ -415,8 +448,6 @@ pub fn run() -> Result<(),()> {
         game.state = State::Over;
         game.score = mailbox::final_score();
         game.energy = 0;
-    } else if started_from_opening {
-        game.start();
     }
     let status = mailbox::status();
     mailbox::set_command(0);
@@ -424,7 +455,7 @@ pub fn run() -> Result<(),()> {
     let mut len = 0;
     let mut before = Keys::scan();
     let mut tick = 0u16;
-    let mut start_held = started_from_opening;
+    let mut start_held = false;
     loop {
         let page = video.back_index();
         let mut keys = Keys::scan();
@@ -550,6 +581,12 @@ pub fn run() -> Result<(),()> {
         }
         trace(43, u8::from(game.right_cannon_next));
         trace(44, game.shot.map_or(255, |shot| shot.x as u8));
+        trace(45, game.enemy_shot.map_or(255, |shot| shot.x as u8));
+        trace(46, game.lap_display());
+        trace(47, game.medals().min(255) as u8);
+        let [hi,lo] = (&game.lap as *const u16 as u16).to_be_bytes();
+        trace(48, hi);
+        trace(49, lo);
         game.sound=0;
         orbital_drawing();
         let menu=matches!(game.state,State::Title|State::Initials|State::Over);

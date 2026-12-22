@@ -69,7 +69,7 @@ def arrange(midi, read_events):
     return frames
 
 
-def pack_score(frames):
+def score_streams(frames, sample_hz):
     streams = []
     for index, voice in enumerate(zip(*frames, strict=True)):
         raw = bytearray()
@@ -78,16 +78,25 @@ def pack_score(frames):
             pcm = index < 2
             note = event[0] if pcm and event else event
             scale = PCM_CYCLES if pcm else 1
-            step = 0 if note is None else round(65536 * 440 * 2 ** ((note - 69) / 12) / (SAMPLE_HZ * scale))
+            step = 0 if note is None else round(65536 * 440 * 2 ** ((note - 69) / 12) / (sample_hz * scale))
             while rows:
                 count = min(rows, 255)
                 raw.extend(bytes([count]) + step.to_bytes(2, 'big'))
                 rows -= count
         raw.append(0)
-        stream = pack_voice(bytes(raw))
-        assert unpack_voice(stream) == raw
-        streams.append(stream)
+        streams.append(bytes(raw))
+    return streams
+
+
+def bundle(streams):
     return b''.join(len(stream).to_bytes(2, 'big') for stream in streams[:2]) + b''.join(streams)
+
+
+def pack_score(frames):
+    uncompressed = score_streams(frames, SAMPLE_HZ)
+    streams = [pack_voice(voice) for voice in uncompressed]
+    assert [unpack_voice(voice) for voice in streams] == uncompressed
+    return bundle(streams)
 
 
 def pcm_sample(brightness, decay):
@@ -106,6 +115,7 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--midi', type=Path, default=MIDI)
     parser.add_argument('--output', type=Path, default=SCORE)
+    parser.add_argument('--opening-score', type=Path, default=GENERATED/'opening-score.bin')
     parser.add_argument('--pcm-output', type=Path, default=GENERATED/'mars-pcm.bin')
     parser.add_argument('--ebdt', type=Path, default=ROOT.parent / 'ebdt')
     args = parser.parse_args()
@@ -113,6 +123,9 @@ def main():
     frames = arrange(args.midi.read_bytes(), read_events)
     score = pack_score(frames)
     args.output.write_bytes(score)
+    # The opening clocks its sampler every five 57-cycle HS periods.
+    # Its native sequencer reads uncompressed commands in bounded time.
+    args.opening_score.write_bytes(bundle(score_streams(frames, 894886 / (57 * 5))))
     args.pcm_output.write_bytes(pcm_sample(.28, 1.6) + pcm_sample(.7, 2.3))
     print(f'{len(frames)} frames ({len(frames)/FRAME_HZ:.1f} s), {len(score)} packed score bytes')
 

@@ -11,6 +11,7 @@ import sys
 from ebdt_disk import disk_image, read_files
 from all_ram import stage_gate
 from smoke import validate_decb
+from pack_orbital_art import MODES
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORES_PAGE = 0x3b00
@@ -21,12 +22,15 @@ def opening_files(out):
     assert len(bitmap) == 0x1820
     picture = b'\0' + len(bitmap).to_bytes(2,'big') + b'\x0f\xe0' + bitmap + b'\xff\0\0\0\0'
     program = out/'intro.bin'
+    generated = ROOT/'examples/orbital-patrol/generated'
     subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
+                    f'-DORBITAL_PCM="{generated / "mars-pcm.bin"}"',
+                    f'-DORBITAL_OPENING_SCORE="{generated / "opening-score.bin"}"',
                     '-T'+str(ROOT/'runtime/decb-orbital-opening.ld'),
                     str(ROOT/'examples/orbital-patrol/src/opening.S'),
                     '-Wl,-Map='+str(out/'intro.map'),'-o',str(program)],
                    cwd=ROOT,check=True)
-    validate_decb(program.read_bytes(),minimum=0x2800,maximum=0x2900)
+    validate_decb(program.read_bytes(),minimum=0x2800,maximum=0x3d00)
     return [('OPENING.BIN',2,0,picture), ('INTRO.BIN',2,0,program.read_bytes())]
 
 
@@ -45,8 +49,7 @@ def loader(size,entry,*,opening=True):
         '90 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r'
         f'100 POKE &H26F2,&H4D+I-1:POKE &H26F3,0:EXEC &H{BANK_GATE:X}\r'
         '110 NEXT I:CLOSE #1\r'
-        '113 POKE &H4C7F,0\r'
-        + ('115 IF PEEK(&H4C80)=0 THEN POKE &H4C7F,1:LOADM "OPENING.BIN":LOADM "INTRO.BIN":EXEC\r'
+        + ('115 IF PEEK(&H4C80)=0 THEN LOADM "OPENING.BIN":LOADM "INTRO.BIN":EXEC\r'
            if opening else '')
         + f'120 EXEC &H{entry:X}\r'
         '130 IF PEEK(&H4C80)<>2 THEN 160\r'
@@ -82,7 +85,8 @@ def payload(folder, maximum):
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('--mode',choices=('pmode3','pmode4','sg24','sg24-native'),default='pmode3')
+    parser.add_argument('--mode',choices=MODES,default='pmode3')
+    parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
     default = ROOT/'build'/('orbital-patrol' if args.mode=='pmode3' else 'orbital-patrol-'+args.mode)
@@ -99,8 +103,11 @@ def main():
             command += ['--features',feature,'--decb-dp-page',hex(SCORES_PAGE>>8)]
         else:
             command += ['--all-ram','--graphics-double-buffer']
+            mode_feature = {'sg24':'sg24-double','sg24-native':'sg24','sg24-orig':'sg24'}.get(args.mode,args.mode)
             if args.mode != 'pmode3':
-                command += ['--features',args.mode]
+                command += ['--features',mode_feature]
+            if args.test_medals:
+                command += ['--features','test-medals']
         with (out/(name+'.log')).open('w') as log:
             subprocess.run(command,cwd=ROOT,stdout=log,stderr=log,check=True)
         binary = payload(folder,0x7f80 if feature else 0xfe00)
@@ -127,11 +134,12 @@ def main():
         assert contents[name]['data'] == data
     artifact = out/'orbital-patrol.dsk'
     artifact.write_bytes(disk)
-    width = {'pmode3':128,'pmode4':256,'sg24':64,'sg24-native':64}[args.mode]
+    width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
+    row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
     manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
-                    score_records=5,route_count=18)
+                    score_records=5,route_count=18,sprite_row_repeat=row_repeat,lap_cycle=10 if args.test_medals else 100)
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print(artifact)
 

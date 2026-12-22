@@ -1,24 +1,24 @@
 # Patrulha Orbital
 
 A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
-root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose
-`--mode pmode4`, `--mode sg24`, or `--mode sg24-native`. Use `--output` to build a fresh disk in a
-different directory while preserving an existing disk and its records.
-Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`. The cover
-uses full-screen Wobblemode in every build. Press Space or either joystick's
-fire button to begin the first wave. `RUN "TITLE"` opens the score and music
-menu directly.
+root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose a
+mode from the table. Use `--output` to preserve an existing disk and its
+records. Open `orbital-patrol.dsk` and enter `RUN "DEMO"`.
+Space or joystick fire leaves the opening and shows the score menu. Press
+Space again to begin the first wave. `RUN "TITLE"` opens the score menu directly.
 
-| Mode | Native resolution | Display |
-|---|---:|---|
-| PMODE 3 | 128 × 192 | Four-color graphics |
-| PMODE 4 | 256 × 192 | Orange title, blue start prompt, black picture margins, and composite artifact colors |
-| SG24 | 64 × 192 | Aspect-adjusted sprites, shared-color pixel pairs, and a green start prompt |
-| SG24 native | 64 × 192 | Unscaled sprite frames using the hardware’s 4:1 pixel aspect ratio |
+| Mode | Video | Sprite rows per source row |
+|---|---|---:|
+| `pmode3` | 128 × 192, four colors | 2 |
+| `pmode4` | 256 × 192, composite artifact colors | 2 |
+| `sg24-orig` | 64 × 192, 4×1 physical pixels | 1 |
+| `sg24-double` | 64 × 192, 4×2 physical pixels | 2 |
+| `sg24-triple` | 64 × 192, 4×3 physical pixels | 3 |
+| `sg24-square` | 64 × 192, 4×4 physical pixels | 4 |
 
-All builds share the paths, controls, and record format. The native SG24 build
-copies the original packed frames with one source row per scanline. Most frames
-are 16 × 16 pixels, and the dragon is 32 × 32.
+All SG24 builds use the native sprite width. The square build clips a few
+source rows from the dragon to fit above the ship while keeping the 4×4
+pixel shape. The ship stays cyan in SG24 and blue in PMODE 3 and PMODE 4.
 
 PMODE 4 uses the alternate black-and-white color set and writes these
 high-bit-first pairs for composite video: `00` black, `01` orange, `10` blue,
@@ -32,23 +32,25 @@ MC6847 generates its own buff overscan around that picture.
 | Left or Z | Move left. |
 | Right or X | Move right. |
 | Space | Start or restart. During a wave, hold it to fire again when the projectile is gone. |
-| Joystick fire | Start from the Wobblemode cover. |
+| Joystick fire | Advance from the Wobblemode cover to the score menu. |
 | Left in initials entry | Erase the last letter. |
 | Q or Break | Return to BASIC. Break cancels initials entry. |
 
 The arrows and Z/X read the same direction state and can be held with Space.
 Two opposing directions cancel. The ship moves one horizontal pixel per update.
-Its first two frames animate normal flight. The last two frames show the
-side cannons. A shot alternates between the left and right cannon and the
-ship returns to normal flight as soon as the projectile hits or leaves the
-screen. The ship still responds between waves.
+The two flight frames animate continuously. The single player shot
+alternates between the left and right side cannon. The ship still responds
+between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider
 curves. Each wave starts with Spider and follows the order below, cycling
 back to Spider after Dragon. Enemy sprites keep their size. With two enemies
 in flight, the oldest despawns as the next enters. Each despawn costs ten
 energy. Each new wave adds one enemy, including when the wave number wraps
-from 18 to 1. The HUD sits below the ship.
+from 18 to 1. Enemies fire one aimed projectile at a time. A hit costs 12
+energy, and the chance to fire rises with the wave and lap. The HUD displays
+lap 00 after 99 and adds a medal above the lap counter every 100 laps. For
+testing, build with `--test-medals` to wrap and add medals every ten laps.
 
 | Enemy | Shots | Points |
 |---|---:|---:|
@@ -70,12 +72,13 @@ Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
-The score menu and Game Over loop the supplied Gustav Holst Mars MIDI.
-The 2:34 arrangement uses a melodic DAC voice and two independent pitched
-PCM attacks for the bass and counterbass. It uses the Goblin
-duration-and-phase commands and 256-byte backward-copy format, with an
-extra voice. The mixer keeps the DAC connected across keyboard scans and
-uses field sync to pace the score.
+The cover, score menu and Game Over loop the supplied Gustav Holst Mars MIDI.
+The cover crops the bottom 144 lines of the Wobblemode image into the upper
+playfield and draws the orange title and white lettering in a black PMODE 4
+footer. The opening uses uncompressed duration-and-phase commands with its
+own bounded five-HS sample groups. Those groups use the same sampled bass
+and counterbass voices as the menu and execute with IRQ and FIRQ masked.
+The menu keeps the DAC connected across keyboard scans.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”
@@ -130,14 +133,14 @@ python3 tools/convert_orbital_music.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
-python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24 --output build/orbital-sg24-validation
-python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-native --output build/orbital-sg24-native-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
 python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --output build/orbital-opening-validation
 ```
 
-The enemy-cap benchmark uses the complete gameplay loop during 145 updates
+The historical enemy-cap benchmark used the complete gameplay loop during 145 updates
 of Wave 11 with the same movement and firing inputs. It reports full-run FPS
-and separately measures the frames that reach each cap.
+and separately measures the frames that reach each cap. The table predates the four aspect-ratio variants.
 
 ```sh
 python3 tools/benchmark_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-cap-pmode4

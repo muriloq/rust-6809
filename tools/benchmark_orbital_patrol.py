@@ -29,7 +29,7 @@ def benchmark(build, output, caps, frames):
             remote.sock.settimeout(20)
             release(remote)
             remote.until(labels['_start'])
-            game = Session(remote,labels,32 if mode == 'sg24-native' else 16)
+            game = Session(remote,labels,32 if mode.startswith('sg24') else 16)
             game.presented()
             game.pulse(32)
             refill = game.wait(REFILL)

@@ -17,9 +17,8 @@ from std_disk_gate import prepare, release
 
 ROOT = Path(__file__).resolve().parents[1]
 TITLE, WAVE, REFILL, INITIALS, OVER = range(5)
-SHIP_Y = 136
 BAR_ROW = 182
-MARKER_SIZE = 45
+MARKER_SIZE = 50
 STACK_GUARD = 0x44f0
 
 
@@ -138,10 +137,12 @@ def main():
     parser.add_argument('--write-protected',action='store_true')
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=False)
-    mode = json.loads((args.build/'manifest.json').read_text())['mode']
+    manifest = json.loads((args.build/'manifest.json').read_text())
+    mode = manifest['mode']
     sg = mode.startswith('sg24')
-    native = mode == 'sg24-native'
-    ship_width, repeat = (32, 1) if native else (16, 2)
+    repeat = manifest['sprite_row_repeat']
+    ship_width = 32 if sg else 16
+    ship_y = 168 - max(32,16*repeat)
     graphics_bits = {'pmode3':0xe0,'pmode4':0xf8}.get(mode,0)
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
@@ -215,10 +216,10 @@ def main():
         frame = game.step()
         assert frame[3] == x-1 and frame[7]==1 and frame[24]==2,frame.hex()
         assert frame[29]&1 and frame[30]&1,frame.hex()
-        left_cannon = 2 if mode == 'sg24' else 3*ship_width//16
+        left_cannon = 3*ship_width//16
         assert frame[43] == 1 and frame[44] == frame[3]+left_cannon,frame.hex()
         ship_pose=frame[23]
-        assert ship_pose == 2,frame.hex()
+        assert ship_pose < 2,frame.hex()
         stride = ship_width//4
         offset = (36 + ship_pose) * 16 * stride
         ship = art[offset:offset+16*stride]
@@ -227,17 +228,25 @@ def main():
             for x in range(ship_width):
                 origin=frame[3]&~1 if sg else frame[3]
                 screen_x=origin+x
-                value=logical_pixel(video,(SHIP_Y+y)*32,screen_x,mode)
+                value=logical_pixel(video,(ship_y+y)*32,screen_x,mode)
                 expected=logical_pixel(ship,y//repeat*stride,x,mode)
                 assert value==expected,(frame[3],x,y,value,expected)
+                if value:
+                    if sg:
+                        assert video[(ship_y+y)*32+screen_x//4]&0xf0 == 0xd0
+                    else:
+                        assert value == 2
         key(remote,120)
+        before_opposed = ticks(remote)
         opposed = game.step()
-        assert opposed[3] == frame[3] and opposed[7]==1 and not(opposed[29]&1)
+        assert opposed[3] == frame[3] and not(opposed[29]&1)
+        assert opposed[7] == 1 or opposed[4] == 1, opposed.hex()
         frame = opposed
-        intervals = []
+        intervals = [delta_cycles(before_opposed,ticks(remote))] if frame[4] else []
         notes = set()
         previous = ticks(remote)
         for _ in range(24):
+            if frame[4]: break
             frame = game.track(frame)
             now = ticks(remote)
             intervals.append(delta_cycles(previous,now))
@@ -328,9 +337,9 @@ def main():
                 assert not any(packed[:4*32]) and not any(packed[-4*32:])
                 assert not any(packed[::32]) and not any(packed[31::32])
             assert any(logical_pixel(queued, y*32, x, mode) == 1
-                       for y in range(SHIP_Y) for x in range(128))
+                       for y in range(ship_y) for x in range(128))
             assert any(logical_pixel(video, y*32, x, mode) == 2
-                       for y in range(SHIP_Y) for x in range(128))
+                       for y in range(ship_y) for x in range(128))
             progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
         (args.output/'refill.pmode3').write_bytes(refill_image)
         progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','one projectile from alternating side cannons',
@@ -338,8 +347,17 @@ def main():
                      'VSYNC timeout retries the same state','three DAC effects and rising notes',
                      'destroying scores without damage, escaping damages','animated refill with rising DAC tones']
         print('first wave and energy refill verified',flush=True)
+        if manifest['lap_cycle'] == 10:
+            remote.write(int.from_bytes(refill[39:41], 'big'), b'\x11')
+            remote.write(int.from_bytes(refill[48:50], 'big'), b'\x00\x09')
         frame = game.wait(WAVE)
-        assert int.from_bytes(frame[27:29],'big') == 3
+        if manifest['lap_cycle'] == 10:
+            assert frame[46:48] == b'\x00\x01', frame.hex()
+            assert int.from_bytes(frame[27:29],'big') == 164
+            medal = remote.read(front(remote),6144)
+            assert any(logical_pixel(medal,168*32,x,mode) for x in range(104,109))
+        else:
+            assert int.from_bytes(frame[27:29],'big') == 3
         assert frame[24] == 1
         # Put the player on its last five energy points, then let the
         # next enemy escape. The first wave's score still qualifies.

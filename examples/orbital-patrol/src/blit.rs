@@ -1,6 +1,6 @@
 //! The sprite benchmark's packed word copies, used for a flat background.
 //! Sprites draw before projectiles; transparency for hits uses Frame::pixel.
-use crate::game::{NATIVE_SG, Point, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH};
+use crate::game::{SG, Point, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH};
 use crate::screen;
 
 unsafe extern "C" {
@@ -74,7 +74,7 @@ impl Cache {
         let [s0,s1]=source.to_be_bytes();
         let packet=[d0,d1,s0,s1,16];
         unsafe {
-            if NATIVE_SG {
+            if SG {
                 if phase==0 { sprite_words_8(packet.as_ptr()); }
                 else { sprite_words_9(packet.as_ptr()); }
             } else if phase==0 { sprite_words_4(packet.as_ptr()); }
@@ -108,7 +108,7 @@ pub fn aligned(memory:&mut[u8], data:&[u8], at:Point, width:u8, overlap:bool) {
     unsafe {
         if width == 8 { sprite_words_2(packet.as_ptr()); }
         else if width == 32 { sprite_words_8(packet.as_ptr()); }
-        else if NATIVE_SG { sprite_words_16(packet.as_ptr()); }
+        else if SG { sprite_words_16(packet.as_ptr()); }
         else { sprite_words_4(packet.as_ptr()); }
     }
 }
