@@ -35,9 +35,16 @@ def raster_phases(path, bitmap):
         assert b''.join(rows[144:]) == bitmap[144*32:192*32], 'PMODE 4 footer moved'
         for y in range(144,192):
             row = field[y*TRACE_RECORD:(y+1)*TRACE_RECORD]
-            assert set(row[1:121]) == set(row[633:745]) == {8}, ('overscan', y)
-            if 147 <= y <= 190:
-                assert not set(row[153:621]) - {4, 8}, ('footer pixels', y)
+            assert set(row[1:121]) == set(row[635:745]) == {8}, ('overscan', y)
+            # The right strobe can leave one white pixel immediately past
+            # the picture. The entire active footer must match its pixels.
+            assert set(row[633:635]) <= {4, 8}, ('right edge', y)
+            packed = bytes(32) if y in (144,145,191) else b'\0' + rows[y][1:]
+            expected = bytes(4 if byte & (128 >> bit) else 8
+                             for byte in packed for bit in range(8) for _ in range(2))
+            assert row[121:633] == expected, ('active footer pixels', y)
+        seam = field[143*TRACE_RECORD+121:143*TRACE_RECORD+633]
+        assert not set(seam) & {9, 10}, 'colored seam above footer'
     assert set(phases) == {0,1}, phases
     return phases
 

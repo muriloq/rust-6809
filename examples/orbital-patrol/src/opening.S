@@ -24,7 +24,9 @@ orbital_opening:
         sta .Lsg
         ora #$f0
         sta .Lpm
-        anda #$17
+        /* Keep CSS high across the transition so the first graphics
+         * cells inherit black while the VDG latches the new mode. */
+        anda #$1f
         sta .Lborder
         lda <$21
         sta .Lold_da
@@ -112,33 +114,43 @@ orbital_opening_split:
         sta <$c4
         nop
         nop
-        sta <$22
+        stb <$22
         tst <$00
         leay -1,y
         orcc #0
-        .rept 4
+        .rept 7
         nop
         .endr
-        orcc #0
-        nop
         stb <$22
         sync
         sta <$c5
         nop
         nop
-        sta <$22
+        stb <$22
         tst <$00
         leay -1,y
         orcc #0
-        .rept 4
+        .rept 7
         nop
         .endr
-        orcc #0
-        nop
         stb <$22
         bra .Lfooter_sync
 .Lfooter_begin:
+        /* Both fields display the blank seam in semigraphics. */
         tst <$00
+        .rept 2
+        sync
+        .rept 4
+        nop
+        .endr
+        stb <$22
+        tst <$00
+        leay -1,y
+        .rept 7
+        nop
+        .endr
+        stb <$22
+        .endr
 .Lfooter_sync:
         sync
         .rept 4
@@ -148,19 +160,15 @@ orbital_opening_split:
         tst <$00
         leay -1,y
         beq .Lfooter_last
-        .rept 4
+        .rept 7
         nop
         .endr
-        orcc #0
-        nop
         stb <$22
         bra .Lfooter_sync
 .Lfooter_last:
-        .rept 4
+        .rept 7
         nop
         .endr
-        orcc #0
-        nop
         stb <$22
 
         lda #$ff

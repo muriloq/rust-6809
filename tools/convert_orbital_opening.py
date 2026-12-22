@@ -57,8 +57,11 @@ def main():
                     physical[y+dy, x+dx] = (row >> (7-dx)) & 1
             x += 6
     bitmap[144:] = np.packbits(physical, axis=1)
-    # The final blank raster line has already returned to semigraphics.
-    bitmap[-1, :] = 0x80
+    # The seam and final row are blank semigraphics. The first cell
+    # of each other row also starts in semigraphics during the strobe.
+    assert not physical[:, :8].any()
+    bitmap[144:, 0] = 0x80
+    bitmap[[144, 145, 191], :] = 0x80
     args.output.write_bytes(bitmap.tobytes() + bytes(32))
     if args.preview:
         preview = Image.fromarray(converter['preview'](bitmap, book))
