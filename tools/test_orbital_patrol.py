@@ -146,11 +146,27 @@ def verify_menu_music(game, state, triangle, violin, square):
     return elapsed
 
 
+def reset_title(game):
+    remote = game.remote
+    title = remote.read(front(remote), 6144)
+    entry = game.labels['orbital_title_reset']
+    assert remote.read(0x0071, 3) == b'\x55' + entry.to_bytes(2, 'big')
+    remote.until(game.labels['orbital_menu_sample'])
+    # XRoar's debugger exposes the ROM vector even in all-RAM mode.
+    # Start at the RAM trampoline explicitly so it maps ROM first.
+    remote.set_register('pc', game.labels['orbital_title_reset_ram'])
+    remote.until(entry)
+    assert game.presented()[0] == TITLE
+    assert remote.read(front(remote), 6144) == title
+
+
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--build',type=Path,default=ROOT/'build/orbital-patrol')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--write-protected',action='store_true')
+    parser.add_argument('--title-reset', action='store_true',
+                        help='exercise reset from the banked title and verify the score table')
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=False)
     manifest = json.loads((args.build/'manifest.json').read_text())
@@ -177,9 +193,14 @@ def main():
         release(remote)
         # Stop below the ROM window before setting any game breakpoints in it.
         remote.until(labels['_start'])
+        basic_reset = remote.read(0x0071, 3)
+        ram_reset = remote.read(0xfffe, 2)
         game = Session(remote,labels,ship_width)
         frame = game.presented()
         assert frame[0] == TITLE
+        if args.title_reset:
+            reset_title(game)
+            progress.append('warm reset returns from menu audio to the title')
         canary = bytes(range(0xa0,0xb0))
         remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
@@ -206,6 +227,9 @@ def main():
         key(remote,32)
         started = game.step()
         assert started[0] == WAVE and started[24] == 1 and started[7] == 0
+        if args.title_reset:
+            assert remote.read(0x0071, 3) == basic_reset
+            assert remote.read(0xfffe, 2) == ram_reset
         assert remote.read(0xff23, 1)[0] & 0x38 == idle_gate
         assert int.from_bytes(started[32:34],'big') == 2
         wave_start = remote.read(front(remote),6144)
@@ -479,8 +503,11 @@ def main():
             remote.sock.settimeout(20)
             release(remote)
             remote.until(labels['_start'])
-            frame = Session(remote,labels,ship_width).presented()
+            game = Session(remote,labels,ship_width)
+            frame = game.presented()
             assert frame[0] == TITLE
+            if args.title_reset:
+                reset_title(game)
             assert remote.read(0x4c8e,7) == b'ABC'+score.to_bytes(4,'big')
 
     if args.write_protected:

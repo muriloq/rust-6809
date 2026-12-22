@@ -485,6 +485,11 @@ pub extern "C" fn orbital_drawing() { trace(31,2); }
 #[inline(never)]
 pub extern "C" fn orbital_saving() { trace(31,3); }
 
+unsafe extern "C" {
+    fn orbital_title_reset_arm();
+    fn orbital_title_reset_disarm();
+}
+
 pub fn run() -> Result<(),()> {
     let mut firmware = unsafe { Firmware::claim() }.map_err(|_| ())?;
     // PCLEAR 8 reserves both complete pages; the BASIC loader places its
@@ -524,6 +529,11 @@ pub fn run() -> Result<(),()> {
                             Machine::Coco12, screen::CONFIG)
     }).map_err(|_| ())?;
     mailbox::set_command(0);
+    if game.state == State::Title {
+        // The banked entry owns the original BASIC stack and keeps it live
+        // while this title borrows the reset vectors.
+        unsafe { orbital_title_reset_arm(); }
+    }
     let mut initials = *b"___";
     let mut len = 0;
     let mut before = Keys::scan();
@@ -557,6 +567,7 @@ pub fn run() -> Result<(),()> {
             State::Title | State::Over => {
                 if quit { break; }
                 if keys.pressed(before, 7, 3) {
+                    unsafe { orbital_title_reset_disarm(); }
                     game.start();
                 }
             }

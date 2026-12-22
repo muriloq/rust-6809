@@ -28,6 +28,7 @@ On an NTSC CoCo 1/2, press Reset during the cover to reopen it and give the
 hardware another chance to select the desired artifact phase. In XRoar Online,
 use Soft Reset to return to the cover and use View → Input to choose between
 Composite (red-blue) and Composite (blue-red).
+Reset also returns to the score menu while “Press Space to Begin” is on screen.
 The 256 × 192 picture has a black margin on each side. On a CoCo 1/2 the
 MC6847 generates its own buff overscan around that picture.
 
@@ -156,7 +157,7 @@ python3 tools/convert_orbital_triangles.py
 .tools/venv/bin/python tools/convert_orbital_routes.py
 RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offline --manifest-path examples/orbital-patrol/Cargo.toml --lib
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
-python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --title-reset --output build/orbital-pmode4-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
 python3 tools/test_orbital_fields.py --build build/orbital-patrol-pmode4 --output build/orbital-field-validation --xroar /path/to/raster-tracing/xroar
