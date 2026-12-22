@@ -25,9 +25,9 @@ PMODE 4 uses the alternate black-and-white color set and writes these
 high-bit-first pairs for composite video: `00` black, `01` orange, `10` blue,
 and `11` white. In XRoar the matching settings are `-tv-input cmp-rb -ccr simple`.
 On an NTSC CoCo 1/2, press Reset during the cover to reopen it and give the
-hardware another chance to select the desired artifact phase. In XRoar use
-Soft Reset to return to the cover, and use Composite Phase to choose between
-Red–Blue and Blue–Red.
+hardware another chance to select the desired artifact phase. In XRoar Online,
+use Soft Reset to return to the cover and use View → Input to choose between
+Composite (red-blue) and Composite (blue-red).
 The 256 × 192 picture has a black margin on each side. On a CoCo 1/2 the
 MC6847 generates its own buff overscan around that picture.
 
