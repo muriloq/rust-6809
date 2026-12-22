@@ -3,10 +3,10 @@
 A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
 root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose a
 mode from the table. Use `--output` to preserve an existing disk and its
-records. Open `orbital-patrol.dsk` and enter `RUN "DEMO"` to load the score
-menu. Press Space to begin the first wave. Build with `--wobble-opening` to
-add the cover for comparison. On that disk, Space or joystick fire advances
-from the cover to the menu. `RUN "TITLE"` goes straight to the menu on either disk.
+records. Open `orbital-patrol.dsk` and enter `RUN "DEMO"` to load the
+Wobblemode cover. Space or joystick fire advances to the score menu. Press
+Space again to begin the first wave. `RUN "TITLE"` goes straight to the menu.
+Use `--no-wobble-opening` to build a disk that starts at the menu by default.
 
 | Mode | Video | Sprite rows per source row |
 |---|---|---:|
@@ -32,7 +32,7 @@ MC6847 generates its own buff overscan around that picture.
 | Enter | Confirm three initials after a record. |
 | Left or Z | Move left. |
 | Right or X | Move right. |
-| Space | Start or restart a game, fire during a wave, or advance from the optional cover. |
+| Space | Advance from the cover or start or restart a game. |
 | Down or C | Hold to raise the shield during a wave. |
 | Joystick fire | Advance from the Wobblemode cover to the score menu. |
 | Left in initials entry | Erase the last letter. |
@@ -40,8 +40,9 @@ MC6847 generates its own buff overscan around that picture.
 
 The ship moves one horizontal pixel per update while a direction is held.
 Two opposing directions cancel. The two flight frames animate continuously.
-During waves, press Space for each silent shot. Shots alternate between the side
-cannons, with one projectile in flight. The ship still responds between waves.
+During waves, the ship fires silently every 16 updates after the initial entry
+delay. Shots alternate between the side cannons, with one projectile in flight.
+The ship still responds between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider
 curves. Each wave starts with Spider and follows the order below, cycling
@@ -154,8 +155,7 @@ python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --outpu
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-double --output build/orbital-sg24-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-orig --output build/orbital-sg24-orig-validation
 python3 tools/test_orbital_fields.py --build build/orbital-patrol-pmode4 --output build/orbital-field-validation --xroar /path/to/raster-tracing/xroar
-python3 tools/build_orbital_patrol.py --mode pmode4 --wobble-opening --output build/orbital-patrol-pmode4-cover
-python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4-cover --input right-fire --output build/orbital-opening-validation
+python3 tools/test_orbital_opening.py --build build/orbital-patrol-pmode4 --input right-fire --output build/orbital-opening-validation
 ```
 
 The historical enemy-cap benchmark used the complete gameplay loop during 145 updates

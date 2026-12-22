@@ -2,10 +2,12 @@
 """Check every video field between Orbital Patrol page flips in raster-tracing XRoar."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 
 from coco import CoCo
+from ebdt_disk import disk_image, read_files
 from smoke import symbols
 from std_disk_gate import prepare, release
 from test_orbital_opening import TRACE_FIELD, TRACE_RECORD
@@ -29,21 +31,36 @@ def main():
     os.environ['XROAR'] = str(args.xroar.resolve())
     os.environ['TINY_RASTER_TRACE'] = str(trace)
 
+    image = (args.build / 'orbital-patrol.dsk').read_bytes()
+    manifest = json.loads((args.build / 'manifest.json').read_text())
+    has_cover = manifest.get('wobble_opening', False)
+    if has_cover:
+        files = read_files(image)
+        files['TEST.BAS']['data'] = b'10 RUN "DEMO"\r'
+        image = disk_image([(name, entry['type'], entry['ascii'], entry['data'])
+                            for name, entry in files.items()])
+        intro = symbols(args.build / 'intro.map')
     disk = args.output / 'test.dsk'
-    disk.write_bytes(prepare((args.build / 'orbital-patrol.dsk').read_bytes()))
+    disk.write_bytes(prepare(image))
     labels = symbols(args.build / 'game/program.map')
-    # Hold both movement directions in separate stretches and fire twice.
-    key_events = {8: (120, 1), 28: (120, 0), 32: (122, 1), 58: (122, 0),
-                  20: (32, 1), 21: (32, 0), 70: (32, 1), 71: (32, 0)}
+    # Hold both movement directions in separate stretches during autofire.
+    key_events = {8: (120, 1), 28: (120, 0), 32: (122, 1), 58: (122, 0)}
     field_count = 0
     with CoCo(disk, args.output / 'xroar.log', 'decb', pseudo_regs=True) as machine:
         remote = machine.remote
         remote.sock.settimeout(25)
         release(remote)
+        if has_cover:
+            for _ in range(30):
+                remote.until(intro['orbital_opening_field'])
+            key(remote, 32)
         remote.until(labels['_start'])
         # Only step() and pulse() are used here. Sprite widths are irrelevant.
         game = Session(remote, labels, 16)
         assert game.presented()[0] == TITLE
+        if has_cover:
+            key(remote, 32, 0)
+            assert game.step()[0] == TITLE
         assert game.pulse(32)[0] == WAVE
         with trace.open('rb') as capture:
             # stdio may write the prefix of another field before its final scanline.

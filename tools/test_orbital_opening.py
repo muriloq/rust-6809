@@ -78,7 +78,7 @@ def main():
         parser.error('--soak-fields needs at least four fields to cover the next drum hit')
     manifest = json.loads((args.build / "manifest.json").read_text())
     if not manifest.get("wobble_opening", bool(manifest.get("opening_footer"))):
-        parser.error('this test needs an Orbital Patrol disk built with --wobble-opening')
+        parser.error('this test needs an Orbital Patrol disk with the Wobblemode cover enabled')
     args.output.mkdir(parents=True, exist_ok=False)
     os.environ.setdefault('XROAR', str(ROOT/'.tools/xroar-input/bin/xroar'))
     raster = args.output.resolve()/'raster.bin'
@@ -168,21 +168,16 @@ def main():
         assert game.step()[0] == TITLE
         wave = game.pulse(32)
         assert wave[0] == WAVE and wave[7] == 0
-        # Hold Space through the entire first projectile and several
-        # idle updates. A second shot requires a fresh key press.
-        key(remote, 32)
+        # The first shot comes after the wave's entry delay; subsequent
+        # silent shots alternate cannons every 16 updates without input.
+        for _ in range(17):
+            assert game.step()[7] == 0
         shot = game.step()
-        assert shot[7] == 1
-        for _ in range(12):
-            wave = game.step()
-            assert wave[43] == shot[43], 'held Space fired again'
-        assert wave[7] == 0
-        key(remote, 32, 0)
-        game.step()
-        key(remote, 32)
+        assert shot[7] == 1 and shot[29] == 0
+        for _ in range(15):
+            assert game.step()[43] == shot[43]
         wave = game.step()
-        assert wave[7] == 1 and wave[43] != shot[43], 'next press failed to fire'
-        key(remote, 32, 0)
+        assert wave[7] == 1 and wave[43] != shot[43] and wave[29] == 0
         controls = ["scan 44", "key 99"] if args.physical_down else ["key 99"]
         for control in controls:
             assert not monitor(remote, f"input {control} 1")

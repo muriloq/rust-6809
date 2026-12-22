@@ -82,8 +82,6 @@ class Session:
                 key(remote,122)
             if delta >= 2:
                 key(remote,120)
-            if not frame[7] and abs(delta) <= 6:
-                key(remote, 32)
         return self.step()
 
 
@@ -224,7 +222,7 @@ def main():
         for n in range(2,19):
             frame = game.step()
             if frame[30] & 8: notes.add(frame[25])
-            assert frame[24] == (2 if n == 18 else 1) and frame[7] == 0, (n, frame.hex())
+            assert frame[24] == (2 if n == 18 else 1), (n, frame.hex())
         assert (frame[8],frame[9]) != (started[8],started[9]), frame.hex()
         queued = remote.read(front(remote),6144)
         assert any(logical_pixel(queued,y*32,x,mode)
@@ -232,7 +230,6 @@ def main():
                    for x in range(first_x,first_x+ship_width))
         x = remote.read(0x4c03,1)[0]
         key(remote,122)
-        key(remote,32)
         frame = game.step()
         assert frame[3] == x-1 and frame[7]==1 and frame[24]==2,frame.hex()
         assert frame[29] == 0 and frame[30] in (0, 8),frame.hex()
@@ -375,8 +372,8 @@ def main():
                        for y in range(ship_y) for x in range(128))
             progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
         (args.output/'refill.pmode3').write_bytes(refill_image)
-        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','silent manual fire from alternating side cannons',
-                     'held movement and fresh-press firing','opposite controls cancel','packed ship raster','visible-page guard',
+        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','silent autofire from alternating side cannons',
+                     'held movement and autofire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','enemy movement and DAC effects',
                      'destroying scores without damage','animated refill with rising DAC tones','four-phase ship explosion']
         if escaped:

@@ -100,8 +100,8 @@ def main():
     music.add_argument('--pcm-music', dest='music', action='store_const', const=None,
                        help='use the earlier sampled drumline')
     parser.set_defaults(music='triangle-music')
-    parser.add_argument('--wobble-opening', action='store_true',
-                        help='include the Wobblemode cover before the title')
+    parser.add_argument('--wobble-opening', action=argparse.BooleanOptionalAction, default=True,
+                        help='include the Wobblemode cover before the title (default)')
     parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()

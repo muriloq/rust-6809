@@ -4,6 +4,7 @@ const ENEMY_ORDER: [u8; 7] = [4, 5, 0, 1, 3, 2, 6];
 // Keep retiring sprites' effects alive while their replacements fly.
 const SLOTS: usize = 11; // Also fits the five-enemy comparison in the emulator harness.
 const ENTRY_INTERVAL: u8 = 18;
+const AUTOFIRE_INTERVAL: u8 = 16;
 
 include!("../generated/offsets.rs");
 const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
@@ -120,7 +121,7 @@ impl Flight {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct Input { pub left: bool, pub right: bool, pub shield: bool, pub fire_pressed: bool }
+pub struct Input { pub left: bool, pub right: bool, pub shield: bool }
 
 pub struct Game {
     pub state: State,
@@ -130,6 +131,7 @@ pub struct Game {
     pub energy: u8,
     pub shielding: bool,
     wave_medal: bool,
+    shot_delay: u8,
     pub ship_x: i16,
     pub shot: Option<Point>,
     pub enemy_shot: Option<Point>,
@@ -156,7 +158,7 @@ pub struct Game {
 impl Game {
     pub const fn new() -> Self {
         Self {
-            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false,
+            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false, shot_delay: 0,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
             pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, right_cannon_next: false, refill_target: 100,
@@ -208,6 +210,7 @@ impl Game {
 
     fn launch(&mut self) {
         self.state = State::Wave;
+        self.shot_delay = ENTRY_INTERVAL + 1;
         self.pending = self.total();
         self.next_kind = 0;
         self.admit();
@@ -419,6 +422,7 @@ impl Game {
             if self.energy == 0 { self.explode(); return; }
             if activated { self.sound |= SHIELD_SOUND; }
         }
+        self.shot_delay = self.shot_delay.saturating_sub(1);
         let mut effects = false;
         for slot in &mut self.slots {
             if let Some(effect) = &mut slot.effect {
@@ -432,10 +436,11 @@ impl Game {
         }
         if let Some(previous) = self.shot {
             self.step_shot(previous, opaque);
-        } else if input.fire_pressed && self.energy != 0 {
+        } else if self.shot_delay == 0 && self.energy != 0 {
             let cannon = if self.right_cannon_next { CANNON_RIGHT } else { CANNON_LEFT };
             self.shot = Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 });
             self.right_cannon_next = !self.right_cannon_next;
+            self.shot_delay = AUTOFIRE_INTERVAL;
         }
         if self.active() != 0 { self.advance_enemies(); }
         if self.energy != 0 { self.step_enemy_shot(); }
@@ -587,21 +592,18 @@ mod tests {
     fn alternates_cannons_and_uses_only_the_two_idle_frames() {
         let mut game = Game::new();
         game.start();
-        let fire = Input { fire_pressed: true, ..Input::default() };
-        game.step(fire, |_, _| false);
-        let first = game.shot.unwrap();
-        assert_eq!(first.x, game.ship_x + CANNON_LEFT);
+        let input = Input::default();
+        for _ in 0..ENTRY_INTERVAL { game.step(input, |_, _| false); }
+        game.step(input, |_, _| false);
+        assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
         assert!(game.ship_pose() < 2);
-        game.step(fire, |_, _| false);
-        assert!(game.right_cannon_next);
-        while game.shot.is_some() {
-            game.step(Input::default(), |_, _| false);
-        }
-        for _ in 0..12 {
-            game.step(Input::default(), |_, _| false);
+        // A cleared projectile must not bypass the timer between launches.
+        game.shot = None;
+        for _ in 1..AUTOFIRE_INTERVAL {
+            game.step(input, |_, _| false);
             assert!(game.shot.is_none());
         }
-        game.step(fire, |_, _| false);
+        game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_RIGHT);
         assert!(game.ship_pose() < 2);
     }
