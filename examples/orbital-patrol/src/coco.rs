@@ -8,7 +8,7 @@ use crate::{
     audio::Sound,
     blit::{self,Cache},
     effects, lettering, screen,
-    game::{Enemy, Game, Input, Point, State, HUD_Y, SHIP_Y},
+    game::{Enemy, Game, Input, Point, State, HUD_Y, NATIVE_SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y},
     scores::{Score, Table, mailbox},
 };
 
@@ -18,10 +18,20 @@ const BLUE: Index2 = Index2::new(2).unwrap();
 const RED: Index2 = Index2::new(3).unwrap();
 const SAVING: u8 = 2;
 
-const ART: &[u8;2496] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
+const ART: &[u8; if NATIVE_SG { 5632 } else { 2496 }] = include_bytes!(concat!(env!("OUT_DIR"),"/art.bin"));
 
 fn actor_art(kind:u8,pose:u8,compact:bool) -> &'static [u8] {
-    let index = usize::from(kind)*4 + usize::from(pose&3);
+    let pose = usize::from(pose & 3);
+    if NATIVE_SG {
+        let (start, stride) = match kind {
+            6 => (6 * 512, 512),
+            7 => (10 * 512, 128),
+            _ => (usize::from(kind) * 512, 128),
+        };
+        let offset = start + pose * stride;
+        return &ART[offset..offset + stride];
+    }
+    let index = usize::from(kind)*4 + pose;
     let (start,stride) = if compact { (2048,16) } else { (0,64) };
     let offset = start + index*stride;
     &ART[offset..offset+stride]
@@ -34,9 +44,9 @@ fn enemy_art(enemy:Enemy) -> &'static [u8] {
 fn opaque(enemy: Enemy, point: Point) -> bool {
     let x=(point.x-enemy.origin.x) as u8;
     let y=(point.y-enemy.origin.y) as u8;
-    if x>=enemy.size || y>=2*enemy.size { return false; }
+    if x>=enemy.size || y>=enemy.height { return false; }
     let art=enemy_art(enemy);
-    let byte=art[usize::from(y/2)*usize::from(enemy.size/4)+usize::from(x/4)];
+    let byte=art[usize::from(y/ROW_REPEAT)*usize::from(enemy.size/4)+usize::from(x/4)];
     screen::occupied(byte,x)
 }
 
@@ -98,6 +108,20 @@ impl Bounds {
         }
     }
 
+    fn include(&mut self, other: Self) -> bool {
+        if self.top == self.bottom {
+            *self = other;
+            return false;
+        }
+        let overlaps = self.left < other.right && other.left < self.right
+            && self.top < other.bottom && other.top < self.bottom;
+        self.left = self.left.min(other.left);
+        self.right = self.right.max(other.right);
+        self.top = self.top.min(other.top);
+        self.bottom = self.bottom.max(other.bottom);
+        overlaps
+    }
+
     fn erase(self, memory: &mut [u8]) {
         blit::clear(memory,self.left,self.right,self.top,self.bottom);
     }
@@ -157,19 +181,27 @@ fn rect(memory: &mut [u8], x:u8,y:u8,width:u8,height:u8,color:Index2) {
     }
 }
 
+fn start_prompt(memory: &mut [u8], y: u8) {
+    if screen::SG {
+        text(memory, None, y, b"Press Space", GREEN);
+        text(memory, None, y + 11, b"to Begin", GREEN);
+    } else {
+        text(memory, None, y, b"Press Space to Begin", BLUE);
+    }
+}
+
 fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
     if game.state == State::Title {
         #[cfg(not(feature="sg24"))]
         {
             let font=Font::new(&FONT_4X8,32,4,8).unwrap();
             lettering::label(memory,&font,b"ORBITAL PATROL",None,17,screen::bitmap_ink(YELLOW.value()),2);
-            text(memory,None,43,b"Press Start to Begin",BLUE);
+            start_prompt(memory, 43);
         }
         #[cfg(feature="sg24")]
         {
             lettering::sg_paint(memory,b"ORBITAL PATROL",None,13,YELLOW.value(),3);
-            text(memory,None,38,b"Press Start",BLUE);
-            text(memory,None,49,b"to Begin",BLUE);
+            start_prompt(memory, 38);
         }
     } else {
         text(memory,None,23,b"Game Over",RED);
@@ -190,10 +222,7 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
     } else if status==SAVING {
         text(memory,None,138,if screen::SG { b"Saving score..." } else { b"Saving high score..." },BLUE);
     } else if game.state==State::Over {
-        if screen::SG {
-            text(memory,None,134,b"Press Start",BLUE);
-            text(memory,None,145,b"to Begin",BLUE);
-        } else { text(memory,None,138,b"Press Start to Begin",BLUE); }
+        start_prompt(memory, if screen::SG { 134 } else { 138 });
     }
     if status==mailbox::SESSION_ONLY {
         text(memory,None,162,if screen::SG { b"RAM record only" } else { b"Record in RAM only" },RED);
@@ -304,24 +333,20 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     if changed && game.state==State::Refill { summary(memory,game); }
     if move_ship {
         cache.draw_ship(memory,actor_art(7,pose,false),ship,pose);
-        page.previous[0]=Bounds::sprite(ship,16,32);
+        page.previous[0]=Bounds::sprite(ship, i16::from(SHIP_WIDTH), i16::from(SHIP_HEIGHT));
         page.ship=ship_tag;
     }
-    let mut top=SHIP_Y as u8;
-    let mut bottom=0;
-    if game.active()!=0 {
-        top=game.block_top();
-        bottom=top+game.block_height();
-        for enemy in game.enemies() {
-            blit::aligned(memory,enemy_art(enemy),enemy.origin,enemy.size);
-        }
+    let mut region = Bounds::default();
+    for enemy in game.enemies() {
+        let bounds = Bounds::sprite(enemy.origin, i16::from(enemy.size), i16::from(enemy.height));
+        blit::aligned(memory, enemy_art(enemy), enemy.origin, enemy.size, region.include(bounds));
     }
     for effect in game.effects() {
-        top=top.min(effect.origin.y as u8);
-        bottom=bottom.max(effect.origin.y as u8+16);
-        blit::aligned(memory,effects::frame(effect.kind,effect.phase()),effect.origin,8);
+        let bounds = Bounds::sprite(effect.origin, 8, i16::from(8 * ROW_REPEAT));
+        blit::aligned(memory, effects::frame(effect.kind, effect.phase()), effect.origin, 8,
+                      region.include(bounds));
     }
-    page.previous[1]=Bounds { left:0,right:32,top,bottom };
+    page.previous[1] = region;
     page.previous[2]=if let Some(at)=game.shot {
         draw_shot(memory,at);
         Bounds::sprite(at,1,4)
@@ -375,8 +400,10 @@ pub fn run() -> Result<(),()> {
     let mut len = 0;
     let mut before = Keys::scan(&mut firmware);
     let mut tick = 0u16;
+    let mut start_held = false;
     loop {
         let keys = Keys::scan(&mut firmware);
+        start_held &= keys.held(7, 3);
         let enter = keys.pressed(before,0,6);
         let quit = keys.pressed(before,1,2);
         // Z, Space and Shift form the other three corners of Break's
@@ -388,7 +415,10 @@ pub fn run() -> Result<(),()> {
         match game.state {
             State::Title | State::Over => {
                 if quit { break; }
-                if enter { game.start(); }
+                if keys.pressed(before, 7, 3) {
+                    game.start();
+                    start_held = true;
+                }
             }
             State::Initials => {
                 if keys.pressed(before,5,3) && len > 0 {
@@ -420,7 +450,9 @@ pub fn run() -> Result<(),()> {
             }
             State::Wave | State::Refill => {
                 if quit { break; }
-                game.step(keys.controls(),opaque);
+                let mut input = keys.controls();
+                input.fire &= !start_held;
+                game.step(input, opaque);
                 if game.state == State::Over && table.rank(game.score).is_some() {
                     game.state = State::Initials;
                     initials = *b"___";
@@ -440,7 +472,7 @@ pub fn run() -> Result<(),()> {
         trace(7,u8::from(game.shot.is_some()));
         let first = game.enemies().next();
         trace(8,first.map_or(255, |enemy| (enemy.origin.x+i16::from(enemy.size/2)) as u8));
-        trace(9,first.map_or(255, |enemy| (enemy.origin.y+i16::from(enemy.size)) as u8));
+        trace(9,first.map_or(255, |enemy| (enemy.origin.y+i16::from(enemy.height/2)) as u8));
         trace(10,len);
         trace(11,status);
         for (i,value) in game.score.to_be_bytes().into_iter().enumerate() { trace(12+i,value); }

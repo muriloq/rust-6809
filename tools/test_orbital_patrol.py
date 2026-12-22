@@ -37,15 +37,16 @@ def stable_frame(marker):
 
 def logical_pixel(data, offset, x, mode):
     byte = data[offset+x//4]
-    if mode == 'sg24':
+    if mode.startswith('sg24'):
         return bool(byte & (10 if x&2 == 0 else 5))
     return (byte>>(6-2*(x&3)))&3
 
 
 class Session:
-    def __init__(self, remote, labels):
+    def __init__(self, remote, labels, ship_width):
         self.remote = remote
         self.labels = labels
+        self.ship_width = ship_width
 
     def presented(self):
         self.remote.until(self.labels['orbital_presented'])
@@ -73,7 +74,7 @@ class Session:
         remote = self.remote
         monitor(remote,'input reset')
         if frame[8] != 255:
-            delta = frame[8]-(frame[3]+8)
+            delta = frame[8]-(frame[3]+self.ship_width//2)
             if delta <= -2:
                 key(remote,122)
             if delta >= 2:
@@ -90,7 +91,10 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=False)
     mode = json.loads((args.build/'manifest.json').read_text())['mode']
-    graphics_bits = {'pmode3':0xe0,'pmode4':0xf0,'sg24':0}[mode]
+    sg = mode.startswith('sg24')
+    native = mode == 'sg24-native'
+    ship_width, repeat = (32, 1) if native else (16, 2)
+    graphics_bits = {'pmode3':0xe0,'pmode4':0xf0}.get(mode,0)
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
     disk = args.output/('test.vdk' if args.write_protected else 'test.dsk')
@@ -103,28 +107,46 @@ def main():
         remote = machine.remote
         remote.sock.settimeout(20)
         release(remote)
-        game = Session(remote,labels)
+        game = Session(remote,labels,ship_width)
         frame = game.presented()
         assert frame[0] == TITLE
         canary = bytes(range(0xa0,0xb0))
         remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
         assert remote.read(0xff22,1)[0]&0xf0 == graphics_bits
-        ink = {'pmode3':0x55, 'pmode4':0xff, 'sg24':0x9f}[mode]
+        ink = {'pmode3':0x55, 'pmode4':0xff}.get(mode,0x9f)
         assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
-        key(remote,13)
+        if sg:
+            for y in (38, 49):
+                prompt = [byte for byte in title[y*32:(y+10)*32] if byte & 15]
+                assert prompt and all(byte & 0xf0 == 0x80 for byte in prompt), prompt
+        assert game.pulse(13)[0] == TITLE
+        key(remote,32)
         started = game.step()
-        assert started[0] == WAVE and started[24] == 2
+        assert started[0] == WAVE and started[24] == 1 and started[7] == 0
         assert int.from_bytes(started[32:34],'big') == 2
         wave_start = remote.read(front(remote),6144)
-        first_x = started[8]-8
-        for x in (first_x,first_x+24):
-            assert any(logical_pixel(wave_start,y*32,x+dx,mode)
-                       for y in range(32) for dx in range(16))
-        key(remote,13,0)
-        game.step()
+        first_x = started[8] - ship_width//2
+        first_y = started[9] - 8*repeat
+        art = pack(mode)
+        for y in range(16*repeat):
+            for x in range(ship_width):
+                expected = logical_pixel(art,y//repeat*(ship_width//4),x,mode)
+                actual = logical_pixel(wave_start,(first_y+y)*32,first_x+x,mode)
+                assert expected == actual, (x,y,expected,actual)
+        held = game.step()
+        assert held[0] == WAVE and held[7] == 0
+        key(remote,32,0)
+        for n in range(2,13):
+            frame = game.step()
+            assert frame[24] == (2 if n == 12 else 1), (n, frame.hex())
+        assert (frame[8],frame[9]) != (started[8],started[9]), frame.hex()
+        queued = remote.read(front(remote),6144)
+        assert any(logical_pixel(queued,y*32,x,mode)
+                   for y in range(first_y,first_y+16*repeat)
+                   for x in range(first_x,first_x+ship_width))
         x = remote.read(0x4c03,1)[0]
         # Uppercase Z injects Shift as well. Z/Space/Shift can make
         # a phantom Break on the CoCo keyboard matrix.
@@ -138,15 +160,16 @@ def main():
         assert frame[29]&1 and frame[30]&1,frame.hex()
         ship_pose=frame[23]
         assert ship_pose == 2,frame.hex()
-        offset=(7*4+ship_pose)*64
-        ship=pack(mode)[offset:offset+64]
+        stride = ship_width//4
+        offset = 5120 + ship_pose*128 if native else (7*4+ship_pose)*64
+        ship = art[offset:offset+16*stride]
         video=remote.read(front(remote),6144)
-        for y in range(32):
-            for x in range(16):
-                origin=frame[3]&~1 if mode=='sg24' else frame[3]
+        for y in range(16*repeat):
+            for x in range(ship_width):
+                origin=frame[3]&~1 if sg else frame[3]
                 screen_x=origin+x
                 value=logical_pixel(video,(SHIP_Y+y)*32,screen_x,mode)
-                expected=logical_pixel(ship,y//2*4,x,mode)
+                expected=logical_pixel(ship,y//repeat*stride,x,mode)
                 assert value==expected,(frame[3],x,y,value,expected)
         key(remote,120)
         opposed = game.step()
@@ -228,16 +251,16 @@ def main():
         bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
         assert bar_byte == ink,hex(bar_byte)
         (args.output/'refill.pmode3').write_bytes(remote.read(front(remote),6144))
-        progress += ['mode-appropriate title ink','formation launch','one projectile and firing frame',
+        progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','one projectile and firing frame',
                      'movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
                      'VSYNC timeout retries the same state','three DAC effects and rising notes',
                      'destroying scores without damage, escaping damages','expanding refill bar']
         print('first wave and yellow refill verified',flush=True)
         frame = game.wait(WAVE)
         assert int.from_bytes(frame[27:29],'big') == 3
-        assert frame[24] == 3
+        assert frame[24] == 1
         # Put the player on its last five energy points, then let the
-        # next formation escape. The first wave's score still qualifies.
+        # next enemy escape. The first wave's score still qualifies.
         remote.write(int.from_bytes(frame[18:20],'big'),b'\x05')
         for _ in range(400):
             frame = game.step()
@@ -300,7 +323,7 @@ def main():
             remote = machine.remote
             remote.sock.settimeout(20)
             release(remote)
-            frame = Session(remote,labels).presented()
+            frame = Session(remote,labels,ship_width).presented()
             assert frame[0] == TITLE
             assert remote.read(0x4c8e,7) == b'ABC'+score.to_bytes(4,'big')
 

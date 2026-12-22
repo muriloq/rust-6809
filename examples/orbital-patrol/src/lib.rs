@@ -4,8 +4,6 @@
 mod game;
 #[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
 mod lettering;
-#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
-mod formations;
 #[cfg(any(test, target_arch = "mc6809"))]
 mod scores;
 

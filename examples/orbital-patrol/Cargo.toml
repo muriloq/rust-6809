@@ -10,6 +10,7 @@ crate-type = ["staticlib", "rlib"]
 scores-io = []
 pmode4 = []
 sg24 = []
+sg24-native = ["sg24"]
 
 [dependencies]
 coco-runtime = { path = "../../crates/coco-runtime", default-features = false }

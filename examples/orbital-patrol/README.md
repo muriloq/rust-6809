@@ -2,7 +2,7 @@
 
 A shooting game for a 64 KiB CoCo with Disk BASIC. Build it from the repository
 root with `python3 tools/build_orbital_patrol.py --mode pmode3`, or choose
-`--mode pmode4` or `--mode sg24`. Use `--output` to build a fresh disk in a
+`--mode pmode4`, `--mode sg24`, or `--mode sg24-native`. Use `--output` to build a fresh disk in a
 different directory while preserving an existing disk and its records.
 Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
 
@@ -10,17 +10,19 @@ Open the resulting `orbital-patrol.dsk` and enter `RUN "DEMO"`.
 |---|---:|---|
 | PMODE 3 | 128 × 192 | Four-color graphics |
 | PMODE 4 | 256 × 192 | Monochrome sprites and a striped refill bar |
-| SG24 | 64 × 192 | Shared-color pixel pairs and a condensed font |
+| SG24 | 64 × 192 | Aspect-adjusted sprites, shared-color pixel pairs, and a green start prompt |
+| SG24 native | 64 × 192 | Unscaled sprite frames using the hardware’s 4:1 pixel aspect ratio |
 
-All three modes use the same playfield geometry, paths, controls, and record
-format. The builder packs each mode's sprite sources for that mode.
+All builds share the paths, controls, and record format. The native SG24 build
+copies the original packed frames with one source row per scanline. Most frames
+are 16 × 16 pixels, and the dragon is 32 × 32.
 
 | Key | Action |
 |---|---|
-| Enter | Start or restart. Confirm three initials after a record. |
+| Enter | Confirm three initials after a record. |
 | Left or Z | Move left. |
 | Right or X | Move right. |
-| Space | Shoot. Holding it fires again when the current projectile is gone. |
+| Space | Start or restart. During a wave, hold it to fire again when the projectile is gone. |
 | Left in initials entry | Erase the last letter. |
 | Q or Break | Return to BASIC. Break cancels initials entry. |
 
@@ -30,11 +32,11 @@ Its first two frames animate normal flight. Its last two stay active while
 the trigger is held or a projectile is in flight. There is only one player
 projectile in flight, and the ship still responds between waves.
 
-The full wave appears on the same frame and follows one route clock. Larger
-formations use compact sprites arranged in rows. Past 24 enemies, multiple
-enemies share a position in the grid. Their remaining members are active from
-the start of the wave. Each new wave adds one enemy, including when the route
-wraps from 18 to 1. The HUD sits immediately below the ship.
+Enemies enter one at a time, 12 gameplay updates apart. Each follows the same
+route using its own position and can share the playfield with earlier arrivals.
+A surviving enemy costs energy when it reaches the end of its route. Each new
+wave adds one enemy, including when the route wraps from 18 to 1. The HUD sits
+below the ship.
 
 | Enemy | Shots | Points |
 |---|---:|---:|
@@ -50,8 +52,8 @@ Destroying an enemy earns points. Each enemy that escapes costs five energy.
 A perfect wave adds 500 points. Surviving a wave restores eight energy for each
 enemy destroyed, up to 100. The bar grows before play resumes. It turns yellow
 in the color modes and gains a stripe in the monochrome build.
-A rising sequence of DAC notes follows each formation's remaining route.
-Firing, destroying an enemy and letting a formation escape have distinct effects.
+A rising sequence of DAC notes follows the remaining route of the lead enemy.
+Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
@@ -65,7 +67,7 @@ Menu lettering has one pixel between the ink of adjacent letters. The centered
 ## Libraries demonstrated
 
 - `coco-graphics` borrows the animation frames from the sprite example in their
-  packed PMODE 3 format and supplies the bitmap fonts. The flat background lets
+  mode-specific packed formats and supplies the bitmap fonts. The flat background lets
   the renderer reuse packed word copies from the sprite benchmark. Both the
   byte-level collision check and the renderer use the same enemy frames.
   Packed glyph masks avoid per-pixel drawing during initials entry.
@@ -88,7 +90,7 @@ bytes for the game's private stack. The runtime restores the ROM mapping and
 the BASIC stack before returning to Disk BASIC. Both programs use fixed
 buffers and require no heap.
 
-The XRoar harness verifies simultaneous appearance, movement during effects and
+The XRoar harness verifies staggered arrivals, movement during effects and
 between waves, the centered prompt, initials entry, and persistent records.
 It watches the visible page and the video selectors during the disk write and
 reload. It reports gameplay and input timing at the NTSC slow CPU clock.
@@ -106,4 +108,5 @@ RUSTC="$PWD/.tools/bootstrap/bin/rustc" .tools/bootstrap/bin/cargo test --offlin
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol --output build/orbital-pmode3-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-pmode4 --output build/orbital-pmode4-validation
 python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24 --output build/orbital-sg24-validation
+python3 tools/test_orbital_patrol.py --build build/orbital-patrol-sg24-native --output build/orbital-sg24-native-validation
 ```

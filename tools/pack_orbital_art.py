@@ -8,6 +8,7 @@ ASSETS = ROOT / 'examples/sprites/generated'
 ACTORS = ('invaders/crab', 'invaders/beetle', 'invaders/scorpion', 'invaders/mantis',
           'spider', 'wasp', 'dragon', 'invaders/defender')
 UNITS = {'pmode3': 4, 'pmode4': 8, 'sg24': 2}
+MODES = (*UNITS, 'sg24-native')
 
 
 def pixel(data, size, mode, x, y):
@@ -45,6 +46,10 @@ def resize(data, source, size, mode):
 
 
 def pack(mode):
+    if mode == 'sg24-native':
+        return b''.join((ASSETS / f'{actor}-{pose}.sg24').read_bytes()
+                        for actor in ACTORS
+                        for pose in ((1, 2, 3, 2) if actor == 'dragon' else (1, 2, 3, 4)))
     art = bytearray()
     for size, actors in ((16, ACTORS), (8, ACTORS[:-1])):
         for actor in actors:
@@ -58,7 +63,7 @@ def pack(mode):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(__doc__)
-    p.add_argument('mode', choices=UNITS)
+    p.add_argument('mode', choices=MODES)
     p.add_argument('output', type=Path)
     a = p.parse_args()
     a.output.write_bytes(pack(a.mode))

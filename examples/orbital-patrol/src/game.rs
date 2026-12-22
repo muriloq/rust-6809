@@ -1,5 +1,6 @@
 //! Pure rules. The frontend supplies input snapshots and an opacity query.
-use crate::formations::{Layout, SLOTS};
+const SLOTS: usize = 24;
+const ENTRY_INTERVAL: u8 = 12;
 
 include!("../generated/offsets.rs");
 const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
@@ -10,6 +11,11 @@ pub const HUD_Y: i16 = 168;
 pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
 pub const ESCAPE_SOUND: u8 = 4;
+pub const NATIVE_SG: bool = cfg!(feature = "sg24-native");
+pub const ROW_REPEAT: u8 = if NATIVE_SG { 1 } else { 2 };
+pub const SHIP_WIDTH: u8 = if NATIVE_SG { 32 } else { 16 };
+pub const SHIP_HEIGHT: u8 = 16 * ROW_REPEAT;
+
 const PERFECT: u16 = 500;
 const SHOT_SPEED: i16 = 20;
 const EFFECT_TICKS: u8 = 8;
@@ -27,7 +33,7 @@ pub struct Enemy {
     pub pose: u8,
     pub health: u8,
     pub size: u8,
-    pub members: u16,
+    pub height: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,13 +51,13 @@ impl Effect {
 
 #[derive(Clone, Copy)]
 struct Slot {
-    members: u16,
+    flight: Flight,
     kind: u8,
     health: u8,
     effect: Option<Effect>,
 }
 impl Slot {
-    const EMPTY: Self = Self { members: 0, kind: 0, health: 0, effect: None };
+    const EMPTY: Self = Self { flight: Flight::EMPTY, kind: 0, health: 0, effect: None };
 }
 
 #[derive(Clone, Copy)]
@@ -80,6 +86,15 @@ impl Flight {
         true
     }
 
+    fn origin(self, width: u8, height: u8) -> Point {
+        let width = i16::from(width);
+        let height = i16::from(height);
+        Point {
+            x: (self.center.x - width / 2).clamp(0, 128 - width) & !3,
+            y: (self.center.y + 24 - height / 2).clamp(0, SHIP_Y - height),
+        }
+    }
+
     fn pitch(self) -> u8 {
         (((self.offset-self.start)*8/(self.end-self.start)) as u8).min(7)
     }
@@ -103,12 +118,12 @@ pub struct Game {
     pub ticks: u8,
     pub sound: u8,
     pub pitch: Option<u8>,
-    flight: Flight,
-    layout: Layout,
     slots: [Slot; SLOTS],
-    anchor: Point,
-    active: u16,
+    pending: u16,
     active_slots: u8,
+    next_kind: u8,
+    entry_delay: u8,
+    compact: bool,
     delay: u8,
     firing: u8,
     trigger: bool,
@@ -119,10 +134,9 @@ impl Game {
     pub const fn new() -> Self {
         Self {
             state: State::Title, route: 0, lap: 1, score: 0, energy: 100,
-            ship_x: 56, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
-            sound: 0, pitch: None, flight: Flight::EMPTY, layout: Layout::EMPTY,
-            slots: [Slot::EMPTY; SLOTS], anchor: Point { x: 0, y: 0 },
-            active: 0, active_slots: 0, delay: 0, firing: 0, trigger: false, refill_target: 100,
+            ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
+            sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
+            pending: 0, active_slots: 0, next_kind: 0, entry_delay: 0, compact: false, delay: 0, firing: 0, trigger: false, refill_target: 100,
         }
     }
 
@@ -135,94 +149,110 @@ impl Game {
         (self.lap-1).saturating_mul(18).saturating_add(u16::from(self.route)+2)
     }
 
-    pub fn active(&self) -> u16 { self.active }
+    pub fn active(&self) -> u16 { self.pending + u16::from(self.active_slots) }
     pub fn active_slots(&self) -> u8 { self.active_slots }
-    pub fn block_height(&self) -> u8 { self.layout.height() }
-    pub fn block_top(&self) -> u8 { self.anchor.y as u8 }
-
     pub fn ship_pose(&self) -> u8 {
         if self.firing > 4 { 2 }
         else if self.shot.is_some() || self.trigger || self.firing != 0 { 2 + ((self.ticks >> 2) & 1) }
         else { (self.ticks >> 2) & 1 }
     }
 
+    fn enemy(&self, slot: &Slot) -> Enemy {
+        let (size, height) = if NATIVE_SG {
+            if slot.kind == 6 { (64, 32) } else { (32, 16) }
+        } else if self.compact {
+            (8, 16)
+        } else {
+            (16, 32)
+        };
+        Enemy { origin: slot.flight.origin(size, height), size, height,
+                pose: self.ticks >> 3, kind: slot.kind, health: slot.health }
+    }
+
     pub fn enemies(&self) -> impl Iterator<Item = Enemy> + '_ {
-        let mut positions = self.layout.positions(self.anchor);
-        let size = self.layout.size();
-        let pose = self.ticks >> 3;
-        self.slots[..self.layout.slots()].iter().filter_map(move |slot| {
-            let origin = positions.next();
-            (slot.members != 0).then_some(Enemy {
-                origin, size, pose, health: slot.health, kind: slot.kind, members: slot.members,
-            })
-        })
+        self.slots.iter().filter(|slot| slot.health != 0).map(|slot| self.enemy(slot))
     }
 
     pub fn effects(&self) -> impl Iterator<Item = Effect> + '_ {
-        self.slots[..self.layout.slots()].iter().filter_map(|slot| slot.effect)
+        self.slots.iter().filter_map(|slot| slot.effect)
     }
 
     fn launch(&mut self) {
         self.state = State::Wave;
-        self.flight = Flight::new(self.route);
-        self.active = self.total();
-        self.layout = Layout::new(self.active);
-        let count = self.layout.slots() as u16;
-        self.active_slots = count as u8;
-        let per_slot = self.active / count;
-        let extra = self.active % count;
-        let first = (self.total()-2) % 7;
-        for (i, slot) in self.slots[..usize::from(count)].iter_mut().enumerate() {
-            let kind = ((first + i as u16) % 7) as u8;
-            *slot = Slot { kind, members: per_slot + u16::from((i as u16) < extra),
-                           health: ARMOR[usize::from(kind)], effect: None };
-        }
-        self.anchor = self.layout.anchor(self.flight.center);
-        self.pitch = Some(0);
+        self.pending = self.total();
+        self.compact = self.pending > 5;
+        self.next_kind = ((self.pending - 2) % 7) as u8;
+        self.admit();
+    }
+
+    fn admit(&mut self) {
+        let Some(slot) = self.slots.iter_mut().find(|slot| slot.health == 0 && slot.effect.is_none())
+        else { return; };
+        let kind = self.next_kind;
+        *slot = Slot { kind, flight: Flight::new(self.route),
+                       health: ARMOR[usize::from(kind)], effect: None };
+        self.next_kind = (kind + 1) % 7;
+        self.pending -= 1;
+        self.active_slots += 1;
+        self.entry_delay = ENTRY_INTERVAL;
     }
 
     fn add(&mut self, points: u16) {
         self.score = (self.score + u32::from(points)).min(999_999);
     }
 
-    fn hit(&mut self, index: usize, origin: Point) {
+    fn hit(&mut self, index: usize) {
         self.shot = None;
-        let slot = &mut self.slots[index];
-        slot.health -= 1;
-        if slot.health != 0 { return; }
-        slot.members -= 1;
-        slot.effect = Some(Self::effect(EffectKind::Blast, origin, self.layout.size()));
-        self.active -= 1;
-        self.active_slots -= u8::from(slot.members == 0);
+        self.slots[index].health -= 1;
+        if self.slots[index].health != 0 { return; }
+        let enemy = self.enemy(&self.slots[index]);
+        self.slots[index].effect = Some(Self::effect(EffectKind::Blast, enemy));
+        self.active_slots -= 1;
         self.hits += 1;
         self.resolved += 1;
-        let kind = slot.kind;
-        slot.health = ARMOR[usize::from(kind)];
-        self.add(POINTS[usize::from(kind)]);
+        self.add(POINTS[usize::from(enemy.kind)]);
         self.sound |= HIT_SOUND;
     }
 
-    fn effect(kind: EffectKind, origin: Point, size: u8) -> Effect {
-        let margin = i16::from(size-8);
-        let origin = Point { x: origin.x + ((margin/2) & !3), y: origin.y + margin };
-        Effect { kind, origin, ticks:EFFECT_TICKS }
+    fn effect(kind: EffectKind, enemy: Enemy) -> Effect {
+        let origin = Point {
+            x: enemy.origin.x + ((i16::from(enemy.size - 8) / 2) & !3),
+            y: enemy.origin.y + i16::from(enemy.height - 8 * ROW_REPEAT) / 2,
+        };
+        Effect { kind, origin, ticks: EFFECT_TICKS }
     }
 
-    fn escape(&mut self) {
-        let mut positions = self.layout.positions(self.anchor);
-        let size = self.layout.size();
-        for slot in &mut self.slots[..self.layout.slots()] {
-            let origin = positions.next();
-            if slot.members != 0 {
-                slot.effect = Some(Self::effect(EffectKind::Escape, origin, size));
-                slot.members = 0;
+    fn escape(&mut self, index: usize) {
+        let enemy = self.enemy(&self.slots[index]);
+        let slot = &mut self.slots[index];
+        slot.effect = Some(Self::effect(EffectKind::Escape, enemy));
+        slot.health = 0;
+        self.active_slots -= 1;
+        self.resolved += 1;
+        self.energy = self.energy.saturating_sub(5);
+        self.sound |= ESCAPE_SOUND;
+    }
+
+    fn advance_enemies(&mut self) {
+        let mut lead = Flight::EMPTY;
+        for index in 0..SLOTS {
+            let slot = &mut self.slots[index];
+            if slot.health == 0 { continue; }
+            let flight = slot.flight;
+            if flight.offset > lead.offset { lead = flight; }
+            if !slot.flight.advance() {
+                self.escape(index);
+                if self.energy == 0 {
+                    self.pending = 0;
+                    self.active_slots = 0;
+                    for slot in &mut self.slots { slot.health = 0; }
+                    return;
+                }
             }
         }
-        self.resolved += self.active;
-        self.energy = self.energy.saturating_sub((self.active.min(20)*5) as u8);
-        self.active = 0;
-        self.active_slots = 0;
-        self.sound |= ESCAPE_SOUND;
+        if lead.offset != 0 { self.pitch = Some(lead.pitch()); }
+        self.entry_delay = self.entry_delay.saturating_sub(1);
+        if self.pending != 0 && self.entry_delay == 0 { self.admit(); }
     }
 
     fn finish_wave(&mut self) {
@@ -245,24 +275,21 @@ impl Game {
     fn step_shot(&mut self, previous: Point, mut opaque: impl FnMut(Enemy, Point) -> bool) {
         let next = Point { x: previous.x, y: previous.y-SHOT_SPEED };
         self.shot = (next.y >= 0).then_some(next);
-        let size = self.layout.size();
-        let mut positions = self.layout.positions(self.anchor);
-        // Visit candidates in the shot's direction of travel, starting
-        // at the bottom of the formation.
+        // Take the first opaque pixel in the shot's direction of travel.
         let mut target = None;
-        for (index, slot) in self.slots[..self.layout.slots()].iter().enumerate() {
-            let origin = positions.next();
-            if slot.members == 0 || (next.x-origin.x) as u16 >= u16::from(size) { continue; }
-            let bottom = previous.y.min(origin.y+2*i16::from(size)-1);
+        for (index, slot) in self.slots.iter().enumerate() {
+            if slot.health == 0 { continue; }
+            let enemy = self.enemy(slot);
+            let origin = enemy.origin;
+            if (next.x - origin.x) as u16 >= u16::from(enemy.size) { continue; }
+            let bottom = previous.y.min(origin.y + i16::from(enemy.height) - 1);
             let start = next.y.max(origin.y).max(0);
-            if start > bottom || target.is_some_and(|(_,_,old_y)| old_y >= bottom) { continue; }
-            let enemy = Enemy { origin, size, kind:slot.kind, pose:self.ticks >> 3,
-                                members:slot.members, health:slot.health };
-            if let Some(y) = (start..=bottom).rev().find(|y| opaque(enemy, Point { x:next.x, y:*y })) {
-                if target.is_none_or(|(_,_,old_y)| y > old_y) { target = Some((index, origin, y)); }
+            if start > bottom || target.is_some_and(|(_, old_y)| old_y >= bottom) { continue; }
+            if let Some(y) = (start..=bottom).rev().find(|y| opaque(enemy, Point { x: next.x, y: *y })) {
+                target = Some((index, y));
             }
         }
-        if let Some((index, origin, _)) = target { self.hit(index, origin); }
+        if let Some((index, _)) = target { self.hit(index); }
     }
 
     pub fn step(&mut self, input: Input, opaque: impl FnMut(Enemy, Point) -> bool) {
@@ -272,7 +299,7 @@ impl Game {
         self.firing = self.firing.saturating_sub(1);
         self.trigger = self.state==State::Wave && self.energy!=0 && input.fire;
         let direction = i16::from(input.right)-i16::from(input.left);
-        self.ship_x = (self.ship_x+direction).clamp(0,112);
+        self.ship_x = (self.ship_x+direction).clamp(0,128-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
             self.energy = (self.energy+4).min(self.refill_target);
             self.delay -= 1;
@@ -290,32 +317,24 @@ impl Game {
         }
         if self.state != State::Wave { return; }
         let mut effects = false;
-        for slot in &mut self.slots[..self.layout.slots()] {
+        for slot in &mut self.slots {
             if let Some(effect) = &mut slot.effect {
                 effect.ticks -= 1;
                 if effect.ticks == 0 { slot.effect = None; } else { effects = true; }
             }
         }
-        if self.active == 0 && !effects {
+        if self.active() == 0 && !effects {
             self.finish_wave();
             return;
         }
         if let Some(previous) = self.shot {
             self.step_shot(previous, opaque);
         } else if input.fire && self.energy != 0 {
-            self.shot = Some(Point { x: self.ship_x+8, y: SHIP_Y-4 });
+            self.shot = Some(Point { x: self.ship_x+i16::from(SHIP_WIDTH/2), y: SHIP_Y-4 });
             self.firing = 8;
             self.sound |= SHOT_SOUND;
         }
-        if self.active != 0 {
-            self.pitch = Some(self.flight.pitch());
-            if self.flight.advance() {
-                self.anchor = self.layout.anchor(self.flight.center);
-            } else {
-                self.escape();
-                self.pitch = None;
-            }
-        }
+        if self.active() != 0 { self.advance_enemies(); }
     }
 }
 
@@ -324,27 +343,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_wave_enters_in_a_single_update_and_stays_on_screen() {
-        for (lap, route) in [(1,0),(1,7),(2,0),(10,17)] {
+    fn queues_follow_the_same_route_without_batching_entries_or_exits() {
+        for (lap, route) in (0..18).map(|route| (1, route)).chain([(10, 17)]) {
             let mut game = Game::new();
-            game.lap=lap;
-            game.route=route;
+            game.lap = lap;
+            game.route = route;
             game.launch();
-            assert_eq!(game.active(),game.total());
-            assert_eq!(game.enemies().map(|enemy| enemy.members).sum::<u16>(),game.total());
-            let mut pitch=0;
-            while game.active()!=0 {
+            assert_eq!(game.active(), game.total());
+            assert_eq!(game.active_slots(), 1);
+            let mut lead = Flight::new(route);
+            let mut overlapping_flights = false;
+            let mut tick = 0;
+            while game.active() != 0 {
+                let pending = game.pending;
+                let resolved = game.resolved;
                 for enemy in game.enemies() {
-                    assert!(enemy.origin.x>=0 && enemy.origin.x+i16::from(enemy.size)<=128);
-                    assert!(enemy.origin.y>=0 && enemy.origin.y+2*i16::from(enemy.size)<=SHIP_Y);
+                    assert!(enemy.origin.x >= 0 && enemy.origin.x + i16::from(enemy.size) <= 128);
+                    assert!(enemy.origin.y >= 0 && enemy.origin.y + i16::from(enemy.height) <= SHIP_Y);
                 }
-                let next=game.flight.pitch();
-                assert!(next>=pitch);
-                pitch=next;
-                game.step(Input::default(),|_,_|false);
+                if tick <= ENTRY_INTERVAL {
+                    let first = game.enemies().next().unwrap();
+                    assert_eq!(first.origin, lead.origin(first.size, first.height));
+                }
+                if tick == ENTRY_INTERVAL {
+                    let second = game.enemies().nth(1).unwrap();
+                    assert_eq!(second.origin, Flight::new(route).origin(second.size, second.height));
+                }
+                overlapping_flights |= game.active_slots() > 1;
+                game.energy = 100;
+                game.step(Input::default(), |_, _| false);
+                assert!(game.resolved - resolved <= 1 && pending - game.pending <= 1);
+                lead.advance();
+                tick = tick.saturating_add(1);
             }
-            assert_eq!(game.resolved,game.total());
-            assert_eq!(pitch,7);
+            assert!(overlapping_flights);
+            assert_eq!(game.resolved, game.total());
         }
     }
 
@@ -352,9 +385,8 @@ mod tests {
     fn blast_and_escape_have_separate_phases_and_do_not_stop_movement() {
         let mut game=Game::new();
         game.start();
-        let origin=game.enemies().next().unwrap().origin;
         game.slots[0].health=1;
-        game.hit(0,origin);
+        game.hit(0);
         assert_eq!(game.score,100);
         assert_eq!(game.energy,100);
         assert_eq!(game.effects().next().unwrap().kind,EffectKind::Blast);
@@ -362,21 +394,22 @@ mod tests {
         for _ in 0..4 { game.step(Input{right:true,..Input::default()},|_,_|false); }
         assert_eq!(game.ship_x,x+4);
         assert_eq!(game.effects().next().unwrap().phase(),2);
-        game.escape();
+        while game.active_slots() == 0 { game.step(Input::default(), |_, _| false); }
+        let next = game.slots.iter().position(|slot| slot.health != 0).unwrap();
+        game.escape(next);
         assert_eq!(game.energy,95);
-        assert_eq!(game.effects().last().unwrap().kind,EffectKind::Escape);
+        assert!(game.effects().any(|effect| effect.kind == EffectKind::Escape));
     }
 
     #[test]
     fn destroys_award_points_only_after_armor_is_gone() {
         let mut game=Game::new();
         game.start();
-        let origin=game.enemies().next().unwrap().origin;
         assert_eq!(game.enemies().next().unwrap().health,2);
-        game.hit(0,origin);
+        game.hit(0);
         assert_eq!(game.score,0);
         assert_eq!(game.enemies().next().unwrap().health,1);
-        game.hit(0,origin);
+        game.hit(0);
         assert_eq!(game.score,100);
         assert_eq!(game.energy,100);
         assert_eq!(ARMOR[4],1);
@@ -387,11 +420,11 @@ mod tests {
     fn wave_wrap_adds_enemies_and_lets_player_move_during_refill() {
         let mut game=Game::new();
         game.start();
-        game.route=17;game.energy=5;game.hits=19;game.resolved=19;game.active=0;
+        game.route=17;game.energy=5;game.hits=19;game.resolved=19;game.pending=0;game.active_slots=0;game.slots=[Slot::EMPTY;SLOTS];
         game.finish_wave();
         let x=game.ship_x;
         for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_,_|false); }
-        assert_eq!(game.ship_x,x+28);
+        assert_eq!(game.ship_x,(x+28).min(128-i16::from(SHIP_WIDTH)));
         assert_eq!((game.state,game.route,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
         assert_eq!((game.energy,game.score),(100,500));
     }

@@ -64,7 +64,7 @@ def payload(folder, maximum):
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('--mode',choices=('pmode3','pmode4','sg24'),default='pmode3')
+    parser.add_argument('--mode',choices=('pmode3','pmode4','sg24','sg24-native'),default='pmode3')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
     default = ROOT/'build'/('orbital-patrol' if args.mode=='pmode3' else 'orbital-patrol-'+args.mode)
@@ -106,7 +106,7 @@ def main():
         assert contents[name]['data'] == data
     artifact = out/'orbital-patrol.dsk'
     artifact.write_bytes(disk)
-    width = {'pmode3':128,'pmode4':256,'sg24':64}[args.mode]
+    width = {'pmode3':128,'pmode4':256,'sg24':64,'sg24-native':64}[args.mode]
     manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,
                     viewport=[width,192],framebuffer_bytes=12288,heap_bytes=0,
                     game_bytes=len(game)-10,scores_overlay_bytes=len(overlay)-10,
