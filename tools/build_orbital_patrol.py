@@ -25,7 +25,7 @@ def opening_files(out):
     generated = ROOT/'examples/orbital-patrol/generated'
     subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
                     f'-DORBITAL_PCM="{generated / "mars-pcm.bin"}"',
-                    f'-DORBITAL_OPENING_SCORE="{generated / "opening-score.bin"}"',
+                    f'-DORBITAL_SCORE="{generated / "mars.bin"}"',
                     '-T'+str(ROOT/'runtime/decb-orbital-opening.ld'),
                     str(ROOT/'examples/orbital-patrol/src/opening.S'),
                     '-Wl,-Map='+str(out/'intro.map'),'-o',str(program)],
@@ -49,6 +49,7 @@ def loader(size,entry,*,opening=True):
         '90 V=VARPTR(A$):POKE &H26F0,PEEK(V+2):POKE &H26F1,PEEK(V+3)\r'
         f'100 POKE &H26F2,&H4D+I-1:POKE &H26F3,0:EXEC &H{BANK_GATE:X}\r'
         '110 NEXT I:CLOSE #1\r'
+        '113 POKE &H4C60,0\r'
         + ('115 IF PEEK(&H4C80)=0 THEN LOADM "OPENING.BIN":LOADM "INTRO.BIN":EXEC\r'
            if opening else '')
         + f'120 EXEC &H{entry:X}\r'

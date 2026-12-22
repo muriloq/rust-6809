@@ -33,10 +33,14 @@ fn main() {
     let script = format!("import sys;sys.path.insert(0,'tools');from sprite_experiment_codegen import generate;{generator}");
     assert!(Command::new("python3").current_dir(&repo).args(["-c",&script])
         .arg(&source).status().unwrap().success());
+    assert!(Command::new("python3").current_dir(&repo)
+        .arg("tools/pack_orbital_hud.py").arg(mode).arg(&source).arg(out.join("earth.bin"))
+        .status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(source).arg("-o").arg(&object).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(format!("-DORBITAL_PCM=\"{}\"",here.join("generated/mars-pcm.bin").display()))
+        .arg(format!("-DORBITAL_SCORE=\"{}\"",here.join("generated/mars.bin").display()))
         .arg(here.join("src/audio.S")).arg("-o").arg(&audio).status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(here.join("src/lettering.S")).arg("-o").arg(&lettering).status().unwrap().success());
@@ -46,9 +50,11 @@ fn main() {
     println!("cargo:rustc-link-lib=static=patrol_blit");
     println!("cargo:rerun-if-changed=../../tools/sprite_experiment_codegen.py");
     println!("cargo:rerun-if-changed=../../tools/pack_orbital_art.py");
+    println!("cargo:rerun-if-changed=../../tools/pack_orbital_hud.py");
     println!("cargo:rerun-if-changed=../sprites/generated");
     println!("cargo:rerun-if-changed=src/audio.S");
-    println!("cargo:rerun-if-changed=src/pcm_voice.inc");
+    println!("cargo:rerun-if-changed=src/drum_track.inc");
     println!("cargo:rerun-if-changed=generated/mars-pcm.bin");
+    println!("cargo:rerun-if-changed=generated/mars.bin");
     println!("cargo:rerun-if-changed=src/lettering.S");
 }

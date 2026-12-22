@@ -31,16 +31,16 @@ MC6847 generates its own buff overscan around that picture.
 | Enter | Confirm three initials after a record. |
 | Left or Z | Move left. |
 | Right or X | Move right. |
-| Space | Start or restart. During a wave, hold it to fire again when the projectile is gone. |
+| Space | Advance from the cover, start a game or restart. |
+| Down or C | Hold to raise the shield during a wave. |
 | Joystick fire | Advance from the Wobblemode cover to the score menu. |
 | Left in initials entry | Erase the last letter. |
 | Q or Break | Return to BASIC. Break cancels initials entry. |
 
-The arrows and Z/X read the same direction state and can be held with Space.
-Two opposing directions cancel. The ship moves one horizontal pixel per update.
-The two flight frames animate continuously. The single player shot
-alternates between the left and right side cannon. The ship still responds
-between waves.
+The ship moves one horizontal pixel per update while a direction is held.
+Two opposing directions cancel. The two flight frames animate continuously.
+During waves, autofire alternates between the side cannons with one projectile
+in flight. The ship still responds between waves.
 
 Enemies enter one at a time, 18 gameplay updates apart, through wider
 curves. Each wave starts with Spider and follows the order below, cycling
@@ -48,9 +48,12 @@ back to Spider after Dragon. Enemy sprites keep their size. With two enemies
 in flight, the oldest despawns as the next enters. Each despawn costs ten
 energy. Each new wave adds one enemy, including when the wave number wraps
 from 18 to 1. Enemies fire one aimed projectile at a time. A hit costs 12
-energy, and the chance to fire rises with the wave and lap. The HUD displays
-lap 00 after 99 and adds a medal above the lap counter every 100 laps. For
-testing, build with `--test-medals` to wrap and add medals every ten laps.
+energy, and the chance to fire rises with the wave and lap. Holding the shield
+blocks enemy projectiles and costs one energy on activation and one every
+four updates. The ship explodes at zero energy. The HUD shows Earth below
+the energy bar. The first medal comes after wave 10. The lap display wraps
+to 00 after 99 and adds a medal every 100 laps. The `--test-medals` build
+wraps and adds lap medals every ten laps.
 
 | Enemy | Shots | Points |
 |---|---:|---:|
@@ -72,13 +75,13 @@ Firing, destroying an enemy and letting an enemy escape have distinct effects.
 Hits burst outward in red and yellow. Departing enemies shrink in blue along
 the end of the route. Both use four animation frames while the game keeps ticking.
 
-The cover, score menu and Game Over loop the supplied Gustav Holst Mars MIDI.
-The cover crops the bottom 144 lines of the Wobblemode image into the upper
-playfield and draws the orange title and white lettering in a black PMODE 4
-footer. The opening uses uncompressed duration-and-phase commands with its
-own bounded five-HS sample groups. Those groups use the same sampled bass
-and counterbass voices as the menu and execute with IRQ and FIRQ masked.
-The menu keeps the DAC connected across keyboard scans.
+The cover, score menu and Game Over loop the supplied `mars-drumline.mid`
+using three lanes of sampled percussion. When the cover advances to the
+score menu, it passes along the row countdown and the PCM playback cursors.
+The cover places the cropped Wobblemode scene above a PMODE 4 footer with an
+artifact-color title and the 40-column console's 5×7 lettering. A raster
+strobe keeps the side borders black. The DAC holds its last sample during
+the footer strobe. The menu keeps the DAC connected across keyboard scans.
 
 The title and Game Over screens show the five best scores. Enter three initials
 for a qualifying score. The graphics screen displays “Saving high score...”

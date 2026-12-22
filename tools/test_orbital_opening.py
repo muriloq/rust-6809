@@ -12,7 +12,7 @@ from coco import CoCo
 from ebdt_disk import disk_image, read_files
 from smoke import symbols
 from std_disk_gate import prepare, release
-from test_orbital_patrol import Session, TITLE, WAVE, key
+from test_orbital_patrol import Session, TITLE, WAVE, DYING, key, front, logical_pixel
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACE_RECORD = 777  # scanline index, 744 digital pixels, and 32 fetched bytes
@@ -33,7 +33,11 @@ def raster_phases(path, bitmap):
         phases.append(next((phase for phase in (0,1)
                             if scene == bitmap[phase*32:(phase+142)*32]), None))
         assert b''.join(rows[144:]) == bitmap[144*32:192*32], 'PMODE 4 footer moved'
-        assert set(field[144*TRACE_RECORD+121:144*TRACE_RECORD+633]) == {8}
+        for y in range(144,192):
+            row = field[y*TRACE_RECORD:(y+1)*TRACE_RECORD]
+            assert set(row[1:121]) == set(row[633:745]) == {8}, ('overscan', y)
+            if 147 <= y <= 190:
+                assert not set(row[153:621]) - {4, 8}, ('footer pixels', y)
     assert set(phases) == {0,1}, phases
     return phases
 
@@ -44,6 +48,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--input', choices=('space','right-fire','left-fire'), required=True)
     parser.add_argument('--raster-verify', action='store_true', help='requires the raster-patched XRoar')
+    parser.add_argument("--physical-down", action="store_true", help="requires the XRoar scan monitor command")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     os.environ.setdefault('XROAR', str(ROOT/'.tools/xroar-input/bin/xroar'))
@@ -58,7 +63,9 @@ def main():
     bitmap = files['OPENING.BIN']['data'][5:-5]
     intro = symbols(args.build/'intro.map')
     labels = symbols(args.build/'game/program.map')
-    mode = json.loads((args.build/'manifest.json').read_text())['mode']
+    manifest = json.loads((args.build / "manifest.json").read_text())
+    mode = manifest["mode"]
+    ship_y = 162 - max(32, 16 * manifest["sprite_row_repeat"])
     with CoCo(disk,args.output/'xroar.log','decb',pseudo_regs=True) as machine:
         remote = machine.remote
         remote.sock.settimeout(25)
@@ -80,13 +87,15 @@ def main():
         assert all(abs(a+b-29868) < 45 for a,b in zip(interval,interval[1:])), interval
         fetched_phases = raster_phases(raster, bitmap) if args.raster_verify else None
         samples, writes = [], []
-        for _ in range(48):
+        for _ in range(200):
             remote.until(intro['orbital_opening_audio'])
             assert remote.registers()['cc'] & 0x50 == 0x50
             samples.append(remote.registers()['a'] >> 2)
             writes.append(ticks(remote))
         cadence = [delta_cycles(a,b) for a,b in zip(writes,writes[1:])]
         assert len(set(samples)) >= 5 and statistics.median(cadence) == 285, (samples,cadence)
+        for _ in range(10):
+            remote.until(intro['orbital_opening_field'])
         if args.input == 'space':
             key(remote,32)
         else:
@@ -95,13 +104,43 @@ def main():
         remote.until(labels['_start'])
         game = Session(remote,labels,32 if mode.startswith('sg24') else 16)
         assert game.presented()[0] == TITLE
-        assert game.step()[0] == TITLE
+        remote.until(labels['orbital_menu_mix'])
+        handoff = remote.read(0x4c60, 11)
+        assert handoff[0] == 0
+        packet = remote.read(remote.registers()['x'], 10)
+        for i, base in enumerate([labels['orbital_drum_samples']]*3 + [labels['orbital_drum_score']]):
+            assert int.from_bytes(packet[2*i:2*i+2], 'big') - base == int.from_bytes(handoff[1+2*i:3+2*i], 'big')
+        assert packet[8] == handoff[9] and packet[9] == handoff[10] | 0x80
+        assert int.from_bytes(handoff[7:9], 'big') >= 2
+        assert game.presented()[0] == TITLE
         if args.input == 'space':
             key(remote,32,0)
         else:
             assert not monitor(remote,'input buttons 0')
         assert game.step()[0] == TITLE
-        assert game.pulse(32)[0] == WAVE
+        wave = game.pulse(32)
+        assert wave[0] == WAVE
+        controls = ["scan 44", "key 99"] if args.physical_down else ["key 99"]
+        for control in controls:
+            assert not monitor(remote, f"input {control} 1")
+            matrix = [int(cell, 16) for cell in monitor(remote, "input matrix").split()]
+            column, bit = (4, 8) if control.startswith("scan") else (3, 1)
+            assert matrix[column] & bit == 0, matrix
+            active = game.step()
+            assert active[1] == wave[1] - 1 and active[30] & 32, active.hex()
+            assert active[3] == wave[3]
+            video = remote.read(front(remote), 6144)
+            assert any(logical_pixel(video, (ship_y-8)*32, x, mode)
+                       for x in range(active[3], active[3]+game.ship_width))
+            assert not monitor(remote, f"input {control} 0")
+            wave = game.step()
+            assert wave[1] == active[1] and not wave[30] & 32, wave.hex()
+        remote.write(int.from_bytes(wave[18:20], 'big'), b'\x01')
+        death = game.pulse(ord('c'))
+        assert death[0] == DYING and death[1] == 0 and death[30] & 64, death.hex()
+        video = remote.read(front(remote), 6144)
+        assert any(logical_pixel(video, y*32, x, mode)
+                   for y in range(ship_y,162) for x in range(128))
     print(mode,args.input,'PASS',phases,fetched_phases)
     (args.output/'summary.json').write_text(json.dumps(dict(mode=mode,input=args.input,phase_delays=phases,
         field_cycles=interval,fetched_phases=fetched_phases,opening_sample_cycles=cadence,

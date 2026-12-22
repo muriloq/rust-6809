@@ -22,75 +22,86 @@ orbital_pcm_burst:
         leas 1,s
         rts
 
-/* X: three mutable phases, then the three big-endian increments.
- * The two bass voices play finite PCM attacks; the lead is a triangle.
- * Mix until the second field edge. U bounds the wait if FS is absent. */
-#include "pcm_voice.inc"
+
+/* X is an exclusive ten-byte packet. The opening publishes score-relative
+ * cursors in low RAM because the two overlays link the same assets at
+ * different addresses. The title consumes the handoff at most once. */
 .section .text.orbital_menu_mix,"ax",@progbits
-.globl orbital_menu_mix
+#include "drum_track.inc"
+.globl orbital_menu_prepare
+orbital_menu_prepare:
+        lda DRUM_HANDOFF
+        cmpa #DRUM_READY
+        lbne .Ldrum_reset
+        clr DRUM_HANDOFF
+.irp lane,0,2,4
+        ldd DRUM_HANDOFF+1+\lane
+        addd #.Ldrum_samples
+        std \lane,x
+.endr
+        ldd DRUM_HANDOFF+7
+        addd #.Ldrum_score
+        std 6,x
+        ldd DRUM_HANDOFF+9
+        orb #$80
+        std 8,x
+        rts
+
+/* The Firmware guard keeps the DAC routed across input scans. U is
+ * internal to the mixer. Y bounds the wait if field sync is absent. */
+.globl orbital_menu_mix, orbital_menu_sample
 orbital_menu_mix:
         pshs y,u
-        leas -4,s
+        leas -3,s
         lda $ff03
         anda #$3f
-        sta 2,s
+        sta 1,s
         anda #$3c
         ora #4
         sta $ff03
         tst $ff02
-        lda #2
-        sta 3,s
+        ldb 9,x
+        andb #3
+        stb 2,s
         lda $ff20
         anda #3
-        sta 1,s
-        ldu #240
+        sta ,s
+        tst 9,x
+        bpl .Lmenu_advance
+        lda #2
+        sta 9,x
+        bra .Lmenu_ready
+.Lmenu_advance:
+        lbsr .Ldrum_frame
+.Lmenu_ready:
+        ldy #240
 .Lmenu_sample:
-        pcm_voice 0,6,orbital_bass_pcm
-        sta ,s
-        pcm_voice 2,8,orbital_counterbass_pcm
-        adda ,s
-        sta ,s
-        ldd 4,x
-        addd 10,x
-        std 4,x
-        bpl .Llead_positive
-        coma
-        bra .Llead_folded
-.Llead_positive:
-        nop
-        bra .Llead_folded
-.Llead_folded:
-        lsra
-        lsra
-        adda ,s
-        adda #4
-        lsla
-        lsla
-        ora 1,s
+        lbsr .Ldrum_mix
+        ora ,s
+orbital_menu_sample:
         sta $ff20
         tst $ff03
         bpl .Lmenu_delay_init
         tst $ff02
-        dec 3,s
+        dec 2,s
         beq .Lmenu_done
 .Lmenu_delay_init:
-        ldb #11
+        nop
+        nop
+        ldb #23
 .Lmenu_delay:
         decb
         bne .Lmenu_delay
-        leau -1,u
-        cmpu #0
+        leay -1,y
         bne .Lmenu_sample
 .Lmenu_done:
-        lda 2,s
+        lda 1,s
         sta $ff03
-        leas 4,s
+        leas 3,s
         puls y,u,pc
 
-
 .section .rodata.orbital_menu_pcm,"a",@progbits
-.globl orbital_bass_pcm, orbital_counterbass_pcm
-orbital_bass_pcm:
-        .incbin ORBITAL_PCM, 0, 256
-orbital_counterbass_pcm:
-        .incbin ORBITAL_PCM, 256, 256
+.globl orbital_drum_score, orbital_drum_samples
+.set orbital_drum_score, .Ldrum_score
+.set orbital_drum_samples, .Ldrum_samples
+        drum_data

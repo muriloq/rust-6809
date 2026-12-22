@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import statistics
 
-from convert_orbital_music import SAMPLE_CYCLES, SCORE, unpack_voice
+from convert_orbital_music import SAMPLE_CYCLES, SCORE
 
 from bench_measure import delta_cycles, monitor, ticks
 from coco import CoCo
@@ -16,8 +16,9 @@ from smoke import symbols
 from std_disk_gate import prepare, release
 
 ROOT = Path(__file__).resolve().parents[1]
-TITLE, WAVE, REFILL, INITIALS, OVER = range(5)
-BAR_ROW = 182
+TITLE, WAVE, REFILL, INITIALS, OVER, DYING = range(6)
+HUD_ROW = 162
+BAR_ROW = HUD_ROW + 14
 MARKER_SIZE = 50
 STACK_GUARD = 0x44f0
 
@@ -81,37 +82,29 @@ class Session:
                 key(remote,122)
             if delta >= 2:
                 key(remote,120)
-        key(remote,32)
         return self.step()
 
 
 def verify_menu_music(game, state):
     remote = game.remote
     data = SCORE.read_bytes()
-    second = 4 + int.from_bytes(data[:2], 'big')
-    third = second + int.from_bytes(data[2:4], 'big')
-    offsets = [4, second, third, len(data)]
-    voices = [unpack_voice(data[a:b]) for a,b in zip(offsets,offsets[1:])]
-    first_steps = tuple(int.from_bytes(voice[1:3], 'big') for voice in voices)
-    assert first_steps[0] and first_steps[1]
+    base = game.labels['orbital_drum_score']
+    bank = game.labels['orbital_drum_samples']
     elapsed = []
     for row in range(6):
         before = ticks(remote)
         remote.until(game.labels['orbital_menu_mix'])
-        packet = remote.read(remote.registers()['x'], 12)
+        packet = remote.read(remote.registers()['x'], 10)
         assert remote.read(0xff23, 1)[0] & 0x38 == 0x38
         if row == 0:
-            assert tuple(int.from_bytes(packet[i:i+2], 'big') for i in (6,8,10)) == first_steps
-            assert packet[:4] == b'\0'*4, packet.hex()
-            assert remote.command('Z2,ff20,1') == 'OK'
+            assert int.from_bytes(packet[6:8], 'big') == base
+            assert all(int.from_bytes(packet[i:i+2], 'big') == bank for i in (0,2,4))
+            assert packet[8] == 1 and data[256] != 0
             samples, cycles = [], []
-            try:
-                for _ in range(64):
-                    assert remote.command('c') == 'S05'
-                    samples.append(remote.read(0xff20, 1)[0] >> 2)
-                    cycles.append(ticks(remote))
-            finally:
-                remote.command('z2,ff20,1')
+            for _ in range(64):
+                remote.until(game.labels['orbital_menu_sample'])
+                samples.append(remote.registers()['a'] >> 2)
+                cycles.append(ticks(remote))
             periods = [delta_cycles(a,b) for a,b in zip(cycles,cycles[1:])]
             assert len(set(samples)) > 6 and max(samples) < 64, samples
             assert statistics.median(periods) == SAMPLE_CYCLES, periods
@@ -142,7 +135,7 @@ def main():
     sg = mode.startswith('sg24')
     repeat = manifest['sprite_row_repeat']
     ship_width = 32 if sg else 16
-    ship_y = 168 - max(32,16*repeat)
+    ship_y = HUD_ROW - max(32,16*repeat)
     graphics_bits = {'pmode3':0xe0,'pmode4':0xf8}.get(mode,0)
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
@@ -197,8 +190,10 @@ def main():
         held = game.step()
         assert held[0] == WAVE and held[7] == 0
         key(remote,32,0)
+        notes = set()
         for n in range(2,19):
             frame = game.step()
+            if frame[30] & 8: notes.add(frame[25])
             assert frame[24] == (2 if n == 18 else 1), (n, frame.hex())
         assert (frame[8],frame[9]) != (started[8],started[9]), frame.hex()
         queued = remote.read(front(remote),6144)
@@ -209,7 +204,6 @@ def main():
         # Uppercase Z injects Shift as well. Z/Space/Shift can make
         # a phantom Break on the CoCo keyboard matrix.
         key(remote,90)
-        key(remote,32)
         remote.until(labels['orbital_pcm_burst'])
         pcm = remote.read(remote.registers()['x'],49)
         assert max(pcm) <= 63 and pcm[-1] == 0 and min(pcm[:-1]) > 0
@@ -243,7 +237,6 @@ def main():
         assert opposed[7] == 1 or opposed[4] == 1, opposed.hex()
         frame = opposed
         intervals = [delta_cycles(before_opposed,ticks(remote))] if frame[4] else []
-        notes = set()
         previous = ticks(remote)
         for _ in range(24):
             if frame[4]: break
@@ -303,6 +296,10 @@ def main():
         assert stable_frame(remote.read(0x4c00,MARKER_SIZE)) == stable_frame(prepared)
         frame = game.presented()
         assert front(remote) != old_front and stable_frame(frame) == stable_frame(prepared)
+        # Give autofire a repeatable starting energy for recharge. The
+        # first kill above independently checks that it costs no energy.
+        remote.write(int.from_bytes(frame[18:20], 'big'), b'\x5a')
+        key(remote, 120)
         escaped = False
         escape_phases = set()
         for _ in range(300):
@@ -311,10 +308,13 @@ def main():
             if frame[30]&4: escaped = True
             if frame[34]==1: escape_phases.add(frame[35])
             if frame[0] == REFILL: break
-        assert frame[0] == REFILL and frame[4]==1 and escaped and len(notes)>=3,frame.hex()
-        assert escape_phases == {0,1,2,3}, escape_phases
+        assert frame[0] == REFILL and frame[4] in (1, 2) and notes, (frame.hex(), notes)
+        if escaped:
+            assert escape_phases == {0,1,2,3}, escape_phases
+        key(remote, 120, 0)
         energy = frame[1]
-        assert energy == 90,frame.hex()
+        assert energy == 90 - 10 * (2 - frame[4]), frame.hex()
+        recovery = 4 * frame[4]
         key(remote,122)
         refill = game.step()
         key(remote,122,0)
@@ -326,15 +326,22 @@ def main():
             assert refill[1] == energy+gain
             assert refill[30]&8
             refill_pitches.append(refill[25])
-        assert refill_pitches == [0,2,4,6], refill_pitches
+        assert refill_pitches == [gain*8//recovery for gain in range(4)], refill_pitches
         refill_image = remote.read(front(remote),6144)
+        assert any(logical_pixel(refill_image, y*32, x, mode)
+                   for y in range(182,192) for x in range(34,94))
+        assert not any(logical_pixel(refill_image, y*32, 0, mode) for y in range(182,192))
         if sg:
-            assert refill_image[BAR_ROW*32+26] & 0xf0 == 0x90
+            assert refill_image[BAR_ROW*32+(14+energy+2)//4] & 0xf0 == 0x90
         else:
-            assert logical_pixel(refill_image,BAR_ROW*32,105,mode) == (3 if mode == 'pmode4' else 1)
+            assert logical_pixel(refill_image,BAR_ROW*32,14+energy+1,mode) == (3 if mode == 'pmode4' else 1)
         if mode == 'pmode4':
             for packed in (title, wave_start, queued, video, refill_image):
-                assert not any(packed[:4*32]) and not any(packed[-4*32:])
+                assert not any(packed[:4*32])
+                if packed is title:
+                    assert not any(packed[188*32:192*32])
+                else:
+                    assert any(packed[182*32:192*32])
                 assert not any(packed[::32]) and not any(packed[31::32])
             assert any(logical_pixel(queued, y*32, x, mode) == 1
                        for y in range(ship_y) for x in range(128))
@@ -343,9 +350,11 @@ def main():
             progress.append('PMODE 4 alternate CSS, black picture margin and artifact colors')
         (args.output/'refill.pmode3').write_bytes(refill_image)
         progress += ['mode-appropriate title and start prompt','Space starts the wave','staggered route entries and native ship raster','one projectile from alternating side cannons',
-                     'movement and simultaneous fire','opposite controls cancel','packed ship raster','visible-page guard',
-                     'VSYNC timeout retries the same state','three DAC effects and rising notes',
-                     'destroying scores without damage, escaping damages','animated refill with rising DAC tones']
+                     'held movement and autofire','opposite controls cancel','packed ship raster','visible-page guard',
+                     'VSYNC timeout retries the same state','enemy movement and DAC effects',
+                     'destroying scores without damage','animated refill with rising DAC tones','four-phase ship explosion']
+        if escaped:
+            progress.append('escaping costs energy and draws four departure phases')
         print('first wave and energy refill verified',flush=True)
         if manifest['lap_cycle'] == 10:
             remote.write(int.from_bytes(refill[39:41], 'big'), b'\x11')
@@ -355,19 +364,24 @@ def main():
             assert frame[46:48] == b'\x00\x01', frame.hex()
             assert int.from_bytes(frame[27:29],'big') == 164
             medal = remote.read(front(remote),6144)
-            assert any(logical_pixel(medal,168*32,x,mode) for x in range(104,109))
+            assert any(logical_pixel(medal,HUD_ROW*32,x,mode) for x in range(104,109))
         else:
             assert int.from_bytes(frame[27:29],'big') == 3
         assert frame[24] == 1
-        # Put the player on its last five energy points, then let the
-        # next enemy escape. The first wave's score still qualifies.
-        remote.write(int.from_bytes(frame[18:20],'big'),b'\x0a')
+        # Drain the last few energy points with the shield. The first
+        # wave's score still qualifies while the ship explosion plays.
+        remote.write(int.from_bytes(frame[18:20],'big'),b'\x04')
+        key(remote, ord('c'))
+        death = []
         for _ in range(400):
             frame = game.step()
+            if frame[0] == DYING:
+                death.append(remote.read(front(remote), 6144)[ship_y*32:HUD_ROW*32])
             if frame[0] == INITIALS:
                 break
         monitor(remote,'input reset')
         assert frame[0] == INITIALS and frame[1] == 0,frame.hex()
+        assert len(death) == 16 and len(set(death)) == 4
         score = int.from_bytes(frame[12:16],'big')
         initials_picture = remote.read(front(remote),6144)
         prompt = [x for x in range(128) if any(
@@ -419,7 +433,7 @@ def main():
         (args.output/'over.pmode3').write_bytes(over)
         print('Game Over and save status verified',flush=True)
         over_music = verify_menu_music(game, OVER)
-        progress.append('Mars melody and both PCM voices on title and Game Over')
+        progress.append('Mars drumline PCM on title and Game Over')
         key(remote,113)
         assert remote.command('Z2,4c40,1') == 'OK'
         remote.command('c')

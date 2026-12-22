@@ -182,6 +182,10 @@ pub use standard::paint;
 pub fn sg_paint(memory:&mut[u8],text:&[u8],x:Option<u8>,y:u8,ink:u8,height:u8) {
     use coco_graphics::font::FONT_3X5_UPPER;
     fn glyph(value:u8) -> &'static [u8] {
+        const PLUS: [u8; 5] = [0, 0x40, 0xe0, 0x40, 0];
+        const UNDERSCORE: [u8; 5] = [0, 0, 0, 0, 0xe0];
+        if value == b'+' { return &PLUS; }
+        if value == b'_' { return &UNDERSCORE; }
         let first=usize::from(value.to_ascii_uppercase().clamp(32,95)-32)*5;
         &FONT_3X5_UPPER[first..first+5]
     }

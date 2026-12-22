@@ -8,7 +8,7 @@ use crate::{
     audio::{MenuMusic, Sound},
     blit::{self,Cache},
     effects, lettering, screen,
-    game::{Enemy, Game, Input, Point, State, HUD_Y, SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y},
+    game::{Enemy, Game, Input, Point, State, HUD_Y, SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y, SHIELD_HEIGHT},
     scores::{Score, Table, mailbox},
 };
 
@@ -90,7 +90,7 @@ impl Keys {
         Input {
             left: self.held(5,3) || self.held(2,3),
             right: self.held(6,3) || self.held(0,3),
-            fire: self.held(7,3),
+            shield: self.held(4,3) || self.held(3,0),
         }
     }
 }
@@ -134,7 +134,7 @@ impl Bounds {
 
 #[derive(Clone, Copy, Default)]
 struct Page {
-    previous: [Bounds;4],
+    previous: [Bounds;5],
     initials: u32,
     screen: u8,
     energy: u8,
@@ -243,11 +243,16 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
     }
 }
 
-fn initial_line(memory:&mut[u8],initials:[u8;3],len:u8) {
-    blit::clear(memory,0,32,133,144);
-    let mut name=*b"Initials ___";
-    name[9..9+usize::from(len)].copy_from_slice(&initials[..usize::from(len)]);
-    text(memory,None,134,&name,RED);
+fn initial_line(memory: &mut [u8], initials: [u8; 3], len: u8, changed: bool) {
+    let (label_x, field_x) = if SG { (20, 84) } else { (30, 84) };
+    if changed {
+        text(memory, Some(label_x), 134, b"Initials", RED);
+    }
+    blit::clear(memory, field_x / 4, 29, 134, 144);
+    let mut name = *b"___";
+    let entered = usize::from(len);
+    name[..entered].copy_from_slice(&initials[..entered]);
+    text(memory, Some(field_x), 134, &name, RED);
 }
 
 fn summary(memory:&mut[u8],game:&Game) {
@@ -267,13 +272,13 @@ fn lap_label(memory: &mut [u8], game: &Game) {
     let lap = game.lap_display();
     let label = [b'L', b'0' + lap / 10, b'0' + lap % 10];
     #[cfg(feature = "sg24")]
-    lettering::sg_paint(memory, &label, Some(53), 174, BLUE.value(), 1);
+    lettering::sg_paint(memory, &label, Some(53), HUD_Y as u8 + 6, BLUE.value(), 1);
     #[cfg(not(feature = "sg24"))]
-    score_text(memory, Some(105), 173, &label, BLUE);
+    score_text(memory, Some(105), HUD_Y as u8 + 5, &label, BLUE);
     if game.medals() != 0 {
         let ink = if screen::ARTIFACT { RED } else { YELLOW };
-        rect(memory,104,168,5,2,ink);
-        rect(memory,105,170,3,2,ink);
+        rect(memory,104,HUD_Y as u8,5,2,ink);
+        rect(memory,105,HUD_Y as u8 + 2,3,2,ink);
         if game.medals() > 1 {
             const DIGITS: [u16; 10] = [
                 0o75557, 0o26227, 0o71747, 0o71717, 0o55711,
@@ -286,7 +291,7 @@ fn lap_label(memory: &mut [u8], game: &Game) {
                 for row in 0..5 {
                     for bit in 0..3 {
                         if mask & (1 << ((4 - row) * 3 + 2 - bit)) != 0 {
-                            rect(memory, 111 + column as u8 * 4 + bit, 168 + row, 1, 1, ink);
+                            rect(memory, 111 + column as u8 * 4 + bit, HUD_Y as u8 + row, 1, 1, ink);
                         }
                     }
                 }
@@ -303,7 +308,11 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
         score_text(memory,Some(4),HUD_Y as u8+2,&row,BLUE);
         lap_label(memory, game);
     }
-    if changed { rect(memory,12,HUD_Y as u8+13,104,7,BLUE); }
+    if changed {
+        rect(memory,12,HUD_Y as u8+13,104,7,BLUE);
+        let earth = include_bytes!(concat!(env!("OUT_DIR"), "/earth.bin"));
+        memory[(HUD_Y as usize + 20) * 32..].copy_from_slice(earth);
+    }
     rect(memory,14,HUD_Y as u8+14,100,5,GREEN);
     if game.energy != 0 {
         let gain = if game.state == State::Refill { game.recovered() } else { 0 };
@@ -340,20 +349,51 @@ fn draw_shot(memory:&mut[u8],at:Point) {
     }
 }
 
+unsafe extern "C" {
+    fn orbital_shield_0(destination: *mut u8);
+    fn orbital_shield_1(destination: *mut u8);
+    #[cfg(not(feature = "sg24"))]
+    fn orbital_shield_2(destination: *mut u8);
+    #[cfg(not(feature = "sg24"))]
+    fn orbital_shield_3(destination: *mut u8);
+}
+
+fn draw_shield(memory: &mut [u8], at: Point) {
+    let offset = at.y as usize * 32 + at.x as usize / 4;
+    let phase = at.x & 3;
+    // The shield fits in the ship's horizontal bounds and the eight rows
+    // immediately above it. Each kernel changes only those packed pixels.
+    unsafe {
+        let destination = memory.as_mut_ptr().add(offset);
+        #[cfg(feature = "sg24")]
+        match phase / 2 {
+            0 => orbital_shield_0(destination),
+            _ => orbital_shield_1(destination),
+        }
+        #[cfg(not(feature = "sg24"))]
+        match phase {
+            0 => orbital_shield_0(destination),
+            1 => orbital_shield_1(destination),
+            2 => orbital_shield_2(destination),
+            _ => orbital_shield_3(destination),
+        }
+    }
+}
+
 fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,initials:[u8;3],len:u8,status:u8) {
     let screen = game.state as u8 + 1;
     let changed = page.screen != screen;
     if changed {
         blit::clear(memory,0,32,0,192);
-        page.previous=[Bounds::default();4];
+        page.previous=[Bounds::default();5];
     }
     page.screen=screen;
-    if !matches!(game.state,State::Wave|State::Refill) {
+    if !matches!(game.state,State::Wave|State::Refill|State::Dying) {
         if changed { title(memory,game,table,status); }
         if game.state==State::Initials {
             let detail=u32::from_be_bytes([len,initials[0],initials[1],initials[2]]);
             if changed || page.initials!=detail {
-                initial_line(memory,initials,len);
+                initial_line(memory,initials,len,changed);
                 page.initials=detail;
             }
         }
@@ -368,13 +408,14 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     page.previous[1].erase(memory);
     page.previous[2].erase(memory);
     page.previous[3].erase(memory);
+    page.previous[4].erase(memory);
     if changed || page.energy!=game.energy || page.score!=game.score {
         hud(memory,game,changed,page.score!=game.score);
         page.energy=game.energy;
         page.score=game.score;
     }
     if changed && game.state==State::Refill { summary(memory,game); }
-    if move_ship {
+    if move_ship && game.state != State::Dying {
         cache.draw_ship(memory,actor_art(7,pose),ship,pose);
         page.previous[0]=Bounds::sprite(ship, i16::from(SHIP_WIDTH), i16::from(SHIP_HEIGHT));
         page.ship=ship_tag;
@@ -389,6 +430,17 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
         blit::aligned(memory, effects::frame(effect.kind, effect.phase()), effect.origin, 8,
                       region.include(bounds));
     }
+    if game.state == State::Dying {
+        let phase = game.death_phase();
+        let center = (ship.x + i16::from(SHIP_WIDTH) / 2) & !3;
+        let y = SHIP_Y + i16::from((SHIP_HEIGHT - 8 * ROW_REPEAT) / 2);
+        for x in [center - 4 - i16::from(phase) * 4, center + i16::from(phase) * 4] {
+            let at = Point { x: x.clamp(0, 120), y };
+            let bounds = Bounds::sprite(at, 8, i16::from(8 * ROW_REPEAT));
+            blit::aligned(memory, effects::frame(crate::game::EffectKind::Blast, phase),
+                          at, 8, region.include(bounds));
+        }
+    }
     page.previous[1] = region;
     page.previous[2]=if let Some(at)=game.shot {
         draw_shot(memory,at);
@@ -397,6 +449,11 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     page.previous[3] = if let Some(at) = game.enemy_shot {
         rect(memory, at.x as u8, at.y as u8, 1, 4, RED);
         Bounds::sprite(at, 1, 4)
+    } else { Bounds::default() };
+    page.previous[4] = if game.shielding {
+        let at = Point { x: ship.x, y: SHIP_Y - SHIELD_HEIGHT };
+        draw_shield(memory, at);
+        Bounds::sprite(at, i16::from(SHIP_WIDTH), SHIELD_HEIGHT)
     } else { Bounds::default() };
 }
 
@@ -425,10 +482,6 @@ pub fn run() -> Result<(),()> {
         unsafe { core::slice::from_raw_parts_mut(address as *mut u8,6144) }
     });
     let from_save = mailbox::command() == mailbox::OVER;
-    // The ROM loader sets this byte only for the artwork entry path.
-    let opening = 0x4c7f as *mut u8;
-
-    unsafe { core::ptr::write_volatile(opening, 0) };
     if !from_save { front.fill(screen::BACKGROUND); }
     back.fill(screen::BACKGROUND);
     let mut video = unsafe {
@@ -438,10 +491,7 @@ pub fn run() -> Result<(),()> {
     let mut pages = [Page::default();2];
     let mut cache = Cache::new();
     let mut sound = Sound::new();
-    static mut MUSIC_WINDOWS: [[u8; 256]; 3] = [[0; 256]; 3];
-    // The unique firmware claim prevents re-entry into this game session.
-    // The decoder owns these windows until run returns.
-    let mut music = MenuMusic::new(unsafe { &mut *core::ptr::addr_of_mut!(MUSIC_WINDOWS) });
+    let mut music = MenuMusic::new();
     let mut game = Game::new();
     let mut table = mailbox::table();
     if from_save {
@@ -455,7 +505,6 @@ pub fn run() -> Result<(),()> {
     let mut len = 0;
     let mut before = Keys::scan();
     let mut tick = 0u16;
-    let mut start_held = false;
     loop {
         let page = video.back_index();
         let mut keys = Keys::scan();
@@ -463,7 +512,7 @@ pub fn run() -> Result<(),()> {
             && pages[page].screen == game.state as u8 + 1
         {
             let mut dac = firmware.audio();
-            music.rewind();
+            music.prepare();
             loop {
                 if keys.pressed(before, 1, 2) || keys.pressed(before, 7, 3)
                     || keys.break_pressed(before)
@@ -476,7 +525,6 @@ pub fn run() -> Result<(),()> {
                 keys = Keys::scan();
             }
         }
-        start_held &= keys.held(7, 3);
         let enter = keys.pressed(before,0,6);
         let quit = keys.pressed(before,1,2);
         if keys.break_pressed(before) {
@@ -487,7 +535,6 @@ pub fn run() -> Result<(),()> {
                 if quit { break; }
                 if keys.pressed(before, 7, 3) {
                     game.start();
-                    start_held = true;
                 }
             }
             State::Initials => {
@@ -518,11 +565,9 @@ pub fn run() -> Result<(),()> {
                     return Ok(());
                 }
             }
-            State::Wave | State::Refill => {
+            State::Wave | State::Refill | State::Dying => {
                 if quit { break; }
-                let mut input = keys.controls();
-                input.fire &= !start_held;
-                game.step(input, opaque);
+                game.step(keys.controls(), opaque);
                 if game.state == State::Over && table.rank(game.score).is_some() {
                     game.state = State::Initials;
                     initials = *b"___";

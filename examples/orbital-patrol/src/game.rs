@@ -10,10 +10,14 @@ const ROUTES: &[u8] = include_bytes!("../generated/routes.bin");
 pub const POINTS: [u16; 7] = [100, 150, 200, 250, 300, 350, 400];
 pub const ARMOR: [u8; 7] = [2, 3, 4, 3, 1, 2, 5];
 pub const SHIP_Y: i16 = HUD_Y - if SHIP_HEIGHT > 32 { SHIP_HEIGHT as i16 } else { 32 };
-pub const HUD_Y: i16 = 168;
+pub const HUD_Y: i16 = 162;
 pub const SHOT_SOUND: u8 = 1;
 pub const HIT_SOUND: u8 = 2;
 pub const ESCAPE_SOUND: u8 = 4;
+pub const SHIELD_SOUND: u8 = 32;
+pub const DEATH_SOUND: u8 = 64;
+pub const SHIELD_HEIGHT: i16 = 8;
+const DEATH_TICKS: u8 = 16;
 const ESCAPE_DAMAGE: u8 = 10;
 const ENERGY_PER_HIT: u8 = 4;
 const MAX_RECOVERY: u8 = 24;
@@ -39,7 +43,7 @@ const EFFECT_TICKS: u8 = 8;
 pub struct Point { pub x: i16, pub y: i16 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum State { Title, Wave, Refill, Initials, Over }
+pub enum State { Title, Wave, Refill, Initials, Over, Dying }
 
 #[derive(Clone, Copy)]
 pub struct Enemy {
@@ -117,7 +121,7 @@ impl Flight {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct Input { pub left: bool, pub right: bool, pub fire: bool }
+pub struct Input { pub left: bool, pub right: bool, pub shield: bool }
 
 pub struct Game {
     pub state: State,
@@ -125,6 +129,9 @@ pub struct Game {
     pub lap: u16,
     pub score: u32,
     pub energy: u8,
+    pub shielding: bool,
+    wave_medal: bool,
+    shot_delay: u8,
     pub ship_x: i16,
     pub shot: Option<Point>,
     pub enemy_shot: Option<Point>,
@@ -151,7 +158,7 @@ pub struct Game {
 impl Game {
     pub const fn new() -> Self {
         Self {
-            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100,
+            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false, shot_delay: 0,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shot: None, enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
             pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, right_cannon_next: false, refill_target: 100,
@@ -175,7 +182,7 @@ impl Game {
 
     pub fn lap_display(&self) -> u8 { (self.lap % LAP_CYCLE) as u8 }
 
-    pub fn medals(&self) -> u16 { self.lap / LAP_CYCLE }
+    pub fn medals(&self) -> u16 { self.lap / LAP_CYCLE + u16::from(self.wave_medal) }
 
     pub fn recovered(&self) -> u8 {
         self.recovery - (self.refill_target - self.energy)
@@ -203,6 +210,7 @@ impl Game {
 
     fn launch(&mut self) {
         self.state = State::Wave;
+        self.shot_delay = ENTRY_INTERVAL + 1;
         self.pending = self.total();
         self.next_kind = 0;
         self.admit();
@@ -282,7 +290,7 @@ impl Game {
             if self.energy != 0 { self.admit(); }
         }
         if self.energy == 0 {
-            self.stop_flight();
+            self.explode();
         } else if let Some((index, _)) = lead {
             self.pitch = Some(self.slots[index].flight.pitch());
         }
@@ -290,10 +298,12 @@ impl Game {
 
     fn finish_wave(&mut self) {
         if self.energy == 0 {
-            self.state = State::Over;
+            self.explode();
             return;
         }
         self.state = State::Refill;
+        self.shielding = false;
+        if self.lap == 1 && self.wave == 9 { self.wave_medal = true; }
         self.shot = None;
         self.enemy_shot = None;
         self.bonus = if self.hits == self.total() { PERFECT } else { 0 };
@@ -307,7 +317,15 @@ impl Game {
         (12u16 + u16::from(self.wave) * 5 + self.lap.min(60) * 3).min(180) as u8
     }
 
-    fn stop_flight(&mut self) {
+    pub fn death_phase(&self) -> u8 { (DEATH_TICKS - self.delay) >> 2 }
+
+    fn explode(&mut self) {
+        self.state = State::Dying;
+        self.delay = DEATH_TICKS;
+        self.shot = None;
+        self.shielding = false;
+        self.pitch = None;
+        self.sound |= DEATH_SOUND;
         self.pending = 0;
         self.active_slots = 0;
         self.enemy_shot = None;
@@ -319,12 +337,15 @@ impl Game {
         if let Some(mut bolt) = self.enemy_shot {
             bolt.x += (self.aim_x - bolt.x).clamp(-2, 2);
             bolt.y += ENEMY_SHOT_SPEED;
-            if bolt.y + 4 >= SHIP_Y {
+            let over_ship = ((bolt.x - self.ship_x) as u16) < u16::from(SHIP_WIDTH);
+            if self.shielding && over_ship && bolt.y + 4 >= SHIP_Y - SHIELD_HEIGHT {
                 self.enemy_shot = None;
-                if ((bolt.x - self.ship_x) as u16) < u16::from(SHIP_WIDTH) {
+            } else if bolt.y + 4 >= SHIP_Y {
+                self.enemy_shot = None;
+                if over_ship {
                     self.energy = self.energy.saturating_sub(ENEMY_SHOT_DAMAGE);
                     self.sound |= HIT_SOUND;
-                    if self.energy == 0 { self.stop_flight(); }
+                    if self.energy == 0 { self.explode(); }
                 }
             } else {
                 self.enemy_shot = Some(bolt);
@@ -368,6 +389,11 @@ impl Game {
         self.sound = 0;
         self.pitch = None;
         self.ticks = self.ticks.wrapping_add(1);
+        if self.state == State::Dying {
+            self.delay -= 1;
+            if self.delay == 0 { self.state = State::Over; }
+            return;
+        }
         let direction = i16::from(input.right)-i16::from(input.left);
         self.ship_x = (self.ship_x+direction).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
@@ -389,6 +415,14 @@ impl Game {
             return;
         }
         if self.state != State::Wave { return; }
+        let activated = input.shield && !self.shielding;
+        self.shielding = input.shield;
+        if self.shielding && (activated || self.ticks & 3 == 0) {
+            self.energy = self.energy.saturating_sub(1);
+            if self.energy == 0 { self.explode(); return; }
+            if activated { self.sound |= SHIELD_SOUND; }
+        }
+        self.shot_delay = self.shot_delay.saturating_sub(1);
         let mut effects = false;
         for slot in &mut self.slots {
             if let Some(effect) = &mut slot.effect {
@@ -402,10 +436,11 @@ impl Game {
         }
         if let Some(previous) = self.shot {
             self.step_shot(previous, opaque);
-        } else if input.fire && self.energy != 0 {
+        } else if self.shot_delay == 0 && self.energy != 0 {
             let cannon = if self.right_cannon_next { CANNON_RIGHT } else { CANNON_LEFT };
             self.shot = Some(Point { x: self.ship_x + cannon, y: SHIP_Y - 4 });
             self.right_cannon_next = !self.right_cannon_next;
+            self.shot_delay = 4;
             self.sound |= SHOT_SOUND;
         }
         if self.active() != 0 { self.advance_enemies(); }
@@ -558,7 +593,8 @@ mod tests {
     fn alternates_cannons_and_uses_only_the_two_idle_frames() {
         let mut game = Game::new();
         game.start();
-        let input = Input { fire: true, ..Input::default() };
+        let input = Input::default();
+        for _ in 0..ENTRY_INTERVAL { game.step(input, |_, _| false); }
         game.step(input, |_, _| false);
         assert_eq!(game.shot.unwrap().x, game.ship_x + CANNON_LEFT);
         assert!(game.ship_pose() < 2);
@@ -601,6 +637,37 @@ mod tests {
         assert_eq!(game.lap_display(), 0);
         assert_eq!(game.medals(), 1);
         assert_eq!(game.total(), total + 1);
+    }
+
+    #[test]
+    fn shield_stops_a_bolt_and_explodes_when_its_energy_runs_out() {
+        let mut game = Game::new();
+        game.start();
+        game.energy = 2;
+        game.aim_x = game.ship_x + 2;
+        game.enemy_shot = Some(Point { x: game.aim_x, y: SHIP_Y - SHIELD_HEIGHT - 6 });
+        let hold = Input { shield: true, ..Input::default() };
+        game.step(hold, |_, _| false);
+        assert_eq!(game.energy, 1);
+        assert_eq!(game.enemy_shot, None);
+        assert_eq!(game.sound, SHIELD_SOUND);
+        while game.state == State::Wave { game.step(hold, |_, _| false); }
+        assert_eq!(game.state, State::Dying);
+        assert_eq!(game.death_phase(), 0);
+        assert_ne!(game.sound & DEATH_SOUND, 0);
+        for _ in 0..DEATH_TICKS { game.step(Input::default(), |_, _| false); }
+        assert_eq!(game.state, State::Over);
+    }
+
+    #[test]
+    fn completing_tenth_wave_awards_one_medal() {
+        let mut game = Game::new();
+        game.wave = 9;
+        game.finish_wave();
+        assert_eq!(game.medals(), 1);
+        game.wave = 10;
+        game.finish_wave();
+        assert_eq!(game.medals(), 1);
     }
 
     #[test]
