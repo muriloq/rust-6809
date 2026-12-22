@@ -96,6 +96,13 @@ impl<'a> DoubleBuffer<'a> {
     /// Index of the page available for drawing, starting at 1.
     pub fn back_index(&self) -> usize { self.back_index }
 
+    /// Borrow the visible page for reading and the hidden page for drawing.
+    /// The pages remain disjoint and cannot be presented while borrowed.
+    pub fn pages(&mut self) -> Result<(&[u8], &mut [u8])> {
+        if self.front.closed { return Err(Error::Closed); }
+        Ok((&*self.front.memory, &mut *self.back))
+    }
+
     /// Present the hidden page at VSYNC. Timeout leaves both pages and the
     /// queued color unchanged. The previous front page becomes writable.
     pub fn present(&mut self) -> Result<()> {

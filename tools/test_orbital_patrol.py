@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLE, WAVE, REFILL, INITIALS, OVER = range(5)
 SHIP_Y = 136
 BAR_ROW = 182
+MARKER_SIZE = 39
+STACK_GUARD = 0x44f0
 
 
 def key(remote, value, on=1):
@@ -27,6 +29,11 @@ def front(remote):
     return ((remote.registers()['sam'] >> 3) & 127)*512
 
 
+def stable_frame(marker):
+    # Byte 31 is the progress marker written by the two breakpoint hooks.
+    return marker[:31] + marker[32:]
+
+
 class Session:
     def __init__(self, remote, labels):
         self.remote = remote
@@ -34,7 +41,7 @@ class Session:
 
     def presented(self):
         self.remote.until(self.labels['orbital_presented'])
-        return self.remote.read(0x4c00,31)
+        return self.remote.read(0x4c00,MARKER_SIZE)
 
     def step(self):
         self.remote.until(self.labels['orbital_drawing'])
@@ -89,11 +96,22 @@ def main():
         game = Session(remote,labels)
         frame = game.presented()
         assert frame[0] == TITLE
+        canary = bytes(range(0xa0,0xb0))
+        remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
         assert 0x55 in title[17*32:33*32], 'missing double-scale yellow title'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
-        assert game.pulse(13)[0] == WAVE
+        key(remote,13)
+        started = game.step()
+        assert started[0] == WAVE and started[24] == 2
+        assert int.from_bytes(started[32:34],'big') == 2
+        wave_start = remote.read(front(remote),6144)
+        first_x = started[8]-8
+        for x in (first_x,first_x+24):
+            assert any(wave_start[y*32+x//4:y*32+x//4+4]!=bytes(4) for y in range(32))
+        key(remote,13,0)
+        game.step()
         x = remote.read(0x4c03,1)[0]
         # Uppercase Z injects Shift as well. Z/Space/Shift can make
         # a phantom Break on the CoCo keyboard matrix.
@@ -133,7 +151,7 @@ def main():
         assert remote.read(active,6144) == before and front(remote) != active
         old_front = front(remote)
         game.remote.until(labels['orbital_drawing'])
-        prepared = remote.read(0x4c00,31)
+        prepared = remote.read(0x4c00,MARKER_SIZE)
         present = labels['<coco_video::hdb::DoubleBuffer>::present']
         remote.until(present)
         assert remote.command('Z3,ff03,1') == 'OK'
@@ -148,9 +166,10 @@ def main():
         remote.command('z3,ff03,1')
         remote.until(present)
         remote.write(poll,original)
-        assert front(remote) == old_front and remote.read(0x4c00,31) == prepared
+        assert front(remote) == old_front
+        assert stable_frame(remote.read(0x4c00,MARKER_SIZE)) == stable_frame(prepared)
         frame = game.presented()
-        assert front(remote) != old_front and frame == prepared
+        assert front(remote) != old_front and stable_frame(frame) == stable_frame(prepared)
         intervals = []
         notes = set()
         previous = ticks(remote)
@@ -165,19 +184,32 @@ def main():
             if frame[4]: break
             frame = game.track(frame)
             if frame[30]&8: notes.add(frame[25])
-        assert frame[4]==1 and frame[1]==100 and frame[30]&2,frame.hex()
+        assert frame[4]==1 and frame[1]==100 and frame[30]&2 and frame[34]==0,frame.hex()
+        assert frame[35] == 0
         monitor(remote,'input reset')
+        key(remote,120)
+        ship_x = frame[3]
+        now = ticks(remote)
+        frame = game.step()
+        assert frame[3] == ship_x+1 and frame[34] == 0
+        blast_frame = delta_cycles(now,ticks(remote))
+        print('cycles for frame after blast:',blast_frame,flush=True)
+        assert blast_frame < 90000, ('blast stalled the next frame',blast_frame)
+        key(remote,120,0)
         escaped = False
+        escape_phases = set()
         for _ in range(300):
             frame = game.step()
             if frame[30]&8: notes.add(frame[25])
             if frame[30]&4: escaped = True
+            if frame[34]==1: escape_phases.add(frame[35])
             if frame[0] == REFILL: break
         assert frame[0] == REFILL and frame[4]==1 and escaped and len(notes)>=3,frame.hex()
+        assert escape_phases == {0,1,2,3}, escape_phases
         energy = frame[1]
         assert energy == 95,frame.hex()
-        refill = game.step()
-        assert refill[1] > energy
+        refill = game.pulse(122)
+        assert refill[1] > energy and refill[3] == frame[3]-1
         bar_byte = remote.read(front(remote)+BAR_ROW*32+4,1)[0]
         assert bar_byte == 0x55,hex(bar_byte)
         (args.output/'refill.pmode3').write_bytes(remote.read(front(remote),6144))
@@ -188,7 +220,6 @@ def main():
         print('first wave and yellow refill verified',flush=True)
         frame = game.wait(WAVE)
         assert int.from_bytes(frame[27:29],'big') == 3
-        frame = game.step()
         assert frame[24] == 3
         # Put the player on its last five energy points, then let the
         # next formation escape. The first wave's score still qualifies.
@@ -200,9 +231,26 @@ def main():
         monitor(remote,'input reset')
         assert frame[0] == INITIALS and frame[1] == 0,frame.hex()
         score = int.from_bytes(frame[12:16],'big')
-        for value in b'ABC':
-            game.pulse(value)
+        initials_picture = remote.read(front(remote),6144)
+        prompt = [x for x in range(128) if any(
+            (initials_picture[y*32+x//4] >> (6-2*(x&3)))&3 for y in range(149,156)
+        )]
+        assert abs(prompt[0]+prompt[-1]-127)<=2, prompt
+        initial_cycles = []
+        for length,value in enumerate(b'aBc',1):
+            key(remote,value)
+            start = ticks(remote)
+            typed = game.step()
+            initial_cycles.append(delta_cycles(start,ticks(remote)))
+            assert typed[10] == length and typed[36:36+length] == b'ABC'[:length],typed.hex()
+            letter_picture = remote.read(front(remote),6144)
+            assert letter_picture[134*32:141*32] != initials_picture[134*32:141*32]
+            assert initial_cycles[-1] < 75000, initial_cycles
+            initials_picture = letter_picture
+            key(remote,value,0)
+            game.step()
         assert remote.read(0x4c0a,1) == b'\x03'
+        assert remote.read(STACK_GUARD,len(canary)) == canary, 'game stack crossed its reserved boundary'
         key(remote,13)
         # Overlay saves, reloads the game, and returns to Game Over.
         remote.until(symbols(args.build/'scores/program.map')['coco_main'])
@@ -246,7 +294,8 @@ def main():
         progress += ['initials entry','disk write-back','new session restores score',
                      'invalid record falls back to the other copy']
     mean = statistics.mean(intervals)
-    report = dict(status='PASS',checks=progress,points_saved=score,
+    report = dict(status='PASS',checks=progress,points_saved=score,initials_cycles=initial_cycles,
+                  blast_frame_cycles=blast_frame,
                   gameplay_frame_cycles=intervals,mean_frame_cycles=mean,
                   gameplay_fps=894886/mean)
     (args.output/'summary.json').write_text(json.dumps(report,indent=2)+'\n')

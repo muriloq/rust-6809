@@ -7,50 +7,50 @@ unsafe extern "C" {
     fn sprite_cache_1(packet:*const u8);
     fn sprite_cache_2(packet:*const u8);
     fn sprite_cache_3(packet:*const u8);
+    fn sprite_words_2(packet:*const u8);
     fn sprite_words_4(packet:*const u8);
     fn sprite_words_5(packet:*const u8);
-    fn sprite_words_8(packet:*const u8);
-    fn sprite_words_9(packet:*const u8);
     fn sprite_clear_rect(packet:*const u8);
     fn sprite_clear_rect_stack(packet:*const u8);
+    fn orbital_copy_rows(packet:*const u8);
+}
+
+pub fn copy_rows(front:&[u8],back:&mut[u8],top:u8,rows:u8) {
+    let offset=32*usize::from(top);
+    let count=32*usize::from(rows);
+    let visible=&front[offset..offset+count];
+    let hidden=&mut back[offset..offset+count];
+    let [s0,s1]=(visible.as_ptr() as u16).to_be_bytes();
+    let [d0,d1]=(hidden.as_mut_ptr() as u16).to_be_bytes();
+    // The video owner exclusively lends two different pages and the
+    // slices above validate the complete span before entering the kernel.
+    unsafe { orbital_copy_rows([d0,d1,s0,s1,rows].as_ptr()); }
 }
 
 pub struct Cache {
-    tags: [u8; 4],
+    tags: [u8; 3],
 }
 
 impl Cache {
-    pub const fn new() -> Self { Self { tags: [255;4] } }
+    pub const fn new() -> Self { Self { tags: [255;3] } }
 
     #[inline(never)]
-    pub fn draw(&mut self,memory:&mut[u8],frame:&Frame<'_,Pmode3>,at:Point,slot:usize,tag:u8) {
-        let (width,height)=frame.size();
-        let rows=(height/2) as u8;
-        let stride=(width/4) as u8;
-        let phase=(at.x as u8)&3;
-        let clipped=at.y.saturating_neg().max(0) as u8;
-        if clipped>=rows*2 { return; }
-        let bytes=stride+u8::from(phase!=0);
-        let top=at.y.max(0) as usize;
-        let left=(at.x as usize)/4;
-        let visible=usize::from(rows*2-clipped);
-        if memory.len()!=6144 || at.x<0 || left+usize::from(bytes)>32 || top+visible>192 {
-            return;
-        }
+    pub fn draw_ship(&mut self,memory:&mut[u8],frame:&Frame<'_,Pmode3>,at:Point,tag:u8) {
+        debug_assert_eq!(frame.size(),(16,32));
+        debug_assert!((0..=112).contains(&at.x) && (0..=160).contains(&at.y));
         let native=frame.native_bytes().as_ptr() as u16;
+        let phase=(at.x as u8)&3;
         let source=if phase==0 {
             native
         } else {
-            // Four disjoint 288-byte slots in $4400..$487f. The BASIC stack
-            // ends at $43ff, and game code starts above $4c00.
-            let key=tag*4+phase;
-            let cached=0x4400+slot as u16*288;
-            if self.tags[slot]!=key {
+            // Three 80-byte shift caches at $4400..$44ef. The private
+            // game stack is above them at $4500..$4bff.
+            let index=usize::from(phase-1);
+            let cached=0x4400+u16::from(phase-1)*80;
+            if self.tags[index]!=tag {
                 let [d0,d1]=cached.to_be_bytes();
                 let [s0,s1]=native.to_be_bytes();
-                let packet=[d0,d1,s0,s1,stride,rows];
-                // Checked 16x16 and 32x32 borrowed frames use at most 288
-                // destination bytes. Native calls finish before the slice ends.
+                let packet=[d0,d1,s0,s1,4,16];
                 unsafe {
                     match phase {
                         1=>sprite_cache_1(packet.as_ptr()),
@@ -58,33 +58,31 @@ impl Cache {
                         _=>sprite_cache_3(packet.as_ptr()),
                     }
                 }
-                self.tags[slot]=key;
+                self.tags[index]=tag;
             }
             cached
         };
-        let mut destination=(memory.as_mut_ptr() as u16)+(top as u16)*32+left as u16;
-        let mut source=source+u16::from(clipped/2)*u16::from(bytes);
-        if clipped&1!=0 {
-            // The topmost visible row is the second scanline of a pair.
-            unsafe { core::ptr::copy_nonoverlapping(source as *const u8,destination as *mut u8,usize::from(bytes)); }
-            destination+=32;
-            source+=u16::from(bytes);
-        }
-        let remaining=(visible/2) as u8;
-        if remaining==0 { return; }
+        let destination=(memory.as_mut_ptr() as u16)+(at.y as u16)*32+(at.x as u16)/4;
         let [d0,d1]=destination.to_be_bytes();
         let [s0,s1]=source.to_be_bytes();
-        let packet=[d0,d1,s0,s1,remaining];
-        // Each specialized kernel writes width bytes twice per source row
-        // into the checked rectangle on the hidden page.
+        let packet=[d0,d1,s0,s1,16];
         unsafe {
-            match bytes {
-                4=>sprite_words_4(packet.as_ptr()),
-                5=>sprite_words_5(packet.as_ptr()),
-                8=>sprite_words_8(packet.as_ptr()),
-                _=>sprite_words_9(packet.as_ptr()),
-            }
+            if phase==0 { sprite_words_4(packet.as_ptr()); }
+            else { sprite_words_5(packet.as_ptr()); }
         }
+    }
+}
+
+#[inline(never)]
+pub fn aligned(memory:&mut[u8],data:&[u8],at:Point,width:u8) {
+    // Formation and effect positions are four-pixel aligned, fully inside
+    // the playfield. These assets have 8 or 16 packed source rows.
+    let offset=at.y as usize*32+at.x as usize/4;
+    let [d0,d1]=((memory.as_mut_ptr() as u16)+offset as u16).to_be_bytes();
+    let [s0,s1]=(data.as_ptr() as u16).to_be_bytes();
+    let packet=[d0,d1,s0,s1,width];
+    unsafe {
+        if width==8 { sprite_words_2(packet.as_ptr()); } else { sprite_words_4(packet.as_ptr()); }
     }
 }
 

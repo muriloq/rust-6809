@@ -23,3 +23,6 @@ overflow-checks = false
 
 [profile.release.package.libm]
 opt-level = 2
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("mc6809"))'] }
