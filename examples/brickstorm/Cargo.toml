@@ -20,4 +20,12 @@ unexpected_cfgs = {level="allow",check-cfg=['cfg(target_os, values("decb"))']}
 opt-level = 2
 
 [features]
+default = ["direct-sprites"]
+direct-sprites = []
+hybrid-sprites = []
+rust-sprites = []
 benchmark = []
+procedural-sprites = []
+compiled-sprites = []
+asm-sprites = []
+blitter-check = []

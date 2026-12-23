@@ -1,0 +1,7173 @@
+{
+  "status": "PASS",
+  "cases": 398,
+  "calibration": "five-cycle RTS, fixed SAM slow, 16 event ticks per CPU cycle",
+  "coverage": "398 opaque/masked clipping/stride cases, widths through 513, heights through 257; high-byte counters, guards and row padding compared",
+  "disk_sha256": "b48073cdc42446d5a57b9ecd7da33cc12416e0b3b555e1c2f238aeed030698cc",
+  "samples": [
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 881
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 631
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2606
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1640
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2601
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1635
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 881
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 631
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3353
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1707
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3348
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1702
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 5939
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1913
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 5934
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1908
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 8927
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2136
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 8922
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2131
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 1,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 15938
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2732
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 15933
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2727
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 25649
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3423
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 25644
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3418
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 1,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 27048
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3642
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 27053
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3647
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 44229
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4853
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 44234
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4858
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 1,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 881
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 631
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2626
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1660
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2621
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1655
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 881
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 631
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3392
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1754
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3387
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1749
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6019
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1993
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6014
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1988
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 9083
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2324
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 9078
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2319
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 2,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 16198
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2992
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 16193
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2987
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 26156
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4034
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 26151
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4029
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 2,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 27508
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4102
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 27513
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4107
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 45126
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5934
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 45131
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5939
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 2,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2646
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1672
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2641
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1667
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 886
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 636
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3431
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1801
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3426
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1796
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 3,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6099
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2041
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6094
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2036
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 9239
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2512
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 9234
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2507
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 3,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 16458
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3148
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 16453
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3143
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 26663
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4645
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 26658
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4640
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 3,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 27968
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4378
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 27973
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4383
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 891
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 641
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 46023
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 7015
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 46028
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 7020
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 3,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2726
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1736
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2721
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1731
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3587
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1919
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3582
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1914
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 7,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 3818
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 1816
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6419
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2297
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6414
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2292
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 5426
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 1973
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 9863
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2984
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 9858
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2979
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 7,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 14357
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3103
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 17498
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3980
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 17493
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3975
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 23201
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3899
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 28691
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6179
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 28686
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 6174
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 7,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 26067
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 4533
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 29808
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5850
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 29813
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5855
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 42951
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 6039
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 49611
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9729
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 49616
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 9734
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 7,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2746
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1708
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2741
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1703
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3626
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1896
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3621
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1891
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 8,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 3858
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 1840
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6499
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2185
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6494
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2180
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 5504
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2067
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 10019
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2892
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 10014
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2887
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 8,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 14577
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3235
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 17758
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3616
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 17753
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3611
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 23630
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 4416
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 29198
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5880
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 29193
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5875
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 8,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 26487
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 4785
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 30268
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5206
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 30273
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5211
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 43770
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 7026
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 50508
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9200
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 50513
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 9205
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 8,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2766
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1720
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2761
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1715
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3665
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1943
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3660
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1938
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 9,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 3898
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 1880
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6579
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2233
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6574
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2228
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 5582
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2161
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 10175
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3080
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 10170
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3075
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 9,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 14797
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3455
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 18018
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3772
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 18013
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3767
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 24059
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 4933
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 29705
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6491
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 29700
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 6486
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 9,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 26907
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 5205
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 30728
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5482
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 30733
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5487
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 44589
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 8013
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 51405
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 10281
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 51410
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 10286
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 9,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2826
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1772
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2821
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1767
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3782
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2014
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3777
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2009
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 12,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 4018
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 1872
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 6819
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2441
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 6814
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2436
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 5816
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2303
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 10643
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3364
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 10638
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3359
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 12,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 15457
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3411
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 18798
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4448
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 18793
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4443
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 25346
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 5714
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 31226
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 7414
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 31221
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 7409
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 12,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 28167
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 5121
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 32108
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6678
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 32113
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 6683
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 47046
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 9504
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 54096
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 11914
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 54101
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 11919
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 12,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 2926
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1800
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 2921
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1795
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3977
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2179
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3972
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2174
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 17,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 4218
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2040
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 7219
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2553
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 7214
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2548
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 6206
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2633
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 11423
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4024
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 11418
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4019
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 17,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 16557
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 4335
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 20098
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4812
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 20093
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 4807
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 27491
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 7529
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 33761
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9559
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 33756
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 9554
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 17,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 30267
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 6885
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 34408
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 7322
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 34413
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 7327
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 51141
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 12969
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 58581
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 15709
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 58586
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 15714
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 17,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3206
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1976
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3211
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1981
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 4523
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2627
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 4528
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2632
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 31,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 4778
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2296
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 8339
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3257
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 8344
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3262
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 7298
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3389
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 13607
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5816
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 13612
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5821
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 31,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 19637
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 5743
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 23738
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 7100
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 23743
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 7105
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 33497
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 11687
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 40859
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 15383
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 40864
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 15388
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 31,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 36147
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 9573
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 40848
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 11370
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 40863
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 11385
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 62607
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 20907
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 71139
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 26013
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 71154
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 26028
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 31,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3236
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1958
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 3211
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 1981
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 896
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 646
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 4572
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2614
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 4528
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 2632
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 32,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 4818
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 2320
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 8429
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3155
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 8344
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 3262
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 7376
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 3483
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 13773
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5734
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 13612
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 5821
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 32,
+      "height": 4,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 19857
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 5875
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 24008
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6746
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 23743
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 7105
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 33926
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 12204
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 41376
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 15094
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 40864
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 15388
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 32,
+      "height": 13,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 36567
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 9825
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 41318
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 10736
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 40863
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 11385
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 2621
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1655
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": -2,
+      "cycles": 63426
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": -2,
+      "cycles": 21894
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 72046
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 25494
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 1,
+      "cycles": 71154
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 1,
+      "cycles": 26028
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "rust",
+      "x": 31,
+      "y": 23,
+      "cycles": 3368
+    },
+    {
+      "width": 32,
+      "height": 23,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 31,
+      "y": 23,
+      "cycles": 1722
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 3187
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 1965
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3256
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 1970
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 3247
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 1961
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 4485
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 2581
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 4611
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2661
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 4602
+    },
+    {
+      "width": 33,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 2652
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 3787
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 2253
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3856
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2306
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 3847
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 2297
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 5655
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 3431
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 5781
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3581
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 5772
+    },
+    {
+      "width": 63,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 3572
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 3807
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 2265
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 3876
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2278
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 3867
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 2269
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 5694
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 3478
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 5820
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 3558
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 5811
+    },
+    {
+      "width": 64,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 3549
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 5067
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 2893
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 5136
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2946
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 5127
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 2937
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 8151
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 5319
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 8277
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5469
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 8268
+    },
+    {
+      "width": 127,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 5460
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 5087
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 2905
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 5156
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 2918
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 5147
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 2909
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 8190
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 5366
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 8316
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 5446
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 8307
+    },
+    {
+      "width": 128,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 5437
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 7627
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 4173
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 7696
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4226
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 7687
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 4217
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 13143
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 9095
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 13269
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9245
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 13260
+    },
+    {
+      "width": 255,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 9236
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 7647
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 4185
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 7716
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4198
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 7707
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 4189
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 13182
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 9142
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 13308
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9222
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 13299
+    },
+    {
+      "width": 256,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 9213
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 7667
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 4205
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 7736
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 4210
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 7727
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 4201
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 13221
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 9189
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 13347
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 9269
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 13338
+    },
+    {
+      "width": 257,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 9260
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 12747
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 6733
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 12816
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6786
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 12807
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 6777
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 23127
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 16647
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 23253
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 16797
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 23244
+    },
+    {
+      "width": 511,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 16788
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 12787
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 6765
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 12856
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 6770
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 12847
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 6761
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": -3,
+      "y": 0,
+      "cycles": 23205
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": -3,
+      "y": 0,
+      "cycles": 16741
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 23331
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 16821
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "rust",
+      "x": 1,
+      "y": 0,
+      "cycles": 23322
+    },
+    {
+      "width": 513,
+      "height": 1,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 1,
+      "y": 0,
+      "cycles": 16812
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 282578
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 24562
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 284810
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 24754
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 284814
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 24758
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 471569
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 37733
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 475295
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 38029
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 475299
+    },
+    {
+      "width": 1,
+      "height": 255,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 38033
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 283689
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 24653
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 285921
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 24845
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 285925
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 24849
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 473427
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 37876
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 477153
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 38172
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 477157
+    },
+    {
+      "width": 1,
+      "height": 256,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 38176
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 284800
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 24744
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 287032
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 24936
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 287036
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": false,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 24940
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": -2,
+      "cycles": 475285
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": -2,
+      "cycles": 38019
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 0,
+      "cycles": 479011
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 0,
+      "cycles": 38315
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "rust",
+      "x": 0,
+      "y": 1,
+      "cycles": 479015
+    },
+    {
+      "width": 1,
+      "height": 257,
+      "masked": true,
+      "backend": "inline_asm",
+      "x": 0,
+      "y": 1,
+      "cycles": 38319
+    }
+  ]
+}

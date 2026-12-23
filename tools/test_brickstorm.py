@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Boot the actual packaged all-RAM disk and inspect SG24 pages and input."""
-import json, os, hashlib
+import json, os, hashlib, math
 from pathlib import Path
 from coco import CoCo
 from smoke import symbols
@@ -28,6 +28,20 @@ def main():
   report['bottom_four_scanlines']='STABLE IN BOTH PAGES'
   report['ready_frame_cycles']=frame()
   data=r.read(0xe00,6144);assert all(v&128 for v in data)
+  # Independent physical-shape oracle for the stationary ready pose. This
+  # checks the actual MC6809-generated stores, not only the host renderer.
+  for y in range(170,187):
+   for column in range(2,62):
+    x=column*4;expected=False;color=None
+    if 170<=y<174 and x==124:expected=True;color=4
+    if 174<=y<=186:
+     extent=18+math.isqrt(36-(y-180)**2)
+     if 128-extent+1<=x<=128+extent-1:expected=True;color=5
+    byte=data[y*32+column//2];on=bool(byte&(8 if column%2==0 else 4))
+    assert on==expected,(x,y,byte,expected)
+    if on:assert (byte>>4)&7==color
+  report['compiled_sprite_shape_oracle']='PASS'
+
   # Independent SG24 decoding to a portable screenshot.
   palette=[(0,220,0),(255,255,0),(0,64,255),(255,0,0),(255,255,255),(0,255,255),(255,0,255),(255,128,0)]
   image=bytearray()

@@ -2,7 +2,7 @@
 """Profile the full instrumented Brickstorm application, not isolated kernels.
 Build with --features benchmark into build/brickstorm-profile/target first.
 """
-import bisect, collections, hashlib, json, os, re, statistics
+import argparse, bisect, collections, hashlib, json, os, re, statistics
 from pathlib import Path
 from coco import CoCo
 from smoke import symbols
@@ -12,8 +12,11 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/brickstorm-profile'
 CASES=[(1,'ready'),(2,'free_flight'),(3,'brick_contacts'),(4,'paddle_contacts'),(5,'three_balls_four_drops_resize'),(6,'stress_plus_newest_note'),(7,'gate_opening')]
 def main():
- OUT.mkdir(exist_ok=True);target=OUT/'target';disk=OUT/'probe.dsk';disk.write_bytes(prepare((target/'test.dsk').read_bytes()))
+ global OUT
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,default=OUT);p.add_argument('--build',type=Path);p.add_argument('--case',action='append',choices=[name for _,name in CASES]);args=p.parse_args();OUT=args.output.resolve()
+ OUT.mkdir(parents=True,exist_ok=True);target=args.build.resolve()if args.build else OUT/'target';disk=OUT/'probe.dsk';disk.write_bytes(prepare((target/'test.dsk').read_bytes()))
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');labels=symbols(target/'program.map');rows=[]
+ if 'brickstorm_blit_check_done'in labels:raise ValueError('Use tools/test_brickstorm_blitter.py for standalone blitter-check builds')
  assert len({labels['brickstorm_'+name]for name in ['frame','simulated','audio_done','drawn','clock']})==5,'timing markers were merged'
  ranges=[]
  for line in (target/'program.map').read_text().splitlines():
@@ -21,9 +24,11 @@ def main():
   if m and ':(' not in m[3] and '=' not in m[3] and not m[3].startswith('.'):ranges.append((int(m[1],16),int(m[2],16),m[3]))
  ranges.sort();addresses=[r[0]for r in ranges]
  for command,name in CASES:
+  if args.case and name not in args.case:continue
   log=OUT/(name+'.log')
   with CoCo(disk,log,pseudo_regs=True)as machine:
-   r=machine.remote;r.sock.settimeout(60);release(r);r.until(labels['std_banked_start']);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');r.until(labels['brickstorm_clock']);monitor(r,'input reset')
+   r=machine.remote;r.sock.settimeout(60);release(r);r.until(labels['std_banked_start']);r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');
+   r.until(labels['brickstorm_clock']);monitor(r,'input reset')
    assert r.registers()['sam']&0x1800==0,'SAM is not fixed slow mode'
    assert r.read(labels['brickstorm_clock'],1)==b'\x39','calibration marker must be RTS'
    t=ticks(r);r.command('s');assert delta_cycles(t,ticks(r))==5,'RTS calibration failed'
@@ -57,6 +62,6 @@ def main():
   summary={k:{'median':statistics.median(s[k]for s in measured),'max':max(s[k]for s in measured)}for k in ['simulation','audio','render','sync_and_loop','total','restored_bytes']}
   row={'name':name,'summary':summary,'samples':samples,'basic_return':'PASS','trace':{'instructions':instructions,'minimum_sp':hex(minimum_sp)if instructions else None,'stack_bytes_below_frame_entry':initial_sp-minimum_sp if instructions else None,'hotspots_by_instruction_count':counts.most_common(12)}};rows.append(row)
   print(name,summary,flush=True)
-  report={'cpu':'6809, NTSC CoCo 1/2, SAM fixed slow','cpu_hz':MASTER_HZ/16,'calibration':'RTS = 5 CPU cycles; 16 event ticks per CPU cycle','budget_30hz':MASTER_HZ/16/30,'audio_policy':'monophonic newest impact; forced fixture selects note 8 instead of mixing eight pitches','instrumentation':'benchmark feature; fixture setup excluded; simulation/render telemetry and marker calls included; trace counts are instructions, not cycle attribution','samples':'10 consecutive frames per fixture, first 2 retained as cold transitions and excluded from steady summaries','binary_bytes':(target/'test.bin').stat().st_size,'disk_sha256':hashlib.sha256((target/'test.dsk').read_bytes()).hexdigest(),'cases':rows}
+  report={'cpu':'6809, NTSC CoCo 1/2, SAM fixed slow','cpu_hz':MASTER_HZ/16,'calibration':'RTS = 5 CPU cycles; 16 event ticks per CPU cycle','budget_30hz':MASTER_HZ/16/30,'audio_policy':'monophonic newest impact; forced fixture selects note 8 instead of mixing eight pitches','instrumentation':'benchmark feature; fixture setup excluded; simulation/render telemetry and marker calls included; trace counts are instructions, not cycle attribution','samples':'10 consecutive frames per fixture, first 2 retained as cold transitions and excluded from steady summaries','native_blitter_check':'PASS (320 masked/opaque size/stride/clipping cases)'if 'brickstorm_blit_check_done'in labels else 'not enabled','binary_bytes':(target/'test.bin').stat().st_size,'disk_sha256':hashlib.sha256((target/'test.dsk').read_bytes()).hexdigest(),'cases':rows}
   (OUT/'benchmark.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

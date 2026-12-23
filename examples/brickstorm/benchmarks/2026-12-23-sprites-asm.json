@@ -1,0 +1,1358 @@
+{
+  "cpu": "6809, NTSC CoCo 1/2, SAM fixed slow",
+  "cpu_hz": 894886.25,
+  "calibration": "RTS = 5 CPU cycles; 16 event ticks per CPU cycle",
+  "budget_30hz": 29829.541666666668,
+  "audio_policy": "monophonic newest impact; forced fixture selects note 8 instead of mixing eight pitches",
+  "instrumentation": "benchmark feature; fixture setup excluded; simulation/render telemetry and marker calls included; trace counts are instructions, not cycle attribution",
+  "samples": "10 consecutive frames per fixture, first 2 retained as cold transitions and excluded from steady summaries",
+  "native_blitter_check": "not enabled",
+  "binary_bytes": 45043,
+  "disk_sha256": "bf26554d7b516bfb7d1f24021fb1fde62edcb3a8cacad709cb6bd1cabc28390e",
+  "cases": [
+    {
+      "name": "ready",
+      "summary": {
+        "simulation": {
+          "median": 11497.5,
+          "max": 11707
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 75
+        },
+        "render": {
+          "median": 4026.0,
+          "max": 4026
+        },
+        "sync_and_loop": {
+          "median": 14230.5,
+          "max": 14544
+        },
+        "total": {
+          "median": 29933.0,
+          "max": 29934
+        },
+        "restored_bytes": {
+          "median": 0.0,
+          "max": 0
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 11408,
+          "audio": 75,
+          "render": 253849,
+          "sync_and_loop": 12242,
+          "total": 277574,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 484,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 1,
+          "simulation": 11707,
+          "audio": 75,
+          "render": 253849,
+          "sync_and_loop": 3255,
+          "total": 268886,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 484,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 11288,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14335,
+          "total": 29724,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 11707,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14126,
+          "total": 29934,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 11288,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14544,
+          "total": 29933,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 11707,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 13917,
+          "total": 29725,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 11288,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14544,
+          "total": 29933,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 11707,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14126,
+          "total": 29934,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 8,
+          "simulation": 11288,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 14544,
+          "total": 29933,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 11707,
+          "audio": 75,
+          "render": 4026,
+          "sync_and_loop": 13917,
+          "total": 29725,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 0,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 0,
+        "minimum_sp": null,
+        "stack_bytes_below_frame_entry": null,
+        "hotspots_by_instruction_count": []
+      }
+    },
+    {
+      "name": "free_flight",
+      "summary": {
+        "simulation": {
+          "median": 19967.5,
+          "max": 20177
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 75
+        },
+        "render": {
+          "median": 23640.0,
+          "max": 23647
+        },
+        "sync_and_loop": {
+          "median": 16108.5,
+          "max": 16213
+        },
+        "total": {
+          "median": 59693.0,
+          "max": 59889
+        },
+        "restored_bytes": {
+          "median": 8.0,
+          "max": 8
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 23470,
+          "audio": 75,
+          "render": 127326,
+          "sync_and_loop": 6390,
+          "total": 157261,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 492,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 1,
+          "simulation": 20177,
+          "audio": 75,
+          "render": 127387,
+          "sync_and_loop": 16631,
+          "total": 164270,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 492,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 19758,
+          "audio": 75,
+          "render": 23647,
+          "sync_and_loop": 16213,
+          "total": 59693,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 20177,
+          "audio": 75,
+          "render": 23633,
+          "sync_and_loop": 15795,
+          "total": 59680,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 19758,
+          "audio": 75,
+          "render": 23647,
+          "sync_and_loop": 16213,
+          "total": 59693,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 20177,
+          "audio": 75,
+          "render": 23633,
+          "sync_and_loop": 16004,
+          "total": 59889,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 19758,
+          "audio": 75,
+          "render": 23647,
+          "sync_and_loop": 16213,
+          "total": 59693,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 20177,
+          "audio": 75,
+          "render": 23633,
+          "sync_and_loop": 15795,
+          "total": 59680,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 8,
+          "simulation": 19758,
+          "audio": 75,
+          "render": 23647,
+          "sync_and_loop": 16213,
+          "total": 59693,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 20177,
+          "audio": 75,
+          "render": 23633,
+          "sync_and_loop": 16004,
+          "total": 59889,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 8458,
+        "minimum_sp": "0x4114",
+        "stack_bytes_below_frame_entry": 468,
+        "hotspots_by_instruction_count": [
+          [
+            "<brickstorm::render::Page>::draw_with_assets",
+            2244
+          ],
+          [
+            "<brickstorm::engine::Game>::step",
+            2014
+          ],
+          [
+            "<brickstorm::render::Page>::restore",
+            964
+          ],
+          [
+            "__divsi3",
+            571
+          ],
+          [
+            "coco_runtime::critical::with::<(), coco_runtime::hardware::scan_keyboard<<coco_runtime::hardware::Hardware>::keyboard_matrix::{closure#0}>::{closure#0}>",
+            399
+          ],
+          [
+            "__ashlqi3",
+            342
+          ],
+          [
+            "memcpy",
+            335
+          ],
+          [
+            "<brickstorm::bitmap::Bitmap>::blit",
+            335
+          ],
+          [
+            "__memset",
+            302
+          ],
+          [
+            "<brickstorm::render::Rect>::touches",
+            277
+          ],
+          [
+            "coco_main",
+            216
+          ],
+          [
+            "<[u8]>::fill",
+            72
+          ]
+        ]
+      }
+    },
+    {
+      "name": "brick_contacts",
+      "summary": {
+        "simulation": {
+          "median": 20013.5,
+          "max": 20223
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 75
+        },
+        "render": {
+          "median": 23565.0,
+          "max": 23579
+        },
+        "sync_and_loop": {
+          "median": 16108.5,
+          "max": 16631
+        },
+        "total": {
+          "median": 59731.0,
+          "max": 59880
+        },
+        "restored_bytes": {
+          "median": 8.0,
+          "max": 8
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 32403,
+          "audio": 12899,
+          "render": 2416462,
+          "sync_and_loop": 3464,
+          "total": 2465228,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 128,
+          "paddle_width": 48,
+          "restored_bytes": 3300,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 1,
+          "simulation": 20223,
+          "audio": 75,
+          "render": 2416537,
+          "sync_and_loop": 12242,
+          "total": 2449077,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 3300,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 19804,
+          "audio": 75,
+          "render": 23579,
+          "sync_and_loop": 16422,
+          "total": 59880,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 20223,
+          "audio": 75,
+          "render": 23343,
+          "sync_and_loop": 16004,
+          "total": 59645,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 19804,
+          "audio": 75,
+          "render": 23343,
+          "sync_and_loop": 16631,
+          "total": 59853,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 20223,
+          "audio": 75,
+          "render": 23565,
+          "sync_and_loop": 15795,
+          "total": 59658,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 19804,
+          "audio": 75,
+          "render": 23565,
+          "sync_and_loop": 16213,
+          "total": 59657,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 20223,
+          "audio": 75,
+          "render": 23565,
+          "sync_and_loop": 16004,
+          "total": 59867,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 8,
+          "simulation": 19804,
+          "audio": 75,
+          "render": 23565,
+          "sync_and_loop": 16213,
+          "total": 59657,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 20223,
+          "audio": 75,
+          "render": 23502,
+          "sync_and_loop": 16004,
+          "total": 59804,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 8,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 0,
+        "minimum_sp": null,
+        "stack_bytes_below_frame_entry": null,
+        "hotspots_by_instruction_count": []
+      }
+    },
+    {
+      "name": "paddle_contacts",
+      "summary": {
+        "simulation": {
+          "median": 36578.5,
+          "max": 36788
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 75
+        },
+        "render": {
+          "median": 40101.0,
+          "max": 40520
+        },
+        "sync_and_loop": {
+          "median": 12869.0,
+          "max": 13078
+        },
+        "total": {
+          "median": 89623.5,
+          "max": 89637
+        },
+        "restored_bytes": {
+          "median": 203.0,
+          "max": 216
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 59217,
+          "audio": 12899,
+          "render": 160936,
+          "sync_and_loop": 13705,
+          "total": 246757,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 2,
+          "paddle_width": 48,
+          "restored_bytes": 687,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 1,
+          "simulation": 36788,
+          "audio": 75,
+          "render": 141554,
+          "sync_and_loop": 15586,
+          "total": 194003,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 700,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 36369,
+          "audio": 75,
+          "render": 40506,
+          "sync_and_loop": 12660,
+          "total": 89610,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 190,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 36788,
+          "audio": 75,
+          "render": 39696,
+          "sync_and_loop": 13078,
+          "total": 89637,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 216,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 36369,
+          "audio": 75,
+          "render": 40520,
+          "sync_and_loop": 12660,
+          "total": 89624,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 190,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 36788,
+          "audio": 75,
+          "render": 39682,
+          "sync_and_loop": 13078,
+          "total": 89623,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 216,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 36369,
+          "audio": 75,
+          "render": 40506,
+          "sync_and_loop": 12660,
+          "total": 89610,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 190,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 36788,
+          "audio": 75,
+          "render": 39696,
+          "sync_and_loop": 13078,
+          "total": 89637,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 216,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 8,
+          "simulation": 36369,
+          "audio": 75,
+          "render": 40520,
+          "sync_and_loop": 12660,
+          "total": 89624,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 190,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 36788,
+          "audio": 75,
+          "render": 39682,
+          "sync_and_loop": 13078,
+          "total": 89623,
+          "balls": 1,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 216,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 0,
+        "minimum_sp": null,
+        "stack_bytes_below_frame_entry": null,
+        "hotspots_by_instruction_count": []
+      }
+    },
+    {
+      "name": "three_balls_four_drops_resize",
+      "summary": {
+        "simulation": {
+          "median": 54842.0,
+          "max": 60234
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 12899
+        },
+        "render": {
+          "median": 169065.0,
+          "max": 377466
+        },
+        "sync_and_loop": {
+          "median": 15481.5,
+          "max": 15795
+        },
+        "total": {
+          "median": 239037.5,
+          "max": 462784
+        },
+        "restored_bytes": {
+          "median": 418.0,
+          "max": 580
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 74254,
+          "audio": 12824,
+          "render": 2203433,
+          "sync_and_loop": 9734,
+          "total": 2300245,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 128,
+          "paddle_width": 48,
+          "restored_bytes": 3643,
+          "pcm_playback_cycles": 10563
+        },
+        {
+          "frame": 1,
+          "simulation": 54842,
+          "audio": 75,
+          "render": 2203276,
+          "sync_and_loop": 11615,
+          "total": 2269808,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 52,
+          "restored_bytes": 3656,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 54408,
+          "audio": 75,
+          "render": 168758,
+          "sync_and_loop": 15795,
+          "total": 239036,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 52,
+          "restored_bytes": 392,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 54842,
+          "audio": 75,
+          "render": 168196,
+          "sync_and_loop": 15795,
+          "total": 238908,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 56,
+          "restored_bytes": 392,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 54408,
+          "audio": 75,
+          "render": 168951,
+          "sync_and_loop": 15586,
+          "total": 239020,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 56,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 54842,
+          "audio": 75,
+          "render": 168418,
+          "sync_and_loop": 15586,
+          "total": 238921,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 60,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 54408,
+          "audio": 75,
+          "render": 169179,
+          "sync_and_loop": 15377,
+          "total": 239039,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 60,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 60234,
+          "audio": 12899,
+          "render": 376991,
+          "sync_and_loop": 12660,
+          "total": 462784,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 128,
+          "paddle_width": 64,
+          "restored_bytes": 580,
+          "pcm_playback_cycles": 10563
+        },
+        {
+          "frame": 8,
+          "simulation": 58011,
+          "audio": 75,
+          "render": 377466,
+          "sync_and_loop": 12451,
+          "total": 448003,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 64,
+          "restored_bytes": 554,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 54854,
+          "audio": 75,
+          "render": 170000,
+          "sync_and_loop": 14123,
+          "total": 239052,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 68,
+          "restored_bytes": 444,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 0,
+        "minimum_sp": null,
+        "stack_bytes_below_frame_entry": null,
+        "hotspots_by_instruction_count": []
+      }
+    },
+    {
+      "name": "stress_plus_newest_note",
+      "summary": {
+        "simulation": {
+          "median": 54842.0,
+          "max": 60234
+        },
+        "audio": {
+          "median": 12862.0,
+          "max": 12862
+        },
+        "render": {
+          "median": 169027.5,
+          "max": 377541
+        },
+        "sync_and_loop": {
+          "median": 7957.5,
+          "max": 17467
+        },
+        "total": {
+          "median": 246457.5,
+          "max": 462956
+        },
+        "restored_bytes": {
+          "median": 418.0,
+          "max": 580
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 74254,
+          "audio": 12787,
+          "render": 2203433,
+          "sync_and_loop": 9734,
+          "total": 2300208,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 128,
+          "paddle_width": 48,
+          "restored_bytes": 3643,
+          "pcm_playback_cycles": 10563
+        },
+        {
+          "frame": 1,
+          "simulation": 54842,
+          "audio": 12862,
+          "render": 2203276,
+          "sync_and_loop": 13914,
+          "total": 2284894,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 52,
+          "restored_bytes": 3656,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 2,
+          "simulation": 54408,
+          "audio": 12862,
+          "render": 168683,
+          "sync_and_loop": 3046,
+          "total": 238999,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 52,
+          "restored_bytes": 392,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 3,
+          "simulation": 54842,
+          "audio": 12862,
+          "render": 168121,
+          "sync_and_loop": 3046,
+          "total": 238871,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 56,
+          "restored_bytes": 392,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 4,
+          "simulation": 54408,
+          "audio": 12862,
+          "render": 168876,
+          "sync_and_loop": 2837,
+          "total": 238983,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 56,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 5,
+          "simulation": 54842,
+          "audio": 12862,
+          "render": 168343,
+          "sync_and_loop": 2837,
+          "total": 238884,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 60,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 6,
+          "simulation": 54408,
+          "audio": 12862,
+          "render": 169179,
+          "sync_and_loop": 17467,
+          "total": 253916,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 60,
+          "restored_bytes": 418,
+          "pcm_playback_cycles": 10638
+        },
+        {
+          "frame": 7,
+          "simulation": 60234,
+          "audio": 12862,
+          "render": 376991,
+          "sync_and_loop": 12869,
+          "total": 462956,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 128,
+          "paddle_width": 64,
+          "restored_bytes": 580,
+          "pcm_playback_cycles": 10563
+        },
+        {
+          "frame": 8,
+          "simulation": 58011,
+          "audio": 12787,
+          "render": 377541,
+          "sync_and_loop": 14541,
+          "total": 462880,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 64,
+          "restored_bytes": 554,
+          "pcm_playback_cycles": 10563
+        },
+        {
+          "frame": 9,
+          "simulation": 54854,
+          "audio": 12862,
+          "render": 170000,
+          "sync_and_loop": 16213,
+          "total": 253929,
+          "balls": 3,
+          "drops": 4,
+          "collision_notes": 0,
+          "paddle_width": 68,
+          "restored_bytes": 444,
+          "pcm_playback_cycles": 10638
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 48094,
+        "minimum_sp": "0x4108",
+        "stack_bytes_below_frame_entry": 480,
+        "hotspots_by_instruction_count": [
+          [
+            "<brickstorm::render::Page>::restore",
+            13520
+          ],
+          [
+            "brickstorm::render::dot",
+            5456
+          ],
+          [
+            "<brickstorm::engine::Game>::step",
+            4987
+          ],
+          [
+            "<brickstorm::render::Page>::draw_with_assets",
+            4648
+          ],
+          [
+            "pcm_delay",
+            3604
+          ],
+          [
+            "__memset",
+            3318
+          ],
+          [
+            "__divsi3",
+            2987
+          ],
+          [
+            "brickstorm::render::text",
+            2671
+          ],
+          [
+            "<brickstorm::bitmap::Bitmap>::blit",
+            2051
+          ],
+          [
+            "<[u8]>::fill",
+            1422
+          ],
+          [
+            "memcpy",
+            594
+          ],
+          [
+            "coco_runtime::critical::with::<(), coco_runtime::hardware::scan_keyboard<<coco_runtime::hardware::Hardware>::keyboard_matrix::{closure#0}>::{closure#0}>",
+            399
+          ]
+        ]
+      }
+    },
+    {
+      "name": "gate_opening",
+      "summary": {
+        "simulation": {
+          "median": 3924.0,
+          "max": 3924
+        },
+        "audio": {
+          "median": 75.0,
+          "max": 75
+        },
+        "render": {
+          "median": 29894.0,
+          "max": 29966
+        },
+        "sync_and_loop": {
+          "median": 10988.0,
+          "max": 10988
+        },
+        "total": {
+          "median": 44838.0,
+          "max": 44917
+        },
+        "restored_bytes": {
+          "median": 24.0,
+          "max": 24
+        }
+      },
+      "samples": [
+        {
+          "frame": 0,
+          "simulation": 3969,
+          "audio": 75,
+          "render": 120188,
+          "sync_and_loop": 3255,
+          "total": 127487,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 488,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 1,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 138806,
+          "sync_and_loop": 6599,
+          "total": 149404,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 512,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 2,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29966,
+          "sync_and_loop": 10779,
+          "total": 44744,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 3,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29930,
+          "sync_and_loop": 10779,
+          "total": 44708,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 4,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29930,
+          "sync_and_loop": 10988,
+          "total": 44917,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 5,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29894,
+          "sync_and_loop": 10988,
+          "total": 44881,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 6,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29894,
+          "sync_and_loop": 10779,
+          "total": 44672,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 7,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29868,
+          "sync_and_loop": 10988,
+          "total": 44855,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 8,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29868,
+          "sync_and_loop": 10988,
+          "total": 44855,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        },
+        {
+          "frame": 9,
+          "simulation": 3924,
+          "audio": 75,
+          "render": 29834,
+          "sync_and_loop": 10988,
+          "total": 44821,
+          "balls": 0,
+          "drops": 0,
+          "collision_notes": 0,
+          "paddle_width": 48,
+          "restored_bytes": 24,
+          "pcm_playback_cycles": null
+        }
+      ],
+      "basic_return": "PASS",
+      "trace": {
+        "instructions": 0,
+        "minimum_sp": null,
+        "stack_bytes_below_frame_entry": null,
+        "hotspots_by_instruction_count": []
+      }
+    }
+  ]
+}

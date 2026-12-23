@@ -3,7 +3,12 @@ use coco_runtime::hardware::Hardware;
 unsafe extern "C"{fn brickstorm_pcm_play(samples:*const u8);}
 use coco_video::{hdb::{HdbDisplay,VideoState,Machine},DisplayConfig,VideoMemory};
 #[unsafe(no_mangle)]
-pub extern "C" fn coco_main()->u16 {if run().is_ok(){0}else{1}}
+pub extern "C" fn coco_main()->u16 {
+ #[cfg(feature="blitter-check")]
+ {brickstorm_clock();let ok=unsafe{crate::bitmap::native_self_check()};unsafe{core::ptr::write_volatile(0x4c70 as *mut u8,ok as u8);}brickstorm_blit_check_done();if ok{0}else{1}}
+ #[cfg(not(feature="blitter-check"))]
+ {if run().is_ok(){0}else{1}}
+}
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn brickstorm_frame(){unsafe{core::ptr::write_volatile(0x4c8f as *mut u8,1);}}
@@ -17,19 +22,28 @@ pub extern "C" fn brickstorm_drawn(){unsafe{core::ptr::write_volatile(0x4c8f as 
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn brickstorm_audio_done(){unsafe{core::ptr::write_volatile(0x4c8f as *mut u8,3);}}
-#[cfg(feature="benchmark")]
+#[cfg(any(feature="benchmark",feature="blitter-check"))]
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn brickstorm_clock(){core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);}
 static mut GAME:Game=Game::empty();
+const _:()=assert!(core::mem::size_of::<crate::sprites::Assets>()<=640);
 static mut PAGES:[Page;2]=[Page::new(),Page::new()];
 #[inline(never)]
 fn initialize_game()->&'static mut Game {unsafe{let g=&mut *core::ptr::addr_of_mut!(GAME);g.reset();g}}
+#[cfg(feature="blitter-check")]
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn brickstorm_blit_check_done(){unsafe{core::ptr::write_volatile(0x4c8f as *mut u8,5);}}
+#[cfg(not(feature="blitter-check"))]
 fn run()->Result<(),()> {
  let mut hw=unsafe{Hardware::new()};
  let front=unsafe{core::slice::from_raw_parts_mut(0xe00 as *mut u8,6144)};
  let mut back=unsafe{core::slice::from_raw_parts_mut(0x2600 as *mut u8,6144)};
- let g=initialize_game();let pages=unsafe{&mut *core::ptr::addr_of_mut!(PAGES)};pages[0]=Page::new();pages[1]=Page::new();pages[0].draw(&g,front);pages[1].draw(&g,back);
+ let g=initialize_game();let pages=unsafe{&mut *core::ptr::addr_of_mut!(PAGES)};pages[0]=Page::new();pages[1]=Page::new();// Graphics profile reserves $4400..$4BFF for lookup/cache storage;
+ // BASIC and its stack end below $4400. Assets contains only zero-valid
+ // integers/arrays, is exclusively owned here, and fits the reserved area.
+ let sprites=unsafe{let p=0x4400 as *mut crate::sprites::Assets;core::ptr::write_bytes(p,0,1);&mut *p};pages[0].draw_with_assets(&g,front,sprites);pages[1].draw_with_assets(&g,back,sprites);
  let mut display=unsafe{HdbDisplay::claim(coco_graphics::Mode::Sg24,front,VideoState::BASIC,Machine::Coco12,DisplayConfig::default())}.map_err(|_|())?;
  #[cfg(feature="benchmark")]
  brickstorm_clock();
@@ -56,7 +70,7 @@ fn run()->Result<(),()> {
 
   #[cfg(feature="benchmark")]
   brickstorm_audio_done();
-  pages[index].draw(&g,back);
+  pages[index].draw_with_assets(&g,back,sprites);
   #[cfg(feature="benchmark")]
   unsafe{let n=pages[index].restored_bytes.to_be_bytes();core::ptr::write_volatile(0x4c94 as *mut u8,n[0]);core::ptr::write_volatile(0x4c95 as *mut u8,n[1]);}
   brickstorm_drawn();
