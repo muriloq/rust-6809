@@ -566,115 +566,51 @@ coco_gfx_sprite:
  std 8,s
  lbra .Lspr_bitmap_ready
 .Lspr_shift_4:
- ldd 6,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ lda 6,s
+ ldb #16
+ mul
  std 6,s
- ldd 8,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ lda 8,s
+ ldb #16
+ mul
  std 8,s
  lbra .Lspr_bitmap_ready
 .Lspr_shift_5:
- ldd 6,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ lda 6,s
+ ldb #8
+ mul
  std 6,s
- ldd 8,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ lda 8,s
+ ldb #8
+ mul
  std 8,s
  lbra .Lspr_bitmap_ready
 .Lspr_shift_6:
- ldd 6,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ ldb 6,s
+ clra
+ aslb
+ rola
+ aslb
+ rola
  std 6,s
- ldd 8,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ ldb 8,s
+ clra
+ aslb
+ rola
+ aslb
+ rola
  std 8,s
  lbra .Lspr_bitmap_ready
 .Lspr_shift_7:
- ldd 6,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ ldb 6,s
+ clra
+ aslb
+ rola
  std 6,s
- ldd 8,s
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
- lsra
- rorb
+ ldb 8,s
+ clra
+ aslb
+ rola
  std 8,s
  lbra .Lspr_bitmap_ready
 .Lspr_bitmap_ready:
