@@ -4257,10 +4257,35 @@
 +...
 --- a/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
 +++ b/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
-@@ -1606,6 +1606,25 @@
-       return true;
-     }
-   }
+@@ -18,6 +18,7 @@
+ 
+ #include "llvm/ADT/STLExtras.h"
+ #include "llvm/CodeGen/GlobalISel/GenericMachineInstrs.h"
++#include "llvm/CodeGen/GlobalISel/GISelValueTracking.h"
+ #include "llvm/CodeGen/GlobalISel/LegalizerHelper.h"
+ #include "llvm/CodeGen/GlobalISel/LegalizerInfo.h"
+ #include "llvm/CodeGen/GlobalISel/LostDebugLocObserver.h"
+@@ -1595,6 +1596,12 @@
+     if (auto C = getIConstantVRegSExtVal(R, MRI))
+       if (*C >= 0 && *C <= 255)
+         return B.buildConstant(S8, *C).getReg(0);
++    // Legalization can express byte values as masked words or low:zero
++    // merges rather than G_ZEXT. Use LLVM's bit proof, not branch-range
++    // assumptions; a fresh tracker cannot retain stale results after edits.
++    GISelValueTracking Known(B.getMF());
++    if (Known.getKnownBits(R).Zero.countLeadingOnes() >= 8)
++      return B.buildTrunc(S8, R).getReg(0);
+     return Register();
+   };
+   if (MRI.getType(Dst) == S16) {
+@@ -1602,6 +1609,25 @@
+     Register C = A ? ByteOf(MI.getOperand(2).getReg()) : Register();
+     if (A && C) {
+       B.buildInstr(MC6809::G_EXPAND_MUL, {Dst}, {A, C});
++      MI.eraseFromParent();
++      return true;
++    }
++  }
 +  if (MRI.getType(Dst) == S16 && !B.getMF().getSubtarget<MC6809Subtarget>().has6309()) {
 +    // LEA implements a wrapping 16-bit sum without memory access. Use the
 +    // established pointer-add path on this target's integral 16-bit address
@@ -4276,16 +4301,12 @@
 +      auto Base = B.buildIntToPtr(P, Value);
 +      auto Sum = B.buildPtrAdd(P, Base, Shifted);
 +      B.buildPtrToInt(Dst, Sum);
-+      MI.eraseFromParent();
-+      return true;
-+    }
-+  }
-   return Helper.libcall(MI, LocObserver) != LegalizerHelper::UnableToLegalize;
- }
- 
+       MI.eraseFromParent();
+       return true;
+     }
 --- /dev/null
 +++ b/llvm/test/CodeGen/MC6809/superopt-small-constant-multiply.ll
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,164 @@
 +; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
 +; Wrapping word products use LEA without changing generic s16 ADD legality.
 +; LLVM MC6809 has integral 16-bit address-space-zero pointers; PTR_ADD is
@@ -4400,5 +4421,53 @@
 +; CHECK: lbsr __mulhi3
 +define i16 @mul_variable(i16 %x, i16 %y) nounwind {
 +  %r = mul i16 %x, %y
++  ret i16 %r
++}
++
++; CHECK-LABEL: mul17_masked:
++; CHECK: mul
++; CHECK-NOT: __mulhi3
++; CHECK: rts
++define i16 @mul17_masked(i16 %x) nounwind {
++  %byte = and i16 %x, 255
++  %r = mul i16 %byte, 17
++  ret i16 %r
++}
++; CHECK-LABEL: mul_masked_pair:
++; CHECK: mul
++; CHECK-NOT: __mulhi3
++; CHECK: rts
++define i16 @mul_masked_pair(i16 %x) nounwind {
++  %lo = and i16 %x, 255
++  %hi = lshr i16 %x, 8
++  %r = mul i16 %lo, %hi
++  ret i16 %r
++}
++; CHECK-LABEL: mul17_high:
++; CHECK: mul
++; CHECK-NOT: __mulhi3
++; CHECK: rts
++define i16 @mul17_high(i16 %x) nounwind {
++  %hi = lshr i16 %x, 8
++  %r = mul i16 %hi, 17
++  ret i16 %r
++}
++
++; A ninth bit or an unknown sign must not be discarded for unsigned MUL.
++; CHECK-LABEL: mul17_masked_wide:
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul17_masked_wide(i16 %x) nounwind {
++  %word = and i16 %x, 511
++  %r = mul i16 %word, 17
++  ret i16 %r
++}
++; CHECK-LABEL: mul17_signed_byte:
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul17_signed_byte(i16 %x) nounwind {
++  %lo = trunc i16 %x to i8
++  %signed = sext i8 %lo to i16
++  %r = mul i16 %signed, 17
 +  ret i16 %r
 +}
