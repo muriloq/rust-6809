@@ -15,10 +15,10 @@ pub struct Drop {pub x:i16,pub y:i16,pub kind:u8,pub live:bool}
 pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
 pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
 pub use crate::motion::normalize;
-pub struct Game {pub revision:u16,pub board:[Brick;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub tick:u16,fire:bool,loot:u32}
+pub struct Game {plans:[crate::stepper::Plan;3],pub revision:u16,pub board:[Brick;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub tick:u16,fire:bool,loot:u32}
 impl Default for Game {fn default()->Self {Self::new()}}
 impl Game {
- pub fn new()->Self {let mut g=Self{revision:0,board:[Brick::default();168],balls:[Ball::default();3],drops:[Drop::default();4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,tick:0,fire:false,loot:0x42524943};g.generate();g.ready();g}
+ pub fn new()->Self {let mut g=Self{plans:[crate::stepper::Plan::default();3],revision:0,board:[Brick::default();168],balls:[Ball::default();3],drops:[Drop::default();4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,tick:0,fire:false,loot:0x42524943};g.generate();g.ready();g}
  pub fn speed(&self)->i32 {let s=(4*Q+(self.level.saturating_sub(1)/8).min(8)as i32*64).min(6*Q);if self.timers[2]>0{s*3/4}else{s}}
  pub fn add_score(&mut self,n:u32){self.score=(self.score+n).min(999999);}
  pub fn generate(&mut self){self.revision=self.revision.wrapping_add(1);
@@ -38,17 +38,18 @@ impl Game {
   let old=self.paddle;self.paddle=(self.paddle+4*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
-  let speed=self.speed();
+  let speed=self.speed();let steps=((speed+Q-1)/Q)as usize;let mut paddle_x=[0i32;6];if movement==0{paddle_x.fill(old as i32*Q);}else{for sub in 0..steps{paddle_x[sub]=old as i32*Q+movement as i32*Q*(sub+1)as i32/steps as i32;}}
   for index in 0..3 {let mut b=self.balls[index];if !b.live{continue}if b.attached {b.x=self.paddle as i32*Q;b.y=172*Q;if edge {b.attached=false;(b.vx,b.vy)=normalize(b.vx,b.vy,speed);self.phase=Phase::Play;}self.balls[index]=b;continue;}
-   let steps=((speed+Q-1)/Q).max(1);let mut hit=[false;168];let mut velocity=(b.vx,b.vy);let mut delta=(b.vx/steps,b.vy/steps);
-   for sub in 0..steps {if velocity!=(b.vx,b.vy){velocity=(b.vx,b.vy);delta=(b.vx/steps,b.vy/steps);}let prevx=b.x;let prevy=b.y;b.x+=delta.0;b.y+=delta.1;
+   let steps=((speed+Q-1)/Q).max(1);let mut hit=[false;168];let mut plan=self.plans[index];plan.prepare(b.vx as i16,b.vy as i16,steps as u8);let mut velocity=(b.vx,b.vy);let mut error=(0,0);
+   for sub in 0..steps {if velocity!=(b.vx,b.vy){velocity=(b.vx,b.vy);plan.prepare(b.vx as i16,b.vy as i16,steps as u8);error=(0,0);}let prevx=b.x;let prevy=b.y;let delta=plan.step(&mut error);b.x+=delta.0 as i32;b.y+=delta.1 as i32;
     if b.x<10*Q {b.x=10*Q;b.vx=b.vx.abs();self.notes|=128;}if b.x>246*Q {b.x=246*Q;b.vx= -b.vx.abs();self.notes|=128;}if b.y<18*Q {b.y=18*Q;b.vy=b.vy.abs();self.notes|=128;}
-    if b.y>=172*Q&&b.y<=180*Q {let px=(old as i32*Q)+(movement as i32*Q*(sub+1)/steps);let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=if ny>= -8*Q&&ny<=0&&nx.abs()<8*Q {nx*nx+ny*ny}else{64*Q*Q};
+    if b.y>=172*Q&&b.y<=180*Q {let px=paddle_x[sub as usize];let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=if ny>= -8*Q&&ny<=0&&nx.abs()<8*Q {nx*nx+ny*ny}else{64*Q*Q};
     if ny<=0&&dist<64*Q*Q {let (nx,ny)=crate::motion::CONTACT[((nx/Q).clamp(-8,8)+8)as usize][((ny/Q).clamp(-8,0)+8)as usize];let nx=nx as i32;let ny=ny as i32;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*8;b.y=180*Q+ny*8;self.notes|=2;if self.timers[0]>0 {b.attached=true;break}}}
     }
-    for r in ((b.y/Q-26)/8).max(0)..=((b.y/Q-22)/8).min(11) {for c in ((b.x/Q-18)/16).max(0)..=((b.x/Q-14)/16).min(13) {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c*16)*Q;let top=(24+r*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<4*Q*Q {hit[i]=true;self.damage(i);if prevy+2*Q<=top||prevy-2*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
+    if b.y>22*Q&&b.y<122*Q {for r in ((b.y/Q-26)/8).max(0)..=((b.y/Q-22)/8).min(11) {for c in ((b.x/Q-18)/16).max(0)..=((b.x/Q-14)/16).min(13) {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c*16)*Q;let top=(24+r*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<4*Q*Q {hit[i]=true;self.damage(i);if prevy+2*Q<=top||prevy-2*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
+    }
     if b.y>196*Q {b.live=false;break}
-   }self.balls[index]=b;
+   }self.plans[index]=plan;self.balls[index]=b;
   }
   for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if d.y>=174&&d.y<=188&&(d.x-self.paddle).abs()<=self.width/2 {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
   if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready();}}

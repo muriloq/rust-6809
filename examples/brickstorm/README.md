@@ -86,3 +86,20 @@ video memory or a tree. Ball positions and velocities are signed 32-bit fixed
 point with eight fractional bits (256 units per physical pixel). Other gameplay
 values use integers. Target gameplay has no floating-point dependency; host
 lookup-table generation and reference tests use floating point.
+
+Cached Bresenham movement (2026-12-23): the velocity LUT was already `i16`.
+The engine now caches a compact per-ball plan, rebuilt only when velocity or
+substep count changes. Signed 16-bit quotient/remainder preparation produces
+substeps using additions, comparisons and small error accumulators. Each
+collision-free tick sums exactly to the requested Q8 velocity instead of losing
+remainders through repeated truncation. Wall/brick/paddle changes invalidate the
+plan before the next substep. Paddle interpolation is shared by all balls and
+brick broad-phase calculations are skipped outside the brick band's radius.
+The cache avoids storing expanded paths for every direction and speed.
+
+All 21 host tests pass, including exhaustive stepper prefix/end-point checks
+for signed components -1536 through +1536 and three through six substeps.
+The packaged-disk benchmark's maximum steady-play sample is 89,630 cycles,
+down from 119,498 (25.0 percent fewer cycles). Emulator video-write guards,
+stable bottom scanlines and BASIC return pass. This sampled scenario still
+exceeds the 30 Hz budget; worst-case performance remains unqualified.
