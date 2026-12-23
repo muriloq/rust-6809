@@ -5320,3 +5320,150 @@
 +    $ab = TFRp $aa
 +    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
 +...
+--- a/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
++++ b/llvm/lib/Target/MC6809/GISel/MC6809LegalizerInfo.cpp
+@@ -1606,6 +1606,25 @@
+       return true;
+     }
+   }
++  if (MRI.getType(Dst) == S16 && !B.getMF().getSubtarget<MC6809Subtarget>().has6309()) {
++    // LEA implements a wrapping 16-bit sum without memory access. Use the
++    // established pointer-add path on this target's integral 16-bit address
++    // space; ordinary s16 G_ADD must retain its byte carry-chain legalization
++    // to avoid the register-bank/PHI failures described above.
++    for (unsigned Index : {1u, 2u}) {
++      auto C = getIConstantVRegSExtVal(MI.getOperand(Index).getReg(), MRI);
++      if (!C || (*C != 3 && *C != 17)) continue;
++      Register Value = MI.getOperand(3 - Index).getReg();
++      auto Amount = B.buildConstant(S16, *C == 3 ? 1 : 4);
++      auto Shifted = B.buildShl(S16, Value, Amount);
++      LLT P = LLT::pointer(0, 16);
++      auto Base = B.buildIntToPtr(P, Value);
++      auto Sum = B.buildPtrAdd(P, Base, Shifted);
++      B.buildPtrToInt(Dst, Sum);
++      MI.eraseFromParent();
++      return true;
++    }
++  }
+   return Helper.libcall(MI, LocObserver) != LegalizerHelper::UnableToLegalize;
+ }
+ 
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-small-constant-multiply.ll
+@@ -0,0 +1,116 @@
++; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
++; Wrapping word products use LEA without changing generic s16 ADD legality.
++; LLVM MC6809 has integral 16-bit address-space-zero pointers; PTR_ADD is
++; non-inbounds and performs modulo-65536 arithmetic without a memory access.
++target triple = "mc6809-unknown-decb"
++
++; CHECK-LABEL: mul3_word:
++; CHECK: tfr x,d
++; CHECK: aslb
++; CHECK: rola
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul3_word(i16 %x) nounwind {
++  %r = mul i16 %x, 3
++  ret i16 %r
++}
++; CHECK-LABEL: mul17_word:
++; CHECK: tfr x,d
++; CHECK: aslb
++; CHECK: rola
++; CHECK: aslb
++; CHECK: rola
++; CHECK: aslb
++; CHECK: rola
++; CHECK: aslb
++; CHECK: rola
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul17_word(i16 %x) nounwind {
++  %r = mul i16 %x, 17
++  ret i16 %r
++}
++; CHECK-LABEL: mul3_commuted:
++; CHECK: tfr x,d
++; CHECK: aslb
++; CHECK: rola
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul3_commuted(i16 %x) nounwind {
++  %r = mul i16 3, %x
++  ret i16 %r
++}
++; CHECK-LABEL: mul3_size:
++; CHECK: tfr x,d
++; CHECK: aslb
++; CHECK: rola
++; CHECK: leax d,x
++; CHECK: rts
++define i16 @mul3_size(i16 %x) minsize optsize nounwind {
++  %r = mul i16 %x, 3
++  ret i16 %r
++}
++; CHECK-LABEL: mul17_byte:
++; CHECK: lda #17
++; CHECK: mul
++; CHECK: tfr d,x
++; CHECK: rts
++define i16 @mul17_byte(i8 %x) minsize optsize nounwind {
++  %w = zext i8 %x to i16
++  %r = mul i16 %w, 17
++  ret i16 %r
++}
++; CHECK-LABEL: mul17_guarded:
++; CHECK: leax d,x
++define i16 @mul17_guarded(i16 %x) minsize optsize nounwind {
++  %base = add i16 %x, -3
++  %valid = icmp ult i16 %base, 3
++  br i1 %valid, label %ok, label %bad
++ok:
++  %r = mul i16 %x, 17
++  ret i16 %r
++bad:
++  ret i16 0
++}
++; CHECK-LABEL: mul3_live_input:
++; CHECK: leax d,x
++define i16 @mul3_live_input(i16 %x) nounwind {
++  %r = mul i16 %x, 3
++  %out = xor i16 %r, %x
++  ret i16 %out
++}
++; CHECK-LABEL: mul17_live_input:
++; CHECK: leax d,x
++define i16 @mul17_live_input(i16 %x) nounwind {
++  %r = mul i16 %x, 17
++  %out = xor i16 %r, %x
++  ret i16 %out
++}
++; CHECK-LABEL: mul3_phi:
++; CHECK: leax d,x
++define i16 @mul3_phi(i16 %x) nounwind {
++entry:
++  br label %loop
++loop:
++  %value = phi i16 [ %x, %entry ], [ %next, %loop ]
++  %count = phi i8 [ 0, %entry ], [ %n, %loop ]
++  %product = mul i16 %value, 3
++  %next = xor i16 %product, 85
++  %n = add i8 %count, 1
++  %done = icmp eq i8 %n, 3
++  br i1 %done, label %exit, label %loop
++exit:
++  ret i16 %next
++}
++; CHECK-LABEL: mul5_unchanged:
++; CHECK: lbsr __mulhi3
++define i16 @mul5_unchanged(i16 %x) nounwind {
++  %r = mul i16 %x, 5
++  ret i16 %r
++}
++; CHECK-LABEL: mul_variable:
++; CHECK: lbsr __mulhi3
++define i16 @mul_variable(i16 %x, i16 %y) nounwind {
++  %r = mul i16 %x, %y
++  ret i16 %r
++}
