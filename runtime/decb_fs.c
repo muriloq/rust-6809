@@ -101,7 +101,15 @@ int coco_decb_open(const char *path,int create) {
  handles[index].entry=slot;handles[index].first=entry[13];handles[index].size=size;handles[index].pos=0;handles[index].g=entry[13];handles[index].sec=0;handles[index].offset=0;
  return 3+index;
 }
-static struct handle *handle(int fd){if(fd<3||fd>=3+HANDLES||!handles[fd-3].used){errno=EBADF;return 0;}return handles+fd-3;}
+static struct handle *handle(int fd){
+ _Static_assert(HANDLES<=256,"handle index must fit in a byte");
+ if(fd<3||fd>=3+HANDLES){errno=EBADF;return 0;}
+ /* Range-check before narrowing: this exposes byte-by-byte MUL for indexing. */
+ unsigned char index=(unsigned char)(fd-3);
+ struct handle *h=handles+index;
+ if(!h->used){errno=EBADF;return 0;}
+ return h;
+}
 static int prepare(struct handle *h,int writing) {
  if(h->sec==9){unsigned next=fat[h->g];if(next>=0xc0){int fresh;if(!writing)return fail(EIO);fresh=freegranule();if(fresh<0)return -1;fat[h->g]=(unsigned char)fresh;next=fresh;}if(next>=68)return fail(EIO);h->g=next;h->sec=0;}
  return 0;
