@@ -2,11 +2,19 @@
 
 Rust SG24 brick-breaker for a 64 KB NTSC CoCo 1/2, with a Disk BASIC disk and
 local XRoar browser bundle. This remains a development build: sustained 30 Hz
-play, physical hardware and browser acceptance are not qualified.
+play and physical hardware are not qualified.
 
 Build: `python3 tools/build_brickstorm.py`. Output: `build/brickstorm`.
 Insert `brstorm.dsk` and type `RUN "BRSTORM"`. Left/Right or Z/X moves, Space/fire
 serves or releases, Q returns to BASIC, and held T cycles the eight color notes.
+For the offline browser, run `python3 build/brickstorm/browser/serve.py` and open
+`http://localhost:8000`. The bundled launcher selects the 64 KB CoCo before
+XRoar initializes; the RAM option must apply to the CoCo configuration.
+The controller helper is included because XRoar calls it before its main loop.
+`python3 tools/test_brickstorm_browser.py --chromium /path/to/chromium` checks
+the shipped launcher, 64 KB RAM, unmodified disk startup, ball geometry,
+keyboard serving and return to BASIC. This test requires Playwright.
+
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
 at the playfield edges. All eight brick colors/types are available from stage 1,

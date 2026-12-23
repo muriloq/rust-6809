@@ -4,6 +4,28 @@ import argparse, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 from ebdt_disk import disk_image, read_files
 ROOT=Path(__file__).resolve().parents[1]
+def bundle_browser(out,emulator):
+ web=out/'browser';web.mkdir(exist_ok=True)
+ for name in ['xroar.js','xroar.wasm','bas13.rom','extbas11.rom','disk11.rom','COPYING.GPL.txt']:
+  shutil.copy2(emulator/name,web/name)
+ source=emulator/'xroar-1.13.1-ebdt-source.tar.gz'
+ if source.exists():shutil.copy2(source,web/source.name)
+ shutil.copy2(out/'brstorm.dsk',web/'brstorm.dsk')
+ (web/'brickstorm.dsk').unlink(missing_ok=True)
+ html=(emulator/'xroar-wasm.html').read_text()
+ # The distribution calls watchGamepad() before starting its main loop.
+ shutil.copy2(emulator.parent/'controle.js',web/'controle.js')
+ html=html.replace('../controle.js?v=1','controle.js').replace('<script src="software.js"></script>','<script>var software=[];</script>')
+ html=html.replace('Em Busca dos Tesouros','Brickstorm').replace('ebdt.dsk','brstorm.dsk')
+ # RAM options apply to the machine selected at argument parsing time.
+ # Select the CoCo before -ram, including when emulator.html is opened directly.
+ marker="var xroar_arguments = [ "
+ assert html.count(marker)==1, 'XRoar startup argument hook changed'
+ html=html.replace(marker,marker+"'-machine', 'cocous', '-ram', '64', '-cart', 'rsdos', ",1)
+ (web/'emulator.html').write_text(html)
+ (web/'index.html').write_text('''<!doctype html><meta charset="utf-8"><title>Brickstorm</title><h1>Brickstorm</h1><p>Offline: start serve.py, then open this page at localhost. Open emulator, insert brstorm.dsk using its disk control, then type RUN\"BRSTORM\".</p><p>Left/Right or Z/X: move. Space/fire: serve. Q: BASIC. T: eight-note test.</p><a href="emulator.html">Open XRoar</a> · <a href="brstorm.dsk">Disk</a> · <a href="COPYING.GPL.txt">XRoar license</a>''')
+ (web/'serve.py').write_text('from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler\nimport os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nprint("http://localhost:8000")\nThreadingHTTPServer(("127.0.0.1",8000),SimpleHTTPRequestHandler).serve_forever()\n')
+
 def main():
  p=argparse.ArgumentParser(__doc__)
  p.add_argument('--output',type=Path,default=ROOT/'build/brickstorm')
@@ -21,21 +43,7 @@ def main():
  for name,f in source.items():assert files['BRSTORM.BAS' if name=='TEST.BAS' else name]['data']==f['data']
  (out/'brstorm.dsk').write_bytes(raw)
  (out/'brickstorm.dsk').unlink(missing_ok=True)
- web=out/'browser';web.mkdir(exist_ok=True)
- for name in ['xroar.js','xroar.wasm','bas13.rom','extbas11.rom','disk11.rom','COPYING.GPL.txt']:
-  shutil.copy2(a.emulator/name,web/name)
- source=a.emulator/'xroar-1.13.1-ebdt-source.tar.gz'
- if source.exists():shutil.copy2(source,web/source.name)
- shutil.copy2(out/'brstorm.dsk',web/'brstorm.dsk')
- (web/'brickstorm.dsk').unlink(missing_ok=True)
- html=(a.emulator/'xroar-wasm.html').read_text()
- html=html.replace('<script src="../controle.js?v=1"></script>','').replace('<script src="software.js"></script>','<script>var software={};</script>')
- html=html.replace('Em Busca dos Tesouros','Brickstorm').replace('ebdt.dsk','brstorm.dsk')
- # Use the distribution's own disk-loader and BASIC queue after runtime startup.
- html=html.replace("const initialProgram = startupOptions.get('autorun');","const initialProgram = startupOptions.get('autorun');")
- (web/'emulator.html').write_text(html)
- (web/'index.html').write_text('''<!doctype html><meta charset="utf-8"><title>Brickstorm</title><h1>Brickstorm</h1><p>Offline: start serve.py, then open this page at localhost. Open emulator, insert brstorm.dsk using its disk control, then type RUN\"BRSTORM\".</p><p>Left/Right or Z/X: move. Space/fire: serve. Q: BASIC. T: eight-note test.</p><a href="emulator.html?machine=cocous&amp;cart=rsdos&amp;-ram=64">Open XRoar</a> · <a href="brstorm.dsk">Disk</a> · <a href="COPYING.GPL.txt">XRoar license</a>''')
- (web/'serve.py').write_text('from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler\nimport os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nprint("http://localhost:8000")\nThreadingHTTPServer(("127.0.0.1",8000),SimpleHTTPRequestHandler).serve_forever()\n')
+ bundle_browser(out,a.emulator)
  (out/'controls.txt').write_text('BRICKSTORM — NTSC CoCo 1/2, 64 KB\nRUN "BRSTORM"\nLeft/Right or Z/X: move; Space/fire: serve/release; Q: BASIC; T: color notes.\nBrowser: python3 browser/serve.py then http://localhost:8000. Insert brstorm.dsk.\n')
  verification={'host':'PASS','generation_levels':10000,'target_build':'PASS','emulator':'PENDING','browser':'PENDING','performance_30hz':'PENDING','audio_timing':'PENDING','hardware':'UNVERIFIED'}
  if (out/'emulator-verification.json').exists():
