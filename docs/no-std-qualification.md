@@ -120,9 +120,10 @@ The report distinguishes:
 
 Native `core::sync::atomic::AtomicU8/U16` is enabled for DECB only and has a
 bounded execution case. The OS-9 compile probe confirms that native
-`AtomicU16` remains unavailable there. Rust `asm!` has an
-initial qualified subset: operand-free templates and generic `reg` operands for
-`i8`/`i16`; it does not imply support for named registers or arbitrary templates.
+`AtomicU16` remains unavailable there. The original Rust `asm!` qualification
+covered operand-free templates and generic `reg` operands for `i8`/`i16`.
+The subsequent [expanded register/clobber contract](inline-assembly.md) has its
+own validation gate; it does not change the inventory counts in this report.
 Optional portable-atomic/Arc has its own qualified provider. Intrinsics without
 mapped execution, unlisted repr(Rust) niches/layouts, packed/aligned aggregate
 ABIs, variadics and SIMD need further qualification. Export-path counts are not

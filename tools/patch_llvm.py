@@ -525,6 +525,8 @@ MachineFunctionPass *llvm::createMC6809SingleIndexStoresPass() {
         file.write_text(after)
     patch += list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                                      fromfile="a/" + relative, tofile="b/" + relative))
+    from inline_asm_llvm import patch as inline_asm_patch
+    patch += inline_asm_patch(ROOT)
     append_superoptimizer_patch(patch)
     (ROOT / "patches/llvm-mc6809-rust.patch").write_text("".join(patch))
 

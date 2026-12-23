@@ -225,17 +225,32 @@ pub unsafe extern "C" fn inline_asm_reg(mut value: u16) -> u16 {
         assert re.search(r'^\s*tfr\s+[^,]+,\s*[^,]+\s*$', register_text, re.M), register_text
         subprocess.run([str(ROOT / ".sources/mc6809/bin/mc6809-decb-clang"), "-mcpu=mc6809", "-c",
                         str(folder / "inline-asm-reg.s"), "-o", str(folder / ("inline-asm-reg-O" + level + ".o"))], check=True)
-    unsupported = folder / "inline-asm-register.rs"
+    explicit = folder / "inline-asm-explicit.rs"
+    explicit.write_text('''#![no_std]
+#![feature(asm_experimental_arch)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn inline_asm_explicit(mut value: u8) -> u8 {
+    unsafe { core::arch::asm!("inca", inout("a") value, options(nomem, nostack)); }
+    value
+}
+''')
+    for level in ("0", "2"):
+        subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--crate-type=lib", "--target", str(target),
+                        "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", "-Copt-level=" + level,
+                        "--emit=obj,asm,llvm-ir", "--out-dir", str(folder), str(explicit)], env=env, check=True)
+        explicit_ir = (folder / "inline-asm-explicit.ll").read_text()
+        assert "{a}" in explicit_ir and "~{cc}" in explicit_ir, explicit_ir
+    unsupported = folder / "inline-asm-reserved.rs"
     unsupported.write_text('''#![no_std]
 #![feature(asm_experimental_arch)]
 #[unsafe(no_mangle)]
-pub unsafe fn unsupported(value: u8) { unsafe { core::arch::asm!("", in("a") value); } }
+pub unsafe fn unsupported(value: u16) { unsafe { core::arch::asm!("", in("s") value); } }
 ''')
     diagnostic = subprocess.run([str(compiler), "-Zunstable-options", "--edition=2024", "--crate-type=lib", "--target", str(target),
                                  "--sysroot", str(ROOT / "build/sysroot"), "-Cpanic=abort", str(unsupported),
                                  "--out-dir", str(folder)], env=env, capture_output=True, text=True)
-    (folder / "inline-asm-register.log").write_text(diagnostic.stdout + diagnostic.stderr)
-    assert diagnostic.returncode != 0 and "explicit register operands" in diagnostic.stderr, "unsupported asm register diagnostic"
+    (folder / "inline-asm-reserved.log").write_text(diagnostic.stdout + diagnostic.stderr)
+    assert diagnostic.returncode != 0 and "stack pointer" in diagnostic.stderr, "reserved asm register diagnostic"
     print("PASS backend layout, C ABI lowering, runtime addition, pointer width, static byte order, 6809 instruction subset")
 
 

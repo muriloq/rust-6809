@@ -6,7 +6,7 @@ The pinned rustc is built against LLVM-MC6809 directly. Its LLVM 24 APIs predate
 
 The target installs the [same float-enabled core artifact](unified-core.md) in the no_std and std sysroots for a given target. Upstream `alloc` uses the matching size configuration and application-defined allocation-failure handling. Actual f32/f64 parser/formatter execution coverage and ROM/DECB memory limits are recorded separately. Native u128/i128 arithmetic and decimal Display are now available; the MC6809 decimal adapter uses byte limbs and standard Formatter padding to fit cartridge ROM. The earlier `no_i128_fmt` fallback is retained as an optional configuration, but is no longer enabled by the normal build. This remains restricted core/alloc support. The isolated `tests/bringup/constant_no_core.rs` probe is only for testing the compiler/loader independently of core bring-up.
 
-Custom target descriptions use `arch = "mc6809"`. Rust represents this as its explicit extensible architecture variant. This preserves `cfg(target_arch = "mc6809")` without borrowing another CPU's layout or behavior. Rust inline assembly is not yet implemented for this architecture; external assembly probes use LLVM's assembler.
+Custom target descriptions use `arch = "mc6809"`. Rust represents this as its explicit extensible architecture variant. This preserves `cfg(target_arch = "mc6809")` without borrowing another CPU's layout or behavior. Rust inline assembly supports the documented [MC6809 register and clobber contract](inline-assembly.md); external assembly probes continue to use LLVM's assembler.
 
 ## Layout and calls
 

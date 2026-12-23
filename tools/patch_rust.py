@@ -16,6 +16,7 @@ def main():
         for name in ["compiler/rustc_llvm/build.rs", "compiler/rustc_llvm/src/lib.rs",
                      "compiler/rustc_target/src/callconv/mod.rs",
                      "compiler/rustc_target/src/asm/mod.rs",
+                     "compiler/rustc_span/src/symbol.rs",
                      "compiler/rustc_codegen_llvm/src/asm.rs",
                      "library/core/src/ffi/primitives.rs",
                      "library/core/src/fmt/num.rs",
@@ -155,10 +156,12 @@ mod unsupported_wide_format {
         }
         match &spec.arch {
             Arch::X86 => x86::compute_rust_abi_info(cx, self),''')
+    asm_symbols = "compiler/rustc_span/src/symbol.rs"
+    edit(asm_symbols, "        reg_byte,\n        reg_data,", "        reg_byte,\n        reg_clobber,\n        reg_data,")
     asm_target = "compiler/rustc_target/src/asm/mod.rs"
     edit(asm_target, "mod msp430;", "mod msp430;\nmod mc6809;")
     edit(asm_target, "pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};",
-         "pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};\npub use mc6809::Mc6809InlineAsmRegClass;")
+         "pub use msp430::{Msp430InlineAsmReg, Msp430InlineAsmRegClass};\npub use mc6809::{Mc6809InlineAsmReg, Mc6809InlineAsmRegClass};")
     edit(asm_target, "    CSKY,\n}", "    CSKY,\n    Mc6809,\n}")
     edit(asm_target, "    CSKY(CSKYInlineAsmRegClass),\n    // Placeholder for invalid register constraints for the current target",
          "    CSKY(CSKYInlineAsmRegClass),\n    Mc6809(Mc6809InlineAsmRegClass),\n    // Placeholder for invalid register constraints for the current target")
@@ -178,9 +181,7 @@ mod unsupported_wide_format {
             Arch::Other(_) => None,''')
     edit(asm_target, '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmReg::parse(name)?),
         })''', '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmReg::parse(name)?),
-            InlineAsmArch::Mc6809 => {
-                return Err("MC6809 inline asm does not support explicit register operands yet")
-            }
+            InlineAsmArch::Mc6809 => Self::Mc6809(Mc6809InlineAsmReg::parse(name)?),
         })''')
     edit(asm_target, '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmRegClass::parse(name)?),
         })''', '''            InlineAsmArch::CSKY => Self::CSKY(CSKYInlineAsmRegClass::parse(name)?),
@@ -196,8 +197,44 @@ mod unsupported_wide_format {
             csky::fill_reg_map(arch, reloc_model, target_features, target, &mut map);
             map
         }
-        InlineAsmArch::Mc6809 => mc6809::regclass_map(),
+        InlineAsmArch::Mc6809 => {
+            let mut map = mc6809::regclass_map();
+            mc6809::fill_reg_map(arch, reloc_model, target_features, target, &mut map);
+            map
+        }
     }''')
+    edit(asm_target, "    CSKY(CSKYInlineAsmReg),", "    CSKY(CSKYInlineAsmReg),\n    Mc6809(Mc6809InlineAsmReg),")
+    for tail in [
+        "r.name().into()",
+        "InlineAsmRegClass::CSKY(r.reg_class())",
+        "r.validate(arch, reloc_model, target_features, target, is_clobber)",
+        "r.emit(out, arch, modifier)",
+    ]:
+        edit(asm_target, f"            Self::CSKY(r) => {tail},",
+             f"            Self::CSKY(r) => {tail},\n            Self::Mc6809(r) => {tail.replace('::CSKY', '::Mc6809')},")
+    edit(asm_target, "            Self::CSKY(_) => cb(self),",
+         "            Self::CSKY(_) => cb(self),\n            Self::Mc6809(r) => r.overlapping_regs(|r| cb(Self::Mc6809(r))),")
+    edit(asm_target, "    Msp430,\n    Xtensa,", "    Msp430,\n    Mc6809,\n    Xtensa,")
+    edit(asm_target, '''            InlineAsmArch::Msp430 => match name {
+                "C" | "system" => Ok(InlineAsmClobberAbi::Msp430),
+                _ => Err(&["C", "system"]),
+            },''', '''            InlineAsmArch::Msp430 => match name {
+                "C" | "system" => Ok(InlineAsmClobberAbi::Msp430),
+                _ => Err(&["C", "system"]),
+            },
+            InlineAsmArch::Mc6809 => match name {
+                "C" | "system" => Ok(InlineAsmClobberAbi::Mc6809),
+                _ => Err(&["C", "system"]),
+            },''')
+    edit(asm_target, "            InlineAsmClobberAbi::Xtensa => clobbered_regs! {",
+         '''            InlineAsmClobberAbi::Mc6809 => clobbered_regs! {
+                Mc6809 Mc6809InlineAsmReg {
+                    // Separate A/B entries retain the other half's clobber
+                    // when an explicit output occupies only one byte of D.
+                    a, b, x, rs0, rs1, rs2, rs3,
+                }
+            },
+            InlineAsmClobberAbi::Xtensa => clobbered_regs! {''')
     llvm_asm = "compiler/rustc_codegen_llvm/src/asm.rs"
     edit(llvm_asm, '''                InlineAsmArch::M68k => {
                     constraints.push("~{ccr}".to_string());
@@ -210,31 +247,12 @@ mod unsupported_wide_format {
                 }
                 InlineAsmArch::CSKY => {''')
     edit(llvm_asm, '            CSKY(CSKYInlineAsmRegClass::freg) => "f",',
-         '            CSKY(CSKYInlineAsmRegClass::freg) => "f",\n            Mc6809(Mc6809InlineAsmRegClass::reg) => "r",')
+         '            CSKY(CSKYInlineAsmRegClass::freg) => "f",\n            Mc6809(Mc6809InlineAsmRegClass::reg) => "r",\n            Mc6809(Mc6809InlineAsmRegClass::reg_byte) => "q",\n            Mc6809(Mc6809InlineAsmRegClass::reg_data) => "d",\n            Mc6809(Mc6809InlineAsmRegClass::reg_addr) => "a",\n            Mc6809(Mc6809InlineAsmRegClass::reg_clobber) => unreachable!("clobber-only"),')
     edit(llvm_asm, '        CSKY(_) => None,', '        CSKY(_) => None,\n        Mc6809(_) => None,')
     edit(llvm_asm, '        CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),',
-         '        CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),\n        Mc6809(Mc6809InlineAsmRegClass::reg) => cx.type_i16(),')
+         '        CSKY(CSKYInlineAsmRegClass::freg) => cx.type_f32(),\n        Mc6809(Mc6809InlineAsmRegClass::reg | Mc6809InlineAsmRegClass::reg_data | Mc6809InlineAsmRegClass::reg_addr) => cx.type_i16(),\n        Mc6809(Mc6809InlineAsmRegClass::reg_byte) => cx.type_i8(),\n        Mc6809(Mc6809InlineAsmRegClass::reg_clobber) => unreachable!("clobber-only"),')
     mc6809_asm = "compiler/rustc_target/src/asm/mc6809.rs"
-    mc6809_asm_text = '''use rustc_span::Symbol;
-
-use super::{InlineAsmArch, InlineAsmType, ModifierInfo};
-
-def_reg_class! {
-    Mc6809 Mc6809InlineAsmRegClass {
-        reg,
-    }
-}
-
-impl Mc6809InlineAsmRegClass {
-    pub fn valid_modifiers(self, _arch: InlineAsmArch) -> &'static [char] { &[] }
-    pub fn suggest_class(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<Self> { None }
-    pub fn suggest_modifier(self, _arch: InlineAsmArch, _ty: InlineAsmType) -> Option<ModifierInfo> { None }
-    pub fn default_modifier(self, _arch: InlineAsmArch) -> Option<ModifierInfo> { None }
-    pub fn supported_types(self, _arch: InlineAsmArch) -> &'static [(InlineAsmType, Option<Symbol>)] {
-        match self { Self::reg => types! { _: I8, I16; } }
-    }
-}
-'''
+    mc6809_asm_text = (ROOT / "runtime/mc6809_inline_asm.rs").read_text()
     changes[mc6809_asm] = ("", mc6809_asm_text)
 
     # This fork is an earlier LLVM 24 snapshot than rustc's LLVM-24 API
@@ -316,7 +334,7 @@ where Ty: TyAbiInterface<'a, C> + Copy,
         if not path.exists() or path.read_text() != after:
             path.write_text(after)
     names = ["compiler/rustc_llvm/build.rs", "compiler/rustc_llvm/src/lib.rs",
-             "compiler/rustc_target/src/callconv/mod.rs", asm_target, llvm_asm, mc6809_asm,
+             "compiler/rustc_target/src/callconv/mod.rs", asm_target, llvm_asm, mc6809_asm, asm_symbols,
              "library/core/src/ffi/primitives.rs",
              "library/core/src/fmt/num.rs", decimal_name, new_name, wrapper, reliable, *compact_files]
     patch = []

@@ -801,6 +801,268 @@
      MachineBasicBlock *LayoutNext = MBB.getNextNode();
      if (LayoutNext == nullptr)
        continue;
+--- a/llvm/include/llvm/CodeGen/GlobalISel/InlineAsmLowering.h
++++ b/llvm/include/llvm/CodeGen/GlobalISel/InlineAsmLowering.h
+@@ -19,6 +19,8 @@
+ 
+ namespace llvm {
+ class CallBase;
++class BasicBlock;
++class MachineBasicBlock;
+ class MachineIRBuilder;
+ class MachineOperand;
+ class Register;
+@@ -37,7 +39,10 @@
+   /// \return True if the lowering succeeds, false otherwise.
+   bool lowerInlineAsm(MachineIRBuilder &MIRBuilder, const CallBase &CB,
+                       std::function<ArrayRef<Register>(const Value &Val)>
+-                          GetOrCreateVRegs) const;
++                          GetOrCreateVRegs,
++                      std::function<MachineBasicBlock &(const BasicBlock &)>
++                          GetMBB = {},
++                      MachineBasicBlock *OutputMBB = nullptr) const;
+ 
+   /// Lower the specified operand into the Ops vector.
+   /// \p Val is the IR input value to be lowered
+--- a/llvm/lib/CodeGen/GlobalISel/InlineAsmLowering.cpp
++++ b/llvm/lib/CodeGen/GlobalISel/InlineAsmLowering.cpp
+@@ -20,6 +20,7 @@
+ #include "llvm/CodeGen/TargetLowering.h"
+ #include "llvm/IR/DiagnosticInfo.h"
+ #include "llvm/IR/Module.h"
++#include "llvm/IR/Instructions.h"
+ 
+ #define DEBUG_TYPE "inline-asm-lowering"
+ 
+@@ -233,8 +234,9 @@
+ 
+ bool InlineAsmLowering::lowerInlineAsm(
+     MachineIRBuilder &MIRBuilder, const CallBase &Call,
+-    std::function<ArrayRef<Register>(const Value &Val)> GetOrCreateVRegs)
+-    const {
++    std::function<ArrayRef<Register>(const Value &Val)> GetOrCreateVRegs,
++    std::function<MachineBasicBlock &(const BasicBlock &)> GetMBB,
++    MachineBasicBlock *OutputMBB) const {
+   const InlineAsm *IA = cast<InlineAsm>(Call.getCalledOperand());
+ 
+   /// ConstraintOperands - Information about all of the constraints.
+@@ -297,8 +299,7 @@
+       }
+       ++ResNo;
+     } else {
+-      assert(OpInfo.Type != InlineAsm::isLabel &&
+-             "GlobalISel currently doesn't support callbr");
++      // ParseConstraints already associates labels with their IR blocks.
+       OpInfo.ConstraintVT = MVT::Other;
+     }
+ 
+@@ -315,7 +316,9 @@
+   // At this point, all operand types are decided.
+   // Create the MachineInstr, but don't insert it yet since input
+   // operands still need to insert instructions before this one
+-  auto Inst = MIRBuilder.buildInstrNoInsert(TargetOpcode::INLINEASM)
++  auto Inst = MIRBuilder.buildInstrNoInsert(isa<CallBrInst>(Call)
++                                               ? TargetOpcode::INLINEASM_BR
++                                               : TargetOpcode::INLINEASM)
+                   .addExternalSymbol(IA->getAsmString().data())
+                   .addImm(ExtraInfo.get());
+ 
+@@ -399,8 +402,14 @@
+       }
+ 
+       break;
+-    case InlineAsm::isInput:
+     case InlineAsm::isLabel: {
++      if (!GetMBB)
++        return false;
++      Inst.addImm(InlineAsm::Flag(InlineAsm::Kind::Imm, 1));
++      Inst.addMBB(&GetMBB(*cast<BasicBlock>(OpInfo.CallOperandVal)));
++      break;
++    }
++    case InlineAsm::isInput: {
+       if (OpInfo.isMatchingInputConstraint()) {
+         unsigned DefIdx = OpInfo.getMatchedOperand();
+         // Find operand with register def that corresponds to DefIdx.
+@@ -633,6 +642,10 @@
+   // All inputs are handled, insert the instruction now
+   MIRBuilder.insertInstr(Inst);
+ 
++  MachineIRBuilder OutputBuilder(MIRBuilder.getState());
++  if (OutputMBB)
++    OutputBuilder.setInsertPt(*OutputMBB, OutputMBB->end());
++
+   // Finally, copy the output operands into the output registers
+   ArrayRef<Register> ResRegs = GetOrCreateVRegs(Call);
+   // FIXME: This check doesn't account for indirect output constraints (=*).
+@@ -667,21 +680,23 @@
+       }
+ 
+       Register SrcReg = OpInfo.Regs[0];
++      if (OutputMBB && SrcReg.isPhysical())
++        OutputMBB->addLiveIn(SrcReg);
+       unsigned SrcSize = TRI->getRegSizeInBits(SrcReg, *MRI);
+       LLT ResTy = MRI->getType(ResRegs[i]);
+       if (ResTy.isScalar() && ResTy.getSizeInBits() < SrcSize) {
+         // First copy the non-typed virtual register into a generic virtual
+         // register
+-        auto Copy = MIRBuilder.buildCopy(LLT::integer(SrcSize), SrcReg);
++        auto Copy = OutputBuilder.buildCopy(LLT::integer(SrcSize), SrcReg);
+         // Need to truncate the result of the register
+-        MIRBuilder.buildTrunc(ResRegs[i], Copy);
++        OutputBuilder.buildTrunc(ResRegs[i], Copy);
+       } else if (ResTy.isScalar() && ResTy.getSizeInBits() > SrcSize) {
+          Register Tmp = SrcReg;
+          if (!MRI->getType(SrcReg).isValid())
+-            Tmp = MRI->createGenericVirtualRegister(LLT::scalar(SrcSize)), MIRBuilder.buildCopy(Tmp, SrcReg);
+-         MIRBuilder.buildZExt(ResRegs[i], Tmp);
++            Tmp = MRI->createGenericVirtualRegister(LLT::scalar(SrcSize)), OutputBuilder.buildCopy(Tmp, SrcReg);
++         OutputBuilder.buildZExt(ResRegs[i], Tmp);
+       } else if (ResTy.getSizeInBits() == SrcSize) {
+-        MIRBuilder.buildCopy(ResRegs[i], SrcReg);
++        OutputBuilder.buildCopy(ResRegs[i], SrcReg);
+       } else {
+         LLVM_DEBUG(dbgs() << "Unhandled output operand with "
+                              "mismatched register size\n");
+--- a/llvm/lib/CodeGen/GlobalISel/IRTranslator.cpp
++++ b/llvm/lib/CodeGen/GlobalISel/IRTranslator.cpp
+@@ -329,7 +329,8 @@
+                                      const DebugLoc &DL,
+                                      MachineIRBuilder &MIRBuilder);
+ 
+-  bool translateInlineAsm(const CallBase &CB, MachineIRBuilder &MIRBuilder);
++  bool translateInlineAsm(const CallBase &CB, MachineIRBuilder &MIRBuilder,
++                          MachineBasicBlock *OutputMBB = nullptr);
+ 
+   /// Common code for translating normal calls or invokes.
+   bool translateCallBase(const CallBase &CB, MachineIRBuilder &MIRBuilder);
+@@ -3288,6 +3289,30 @@
+                          getOrCreateVReg(*CI.getArgOperand(0)));
+     return true;
+   }
++  case Intrinsic::callbr_landingpad: {
++    // InlineAsmPrepare gives each indirect edge its own SSA definition.
++    const auto *CBR = cast<CallBrInst>(CI.getArgOperand(0));
++    ArrayRef<Register> Sources = getOrCreateVRegs(*CBR);
++    ArrayRef<Register> Results = getOrCreateVRegs(CI);
++    if (Sources.size() != Results.size())
++      return false;
++    for (unsigned N = 0; N != Results.size(); ++N) {
++      Register Source = Sources[N];
++      // Bypass fallthrough-only output copies, just as SelectionDAG does.
++      while (Source.isVirtual()) {
++        MachineInstr *Def = MRI->getVRegDef(Source);
++        if (!Def)
++          return false;
++        if (Def->getOpcode() != TargetOpcode::COPY)
++          break;
++        Source = Def->getOperand(1).getReg();
++      }
++      if (Source.isPhysical())
++        MIRBuilder.getMBB().addLiveIn(Source);
++      MIRBuilder.buildCopy(Results[N], Source);
++    }
++    return true;
++  }
+   case Intrinsic::assume:
+   case Intrinsic::experimental_noalias_scope_decl:
+   case Intrinsic::var_annotation:
+@@ -3528,7 +3553,8 @@
+ }
+ 
+ bool IRTranslatorImpl::translateInlineAsm(const CallBase &CB,
+-                                          MachineIRBuilder &MIRBuilder) {
++                                          MachineIRBuilder &MIRBuilder,
++                                          MachineBasicBlock *OutputMBB) {
+   if (!mayTranslateUserTypes(CB))
+     return false;
+ 
+@@ -3541,7 +3567,9 @@
+   }
+ 
+   return ALI->lowerInlineAsm(
+-      MIRBuilder, CB, [&](const Value &Val) { return getOrCreateVRegs(Val); });
++      MIRBuilder, CB, [&](const Value &Val) { return getOrCreateVRegs(Val); },
++      [&](const BasicBlock &BB) -> MachineBasicBlock & { return getMBB(BB); },
++      OutputMBB);
+ }
+ 
+ bool IRTranslatorImpl::translateCallBase(const CallBase &CB,
+@@ -3918,19 +3946,31 @@
+   const CallBrInst &I = cast<CallBrInst>(U);
+   MachineBasicBlock *CallBrMBB = &MIRBuilder.getMBB();
+ 
+-  Intrinsic::ID IID = I.getIntrinsicID();
++  MachineBasicBlock *Default = &getMBB(*I.getDefaultDest());
++  MachineBasicBlock *Return = Default;
++  // A dedicated edge block permits PHI uses in a shared default destination
++  // and keeps output copies after the asm but before any other instruction.
++  if (I.isInlineAsm() && !I.getType()->isVoidTy()) {
++    Return = MF->CreateMachineBasicBlock(I.getParent());
++    // Like indirect landingpads, this edge captures fixed-register outputs.
++    // Mark it so SSA verification and register allocation permit live-ins.
++    Return->setIsInlineAsmBrIndirectTarget();
++    MF->insert(std::next(CallBrMBB->getIterator()), Return);
++    addMachineCFGPred({I.getParent(), I.getDefaultDest()}, Return);
++    Return->addSuccessor(Default);
++  }
+   if (I.isInlineAsm()) {
+-    // FIXME: inline asm is not yet supported for callbr in GlobalISel. As soon
+-    // as we add support, we need to handle the indirect asm targets, see
+-    // SelectionDAGBuilder::visitCallBr().
++    if (!translateInlineAsm(I, MIRBuilder, Return != Default ? Return : nullptr))
++      return false;
++  } else if (!translateIntrinsic(I, I.getIntrinsicID(), MIRBuilder)) {
+     return false;
+   }
+-  if (!translateIntrinsic(I, IID, MIRBuilder))
+-    return false;
+-
+-  // Retrieve successors.
++  if (Return != Default) {
++    MachineIRBuilder EdgeBuilder(*Return, Return->end());
++    EdgeBuilder.buildBr(*Default);
++  }
++
+   SmallPtrSet<BasicBlock *, 8> Dests = {I.getDefaultDest()};
+-  MachineBasicBlock *Return = &getMBB(*I.getDefaultDest());
+ 
+   // Update successor info.
+   addSuccessorWithProb(CallBrMBB, Return, BranchProbability::getOne());
+@@ -3943,8 +3983,12 @@
+     MachineBasicBlock &Target = getMBB(*Dest);
+     Target.setIsInlineAsmBrIndirectTarget();
+     Target.setLabelMustBeEmitted();
+-    // Don't add duplicate machine successors.
+-    if (Dests.insert(Dest).second)
++    // The fallthrough edge may have its own output-copy block.
++    if (Return != Default && Dest == I.getDefaultDest())
++      addMachineCFGPred({I.getParent(), Dest}, CallBrMBB);
++    if (Dests.insert(Dest).second ||
++        (Return != Default && Dest == I.getDefaultDest() &&
++         !CallBrMBB->isSuccessor(&Target)))
+       addSuccessorWithProb(CallBrMBB, &Target, BranchProbability::getZero());
+   }
+ 
+--- a/llvm/lib/CodeGen/GlobalISel/Localizer.cpp
++++ b/llvm/lib/CodeGen/GlobalISel/Localizer.cpp
+@@ -216,11 +216,15 @@
+     if (Users.empty()) {
+       // Make sure we don't sink in between two terminator sequences by scanning
+       // forward, not backward.
+-      II = MBB.getFirstTerminatorForward();
++      II = llvm::find_if(MBB, [](const MachineInstr &Inst) {
++        return Inst.isTerminator() ||
++               Inst.getOpcode() == TargetOpcode::INLINEASM_BR;
++      });
+       LLVM_DEBUG(dbgs() << "Only phi users: moving inst to end: " << *MI);
+     } else {
+       ++II;
+-      while (II != MBB.end() && !Users.count(&*II))
++      while (II != MBB.end() && !Users.count(&*II) &&
++             II->getOpcode() != TargetOpcode::INLINEASM_BR)
+         ++II;
+       assert(II != MBB.end() && "Didn't find the user in the MBB");
+       LLVM_DEBUG(dbgs() << "Intra-block: moving " << *MI << " before " << *II);
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 @@ -32,6 +32,12 @@

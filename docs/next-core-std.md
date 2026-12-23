@@ -15,18 +15,17 @@ XRoar results are emulator evidence only.
 | 4. `std` I/O edges | Added `stress_file_edges`: write/flush, seek, append, cloned descriptor cursor behavior, truncated `read_exact`/`UnexpectedEof`, EOF, repeated open/read/close, exact persisted bytes, and heap reclamation. Expanded `behavior_partial` to force short `Write` counts, verify `write_all` retries, and verify zero progress returns `WriteZero` after a partial prefix. | File edges pass on DECB, HDB-DOS and NitrOS-9 I/II at O0/O2; short-write behavior passes on all four profiles at O0/O2. Real disk-full, partial-file verification and post-truncate space reuse pass on DECB/HDB-DOS O0/O2. Expected `EDGE.BIN` bytes: `4bb455aa1020`. |
 | 5. API inventory, `asm!`, atomics | Regenerated compiler-resolved declaration, codegen-probe, typed-call and execution evidence for both target triples after the LLVM backend rebuild. Added the initial Rust `asm!` subset and DECB core atomics. | PASS: 25,777 exported paths inspected per target; 293 bounded execution witnesses, 25,484 unqualified in that recorded gate. The `asm!` witness runs on host/DECB/OS-9; `AtomicU8/U16` runs on host/DECB only. Counts are audit scope, not support percentages. |
 
-## Initial Rust inline assembly support
+## Rust inline assembly support
 
-The pinned rustc now recognizes `mc6809` as an inline-assembly architecture when
-the crate enables `asm_experimental_arch`. Operand-free templates and the
-generic `reg` constraint for `i8`/`i16` are accepted. LLVM receives a condition
-code clobber; its default memory clobber applies to `asm!`. Named physical
-register operands are rejected with a diagnostic. An `inout(reg)` `tfr` is
-executed with six vectors at O0/O2 on HDB-DOS and NitrOS-9 I/II; the host uses
-an equivalent register-preserving `xchg`. Operand-free `nop` and generic
-register `tfr` are also compiled and reassembled at O0/O2. This is an initial
-subset, not complete Rust inline-assembly support. Handlers and peripheral
-drivers continue to use external `.S` files.
+The pinned compiler supports the base MC6809 `asm!` register contract:
+explicit A/B/D/X/Y operands subject to reserved-register rules, byte/data/address
+register classes, A/B/D alias validation, C/system ABI clobbers, constants,
+symbols and label operands. GlobalISel now lowers asm-goto, including outputs
+on fallthrough and indirect edges. `global_asm!` and `naked_asm!` have dedicated
+witnesses. See [the contract and validation command](inline-assembly.md).
+This extends the initial operand-free/generic-register subset measured in the
+older API inventory above; it does not retroactively expand that inventory's
+recorded qualification counts. Interrupt and peripheral drivers remain in `.S`.
 
 ## DECB core atomics
 
@@ -122,9 +121,9 @@ python3 tools/test_std_os9.py --output build/std-os9-regression \
 - Add a native storage fault injector for interrupted/partial sector writes,
   then verify file contents and recovery after those failures. Current disk-full
   and short-write cases do not simulate a sector write interrupted mid-update.
-- Expand the initial `asm!` subset: register classes, named-register rules,
-  operand modifiers and clobber validation. Keep interrupt handlers and drivers
-  in external `.S` until those constraints are fully tested.
+- Keep the [inline assembly contract gate](inline-assembly.md) current when
+  changing register allocation or calling conventions. Further ISR/driver
+  migration needs its own timing and interrupted-state validation.
 - If native `core` atomics are needed on OS-9, add an OS-9-specific kernel and
   signal exclusion contract. They are currently disabled in target `core`;
   the separately initialized `coco-runtime` provider remains available.
@@ -152,7 +151,7 @@ calls, including `BTreeMap::retain`, `get`, `size_of` and `align_of`, for both
 DECB and OS-9 target triples. The test checks only local layout invariants;
 host and target structure sizes are not compared.
 
-Rust `asm!` accepts the documented initial subset. Native
+Rust `asm!` now accepts the [expanded base MC6809 contract](inline-assembly.md). Native
 `core::sync::atomic` is enabled for DECB `AtomicU8`, `AtomicU16`, and 16-bit
 pointers, backed by IRQ/FIRQ-masked compiler builtins. A new XRoar test invokes
 those Rust atomics from a VSYNC callback while foreground code updates the same

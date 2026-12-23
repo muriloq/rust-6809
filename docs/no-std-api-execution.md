@@ -176,10 +176,10 @@ The six positive compile-only probes still generate objects on both targets.
 Their bundles never grant execution status to a whole API family. Native
 `core::sync::atomic::AtomicU8/U16` is enabled and execution-tested on DECB;
 OS-9 retains a checked unsupported diagnostic for `AtomicU16`.
-Rust `asm!` now has a bounded initial subset: generic `inout(reg)` `tfr`
-executes in the shared test with six vectors per O0/O2 profile; operand-free
-`nop` is compile/assemble checked; named physical registers retain a checked
-diagnostic. The optional portable-atomic/Arc provider has separate
+This recorded gate covers the original Rust `asm!` subset: generic
+`inout(reg)` `tfr` executes with six vectors per O0/O2 profile and operand-free
+`nop` is compile/assemble checked. Named physical registers and the subsequent
+[expanded register/clobber contract](inline-assembly.md) have a separate gate. The optional portable-atomic/Arc provider has separate
 qualification.
 
 Implicit trait/drop calls, primitive methods absent from the export traversal,
