@@ -39,7 +39,7 @@ impl Page{
 
  #[cfg(feature="procedural-sprites")]
  {let _=assets; if repaint&1!=0{paddle(bytes,g.paddle,g.width);}
- for(i,b)in g.balls.iter().enumerate(){if b.live&&repaint&(1<<(i+1))!=0{let r=ball_rect(b);for y in r.y..r.y+4{dot(bytes,r.x,y,5);}}}}
+ for(i,b)in g.balls.iter().enumerate(){if b.live&&repaint&(1<<(i+1))!=0{let r=ball_rect(b);ball(bytes,r.x,r.y);}}}
  #[cfg(not(feature="procedural-sprites"))]
  {
  let direct=cfg!(feature="direct-sprites")&&!cfg!(any(feature="asm-sprites",feature="compiled-sprites",feature="rust-sprites",feature="hybrid-sprites"));
@@ -60,16 +60,42 @@ impl Page{
  if !self.initialized||self.revision!=g.revision{for i in 0..168{self.old[i]=brick_code(g,i);}}self.revision=g.revision;
  self.objects=objects;self.hud=hud;self.phase=g.phase;self.level=g.level;self.initialized=true;
  }
- fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){if r.w<=0||r.h<=0{return}let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);for y in r.y.max(0)..(r.y+r.h).min(192){if x0>=1&&x1<=31&&y>=120 {let start=y as usize*32+x0 as usize;let end=y as usize*32+x1 as usize;b[start..end].fill(128);self.restored_bytes+=(x1-x0)as u16;}else{for x in x0..x1{b[y as usize*32+x as usize]=background(g,x,y);self.restored_bytes+=1;}}}}
+ fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){
+  if r.w<=0||r.h<=0{return}
+  let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);
+  // Common ball erasure: fixed eight-row stores in the blank lower field.
+  // Bounds and background eligibility are proved before the unrolled writes.
+  if r.w==8&&r.h==8&&r.y>=120&&r.y<=184&&x0>=1&&x1<=31{
+   let at=r.y as usize*32+x0 as usize;
+   if x1-x0==1{
+    let row=&mut b[at..at+225];
+    row[0]=128;row[32]=128;row[64]=128;row[96]=128;
+    row[128]=128;row[160]=128;row[192]=128;row[224]=128;
+   }else{
+    let row=&mut b[at..at+226];
+    macro_rules! clear{($i:expr)=>{row[$i]=128;row[$i+1]=128;}}
+    clear!(0);clear!(32);clear!(64);clear!(96);clear!(128);clear!(160);clear!(192);clear!(224);
+   }
+   self.restored_bytes+=8*(x1-x0)as u16;return
+  }
+  for y in r.y.max(0)..(r.y+r.h).min(192){
+   if x0>=1&&x1<=31&&y>=120{
+    let start=y as usize*32+x0 as usize;let end=y as usize*32+x1 as usize;
+    match &mut b[start..end]{[one]=>*one=128,[one,two]=>{*one=128;*two=128;},row=>row.fill(128)}
+    self.restored_bytes+=(x1-x0)as u16;
+   }else{for x in x0..x1{b[y as usize*32+x as usize]=background(g,x,y);self.restored_bytes+=1;}}
+  }
+ }
+
 }
-// One SG24 column, exactly four scanlines, independent of the center's subpixel phase.
+// Two SG24 columns by eight scanlines, independent of subpixel phase.
 fn same_label(a:Phase,b:Phase)->bool{a==b||matches!((a,b),(Phase::Stage(_),Phase::Stage(_))|(Phase::Gate(_),Phase::Gate(_)))}
 fn gate(p:Phase)->u8{match p{Phase::Gate(n)=>n/2,Phase::Exit=>12,_=>0}}
 fn ball_rect(b:&Ball)->Rect{
  // Live ball coordinates are bounded to 0..256 physical pixels. Q8 integer
  // parts are byte 2, avoiding signed 32-bit divides/shifts on the 6809.
  let x=b.x.to_be_bytes()[2]as i16;let y=b.y.to_be_bytes()[2]as i16;
- Rect::new(((x-2)>>2)<<2,y-2,4,4)
+ Rect::new(((x-4)>>2)<<2,y-4,8,8)
 }
 fn brick_code(g:&Game,i:usize)->u8{g.board[i].kind<<4|g.board[i].hp|if g.bonus[i]!=0{128}else{0}}
 
@@ -90,12 +116,33 @@ fn background(g:&Game,pair:i16,y:i16)->u8{
 
  128
 }
+// Only two logical columns are available: opposite clipped corners give a
+// balanced silhouette with both rows and columns reaching the full 8x8 box.
+pub(crate) const BALL_ROWS:[u8;8]=[1,3,3,3,3,3,3,2];
+fn ball(bytes:&mut[u8],left:i16,top:i16){
+ for(row,&bits)in BALL_ROWS.iter().enumerate(){for column in 0..2{
+  let x=left+column*4;let y=top+row as i16;
+  if !(0..256).contains(&x)||!(0..192).contains(&y){continue}
+  let at=y as usize*32+x as usize/8;let mask=if x&4==0{10}else{5};
+  let pixel=if bits&(2>>column)!=0{mask}else{0};
+  bytes[at]=0xc0|(bytes[at]&15&!mask)|pixel;
+ }}
+}
 pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
- if left<0||left>=256||top<0||top>188{for y in top..top+4{dot(bytes,left,y,5);}return}
- let at=top as usize*32+(left as usize>>3);let dst=&mut bytes[at..at+97];
- let(pixel,mask)=if left&4==0{(0xca,5)}else{(0xc5,10)};
- dst[0]=(dst[0]&mask)|pixel;dst[32]=(dst[32]&mask)|pixel;
- dst[64]=(dst[64]&mask)|pixel;dst[96]=(dst[96]&mask)|pixel;
+ if left<0||left>248||top<0||top>184{ball(bytes,left,top);return}
+ let at=top as usize*32+(left as usize>>3);
+ if left&4==0{
+  let dst=&mut bytes[at..at+225];
+  dst[0]=0xc5;dst[32]=0xcf;dst[64]=0xcf;dst[96]=0xcf;
+  dst[128]=0xcf;dst[160]=0xcf;dst[192]=0xcf;dst[224]=0xca;
+ }else{
+  let dst=&mut bytes[at..at+226];
+  macro_rules! row{($i:expr,$left:expr,$right:expr)=>{
+   dst[$i]=(dst[$i]&10)|$left;dst[$i+1]=(dst[$i+1]&5)|$right;
+  }}
+  row!(0,0xc0,0xca);row!(32,0xc5,0xca);row!(64,0xc5,0xca);row!(96,0xc5,0xca);
+  row!(128,0xc5,0xca);row!(160,0xc5,0xca);row!(192,0xc5,0xca);row!(224,0xc5,0xc0);
+ }
 }
 fn dot(b:&mut[u8],x:i16,y:i16,color:u8){if !(0..256).contains(&x)||!(0..192).contains(&y){return}let off=y as usize*32+(x/8)as usize;let mask=if x&4==0{10}else{5};b[off]=0x80|((color-1)<<4)|(b[off]&15)|mask;}
 fn span(b:&mut[u8],left:i16,right:i16,y:i16,color:u8){
@@ -119,7 +166,20 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 #[test]fn alternating_pages_match_full_redraw(){let mut g=Game::new();let mut pages=[Page::new(),Page::new()];let mut buffers=[[0;6144];2];for tick in 0..240 {if tick==2{g.pickup(0)}if tick==5{g.pickup(2)}if tick==9{g.damage(0)}if tick==15{g.pickup(1)}if tick==30{g.phase=Phase::Gate(0)}if tick==90{g.phase=Phase::Over}g.step(Input{left:tick%20<10,right:tick%20>=10,fire:tick==1});let i=tick%2;pages[i].draw(&g,&mut buffers[i]);let expected=full(&g);assert!(buffers[i]==expected,"frame {tick} first difference {:?}",buffers[i].iter().zip(expected.iter()).position(|(a,b)|a!=b));assert!(buffers[i].iter().all(|b|b&128!=0&&(b&3)==((b>>2)&3)));}}
 #[test]fn stationary_frame_restores_nothing(){let g=Game::new();let mut p=Page::new();let mut b=[0;6144];p.draw(&g,&mut b);p.draw(&g,&mut b);assert_eq!(p.restored_bytes,0);}
 #[test]fn damage_both_pages(){let mut g=Game::new();let mut p=[Page::new(),Page::new()];let mut b=[[0;6144];2];for i in 0..2{p[i].draw(&g,&mut b[i]);}for i in 0..168 {g.damage(i);}for i in 0..2{p[i].draw(&g,&mut b[i]);assert_eq!(b[i],full(&g));}}
-#[test]fn ball_is_one_column_four_scanlines_at_every_phase(){for x in 16*Q..24*Q {let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);let mut pixels=[128;6144];for y in r.y..r.y+4{dot(&mut pixels,r.x,y,5);}let mut count=0;for y in 0..192{for col in 0..64{let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;if on{count+=1;assert!((r.y..r.y+4).contains(&(y as i16)));assert_eq!(col as i16,r.x/4);}}}assert_eq!(count,4);}}
+#[test]fn ball_keeps_two_columns_eight_rows_and_black_corners_at_every_phase(){
+ for x in 16*Q..24*Q{
+  let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);
+  assert_eq!((r.w,r.h),(8,8));let mut pixels=[128;6144];ball(&mut pixels,r.x,r.y);
+  let mut count=0;
+  for y in 0..192{for col in 0..64{
+   let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;
+   let local_x=col as i16-r.x/4;let local_y=y as i16-r.y;
+   let expected=(0..2).contains(&local_x)&&(0..8).contains(&local_y)
+    &&!(local_x==0&&local_y==0)&&!(local_x==1&&local_y==7);
+   assert_eq!(on,expected,"center {x}, cell {col},{y}");count+=on as usize;
+  }}assert_eq!(count,14);
+ }
+}
 #[test]fn paddle_has_no_single_pixel_tips(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,152]{assert_eq!(b[180*32+x/8]&if x&4==0{10}else{5},0);}assert_ne!(b[180*32+108/8]&5,0);}
 
 #[test]fn rainbow_bonus_has_eight_distinct_scanline_colors(){let mut g=Game::new();g.board[0]=Brick{kind:0,hp:1};g.bonus[0]=1;let b=full(&g);let mut colors=0u16;for y in 24..32 {let v=b[y*32+2];assert_ne!(v&15,0);colors|=1<<((v>>4)&7);}assert_eq!(colors,255);}
@@ -129,7 +189,19 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 
 #[test]fn packed_sprites_match_procedures_for_every_pose_alignment_and_exit(){let mut assets=crate::sprites::Assets::new();for width in (48..=80).step_by(4){for x in -48..=304{let mut expected=[0u8;6144];for(i,b)in expected.iter_mut().enumerate(){*b=0x80|((i as u8)&127);}paddle(&mut expected,x,width);for backend in [crate::bitmap::Backend::Rust,crate::bitmap::Backend::CompiledRust,crate::bitmap::Backend::InlineAsm]{let mut actual=[0;6144];for(i,b)in actual.iter_mut().enumerate(){*b=0x80|((i as u8)&127);}let mut surface=crate::bitmap::Surface::new(&mut actual,32,192,32).unwrap();assets.paddle(&mut surface,x,width,backend);assert!(actual==expected,"paddle x{x} width{width} {backend:?}");}}}}
 
-#[test]fn compiled_ball_matches_pixel_reference_including_clipping(){for x in (-8..=264).step_by(4){for y in [-4,-1,0,17,172,189,190,191,192]{let mut expected=[0u8;6144];for(i,b)in expected.iter_mut().enumerate(){*b=0x80|(i as u8&127);}for row in y..y+4{dot(&mut expected,x,row,5);}let mut actual=[0u8;6144];for(i,b)in actual.iter_mut().enumerate(){*b=0x80|(i as u8&127);}let mut surface=crate::bitmap::Surface::new(&mut actual,32,192,32).unwrap();crate::sprites::Assets::ball_compiled(&mut surface,x,y);assert!(actual==expected,"ball {x},{y}");}}}
+#[test]fn ball_backends_match_pixel_reference_including_clipping(){
+ for x in (-8..=264).step_by(4){for y in [-8,-4,-1,0,17,166,184,185,189,190,191,192]{
+  let mut original=[0u8;6144];for(i,b)in original.iter_mut().enumerate(){*b=0x80|(i as u8&127);}
+  let mut expected=original;ball(&mut expected,x,y);
+  let mut actual=original;compiled_ball(&mut actual,x,y);assert!(actual==expected,"direct ball {x},{y}");
+  for backend in [crate::bitmap::Backend::Rust,crate::bitmap::Backend::CompiledRust,crate::bitmap::Backend::InlineAsm]{
+   let mut actual=original;let mut surface=crate::bitmap::Surface::new(&mut actual,32,192,32).unwrap();
+   crate::sprites::Assets::ball(&mut surface,x,y,backend);assert!(actual==expected,"ball {x},{y} {backend:?}");
+  }
+  let mut actual=original;crate::sprites::Assets::ball_compiled(&mut crate::bitmap::Surface::new(&mut actual,32,192,32).unwrap(),x,y);
+  assert!(actual==expected,"hybrid ball {x},{y}");
+ }}
+}
 #[test]fn adaptive_paddle_matches_reference_during_warmup_resize_and_exit(){let mut assets=crate::sprites::Assets::new();for width in (48..=80).step_by(4){for x in -48..=304{let mut expected=[128;6144];paddle(&mut expected,x,width);let mut actual=[128;6144];assets.paddle_adaptive(&mut crate::bitmap::Surface::new(&mut actual,32,192,32).unwrap(),x,width);assert!(actual==expected,"adaptive paddle x{x} width{width}");}}}
 
 #[test]fn direct_compiled_paddles_match_reference_at_every_pose_and_alignment(){for width in (48..=80).step_by(4){for x in -48..=304{let mut expected=[0u8;6144];for(i,b)in expected.iter_mut().enumerate(){*b=0x80|(i as u8&127);}paddle(&mut expected,x,width);let mut actual=[0u8;6144];for(i,b)in actual.iter_mut().enumerate(){*b=0x80|(i as u8&127);}crate::compiled_sprites::draw_paddle(&mut actual,x,width);assert!(actual==expected,"compiled paddle x{x} width{width}");}}}

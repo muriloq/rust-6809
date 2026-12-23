@@ -1,0 +1,268 @@
+{
+  "stages": [
+    {
+      "simulation_cycles": 3336,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 25017
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22718
+    },
+    {
+      "simulation_cycles": 3300,
+      "render_audio_cycles": 4000,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3296,
+      "render_audio_cycles": 167484,
+      "sync_cycles": 8428
+    },
+    {
+      "simulation_cycles": 10708,
+      "render_audio_cycles": 167559,
+      "sync_cycles": 15743
+    },
+    {
+      "simulation_cycles": 11127,
+      "render_audio_cycles": 4058,
+      "sync_cycles": 14701
+    },
+    {
+      "simulation_cycles": 27202,
+      "render_audio_cycles": 167138,
+      "sync_cycles": 14907
+    },
+    {
+      "simulation_cycles": 28065,
+      "render_audio_cycles": 3983,
+      "sync_cycles": 12608
+    },
+    {
+      "simulation_cycles": 10667,
+      "render_audio_cycles": 167138,
+      "sync_cycles": 16370
+    },
+    {
+      "simulation_cycles": 16673,
+      "render_audio_cycles": 30034,
+      "sync_cycles": 13026
+    },
+    {
+      "simulation_cycles": 22855,
+      "render_audio_cycles": 35289,
+      "sync_cycles": 16579
+    },
+    {
+      "simulation_cycles": 19730,
+      "render_audio_cycles": 17677,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19311,
+      "render_audio_cycles": 17677,
+      "sync_cycles": 7801
+    },
+    {
+      "simulation_cycles": 19730,
+      "render_audio_cycles": 17901,
+      "sync_cycles": 7174
+    },
+    {
+      "simulation_cycles": 19311,
+      "render_audio_cycles": 17901,
+      "sync_cycles": 7592
+    },
+    {
+      "simulation_cycles": 19730,
+      "render_audio_cycles": 17677,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19311,
+      "render_audio_cycles": 17677,
+      "sync_cycles": 7801
+    },
+    {
+      "simulation_cycles": 19730,
+      "render_audio_cycles": 17901,
+      "sync_cycles": 7174
+    },
+    {
+      "simulation_cycles": 19311,
+      "render_audio_cycles": 17443,
+      "sync_cycles": 8010
+    }
+  ],
+  "stage_frame_cycles": 32353,
+  "simulation_video_write_guard": "PASS",
+  "visible_page_write_guard": "PASS",
+  "bottom_four_scanlines": "STABLE IN BOTH PAGES",
+  "ready_frame_cycles": 29886,
+  "compiled_sprite_shape_oracle": "PASS",
+  "ball_two_columns_eight_scanlines_with_black_corners": "PASS",
+  "stage_one_ordinary_brick_colors": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "paddle_two_sg24_pixel_steps_and_opposed_keys": "PASS",
+  "play_transition_cycles": 74723,
+  "play_samples": [
+    44790,
+    44789,
+    44805,
+    44804,
+    44790,
+    44789,
+    44805,
+    44764
+  ],
+  "play_frame_cycles": 44805,
+  "basic_return": true,
+  "irq_and_pia_restored": "PASS",
+  "integration": "PASS",
+  "performance_30hz": "FAIL",
+  "disk_sha256": "95d5d408aae365169868be7dd872844e3d08a99382e7376ce8ee56f835a2c220",
+  "scope": "Packaged disk integration; eight free-flight updates after serving; crowded scenes and hardware not remeasured",
+  "cpu_hz": 894886.25,
+  "sample_mean_updates_per_second": 19.978707135202715,
+  "binary_bytes": 44911
+}

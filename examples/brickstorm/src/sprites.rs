@@ -48,11 +48,20 @@ impl Assets{
         }else{self.paddle(surface,center,width,Backend::InlineAsm);}
     }
     pub fn ball_compiled(surface:&mut Surface<'_>,left:i16,top:i16){
-        let(pixel,mask)=if left&4==0{(0xca,5)}else{(0xc5,10)};
-        surface.column4(left.div_euclid(8),top,pixel,mask);
+        Self::ball(surface,left,top,Backend::CompiledRust);
     }
     pub fn ball(surface:&mut Surface<'_>,left:i16,top:i16,backend:Backend){
-        let(pixels,preserve)=if left&4==0{(&[0xcau8;4],&[5u8;4])}else{(&[0xc5u8;4],&[10u8;4])};
-        Bitmap::new(pixels,1,4,1).unwrap_or_else(|_|panic!("invalid generated sprite")).with_mask(preserve).unwrap_or_else(|_|panic!("invalid generated sprite")).blit(surface,left.div_euclid(8),top,backend);
+        const ALIGNED:[u8;8]=[0xc5,0xcf,0xcf,0xcf,0xcf,0xcf,0xcf,0xca];
+        const SPLIT:[u8;16]=[0xc0,0xca,0xc5,0xca,0xc5,0xca,0xc5,0xca,
+                             0xc5,0xca,0xc5,0xca,0xc5,0xca,0xc5,0xc0];
+        const PRESERVE:[u8;16]=[10,5,10,5,10,5,10,5,10,5,10,5,10,5,10,5];
+        if left&4==0{
+            Bitmap::new(&ALIGNED,1,8,1).unwrap_or_else(|_|panic!("invalid generated sprite"))
+                .blit(surface,left.div_euclid(8),top,backend);
+        }else{
+            Bitmap::new(&SPLIT,2,8,2).unwrap_or_else(|_|panic!("invalid generated sprite"))
+                .with_mask(&PRESERVE).unwrap_or_else(|_|panic!("invalid generated sprite"))
+                .blit(surface,left.div_euclid(8),top,backend);
+        }
     }
 }

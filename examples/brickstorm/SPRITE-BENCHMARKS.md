@@ -1,5 +1,9 @@
 # Compiled sprites and inline assembly blitter
 
+The recorded measurements below use the earlier 4×4 physical-pixel ball. The
+current game uses an 8×8 ball; these timings do not qualify its performance.
+
+
 Compiled safe Rust wins for Brickstorm’s fixed ball and common paddle poses. The general inline-assembly bitmap blitter is faster than the portable Rust bitmap path in every one of the 398 target cases tested. These are distinct comparisons: a fixed asset can embed immediate colors and offsets, while a general bitmap must read source data and handle dimensions/strides. Neither result proves a universally fastest implementation.
 
 ## Full application measurements

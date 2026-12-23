@@ -1,5 +1,6 @@
 //! Deterministic fixed-point physical-pixel simulation. No heap or firmware.
 pub const Q:i32=256;
+pub const BALL_RADIUS:i32=4;
 const PADDLE_STEP:i16=8; // Two SG24 pixels, measured in physical pixels.
 pub const HP:[u8;8]=[1,1,2,2,3,3,4,4];
 pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
@@ -32,7 +33,7 @@ impl Game {
   for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=((random(&mut seed)>>24)&7)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
- fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
  pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.sound(kind as u8);self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if self.bonus[i]!=0 {let kind=self.bonus[i]-1;if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
@@ -45,16 +46,17 @@ impl Game {
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
   let speed=self.speed();let steps=((speed+Q-1)/Q)as usize;let mut paddle_x=[0i32;6];if movement==0{paddle_x.fill(old as i32*Q);}else{for sub in 0..steps{paddle_x[sub]=old as i32*Q+movement as i32*Q*(sub+1)as i32/steps as i32;}}
-  for index in 0..3 {let mut b=self.balls[index];if !b.live{continue}if b.attached {b.x=self.paddle as i32*Q;b.y=172*Q;if edge {b.attached=false;(b.vx,b.vy)=normalize(b.vx,b.vy,speed);self.phase=Phase::Play;}self.balls[index]=b;continue;}
+  for index in 0..3 {let mut b=self.balls[index];if !b.live{continue}if b.attached {b.x=self.paddle as i32*Q;b.y=(174-BALL_RADIUS)*Q;if edge {b.attached=false;(b.vx,b.vy)=normalize(b.vx,b.vy,speed);self.phase=Phase::Play;}self.balls[index]=b;continue;}
    let steps=((speed+Q-1)/Q).max(1);let mut hit=[false;168];let mut plan=self.plans[index];plan.prepare(b.vx as i16,b.vy as i16,steps as u8);let mut velocity=(b.vx,b.vy);let mut error=(0,0);
    for sub in 0..steps {if velocity!=(b.vx,b.vy){velocity=(b.vx,b.vy);plan.prepare(b.vx as i16,b.vy as i16,steps as u8);error=(0,0);}let prevx=b.x;let prevy=b.y;let delta=plan.step(&mut error);b.x+=delta.0 as i32;b.y+=delta.1 as i32;
-    if b.x<10*Q {b.x=10*Q;b.vx=b.vx.abs();self.sound(7);}if b.x>246*Q {b.x=246*Q;b.vx= -b.vx.abs();self.sound(7);}if b.y<18*Q {b.y=18*Q;b.vy=b.vy.abs();self.sound(7);}
-    if b.y>=172*Q&&b.y<=180*Q {let px=paddle_x[sub as usize];let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=if ny>= -8*Q&&ny<=0&&nx.abs()<8*Q {nx*nx+ny*ny}else{64*Q*Q};
-    if ny<=0&&dist<64*Q*Q {let (nx,ny)=crate::motion::CONTACT[((nx/Q).clamp(-8,8)+8)as usize][((ny/Q).clamp(-8,0)+8)as usize];let nx=nx as i32;let ny=ny as i32;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*8;b.y=180*Q+ny*8;self.sound(1);if self.timers[0]>0 {b.attached=true;break}}}
+    if b.x<(8+BALL_RADIUS)*Q {b.x=(8+BALL_RADIUS)*Q;b.vx=b.vx.abs();self.sound(7);}if b.x>(248-BALL_RADIUS)*Q {b.x=(248-BALL_RADIUS)*Q;b.vx= -b.vx.abs();self.sound(7);}if b.y<(16+BALL_RADIUS)*Q {b.y=(16+BALL_RADIUS)*Q;b.vy=b.vy.abs();self.sound(7);}
+    let radius=crate::motion::CONTACT_RADIUS;
+    if b.y>=(180-radius)*Q&&b.y<=180*Q {let px=paddle_x[sub as usize];let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=if ny>= -radius*Q&&ny<=0&&nx.abs()<radius*Q {nx*nx+ny*ny}else{radius*radius*Q*Q};
+    if ny<=0&&dist<radius*radius*Q*Q {let (nx,ny)=crate::motion::CONTACT[((nx/Q).clamp(-radius,radius)+radius)as usize][((ny/Q).clamp(-radius,0)+radius)as usize];let nx=nx as i32;let ny=ny as i32;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*radius;b.y=180*Q+ny*radius;self.sound(1);if self.timers[0]>0 {b.attached=true;break}}}
     }
-    if b.y>22*Q&&b.y<122*Q {let bx=((b.x as u32>>8)&255)as i16;let by=((b.y as u32>>8)&255)as i16;for r in ((by-26)>>3).max(0)..=((by-22)>>3).min(11) {for c in ((bx-18)>>4).max(0)..=((bx-14)>>4).min(13) {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c as i32*16)*Q;let top=(24+r as i32*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<4*Q*Q {hit[i]=true;self.damage(i);if prevy+2*Q<=top||prevy-2*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
+    if b.y>(24-BALL_RADIUS)*Q&&b.y<(120+BALL_RADIUS)*Q {let bx=((b.x as u32>>8)&255)as i16;let by=((b.y as u32>>8)&255)as i16;for r in ((by-(24+BALL_RADIUS as i16))>>3).max(0)..=((by-(24-BALL_RADIUS as i16))>>3).min(11) {for c in ((bx-(16+BALL_RADIUS as i16))>>4).max(0)..=((bx-(16-BALL_RADIUS as i16))>>4).min(13) {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c as i32*16)*Q;let top=(24+r as i32*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<BALL_RADIUS*BALL_RADIUS*Q*Q {hit[i]=true;self.damage(i);if prevy+BALL_RADIUS*Q<=top||prevy-BALL_RADIUS*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
     }
-    if b.y>196*Q {b.live=false;break}
+    if b.y>(192+BALL_RADIUS)*Q {b.live=false;break}
    }self.plans[index]=plan;self.balls[index]=b;
   }
   for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if d.y>=174&&d.y<=188&&(d.x-self.paddle).abs()<=self.width/2 {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
@@ -84,7 +86,14 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 #[test]fn paddle_impacts(){for offset in [-24,-20,-12,0,12,20,24] {for direction in [-1,0,1] {if direction!=0&&offset!=0{continue}let mut g=game();g.phase=Phase::Play;g.balls[0]=Ball{x:(128+offset)*Q,y:170*Q,vx:if offset>0{-Q/2}else{Q/2},vy:4*Q,live:true,attached:false};for _ in 0..5 {g.step(Input{left:direction<0,right:direction>0,fire:false});if g.balls[0].vy<0{break}}let b=g.balls[0];assert!(b.vy<0,"offset {offset} direction {direction}");assert!((sqrt((b.vx*b.vx+b.vy*b.vy)as u32)-g.speed()).abs()<6);}}}
 #[test]fn final_ball_only(){let mut g=game();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=197*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=197*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Stage(30));}
 #[test]fn timer_refresh(){let mut g=game();g.pickup(1);g.step(Input::default());assert_eq!(g.timers[0],899);g.pickup(1);assert_eq!(g.timers[0],900);}
-#[test]fn maximum_wall_speed(){let mut g=game();g.level=1000;g.phase=Phase::Play;g.balls[0]=Ball{x:245*Q,y:150*Q,vx:6*Q,vy:-Q,live:true,attached:false};g.step(Input::default());assert!(g.balls[0].vx<0);assert!(g.balls[0].x<=246*Q);}
+#[test]fn larger_ball_hits_brick_with_a_three_pixel_side_overlap(){
+ let mut g=game();g.phase=Phase::Play;g.board.fill(Brick::default());
+ g.board[0]=Brick{kind:0,hp:1};g.board[167]=Brick{kind:0,hp:1};
+ g.balls[0]=Ball{x:35*Q,y:28*Q,vx:-Q,vy:-Q,live:true,attached:false};
+ g.step(Input::default());assert_eq!(g.board[0].hp,0);assert!(g.balls[0].vx>0);
+ assert_eq!(crate::motion::CONTACT_RADIUS,6+BALL_RADIUS);
+}
+#[test]fn maximum_wall_speed(){let mut g=game();g.level=1000;g.phase=Phase::Play;g.balls[0]=Ball{x:243*Q,y:150*Q,vx:6*Q,vy:-Q,live:true,attached:false};g.step(Input::default());assert!(g.balls[0].vx<0);assert!(g.balls[0].x<=(248-BALL_RADIUS)*Q);}
 
 #[test]fn stage_precedes_ready_and_held_fire_cannot_launch(){let mut g=Game::new();assert_eq!(g.phase,Phase::Stage(30));for _ in 0..30{g.step(Input{fire:true,..Input::default()});}assert_eq!(g.phase,Phase::Ready);g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
 

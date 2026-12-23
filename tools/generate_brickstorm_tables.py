@@ -21,12 +21,14 @@ s+='''pub fn normalize(x:i32,y:i32,speed:i32)->(i32,i32){
 }
 '''
 # slow speeds overlap normal speeds (e.g.1152) -> determine by exact lookup first both identical speed so same normalized table fine; normal integer maps okay
-# contact in whole-pixel circle radius8, signed dx -8..8 and dy -8..0 => normals Q8 and collision bool
-s+='pub const CONTACT:[[(i16,i16);9];17]=[\n'
-for x in range(-8,9):
+# Paddle radius six plus the ball's four-physical-pixel radius.
+radius=10
+s+=f'pub const CONTACT_RADIUS:i32={radius};\n'
+s+=f'pub const CONTACT:[[(i16,i16);{radius+1}];{radius*2+1}]=[\n'
+for x in range(-radius,radius+1):
  row=[]
- for y in range(-8,1):
+ for y in range(-radius,1):
   d=math.hypot(x,y)
-  row.append('(0,0)'if d==0 or d>=8 else f'({round(x/d*256)},{round(y/d*256)})')
+  row.append('(0,0)'if d==0 or d>=radius else f'({round(x/d*256)},{round(y/d*256)})')
  s+='['+','.join(row)+'],\n'
 s+='];\n';existing=p.read_text() if p.exists() else '';tests=existing[existing.index('#[cfg(test)]'):] if '#[cfg(test)]' in existing else '';p.write_text(s+tests)

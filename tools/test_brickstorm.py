@@ -32,10 +32,10 @@ def main():
   def ready_pose(center):
    visible=((r.registers()['sam']>>3)&127)*512
    data=r.read(visible,6144);assert all(v&128 for v in data)
-   for y in range(170,187):
+   for y in range(166,187):
     for column in range(2,62):
      x=column*4;expected=False;color=None
-     if 170<=y<174 and x==center-4:expected=True;color=4
+     if 166<=y<174 and x in (center-4,center) and not (y==166 and x==center-4) and not (y==173 and x==center):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
       if center-extent+1<=x<=center+extent-1:expected=True;color=5
@@ -45,6 +45,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS'
+  report['ball_two_columns_eight_scanlines_with_black_corners']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):

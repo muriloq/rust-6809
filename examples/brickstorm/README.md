@@ -27,7 +27,9 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is always 4×4 physical pixels; isolated paddle-tip pixels are omitted.
+ball uses a 2×8 SG24-pixel canvas (8×8 physical pixels) with opposite black
+corners on its first and last scanlines. Its collision radius is four physical
+pixels. Isolated paddle-tip pixels are omitted.
 The default uses generated safe Rust sprite routines for the ball and common
 paddle poses, with compact fallbacks while resizing or exiting. Regenerate with
 `python3 tools/compile_brickstorm_sprites.py`. A separate safe borrowed-bitmap
@@ -41,10 +43,13 @@ regardless of pitch. Precomputed triangle-based bell samples avoid runtime
 synthesis and mixing. DAC playback is bounded to 48 samples and measured below
 12 ms; complete audio handling also includes scoped PIA setup/restoration.
 
-All 32 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
+All 33 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
-[SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the latest measurements:
-normal free flight improves from about 15 to 20 updates/s; crowded resize/drop
-scenes remain around four. The generic inline blitter passes 398 target cases,
+[SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the earlier 4×4-ball comparisons.
+The current 8×8-ball build samples about 20 updates/s in the eight-frame XRoar
+free-flight check, using fixed eight-row clears for ball dirt in the blank lower
+field ([integration record](benchmarks/2026-12-23-ball-8x8.json)). Crowded
+resize/drop scenes have not been remeasured for this ball size.
+The generic inline blitter passes 398 target cases,
 including 16-bit widths/heights. Earlier optimizations are preserved in
 [OPTIMIZATION-RESULTS.md](OPTIMIZATION-RESULTS.md).
