@@ -36,4 +36,4 @@ Instrumented binary size: 38,905 → 41,901 bytes. Samples and traced stack mini
 
 **Sustained 30 Hz gameplay is still not achieved.** Ready screens approach the nominal cadence, free flight runs around 15 updates/s, and crowded rendering remains expensive. Physical CoCo hardware and browser acceptance are unverified. The comparison includes the requested visual and audio behavior changes; it is not a pixel-identical workload comparison.
 
-Files: [baseline](benchmarks/2026-12-23.json), [optimized raw samples](benchmarks/2026-12-23-optimized.json), normal disk `build/brickstorm/brickstorm.dsk`, instrumented benchmark disk and traces `build/brickstorm-profile`. The original [benchmark methodology](BENCHMARK.md) includes build/run commands.
+Files: [baseline](benchmarks/2026-12-23.json), [optimized raw samples](benchmarks/2026-12-23-optimized.json), normal disk `build/brickstorm/brstorm.dsk`, instrumented benchmark disk and traces `build/brickstorm-profile`. The original [benchmark methodology](BENCHMARK.md) includes build/run commands.

@@ -5,12 +5,15 @@ from pathlib import Path
 from coco import CoCo
 from smoke import symbols
 from std_disk_gate import prepare,release
+from ebdt_disk import read_files,disk_image
 from bench_measure import monitor,ticks,delta_cycles
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  out=ROOT/'build/brickstorm';os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
  labels=symbols(out/'target/program.map');report={}
- disk=out/'probe.dsk';disk.write_bytes(prepare((out/'brickstorm.dsk').read_bytes()))
+ # The shared runner types RUN TEST; this probe-only wrapper runs the real renamed entry.
+ disk=out/'probe.dsk';files=read_files(prepare((out/'brstorm.dsk').read_bytes(),entry='BRSTORM.BAS'))
+ disk.write_bytes(disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+[('TEST.BAS',0,255,b'10 RUN \"BRSTORM\"\r')]))
  with CoCo(disk,out/'xroar.log',pseudo_regs=True)as m:
   r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
@@ -36,7 +39,7 @@ def main():
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'
   report['integration']='PASS' if report['basic_return']else 'FAIL'
   report['performance_30hz']='PASS' if max(report['ready_frame_cycles'],report['play_frame_cycles'])<=29830 else 'FAIL'
-  report['disk_sha256']=hashlib.sha256((out/'brickstorm.dsk').read_bytes()).hexdigest()
+  report['disk_sha256']=hashlib.sha256((out/'brstorm.dsk').read_bytes()).hexdigest()
  for name in ['verification.json','manifest.json']:
   path=out/name
   if path.exists():

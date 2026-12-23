@@ -5,7 +5,7 @@ local XRoar browser bundle. This remains a development build: sustained 30 Hz
 play, physical hardware and browser acceptance are not qualified.
 
 Build: `python3 tools/build_brickstorm.py`. Output: `build/brickstorm`.
-Insert `brickstorm.dsk` and type `RUN "TEST"`. Left/Right or Z/X moves, Space/fire
+Insert `brstorm.dsk` and type `RUN "BRSTORM"`. Left/Right or Z/X moves, Space/fire
 serves or releases, Q returns to BASIC, and held T cycles the eight color notes.
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 
