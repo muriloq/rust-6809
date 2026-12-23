@@ -1065,20 +1065,30 @@
        LLVM_DEBUG(dbgs() << "Intra-block: moving " << *MI << " before " << *II);
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -32,6 +32,12 @@
+@@ -32,6 +32,13 @@
  #include "llvm/CodeGen/MachineBasicBlock.h"
  #include "llvm/CodeGen/MachineInstrBuilder.h"
  #include "llvm/CodeGen/MachineJumpTableInfo.h"
 +#include "llvm/CodeGen/MachineFrameInfo.h"
 +#include "llvm/CodeGen/TargetFrameLowering.h"
 +#include "llvm/IR/Constants.h"
++#include "llvm/IR/Function.h"
 +#include "llvm/IR/GlobalAlias.h"
 +#include "llvm/IR/GlobalVariable.h"
 +#include "llvm/CodeGen/PseudoSourceValue.h"
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -95,6 +101,352 @@
+@@ -70,6 +77,8 @@
+ 
+ static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
+ 
++static cl::opt<bool> EnableSpeedConstants("mc6809-enable-speed-constants", cl::init(true), cl::Hidden, cl::desc("Use faster constant loads and transfers on MC6809"));
++
+ namespace {
+ 
+ class MC6809LateOptimization : public MachineFunctionPass {
+@@ -95,6 +104,481 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
@@ -1175,6 +1185,44 @@
 +    Seq[3]->eraseFromParent();
 +    Changed = true;
 +    // Retry this pair to collapse runs of three or more pairs too.
++  }
++  return Changed;
++}
++
++// A carry materialization immediately overwritten by zero has no effect:
++// LD #0; SBC #0; LD #0 -> LD #0. Zero minus incoming carry leaves carry
++// unchanged; the final load supplies NZV. SBC's H is undefined, so observing
++// H or CC blocks the fold. The other accumulator and all memory are intact.
++static bool foldDiscardedCarry(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!MF.getRegInfo().tracksLiveness()) return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    std::array<MachineBasicBlock::iterator, 3> Seq;
++    auto Scan = It;
++    unsigned N = 0;
++    for (; N != Seq.size() && Scan != MBB.end(); ++N, ++Scan) Seq[N] = Scan;
++    unsigned Load = It->getOpcode();
++    if (N != Seq.size() ||
++        (Load != MC6809::LDAi8 && Load != MC6809::LDBi8) ||
++        Seq[1]->getOpcode() != (Load == MC6809::LDAi8 ? MC6809::SBCAi8 : MC6809::SBCBi8) ||
++        Seq[2]->getOpcode() != Load ||
++        !llvm::all_of(Seq, [](MachineBasicBlock::iterator MI) {
++          return !MI->isBundled() && !MI->getFlags() &&
++                 MI->getNumExplicitOperands() == 1 &&
++                 MI->getOperand(0).isImm() && MI->getOperand(0).getImm() == 0;
++        })) { ++It; continue; }
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(MBB);
++    for (auto End = MBB.end(); End != Scan;) Live.stepBackward(*--End);
++    if (!Live.available(MF.getRegInfo(), MC6809::H)) { ++It; continue; }
++    for (MachineOperand &MO : Seq[0]->operands())
++      if (MO.isReg() && MO.isDef()) MO.setIsDead(false);
++    Seq[1]->eraseFromParent();
++    Seq[2]->eraseFromParent();
++    Changed = true;
++    // Retry: another materialize/discard pair may follow the retained load.
 +  }
 +  return Changed;
 +}
@@ -1299,6 +1347,97 @@
 +      Changed = true;
 +    }
 +    Live.stepBackward(MI);
++  }
++  return Changed;
++}
++
++// Constant transfers cost six cycles on MC6809. Re-materialize a known word
++// even when both registers remain live, unless the function requests size.
++// Byte pairs can share LDD only when its NZ agree with the final byte load.
++// Loads and TFR preserve C/H/E/F/I, and all loads clear V. No flag-deadness
++// assumption is needed, including when the entire CC register is observed.
++static bool foldSpeedConstants(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!EnableSpeedConstants || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  auto LoadReg = [](unsigned Opc) -> unsigned {
++    switch (Opc) {
++    case MC6809::LDAi8: return MC6809::AA;
++    case MC6809::LDBi8: return MC6809::AB;
++    case MC6809::LDDi16: return MC6809::AD;
++    case MC6809::LDXi16: return MC6809::IX;
++    case MC6809::LDYi16: return MC6809::IY;
++    case MC6809::LDUi16: return MC6809::SU;
++    default: return 0;
++    }
++  };
++  auto WordLoad = [](unsigned Reg) -> unsigned {
++    switch (Reg) {
++    case MC6809::AD: return MC6809::LDDi16;
++    case MC6809::IX: return MC6809::LDXi16;
++    case MC6809::IY: return MC6809::LDYi16;
++    case MC6809::SU: return MC6809::LDUi16;
++    default: return 0;
++    }
++  };
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    auto First = It++;
++    if (It == MBB.end()) break;
++    auto Second = It;
++    if (First->isBundled() || Second->isBundled() ||
++        First->getFlags() || Second->getFlags() ||
++        First->getNumExplicitOperands() != 1 ||
++        !First->getOperand(0).isImm())
++      continue;
++    unsigned Src = LoadReg(First->getOpcode());
++    if (!Src) continue;
++    bool Byte = Src == MC6809::AA || Src == MC6809::AB;
++    int64_t K = First->getOperand(0).getImm();
++    if (K < (Byte ? -128 : -32768) || K > (Byte ? 255 : 65535))
++      continue;
++    K &= Byte ? 255 : 65535;
++    unsigned Dst = LoadReg(Second->getOpcode());
++    bool Transfer = Second->getOpcode() == MC6809::TFRp &&
++                    Second->getNumExplicitOperands() == 2 &&
++                    Second->getOperand(0).isReg() &&
++                    Second->getOperand(1).isReg() &&
++                    !Second->getOperand(0).getSubReg() &&
++                    !Second->getOperand(1).getSubReg() &&
++                    Second->getOperand(1).getReg() == Src;
++    if (Transfer) Dst = Second->getOperand(0).getReg().id();
++    if (!Dst || Dst == Src) continue;
++    unsigned Opc = 0;
++    uint16_t Value = K;
++    bool RemoveFirst = false;
++    if (Byte && (Dst == MC6809::AA || Dst == MC6809::AB)) {
++      int64_t Other = K;
++      if (!Transfer) {
++        if (Second->getNumExplicitOperands() != 1 ||
++            !Second->getOperand(0).isImm()) continue;
++        Other = Second->getOperand(0).getImm();
++        if (Other < -128 || Other > 255) continue;
++        Other &= 255;
++      }
++      Value = Src == MC6809::AA ? (K << 8) | Other : (Other << 8) | K;
++      // The last byte defines NZ in the original sequence.
++      unsigned Last = Transfer ? K : Other;
++      if ((Value == 0) != (Last == 0) ||
++          bool(Value & 0x8000) != bool(Last & 0x80)) continue;
++      Opc = MC6809::LDDi16;
++      RemoveFirst = true;
++    } else if (!Byte && Transfer && WordLoad(Dst) &&
++               !MF.getFunction().hasOptSize()) {
++      Opc = WordLoad(Dst);
++    }
++    if (!Opc) continue;
++    BuildMI(MBB, Second, Second->getDebugLoc(), TII.get(Opc)).addImm(Value);
++    It = std::next(Second);
++    Second->eraseFromParent();
++    if (RemoveFirst) First->eraseFromParent();
++    Changed = true;
 +  }
 +  return Changed;
 +}
@@ -1431,12 +1570,13 @@
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +469,23 @@
+@@ -117,12 +601,25 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
 +    Changed |= foldMaskedWordShift(MBB);
 +    Changed |= foldCarryMaterialization(MBB);
++    Changed |= foldDiscardedCarry(MBB);
 +    Changed |= foldIncrementNegation(MBB);
 +    Changed |= foldSignedBiasCarry(MBB);
 +    Changed |= foldImmediateComplement(MBB);
@@ -1449,6 +1589,7 @@
      Changed |= shortenCompareZero(MBB);
 +    Changed |= elideZeroHighLogicalTest(MBB);
 +    Changed |= elideZeroLowLogicalTest(MBB);
++    Changed |= foldSpeedConstants(MBB);
 +    Changed |= foldZeroImmediate(MBB);
 +    Changed |= elideAdjacentFrameReload(MBB);
 +  }
@@ -1456,7 +1597,7 @@
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1259,214 @@
+@@ -896,6 +1393,214 @@
      }
    }
    return Use;
@@ -1671,7 +1812,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +1972,168 @@
+@@ -1401,6 +2106,168 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
@@ -2003,7 +2144,7 @@
 +# CHECK-LABEL: name: {{ *}}reject_nonzero_first_load
 +# CHECK-COUNT-2: SBC
 +# CHECK-LABEL: name: {{ *}}reject_nonzero_subtract
-+# CHECK-COUNT-2: SBC
++# CHECK: SBC
 +# CHECK-LABEL: name: {{ *}}reject_nonzero_first_subtract
 +# CHECK-COUNT-2: SBC
 +# CHECK-LABEL: name: {{ *}}reject_intervening_instruction
@@ -4827,4 +4968,355 @@
 +    STBi_o16PC @slot_reject_short_storage, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ab :: (store (s8) into %stack.0)
 +    ORBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit $ab
 +    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-discarded-carry.mir
+@@ -0,0 +1,207 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: {{ *}}discard_a_plain
++# CHECK-NOT: SBC
++# CHECK: RTSr
++---
++name: discard_a_plain
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_a_dead_defs
++# CHECK-NOT: SBC
++# CHECK: RTSr
++---
++name: discard_a_dead_defs
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDAi8 0, implicit-def $aa, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_a_half_carry
++# CHECK: SBCAi8
++# CHECK: RTSr
++---
++name: discard_a_half_carry
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su, $h
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
++# CHECK-LABEL: name: {{ *}}discard_a_whole_cc
++# CHECK: SBCAi8
++# CHECK: RTSr
++---
++name: discard_a_whole_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su, $cc
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}discard_a_different
++# CHECK: SBCAi8
++# CHECK: RTSr
++---
++name: discard_a_different
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_a_nonzero
++# CHECK: SBCAi8
++# CHECK: RTSr
++---
++name: discard_a_nonzero
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_a_successor
++# CHECK: SBCAi8
++# CHECK: RTSr
++---
++name: discard_a_successor
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $c, $ss, $su, $h
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $nz, $v, $c, $h, $ss, $su
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
++# CHECK-LABEL: name: {{ *}}discard_b_plain
++# CHECK-NOT: SBC
++# CHECK: RTSr
++---
++name: discard_b_plain
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_b_dead_defs
++# CHECK-NOT: SBC
++# CHECK: RTSr
++---
++name: discard_b_dead_defs
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDBi8 0, implicit-def $ab, implicit-def dead $nz, implicit-def dead $n, implicit-def dead $z, implicit-def dead $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_b_half_carry
++# CHECK: SBCBi8
++# CHECK: RTSr
++---
++name: discard_b_half_carry
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su, $h
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
++# CHECK-LABEL: name: {{ *}}discard_b_whole_cc
++# CHECK: SBCBi8
++# CHECK: RTSr
++---
++name: discard_b_whole_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su, $cc
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}discard_b_different
++# CHECK: SBCBi8
++# CHECK: RTSr
++---
++name: discard_b_different
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDAi8 0, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_b_nonzero
++# CHECK: SBCBi8
++# CHECK: RTSr
++---
++name: discard_b_nonzero
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $c, $ss, $su
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su
++...
++# CHECK-LABEL: name: {{ *}}discard_b_successor
++# CHECK: SBCBi8
++# CHECK: RTSr
++---
++name: discard_b_successor
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $c, $ss, $su, $h
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SBCBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    BRAb %bb.1
++
++  bb.1:
++    liveins: $ad, $nz, $v, $c, $h, $ss, $su
++    RTSr implicit $ad, implicit $nz, implicit $v, implicit $c, implicit $ss, implicit $su, implicit $h
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-speed-constants.mir
+@@ -0,0 +1,138 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -mc6809-enable-known-constants=false -verify-machineinstrs %s -o - | FileCheck %s
++--- |
++  define void @word_x_d() { ret void }
++  define void @word_d_y() { ret void }
++  define void @byte_a_b() { ret void }
++  define void @byte_b_a() { ret void }
++  define void @pair_ab() { ret void }
++  define void @pair_ba() { ret void }
++  define void @reject_z() { ret void }
++  define void @reject_n() { ret void }
++  define void @reject_size() optsize { ret void }
++  define void @size_byte() optsize { ret void }
++...
++# CHECK-LABEL: name: {{ *}}word_x_d
++# CHECK: LDXi16 3
++# CHECK: LDDi16 3
++---
++name: word_x_d
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDXi16 3, implicit-def $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    $ad = TFRp $ix
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}word_d_y
++# CHECK: LDDi16 -1
++# CHECK: LDYi16 65535
++---
++name: word_d_y
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDDi16 -1, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ad, implicit-def $aq
++    $iy = TFRp $ad
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}byte_a_b
++# CHECK: LDDi16 32639
++---
++name: byte_a_b
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDAi8 127, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    $ab = TFRp $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}byte_b_a
++# CHECK: LDDi16 65535
++---
++name: byte_b_a
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    $aa = TFRp $ab
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}pair_ab
++# CHECK: LDDi16 258
++---
++name: pair_ab
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    LDBi8 2, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}pair_ba
++# CHECK: LDDi16 258
++---
++name: pair_ba
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDBi8 2, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    LDAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}reject_z
++# CHECK: LDAi8 1
++# CHECK: LDBi8 0
++---
++name: reject_z
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    LDBi8 0, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}reject_n
++# CHECK: LDAi8 127
++# CHECK: LDBi8 128
++---
++name: reject_n
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDAi8 127, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    LDBi8 128, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}reject_size
++# CHECK: LDXi16 3
++# CHECK: TFRp
++---
++name: reject_size
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDXi16 3, implicit-def $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    $ad = TFRp $ix
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++# CHECK-LABEL: name: {{ *}}size_byte
++# CHECK: LDDi16 32639
++---
++name: size_byte
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $ad, $ix, $iy, $su, $ss, $cc
++    LDAi8 127, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    $ab = TFRp $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
 +...
