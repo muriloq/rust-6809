@@ -71,7 +71,7 @@ def main():
             for row in range(8):
                 left = bool(ram[base+(166+row)*32+15] & 4)
                 right = bool(ram[base+(166+row)*32+16] & 8)
-                assert (left, right) == (row != 0, row != 7), (base, row, left, right)
+                assert (left, right) == (True, True), (base, row, left, right)
         canvas.screenshot(path=out/'browser-ready.png')
         ready = ram[0xe00:0x3e00]
         canvas.focus()
