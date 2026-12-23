@@ -8,6 +8,9 @@ Build: `python3 tools/build_brickstorm.py`. Output: `build/brickstorm`.
 Insert `brstorm.dsk` and type `RUN "BRSTORM"`. Left/Right or Z/X moves, Space/fire
 serves or releases, Q returns to BASIC, and held T cycles the eight color notes.
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
+Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
+at the playfield edges. All eight brick colors/types are available from stage 1,
+with their usual hit points and bonus chances.
 
 Bonus bricks show eight differently colored scanlines. Contents are selected
 before play from a separate deterministic loot stream and released on destruction.
@@ -18,6 +21,9 @@ Positions and velocities use integer Q8 fixed point. Motion uses integer LUTs
 and cached Bresenham substeps. Hot cell indexing and rendering use narrow
 integer/byte operations; contact products retain 32-bit precision. Regenerate
 motion tables with `python3 tools/generate_brickstorm_tables.py`.
+Ball speed starts at 4 physical pixels per update, rises by 0.25 every eight
+stages and caps at 6 from stage 65. Slow reduces these speeds by 25%; paddle
+impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The

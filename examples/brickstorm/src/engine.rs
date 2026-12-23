@@ -1,5 +1,6 @@
 //! Deterministic fixed-point physical-pixel simulation. No heap or firmware.
 pub const Q:i32=256;
+const PADDLE_STEP:i16=8; // Two SG24 pixels, measured in physical pixels.
 pub const HP:[u8;8]=[1,1,2,2,3,3,4,4];
 pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
 #[derive(Clone,Copy,Default)]
@@ -26,9 +27,9 @@ impl Game {
  pub fn sound(&mut self,ink:u8){self.notes|=1<<ink;self.last_note=ink+1;}
  pub fn add_score(&mut self,n:u32){self.score=(self.score+n).min(999999);}
  pub fn generate(&mut self){self.revision=self.revision.wrapping_add(1);
-  let mut seed=0x42524943u32^self.level.wrapping_mul(0x9e3779b9);let motif=(self.level.wrapping_sub(1)%32)as usize;let tier=((self.level.saturating_sub(1)/8)+1).min(8)as u8;
+  let mut seed=0x42524943u32^self.level.wrapping_mul(0x9e3779b9);let motif=(self.level.wrapping_sub(1)%32)as usize;
   self.loot=0x4c4f4f54^self.level.wrapping_mul(0x9e3779b9);
-  for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=(random(&mut seed)%tier as u32)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
+  for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=((random(&mut seed)>>24)&7)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
  fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
@@ -40,7 +41,7 @@ impl Game {
  pub fn step(&mut self,input:Input){
   self.notes=0;self.last_note=0;self.tick=self.tick.wrapping_add(1);let edge=input.fire&&!self.fire;self.fire=input.fire;
   match self.phase {Phase::Stage(n)=>{self.phase=if n<=1{Phase::Ready}else{Phase::Stage(n-1)};return},Phase::Over=>{if edge{self.restart();}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
-  let old=self.paddle;self.paddle=(self.paddle+4*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
+  let old=self.paddle;self.paddle=(self.paddle+PADDLE_STEP*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
   let speed=self.speed();let steps=((speed+Q-1)/Q)as usize;let mut paddle_x=[0i32;6];if movement==0{paddle_x.fill(old as i32*Q);}else{for sub in 0..steps{paddle_x[sub]=old as i32*Q+movement as i32*Q*(sub+1)as i32/steps as i32;}}

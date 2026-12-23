@@ -27,20 +27,36 @@ def main():
   report['visible_page_write_guard']='PASS'
   report['bottom_four_scanlines']='STABLE IN BOTH PAGES'
   report['ready_frame_cycles']=frame()
-  data=r.read(0xe00,6144);assert all(v&128 for v in data)
   # Independent physical-shape oracle for the stationary ready pose. This
   # checks the actual MC6809-generated stores, not only the host renderer.
-  for y in range(170,187):
-   for column in range(2,62):
-    x=column*4;expected=False;color=None
-    if 170<=y<174 and x==124:expected=True;color=4
-    if 174<=y<=186:
-     extent=18+math.isqrt(36-(y-180)**2)
-     if 128-extent+1<=x<=128+extent-1:expected=True;color=5
-    byte=data[y*32+column//2];on=bool(byte&(8 if column%2==0 else 4))
-    assert on==expected,(x,y,byte,expected)
-    if on:assert (byte>>4)&7==color
+  def ready_pose(center):
+   visible=((r.registers()['sam']>>3)&127)*512
+   data=r.read(visible,6144);assert all(v&128 for v in data)
+   for y in range(170,187):
+    for column in range(2,62):
+     x=column*4;expected=False;color=None
+     if 170<=y<174 and x==center-4:expected=True;color=4
+     if 174<=y<=186:
+      extent=18+math.isqrt(36-(y-180)**2)
+      if center-extent+1<=x<=center+extent-1:expected=True;color=5
+     byte=data[y*32+column//2];on=bool(byte&(8 if column%2==0 else 4))
+     assert on==expected,(center,x,y,byte,expected)
+     if on:assert (byte>>4)&7==color
+   return data
+  data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS'
+  # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
+  colors=set()
+  for row in range(12):
+   for column in range(14):
+    start=(24+row*8)*32+2+column*2
+    if data[start]&15 and not data[start+7*32]&15:colors.add((data[start]>>4)&7)
+  assert colors==set(range(8)),colors
+  report['stage_one_ordinary_brick_colors']=sorted(colors)
+  for key,center in [(120,136),(122,128)]:
+   monitor(r,f'input key {key} 1');frame();monitor(r,'input reset');ready_pose(center)
+  monitor(r,'input key 120 1');monitor(r,'input key 122 1');frame();monitor(r,'input reset');ready_pose(128)
+  report['paddle_two_sg24_pixel_steps_and_opposed_keys']='PASS'
 
   # Independent SG24 decoding to a portable screenshot.
   palette=[(0,220,0),(255,255,0),(0,64,255),(255,0,0),(255,255,255),(0,255,255),(255,0,255),(255,128,0)]
