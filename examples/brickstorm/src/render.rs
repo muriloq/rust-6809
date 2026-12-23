@@ -20,7 +20,7 @@ impl Page{
  self.restore(g,bytes,Rect::new(0,0,256,192));
  }else{
  for i in 0..8 {if self.objects[i]!=objects[i]{self.restore(g,bytes,self.objects[i]);self.restore(g,bytes,objects[i]);}}
- if self.revision!=g.revision {for i in 0..168 {let b=g.board[i];if self.old[i]!=(b.kind<<4|b.hp){self.restore(g,bytes,Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8));}}}
+ if self.revision!=g.revision {for i in 0..168 {if self.old[i]!=brick_code(g,i){self.restore(g,bytes,Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8));}}}
  if hud!=self.hud {self.restore(g,bytes,Rect::new(0,0,256,10));}
  if !same_label(self.phase,g.phase) {self.restore(g,bytes,Rect::new(40,132,176,22));self.restore(g,bytes,Rect::new(0,174,8,12));self.restore(g,bytes,Rect::new(248,174,8,12));}
  }
@@ -33,7 +33,7 @@ impl Page{
  if matches!(g.phase,Phase::Stage(_)){text(bytes,88,132,b"STAGE",5);let digits=number(g.level);let start=digits.iter().position(|&d|d!=b'0').unwrap_or(5);text(bytes,128-(6-start)as i16*8,144,&digits[start..],5);}
  if g.phase==Phase::Ready{text(bytes,88,132,b"READY",5);text(bytes,48,144,b"PLAYER ONE",5);}
  if g.phase==Phase::Over{text(bytes,56,138,b"GAME OVER",5);}
- if !self.initialized||self.revision!=g.revision{for i in 0..168{self.old[i]=g.board[i].kind<<4|g.board[i].hp;}}self.revision=g.revision;
+ if !self.initialized||self.revision!=g.revision{for i in 0..168{self.old[i]=brick_code(g,i);}}self.revision=g.revision;
  self.objects=objects;self.hud=hud;self.phase=g.phase;self.level=g.level;self.initialized=true;
  }
  fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){if r.w<=0||r.h<=0{return}let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);for y in r.y.max(0)..(r.y+r.h).min(192){if x0>=1&&x1<=31&&y>=120 {let start=y as usize*32+x0 as usize;let end=y as usize*32+x1 as usize;b[start..end].fill(128);self.restored_bytes+=(x1-x0)as u16;}else{for x in x0..x1{b[y as usize*32+x as usize]=background(g,x,y);self.restored_bytes+=1;}}}}
@@ -41,14 +41,15 @@ impl Page{
 // One SG24 column, exactly four scanlines, independent of the center's subpixel phase.
 fn same_label(a:Phase,b:Phase)->bool{a==b||matches!((a,b),(Phase::Stage(_),Phase::Stage(_)))}
 fn ball_rect(b:&Ball)->Rect{Rect::new((((b.x/Q)as i16-2)/4)*4,(b.y/Q)as i16-2,4,4)}
+fn brick_code(g:&Game,i:usize)->u8{g.board[i].kind<<4|g.board[i].hp|if g.bonus[i]!=0{128}else{0}}
 fn background(g:&Game,pair:i16,y:i16)->u8{
  if (16..20).contains(&y)||(y>=16&&(pair==0||pair==31)){
  let gate=match g.phase{Phase::Gate(n)=>n as i16/2,Phase::Exit=>12,_=>0};
  if y>=174&&y<174+gate&&((g.level&1==1&&pair==31)||(g.level&1==0&&pair==0)){return 128}
  let phase=(pair*2+y)%5;return 0xc0|if phase==0{0}else{10}|if phase==4{0}else{5};
  }
- if (24..120).contains(&y)&&(2..30).contains(&pair)&&y%8!=7{
- let b=g.board[((y-24)/8*14+(pair-2)/2)as usize];if b.hp!=0 {let damage=HP[b.kind as usize]-b.hp;let phase=(pair*2+y)%7;return 0x80|(INK[b.kind as usize]<<4)|if phase<damage as i16{0}else{10}|if (phase+1)%7<damage as i16{0}else{5};}}
+ if (24..120).contains(&y)&&(2..30).contains(&pair){
+ let i=((y-24)/8*14+(pair-2)/2)as usize;let b=g.board[i];let bonus=g.bonus[i]!=0;if b.hp!=0&&(y%8!=7||bonus) {let damage=HP[b.kind as usize]-b.hp;let phase=(pair*2+y)%7;return 0x80|((if bonus{(y&7)as u8}else{INK[b.kind as usize]})<<4)|if phase<damage as i16{0}else{10}|if (phase+1)%7<damage as i16{0}else{5};}}
  128
 }
 fn dot(b:&mut[u8],x:i16,y:i16,color:u8){if !(0..256).contains(&x)||!(0..192).contains(&y){return}let off=y as usize*32+(x/8)as usize;let mask=if x&4==0{10}else{5};b[off]=0x80|((color-1)<<4)|(b[off]&15)|mask;}
@@ -75,5 +76,7 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 #[test]fn damage_both_pages(){let mut g=Game::new();let mut p=[Page::new(),Page::new()];let mut b=[[0;6144];2];for i in 0..2{p[i].draw(&g,&mut b[i]);}for i in 0..168 {g.damage(i);}for i in 0..2{p[i].draw(&g,&mut b[i]);assert_eq!(b[i],full(&g));}}
 #[test]fn ball_is_one_column_four_scanlines_at_every_phase(){for x in 16*Q..24*Q {let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);let mut pixels=[128;6144];for y in r.y..r.y+4{dot(&mut pixels,r.x,y,5);}let mut count=0;for y in 0..192{for col in 0..64{let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;if on{count+=1;assert!((r.y..r.y+4).contains(&(y as i16)));assert_eq!(col as i16,r.x/4);}}}assert_eq!(count,4);}}
 #[test]fn paddle_has_no_single_pixel_tips(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,152]{assert_eq!(b[180*32+x/8]&if x&4==0{10}else{5},0);}assert_ne!(b[180*32+108/8]&5,0);}
+
+#[test]fn rainbow_bonus_has_eight_distinct_scanline_colors(){let mut g=Game::new();g.board[0]=Brick{kind:0,hp:1};g.bonus[0]=1;let b=full(&g);let mut colors=0u16;for y in 24..32 {let v=b[y*32+2];assert_ne!(v&15,0);colors|=1<<((v>>4)&7);}assert_eq!(colors,255);}
 
 }

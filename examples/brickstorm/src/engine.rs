@@ -15,21 +15,22 @@ pub struct Drop {pub x:i16,pub y:i16,pub kind:u8,pub live:bool}
 pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
 pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
 pub use crate::motion::normalize;
-pub struct Game {plans:[crate::stepper::Plan;3],pub revision:u16,pub board:[Brick;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub tick:u16,fire:bool,loot:u32}
+pub struct Game {plans:[crate::stepper::Plan;3],pub revision:u16,pub board:[Brick;168],pub bonus:[u8;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub tick:u16,fire:bool,loot:u32}
 impl Default for Game {fn default()->Self {Self::new()}}
 impl Game {
- pub fn new()->Self {let mut g=Self{plans:[crate::stepper::Plan::default();3],revision:0,board:[Brick::default();168],balls:[Ball::default();3],drops:[Drop::default();4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,tick:0,fire:false,loot:0x42524943};g.generate();g.ready();g}
+ pub fn new()->Self {let mut g=Self{plans:[crate::stepper::Plan::default();3],revision:0,board:[Brick::default();168],bonus:[0;168],balls:[Ball::default();3],drops:[Drop::default();4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,tick:0,fire:false,loot:0x42524943};g.generate();g.ready();g}
  pub fn speed(&self)->i32 {let s=(4*Q+(self.level.saturating_sub(1)/8).min(8)as i32*64).min(6*Q);if self.timers[2]>0{s*3/4}else{s}}
  pub fn add_score(&mut self,n:u32){self.score=(self.score+n).min(999999);}
  pub fn generate(&mut self){self.revision=self.revision.wrapping_add(1);
   let mut seed=0x42524943u32^self.level.wrapping_mul(0x9e3779b9);let motif=(self.level.wrapping_sub(1)%32)as usize;let tier=((self.level.saturating_sub(1)/8)+1).min(8)as u8;
-  for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=(random(&mut seed)%tier as u32)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};}}
+  self.loot=0x4c4f4f54^self.level.wrapping_mul(0x9e3779b9);
+  for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=(random(&mut seed)%tier as u32)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
  fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
- pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.notes|=1<<kind;self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if random(&mut self.loot)%100<CHANCE[kind]as u32 {let roll=random(&mut self.loot)%100;let kind=if roll<25{0}else if roll<45{1}else if roll<70{2}else if roll<80{3}else{4};if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
+ pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.notes|=1<<kind;self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if self.bonus[i]!=0 {let kind=self.bonus[i]-1;if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
  #[inline(never)]
  fn restart(&mut self){*self=Self::new();self.fire=true;}
  pub fn step(&mut self,input:Input){
@@ -81,5 +82,7 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 #[test]fn maximum_wall_speed(){let mut g=game();g.level=1000;g.phase=Phase::Play;g.balls[0]=Ball{x:245*Q,y:150*Q,vx:6*Q,vy:-Q,live:true,attached:false};g.step(Input::default());assert!(g.balls[0].vx<0);assert!(g.balls[0].x<=246*Q);}
 
 #[test]fn stage_precedes_ready_and_held_fire_cannot_launch(){let mut g=Game::new();assert_eq!(g.phase,Phase::Stage(30));for _ in 0..30{g.step(Input{fire:true,..Input::default()});}assert_eq!(g.phase,Phase::Ready);g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
+
+#[test]fn bonus_is_predetermined_and_released_only_on_destruction(){let mut g=game();let saved=g.bonus;g.generate();assert_eq!(saved,g.bonus);g.board[0]=Brick{kind:2,hp:2};g.bonus[0]=5;g.damage(0);assert!(g.drops.iter().all(|d|!d.live));g.damage(0);assert_eq!(g.drops.iter().find(|d|d.live).unwrap().kind,4);}
 
 }
