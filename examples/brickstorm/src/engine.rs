@@ -5,7 +5,7 @@ pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
 #[derive(Clone,Copy,Default)]
 pub struct Input {pub left:bool,pub right:bool,pub fire:bool}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum Phase {Ready,Play,Gate(u8),Exit,Over}
+pub enum Phase {Stage(u8),Ready,Play,Gate(u8),Exit,Over}
 #[derive(Clone,Copy,Default)]
 pub struct Brick {pub kind:u8,pub hp:u8}
 #[derive(Clone,Copy,Default)]
@@ -26,13 +26,15 @@ impl Game {
   for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=(random(&mut seed)%tier as u32)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
- fn ready(&mut self){self.phase=Phase::Ready;self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
  pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.notes|=1<<kind;self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if random(&mut self.loot)%100<CHANCE[kind]as u32 {let roll=random(&mut self.loot)%100;let kind=if roll<25{0}else if roll<45{1}else if roll<70{2}else if roll<80{3}else{4};if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
+ #[inline(never)]
+ fn restart(&mut self){*self=Self::new();self.fire=true;}
  pub fn step(&mut self,input:Input){
   self.notes=0;self.tick=self.tick.wrapping_add(1);let edge=input.fire&&!self.fire;self.fire=input.fire;
-  match self.phase {Phase::Over=>{if edge{let held=self.fire;*self=Self::new();self.fire=held;}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
+  match self.phase {Phase::Stage(n)=>{self.phase=if n<=1{Phase::Ready}else{Phase::Stage(n-1)};return},Phase::Over=>{if edge{self.restart();}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
   let old=self.paddle;self.paddle=(self.paddle+4*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
@@ -64,15 +66,19 @@ pub const MOTIFS:[[u8;6];32]=[
 [28,34,73,85,65,62],[127,73,73,127,73,127],[34,127,85,127,62,20],[8,28,127,62,28,8]];
 #[cfg(test)]mod tests {
 use super::*;
-#[test]fn generation(){let mut g=Game::new();let mut previous=[0;168];for level in 1..=10000 {g.level=level;g.generate();let a=g.board.map(|b|b.hp);assert!(a.iter().any(|&x|x>0));assert_ne!(a,previous);g.generate();assert_eq!(a,g.board.map(|b|b.hp));assert!(g.board.iter().all(|b|b.hp<=HP[b.kind as usize]));previous=a;}for level in [u32::MAX,1000000]{g.level=level;g.generate();assert!(g.board.iter().any(|b|b.hp>0));}}
-#[test]fn ready_edges(){let mut g=Game::new();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
-#[test]fn resistance(){for kind in 0..8 {let mut g=Game::new();g.board[0]=Brick{kind,hp:HP[kind as usize]};for _ in 0..HP[kind as usize]{g.damage(0);}assert_eq!(g.score,HP[kind as usize]as u32*60);}}
-#[test]fn effects(){let mut g=Game::new();for k in [1,2,4]{g.pickup(k);}assert_eq!(g.timers,[900;3]);g.pickup(0);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);g.lives=9;g.pickup(3);assert_eq!(g.score,500);for _ in 0..16 {g.step(Input::default());}assert_eq!(g.width,80);g.timers[0]=1;g.step(Input::default());assert!(g.balls.iter().all(|b|!b.attached));}
+fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
+
+#[test]fn generation(){let mut g=game();let mut previous=[0;168];for level in 1..=10000 {g.level=level;g.generate();let a=g.board.map(|b|b.hp);assert!(a.iter().any(|&x|x>0));assert_ne!(a,previous);g.generate();assert_eq!(a,g.board.map(|b|b.hp));assert!(g.board.iter().all(|b|b.hp<=HP[b.kind as usize]));previous=a;}for level in [u32::MAX,1000000]{g.level=level;g.generate();assert!(g.board.iter().any(|b|b.hp>0));}}
+#[test]fn ready_edges(){let mut g=game();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready();g.phase=Phase::Ready;g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
+#[test]fn resistance(){for kind in 0..8 {let mut g=game();g.board[0]=Brick{kind,hp:HP[kind as usize]};for _ in 0..HP[kind as usize]{g.damage(0);}assert_eq!(g.score,HP[kind as usize]as u32*60);}}
+#[test]fn effects(){let mut g=game();for k in [1,2,4]{g.pickup(k);}assert_eq!(g.timers,[900;3]);g.pickup(0);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);g.lives=9;g.pickup(3);assert_eq!(g.score,500);for _ in 0..16 {g.step(Input::default());}assert_eq!(g.width,80);g.timers[0]=1;g.step(Input::default());assert!(g.balls.iter().all(|b|!b.attached));}
 #[test]fn speed_normal(){for x in -10..=10 {for y in -10..=10 {if x==0&&y==0{continue}let(a,b)=normalize(x*Q,y*Q,6*Q);assert!((sqrt((a*a+b*b)as u32)-6*Q).abs()<5);}}}
-#[test]fn gates(){for level in [1,2] {let mut g=Game::new();g.level=level;g.phase=Phase::Gate(0);for _ in 0..120 {g.step(Input::default());if g.level!=level{break}}assert_eq!(g.level,level+1);assert_eq!(g.phase,Phase::Ready);}}
-#[test]fn paddle_impacts(){for offset in [-24,-20,-12,0,12,20,24] {for direction in [-1,0,1] {if direction!=0&&offset!=0{continue}let mut g=Game::new();g.phase=Phase::Play;g.balls[0]=Ball{x:(128+offset)*Q,y:170*Q,vx:if offset>0{-Q/2}else{Q/2},vy:4*Q,live:true,attached:false};for _ in 0..5 {g.step(Input{left:direction<0,right:direction>0,fire:false});if g.balls[0].vy<0{break}}let b=g.balls[0];assert!(b.vy<0,"offset {offset} direction {direction}");assert!((sqrt((b.vx*b.vx+b.vy*b.vy)as u32)-g.speed()).abs()<6);}}}
-#[test]fn final_ball_only(){let mut g=Game::new();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=197*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=197*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Ready);}
-#[test]fn timer_refresh(){let mut g=Game::new();g.pickup(1);g.step(Input::default());assert_eq!(g.timers[0],899);g.pickup(1);assert_eq!(g.timers[0],900);}
-#[test]fn maximum_wall_speed(){let mut g=Game::new();g.level=1000;g.phase=Phase::Play;g.balls[0]=Ball{x:245*Q,y:150*Q,vx:6*Q,vy:-Q,live:true,attached:false};g.step(Input::default());assert!(g.balls[0].vx<0);assert!(g.balls[0].x<=246*Q);}
+#[test]fn gates(){for level in [1,2] {let mut g=game();g.level=level;g.phase=Phase::Gate(0);for _ in 0..120 {g.step(Input::default());if g.level!=level{break}}assert_eq!(g.level,level+1);assert_eq!(g.phase,Phase::Stage(30));}}
+#[test]fn paddle_impacts(){for offset in [-24,-20,-12,0,12,20,24] {for direction in [-1,0,1] {if direction!=0&&offset!=0{continue}let mut g=game();g.phase=Phase::Play;g.balls[0]=Ball{x:(128+offset)*Q,y:170*Q,vx:if offset>0{-Q/2}else{Q/2},vy:4*Q,live:true,attached:false};for _ in 0..5 {g.step(Input{left:direction<0,right:direction>0,fire:false});if g.balls[0].vy<0{break}}let b=g.balls[0];assert!(b.vy<0,"offset {offset} direction {direction}");assert!((sqrt((b.vx*b.vx+b.vy*b.vy)as u32)-g.speed()).abs()<6);}}}
+#[test]fn final_ball_only(){let mut g=game();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=197*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=197*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Stage(30));}
+#[test]fn timer_refresh(){let mut g=game();g.pickup(1);g.step(Input::default());assert_eq!(g.timers[0],899);g.pickup(1);assert_eq!(g.timers[0],900);}
+#[test]fn maximum_wall_speed(){let mut g=game();g.level=1000;g.phase=Phase::Play;g.balls[0]=Ball{x:245*Q,y:150*Q,vx:6*Q,vy:-Q,live:true,attached:false};g.step(Input::default());assert!(g.balls[0].vx<0);assert!(g.balls[0].x<=246*Q);}
+
+#[test]fn stage_precedes_ready_and_held_fire_cannot_launch(){let mut g=Game::new();assert_eq!(g.phase,Phase::Stage(30));for _ in 0..30{g.step(Input{fire:true,..Input::default()});}assert_eq!(g.phase,Phase::Ready);g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
 
 }

@@ -15,8 +15,14 @@ def main():
   r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
+  bottom=r.read(0xe00+188*32,128)
   def frame():
-   t=ticks(r);r.until(labels['brickstorm_simulated']);sim=ticks(r);r.until(labels['brickstorm_drawn']);draw=ticks(r);r.until(labels['brickstorm_frame']);end=ticks(r);report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)});return delta_cycles(t,end)
+   t=ticks(r);assert r.command('Z2,e00,3000')=='OK';r.until(labels['brickstorm_simulated']);sim=ticks(r);r.command('z2,e00,3000');front=((r.registers()['sam']>>3)&127)*512;assert r.command(f'Z2,{front:x},1800')=='OK';r.until(labels['brickstorm_drawn']);draw=ticks(r);r.command(f'z2,{front:x},1800');assert r.read(0xe00+188*32,128)==bottom;assert r.read(0x2600+188*32,128)==bottom;r.until(labels['brickstorm_frame']);end=ticks(r);report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)});return delta_cycles(t,end)
+  report['stage_frame_cycles']=frame()
+  for _ in range(30):frame()
+  report['simulation_video_write_guard']='PASS'
+  report['visible_page_write_guard']='PASS'
+  report['bottom_four_scanlines']='STABLE IN BOTH PAGES'
   report['ready_frame_cycles']=frame()
   data=r.read(0xe00,6144);assert all(v&128 for v in data)
   # Independent SG24 decoding to a portable screenshot.
@@ -35,5 +41,5 @@ def main():
   path=out/name
   if path.exists():
    record=json.loads(path.read_text());v=record.get('verification',record);v['emulator']=report['integration'];v['performance_30hz']=report['performance_30hz'];path.write_text(json.dumps(record,indent=2)+'\n')
- (out/'emulator-verification.json').write_text(json.dumps(report,indent=2)+'\n');print(report)
+ (out/'emulator-verification.json').write_text(json.dumps(report,indent=2)+'\n');print({k:v for k,v in report.items() if k!='stages'})
 if __name__=='__main__':main()

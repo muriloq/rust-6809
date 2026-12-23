@@ -69,3 +69,20 @@ from steady play. Despite the improvement, the approximately 29,830-cycle 30 Hz
 budget is still exceeded. Worst-case three-ball/four-drop performance, collision
 audio and browser acceptance remain unqualified. See
 `build/brickstorm/emulator-verification.json` for samples tied to the disk hash.
+
+Display fixes (2026-12-23): ball sprites occupy exactly one SG24 column and four
+scanlines at every subpixel phase; the isolated pixel at each paddle tip is
+removed. A 30-tick STAGE number screen now precedes each ready screen and ignores
+held launch input. Initialization and restart use separate non-inlined helpers:
+this reduces `coco_main`'s local stack frame from 548 to 155 bytes and simulation's
+from 769 to 490 bytes, protecting the second video's final scanlines. Emulator
+watchpoints verify no simulation writes anywhere in the two video pages, no
+renderer writes to the displayed page, and stable last-four-line bytes in both
+pages across stage, ready and sampled play frames. All 19 host tests pass.
+
+Bricks occupy a dense 14-column by 12-row matrix flattened into `[Brick; 168]`
+(336 bytes of kind and remaining-hit pairs). Collisions query those cells, never
+video memory or a tree. Ball positions and velocities are signed 32-bit fixed
+point with eight fractional bits (256 units per physical pixel). Other gameplay
+values use integers. Target gameplay has no floating-point dependency; host
+lookup-table generation and reference tests use floating point.

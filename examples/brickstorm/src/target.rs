@@ -14,11 +14,13 @@ pub extern "C" fn brickstorm_simulated(){core::sync::atomic::compiler_fence(core
 pub extern "C" fn brickstorm_drawn(){core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);}
 static mut GAME:core::mem::MaybeUninit<Game>=core::mem::MaybeUninit::uninit();
 static mut PAGES:[Page;2]=[Page::new(),Page::new()];
+#[inline(never)]
+fn initialize_game()->&'static mut Game {unsafe{let p=core::ptr::addr_of_mut!(GAME).cast::<Game>();p.write(Game::new());&mut *p}}
 fn run()->Result<(),()> {
  let mut hw=unsafe{Hardware::new()};
  let front=unsafe{core::slice::from_raw_parts_mut(0xe00 as *mut u8,6144)};
  let back=unsafe{core::slice::from_raw_parts_mut(0x2600 as *mut u8,6144)};
- let g=unsafe{let p=core::ptr::addr_of_mut!(GAME).cast::<Game>();p.write(Game::new());&mut *p};let pages=unsafe{&mut *core::ptr::addr_of_mut!(PAGES)};pages[0]=Page::new();pages[1]=Page::new();pages[0].draw(&g,front);pages[1].draw(&g,back);
+ let g=initialize_game();let pages=unsafe{&mut *core::ptr::addr_of_mut!(PAGES)};pages[0]=Page::new();pages[1]=Page::new();pages[0].draw(&g,front);pages[1].draw(&g,back);
  let mut display=unsafe{DoubleBuffer::claim(coco_graphics::Mode::Sg24,front,back,VideoState::BASIC,Machine::Coco12,DisplayConfig::default())}.map_err(|_|())?;
  loop {
   brickstorm_frame();
