@@ -15,6 +15,14 @@ The controller helper is included because XRoar calls it before its main loop.
 the shipped launcher, 64 KB RAM, unmodified disk startup, ball geometry,
 keyboard serving and return to BASIC. This test requires Playwright.
 
+For [XRoar Online](https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos),
+open a fresh page with Tandy CoCo (NTSC) and RS-DOS selected. Use **Drive 1 →
+Insert** for `brstorm.dsk`, then type `RUN "BRSTORM"`. Loading takes about
+22 seconds in the tested browser. Test that public page with
+`python3 tools/test_brickstorm_browser.py --url 'https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos'`.
+The browser check verifies that insertion alone keeps the CoCo timer running
+and that `DIR` works before starting the game; online results are saved separately.
+
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 Starting a round with Space/fire plays D5–E5–C5–C4–G4 before the ball moves.
 The phrase uses a compact triangle oscillator and plays once per ready-to-play
