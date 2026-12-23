@@ -8,6 +8,10 @@ Wobblemode cover. Space or joystick fire advances to the score menu. Press
 Space again to begin the first wave. `RUN "TITLE"` goes straight to the menu.
 Use `--no-wobble-opening` to build a disk that starts at the menu by default.
 
+The [PMODE 3/4 sprite blitter A/B report](BLITTER-BENCHMARKS.md) compares the
+current specialized assembly renderer with the generic inline-assembly bitmap
+API, including full-game timing and byte-exact framebuffer checks.
+
 | Mode | Video | Sprite rows per source row |
 |---|---|---:|
 | `pmode3` | 128 × 192, four colors | 2 |

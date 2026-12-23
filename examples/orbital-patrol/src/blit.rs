@@ -70,7 +70,16 @@ impl Cache {
             }
             cached
         };
-        let destination=(memory.as_mut_ptr() as u16)+(at.y as u16)*32+(at.x as u16)/4;
+        #[cfg(feature="generic-blitter")]
+        {
+            let stride=usize::from(SHIP_WIDTH/4)+usize::from(phase!=0);
+            // Source is either the validated immutable frame or one of the
+            // three 80-byte shift caches; neither aliases the video page.
+            let pixels=unsafe{core::slice::from_raw_parts(source as *const u8,stride*16)};
+            generic(memory,pixels,at,stride,16,None);
+        }
+        #[cfg(not(feature="generic-blitter"))]
+        {        let destination=(memory.as_mut_ptr() as u16)+(at.y as u16)*32+(at.x as u16)/4;
         let [d0,d1]=destination.to_be_bytes();
         let [s0,s1]=source.to_be_bytes();
         let packet=[d0,d1,s0,s1,16];
@@ -81,13 +90,25 @@ impl Cache {
             } else if phase==0 { sprite_words_4(packet.as_ptr()); }
             else { sprite_words_5(packet.as_ptr()); }
         }
+        }
+
     }
 }
 
 #[inline(never)]
 pub fn aligned(memory:&mut[u8], data:&[u8], at:Point, width:u8, overlap:bool) {
     // The game supplies fully visible, four-logical-pixel-aligned rectangles.
-    let offset = at.y as usize * 32 + at.x as usize / 4;
+    #[cfg(feature="generic-blitter")]
+    {
+        let stride=usize::from(width/4);let rows=data.len()/stride;
+        if overlap {
+            let mut preserve=[0u8;256];if data.len()>preserve.len(){panic!("bitmap");}
+            for(mask,&pixel)in preserve.iter_mut().zip(data){let used=(pixel|(pixel>>1))&0x55;*mask=!(used|(used<<1));}
+            generic(memory,data,at,stride,rows,Some(&preserve[..data.len()]));
+        }else{generic(memory,data,at,stride,rows,None);}
+    }
+    #[cfg(not(feature="generic-blitter"))]
+    {    let offset = at.y as usize * 32 + at.x as usize / 4;
     let stride = usize::from(width / 4);
     let rows = data.len() / stride;
     let [d0,d1]=((memory.as_mut_ptr() as u16)+offset as u16).to_be_bytes();
@@ -106,6 +127,8 @@ pub fn aligned(memory:&mut[u8], data:&[u8], at:Point, width:u8, overlap:bool) {
         else if SG { sprite_words_16(packet.as_ptr()); }
         else { sprite_words_4(packet.as_ptr()); }
     }
+    }
+
 }
 
 #[inline(never)]
@@ -120,5 +143,20 @@ pub fn clear(memory:&mut[u8],left:u8,right:u8,top:u8,bottom:u8) {
     unsafe {
         if width>8 { sprite_clear_rect_stack(packet.as_ptr()); }
         else { sprite_clear_rect(packet.as_ptr()); }
+    }
+}
+
+/// Preserve the game's two-scanline expansion using two interleaved views.
+/// Mask generation (when needed) stays inside the timed game frame.
+#[cfg(feature="generic-blitter")]
+fn generic(memory:&mut[u8],pixels:&[u8],at:Point,stride:usize,rows:usize,preserve:Option<&[u8]>){
+    use crate::generic_bitmap::{Bitmap,Surface};
+    let mut bitmap=Bitmap::new(pixels,stride as u16,rows as u16,stride as u16).unwrap_or_else(|_|panic!("bitmap"));
+    if let Some(mask)=preserve{bitmap=bitmap.with_mask(mask).unwrap_or_else(|_|panic!("bitmap"));}
+    let origin=at.y as usize*32+at.x as usize/4;
+    for repeat in 0..2{
+        let target=&mut memory[origin+repeat*32..];
+        let mut surface=Surface::new(target,stride as u16,rows as u16,64).unwrap_or_else(|_|panic!("bitmap"));
+        bitmap.draw(&mut surface,0,0);
     }
 }

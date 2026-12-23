@@ -480,6 +480,11 @@ pub extern "C" fn orbital_presented() { trace(31,1); }
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn orbital_drawing() { trace(31,2); }
+#[cfg(feature="blitter-ab")]
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn orbital_blits_finished(){trace(31,3);}
+
 
 #[unsafe(no_mangle)]
 #[inline(never)]
@@ -674,6 +679,8 @@ pub fn run() -> Result<(),()> {
         let copy_score=!menu && pages[page^1].screen==game.state as u8+1
             && pages[page^1].score!=game.score;
         draw(video.memory_mut().map_err(|_| ())?,&mut pages[page],&mut cache,&game,table,initials,len,status);
+        #[cfg(feature="blitter-ab")]
+        orbital_blits_finished();
         // If rendering did not cross a field edge, wait for one before
         // present() waits for the next. This caps fast frames at 30 Hz on NTSC.
         if unsafe { core::ptr::read_volatile(0xff03 as *const u8) } & 0x80 == 0 {

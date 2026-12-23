@@ -1,3 +1,4 @@
+#![cfg_attr(all(target_arch="mc6809",feature="generic-blitter"),feature(asm_experimental_arch))]
 #![cfg_attr(target_arch = "mc6809", no_std)]
 
 #[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
@@ -41,3 +42,10 @@ pub extern "C" fn orbital_game_main() -> u16 {
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop { core::hint::spin_loop(); }
 }
+
+#[cfg(all(feature="generic-blitter",feature="sg24"))]
+compile_error!("Orbital blitter A/B currently covers PMODE 3 and PMODE 4 only");
+#[cfg(all(target_arch="mc6809",feature="generic-blitter",not(feature="scores-io")))]
+#[allow(unexpected_cfgs,dead_code)]
+#[path="../../brickstorm/src/bitmap.rs"]
+mod generic_bitmap;

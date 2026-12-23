@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--manifest-path',type=Path,required=True)
     parser.add_argument('--target',choices=['decb','rom','os9'],default='rom')
     parser.add_argument('--release',action='store_true')
+    parser.add_argument('--no-panic-locations',action='store_true',help='omit panic source locations to save target RAM')
     parser.add_argument('--memory-profile',choices=['default','hdbdos-64k'],default='default',help='hdbdos-64k: run with ROM unmapped and use low-RAM firmware gates')
     parser.add_argument('--all-ram',dest='memory_profile',action='store_const',const='hdbdos-64k',help='alias for --memory-profile hdbdos-64k')
     parser.add_argument('--features',action='append',default=[],help='Cargo feature list; may be repeated')
@@ -44,6 +45,7 @@ def main():
              CARGO_HOME=str(ROOT/'.tools/cargo'),CARGO_TARGET_DIR=str(folder/'cargo'),
              RUSTFLAGS='-Zunstable-options --sysroot '+str(ROOT/'build/sysroot')+' -Cpanic=abort -Lnative='+str(folder/'platform'))
     if banked:env['RUSTFLAGS']+=' --cfg coco_all_ram --check-cfg=cfg(coco_all_ram)'
+    if args.no_panic_locations:env['RUSTFLAGS']+=' -Zlocation-detail=none'
     if args.target!='rom':env['COCO_PLATFORM_ARCHIVE']=str(folder/'platform/libcoco_platform.a')
     cmd=[str(ROOT/'.tools/bootstrap/bin/cargo'),'build','-Zjson-target-spec','--offline','--message-format=json',
          '--manifest-path',str(manifest),'--target',str(target),'--config','profile.dev.package.hashbrown.opt-level=2',

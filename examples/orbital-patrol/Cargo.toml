@@ -7,6 +7,8 @@ edition = "2024"
 crate-type = ["staticlib", "rlib"]
 
 [features]
+blitter-ab = []
+generic-blitter = []
 scores-io = []
 pmode4 = []
 sg24 = []
