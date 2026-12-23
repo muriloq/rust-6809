@@ -103,3 +103,10 @@ The packaged-disk benchmark's maximum steady-play sample is 89,630 cycles,
 down from 119,498 (25.0 percent fewer cycles). Emulator video-write guards,
 stable bottom scanlines and BASIC return pass. This sampled scenario still
 exceeds the 30 Hz budget; worst-case performance remains unqualified.
+
+See [BENCHMARK.md](BENCHMARK.md) for the calibrated seven-scenario full-game
+profile and ranked optimization opportunities. It corrects an important tooling
+issue: LLVM merged the old empty timing hooks, invalidating their phase splits.
+The hooks now use distinct volatile stores and the profiler asserts distinct
+addresses. Use that report rather than historical phase attributions above.
+The benchmark feature and fixtures are excluded from the normal playable disk.
