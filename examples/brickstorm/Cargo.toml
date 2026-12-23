@@ -1,0 +1,20 @@
+[package]
+name = "brickstorm"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["rlib", "staticlib"]
+[target.'cfg(target_os="decb")'.dependencies]
+coco-runtime = {path="../../crates/coco-runtime"}
+coco-video = {path="../../crates/coco-video"}
+coco-graphics = {path="../../crates/coco-graphics"}
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+[lints.rust]
+unexpected_cfgs = {level="allow",check-cfg=['cfg(target_os, values("decb"))']}
+[profile.release.package.libm]
+opt-level = 2

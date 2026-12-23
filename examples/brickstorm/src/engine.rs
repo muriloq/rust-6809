@@ -1,0 +1,72 @@
+//! Deterministic fixed-point physical-pixel simulation. No heap or firmware.
+pub const Q:i32=256;
+pub const HP:[u8;8]=[1,1,2,2,3,3,4,4];
+pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
+#[derive(Clone,Copy,Default)]
+pub struct Input {pub left:bool,pub right:bool,pub fire:bool}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum Phase {Ready,Play,Gate(u8),Exit,Over}
+#[derive(Clone,Copy,Default)]
+pub struct Brick {pub kind:u8,pub hp:u8}
+#[derive(Clone,Copy,Default)]
+pub struct Ball {pub x:i32,pub y:i32,pub vx:i32,pub vy:i32,pub live:bool,pub attached:bool}
+#[derive(Clone,Copy,Default)]
+pub struct Drop {pub x:i16,pub y:i16,pub kind:u8,pub live:bool}
+pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
+pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
+pub fn normalize(x:i32,y:i32,speed:i32)->(i32,i32) {let len=sqrt((x*x+y*y)as u32).max(1);let mut a=x*speed/len;let mut b=y*speed/len;let min=speed/6;if a.abs()<min {a=if a<0{-min}else{min};b=sqrt((speed*speed-a*a)as u32)*if b<0{-1}else{1};}if b.abs()<min {b=if b<0{-min}else{min};a=sqrt((speed*speed-b*b)as u32)*if a<0{-1}else{1};}(a,b)}
+pub struct Game {pub board:[Brick;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub tick:u16,fire:bool,loot:u32}
+impl Default for Game {fn default()->Self {Self::new()}}
+impl Game {
+ pub fn new()->Self {let mut g=Self{board:[Brick::default();168],balls:[Ball::default();3],drops:[Drop::default();4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,tick:0,fire:false,loot:0x42524943};g.generate();g.ready();g}
+ pub fn speed(&self)->i32 {let s=(4*Q+(self.level.saturating_sub(1)/8).min(8)as i32*64).min(6*Q);if self.timers[2]>0{s*3/4}else{s}}
+ pub fn add_score(&mut self,n:u32){self.score=(self.score+n).min(999999);}
+ pub fn generate(&mut self){
+  let mut seed=0x42524943u32^self.level.wrapping_mul(0x9e3779b9);let motif=(self.level.wrapping_sub(1)%32)as usize;let tier=((self.level.saturating_sub(1)/8)+1).min(8)as u8;
+  for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=(random(&mut seed)%tier as u32)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};}}
+ }
+ fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
+ fn ready(&mut self){self.phase=Phase::Ready;self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:172*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
+ fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
+ pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}let kind=self.board[i].kind as usize;self.notes|=1<<kind;self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if random(&mut self.loot)%100<CHANCE[kind]as u32 {let roll=random(&mut self.loot)%100;let kind=if roll<25{0}else if roll<45{1}else if roll<70{2}else if roll<80{3}else{4};if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
+ pub fn step(&mut self,input:Input){
+  self.notes=0;self.tick=self.tick.wrapping_add(1);let edge=input.fire&&!self.fire;self.fire=input.fire;
+  match self.phase {Phase::Over=>{if edge{let held=self.fire;*self=Self::new();self.fire=held;}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
+  let old=self.paddle;self.paddle=(self.paddle+4*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
+  for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
+  if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
+  let speed=self.speed();
+  for index in 0..3 {let mut b=self.balls[index];if !b.live{continue}if b.attached {b.x=self.paddle as i32*Q;b.y=172*Q;if edge {b.attached=false;(b.vx,b.vy)=normalize(b.vx,b.vy,speed);self.phase=Phase::Play;}self.balls[index]=b;continue;}
+   let steps=((speed+Q-1)/Q).max(1);let mut hit=[false;168];
+   for sub in 0..steps {let prevx=b.x;let prevy=b.y;b.x+=b.vx/steps;b.y+=b.vy/steps;
+    if b.x<10*Q {b.x=10*Q;b.vx=b.vx.abs();self.notes|=128;}if b.x>246*Q {b.x=246*Q;b.vx= -b.vx.abs();self.notes|=128;}if b.y<18*Q {b.y=18*Q;b.vy=b.vy.abs();self.notes|=128;}
+    let px=(old as i32*Q)+(movement as i32*Q*(sub+1)/steps);let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=nx*nx+ny*ny;
+    if ny<=0&&dist<64*Q*Q {let len=sqrt(dist as u32).max(1);let nx=nx*Q/len;let ny=ny*Q/len;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*8;b.y=180*Q+ny*8;self.notes|=2;if self.timers[0]>0 {b.attached=true;break}}}
+    for r in 0..12 {if b.y+2*Q< (24+r*8)*Q||b.y-2*Q>=(32+r*8)*Q {continue}for c in 0..14 {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c*16)*Q;let top=(24+r*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<4*Q*Q {hit[i]=true;self.damage(i);if prevy+2*Q<=top||prevy-2*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
+    if b.y>196*Q {b.live=false;break}
+   }self.balls[index]=b;
+  }
+  for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if d.y>=174&&d.y<=188&&(d.x-self.paddle).abs()<=self.width/2 {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
+  if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready();}}
+ }
+}
+// Seven-bit, six-row masks: walls, arches, pyramids, corridors and silhouettes.
+pub const MOTIFS:[[u8;6];32]=[
+[127,65,65,65,65,127],[127,65,65,65,65,65],[8,28,62,127,65,65],[127,127,0,127,127,0],
+[8,28,62,127,62,28],[127,62,28,8,28,62],[65,99,119,127,119,99],[127,1,127,64,127,1],
+[28,62,107,127,85,34],[28,62,85,127,127,85],[8,28,62,127,28,54],[34,20,62,85,127,85],
+[127,65,93,85,93,65],[8,8,127,8,28,62],[65,34,20,8,20,34],[85,42,85,42,85,42],
+[127,64,94,82,94,64],[127,1,61,37,61,1],[62,65,73,65,62,8],[8,28,54,99,65,127],
+[65,65,65,65,65,127],[127,8,8,8,8,127],[127,65,65,127,65,65],[62,65,64,64,65,62],
+[127,0,85,0,42,0],[8,20,34,65,34,20],[65,34,127,8,127,34],[127,65,127,65,127,65],
+[28,34,73,85,65,62],[127,73,73,127,73,127],[34,127,85,127,62,20],[8,28,127,62,28,8]];
+#[cfg(test)]mod tests {
+use super::*;
+#[test]fn generation(){let mut g=Game::new();let mut previous=[0;168];for level in 1..=10000 {g.level=level;g.generate();let a=g.board.map(|b|b.hp);assert!(a.iter().any(|&x|x>0));assert_ne!(a,previous);g.generate();assert_eq!(a,g.board.map(|b|b.hp));assert!(g.board.iter().all(|b|b.hp<=HP[b.kind as usize]));previous=a;}for level in [u32::MAX,1000000]{g.level=level;g.generate();assert!(g.board.iter().any(|b|b.hp>0));}}
+#[test]fn ready_edges(){let mut g=Game::new();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
+#[test]fn resistance(){for kind in 0..8 {let mut g=Game::new();g.board[0]=Brick{kind,hp:HP[kind as usize]};for _ in 0..HP[kind as usize]{g.damage(0);}assert_eq!(g.score,HP[kind as usize]as u32*60);}}
+#[test]fn effects(){let mut g=Game::new();for k in [1,2,4]{g.pickup(k);}assert_eq!(g.timers,[900;3]);g.pickup(0);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);g.lives=9;g.pickup(3);assert_eq!(g.score,500);for _ in 0..16 {g.step(Input::default());}assert_eq!(g.width,80);g.timers[0]=1;g.step(Input::default());assert!(g.balls.iter().all(|b|!b.attached));}
+#[test]fn speed_normal(){for x in -10..=10 {for y in -10..=10 {if x==0&&y==0{continue}let(a,b)=normalize(x*Q,y*Q,6*Q);assert!((sqrt((a*a+b*b)as u32)-6*Q).abs()<5);}}}
+#[test]fn gates(){for level in [1,2] {let mut g=Game::new();g.level=level;g.phase=Phase::Gate(0);for _ in 0..120 {g.step(Input::default());if g.level!=level{break}}assert_eq!(g.level,level+1);assert_eq!(g.phase,Phase::Ready);}}
+}
