@@ -1,4 +1,6 @@
-# Brickstorm profile — 2026-12-23
+# Brickstorm baseline profile — 2026-12-23
+
+For the subsequent implementation and comparison, see [OPTIMIZATION-RESULTS.md](OPTIMIZATION-RESULTS.md).
 
 Measured on XRoar, NTSC CoCo 1/2, fixed slow 6809 (~894,886 Hz). The 30 Hz budget is 29,830 cycles. These are full application frames, including keyboard scans, simulation, sound, rendering and busy-wait synchronization.
 

@@ -10,7 +10,7 @@ from std_disk_gate import prepare, release
 from bench_measure import ticks, delta_cycles, monitor, MASTER_HZ
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/brickstorm-profile'
-CASES=[(1,'ready'),(2,'free_flight'),(3,'brick_contacts'),(4,'paddle_contacts'),(5,'three_balls_four_drops_resize'),(6,'stress_plus_eight_note_mix'),(7,'gate_opening')]
+CASES=[(1,'ready'),(2,'free_flight'),(3,'brick_contacts'),(4,'paddle_contacts'),(5,'three_balls_four_drops_resize'),(6,'stress_plus_newest_note'),(7,'gate_opening')]
 def main():
  OUT.mkdir(exist_ok=True);target=OUT/'target';disk=OUT/'probe.dsk';disk.write_bytes(prepare((target/'test.dsk').read_bytes()))
  os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');labels=symbols(target/'program.map');rows=[]
@@ -33,10 +33,13 @@ def main():
    for frame in range(10):
     trace=frame==3 and command in (2,6)
     if trace:monitor(r,'trace 1')
-    a=ticks(r);r.until(labels['brickstorm_simulated']);b=ticks(r);state=r.read(0x4c90,4);r.until(labels['brickstorm_audio_done']);c=ticks(r);r.until(labels['brickstorm_drawn']);d=ticks(r);restored=int.from_bytes(r.read(0x4c94,2),'big')
+    a=ticks(r);r.until(labels['brickstorm_simulated']);b=ticks(r);state=r.read(0x4c90,4);pcm=None
+    if state[2]!=0 or command==6:
+     r.until(labels['brickstorm_pcm_play']);sp=r.registers()['s'];pcm_return=int.from_bytes(r.read(sp,2),'big');pcm_start=ticks(r);r.until(pcm_return);pcm=delta_cycles(pcm_start,ticks(r));assert pcm<=MASTER_HZ/16*.012,'PCM playback exceeded 12 ms'
+    r.until(labels['brickstorm_audio_done']);c=ticks(r);r.until(labels['brickstorm_drawn']);d=ticks(r);restored=int.from_bytes(r.read(0x4c94,2),'big')
     if trace:monitor(r,'trace 0')
     r.until(labels['brickstorm_frame']);e=ticks(r)
-    item={'frame':frame,'simulation':delta_cycles(a,b),'audio':delta_cycles(b,c),'render':delta_cycles(c,d),'sync_and_loop':delta_cycles(d,e),'total':delta_cycles(a,e),'balls':state[0],'drops':state[1],'collision_notes':state[2],'paddle_width':state[3],'restored_bytes':restored}
+    item={'frame':frame,'simulation':delta_cycles(a,b),'audio':delta_cycles(b,c),'render':delta_cycles(c,d),'sync_and_loop':delta_cycles(d,e),'total':delta_cycles(a,e),'balls':state[0],'drops':state[1],'collision_notes':state[2],'paddle_width':state[3],'restored_bytes':restored,'pcm_playback_cycles':pcm}
     samples.append(item)
    r.write(0x4c81,b'\0\0');monitor(r,'input key 81 1');r.until(ret);assert r.registers()['x']==0
   counts=collections.Counter();minimum_sp=initial_sp;instructions=0
@@ -54,6 +57,6 @@ def main():
   summary={k:{'median':statistics.median(s[k]for s in measured),'max':max(s[k]for s in measured)}for k in ['simulation','audio','render','sync_and_loop','total','restored_bytes']}
   row={'name':name,'summary':summary,'samples':samples,'basic_return':'PASS','trace':{'instructions':instructions,'minimum_sp':hex(minimum_sp)if instructions else None,'stack_bytes_below_frame_entry':initial_sp-minimum_sp if instructions else None,'hotspots_by_instruction_count':counts.most_common(12)}};rows.append(row)
   print(name,summary,flush=True)
-  report={'cpu':'6809, NTSC CoCo 1/2, SAM fixed slow','cpu_hz':MASTER_HZ/16,'calibration':'RTS = 5 CPU cycles; 16 event ticks per CPU cycle','budget_30hz':MASTER_HZ/16/30,'instrumentation':'benchmark feature; fixture setup excluded; simulation/render telemetry and marker calls included; trace counts are instructions, not cycle attribution','samples':'10 consecutive frames per fixture, first 2 retained as cold transitions and excluded from steady summaries','binary_bytes':(target/'test.bin').stat().st_size,'disk_sha256':hashlib.sha256((target/'test.dsk').read_bytes()).hexdigest(),'cases':rows}
+  report={'cpu':'6809, NTSC CoCo 1/2, SAM fixed slow','cpu_hz':MASTER_HZ/16,'calibration':'RTS = 5 CPU cycles; 16 event ticks per CPU cycle','budget_30hz':MASTER_HZ/16/30,'audio_policy':'monophonic newest impact; forced fixture selects note 8 instead of mixing eight pitches','instrumentation':'benchmark feature; fixture setup excluded; simulation/render telemetry and marker calls included; trace counts are instructions, not cycle attribution','samples':'10 consecutive frames per fixture, first 2 retained as cold transitions and excluded from steady summaries','binary_bytes':(target/'test.bin').stat().st_size,'disk_sha256':hashlib.sha256((target/'test.dsk').read_bytes()).hexdigest(),'cases':rows}
   (OUT/'benchmark.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

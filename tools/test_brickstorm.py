@@ -12,7 +12,7 @@ def main():
  labels=symbols(out/'target/program.map');report={}
  disk=out/'probe.dsk';disk.write_bytes(prepare((out/'brickstorm.dsk').read_bytes()))
  with CoCo(disk,out/'xroar.log',pseudo_regs=True)as m:
-  r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
+  r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   bottom=r.read(0xe00+188*32,128)
@@ -33,7 +33,7 @@ def main():
     b=data[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
   (out/'ready.ppm').write_bytes(b'P6\n256 192\n255\n'+image)
   monitor(r,'input key 32 1');frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[frame()for _ in range(8)];report['play_frame_cycles']=max(report['play_samples'])
-  monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0
+  monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'
   report['integration']='PASS' if report['basic_return']else 'FAIL'
   report['performance_30hz']='PASS' if max(report['ready_frame_cycles'],report['play_frame_cycles'])<=29830 else 'FAIL'
   report['disk_sha256']=hashlib.sha256((out/'brickstorm.dsk').read_bytes()).hexdigest()

@@ -9,6 +9,7 @@ impl Axis {
 #[derive(Clone,Copy,Default)]
 pub struct Plan {velocity:(i16,i16),steps:u8,x:Axis,y:Axis}
 impl Plan {
+ pub const EMPTY:Self=Self{velocity:(0,0),steps:0,x:Axis{whole:0,remainder:0,sign:0},y:Axis{whole:0,remainder:0,sign:0}};
  pub fn prepare(&mut self,vx:i16,vy:i16,steps:u8) {if self.steps!=steps||self.velocity!=(vx,vy){self.velocity=(vx,vy);self.steps=steps;self.x=Axis::new(vx,steps);self.y=Axis::new(vy,steps);}}
  pub fn step(&self,error:&mut(u8,u8))->(i16,i16){(self.x.advance(&mut error.0,self.steps),self.y.advance(&mut error.1,self.steps))}
 }

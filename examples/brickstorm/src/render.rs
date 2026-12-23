@@ -3,7 +3,7 @@ use crate::engine::*;
 const INK:[u8;8]=[0,5,1,7,3,6,2,4];
 #[derive(Clone,Copy,Default,Debug,PartialEq,Eq)]
 struct Rect{x:i16,y:i16,w:i16,h:i16}
-impl Rect{const EMPTY:Self=Self{x:0,y:0,w:0,h:0};fn new(x:i16,y:i16,w:i16,h:i16)->Self{Self{x,y,w,h}}}
+impl Rect{const EMPTY:Self=Self{x:0,y:0,w:0,h:0};fn new(x:i16,y:i16,w:i16,h:i16)->Self{Self{x,y,w,h}} fn touches(self,b:Self)->bool{self.w>0&&self.h>0&&b.w>0&&b.h>0&&(self.x&!7)<((b.x+b.w+7)&!7)&&((self.x+self.w+7)&!7)>(b.x&!7)&&self.y<b.y+b.h&&self.y+self.h>b.y}}
 pub struct Page{revision:u16,old:[u8;168],objects:[Rect;8],hud:(u32,u32,u8,u8),phase:Phase,level:u32,initialized:bool,pub restored_bytes:u16}
 impl Default for Page{fn default()->Self{Self::new()}}
 impl Page{
@@ -15,20 +15,30 @@ impl Page{
  for(i,d)in g.drops.iter().enumerate(){if d.live{objects[i+4]=Rect::new(d.x-4,d.y,12,10);}}
  let effects=(g.timers[0]>0)as u8|((g.timers[1]>0)as u8)<<1|((g.timers[2]>0)as u8)<<2;
  let hud=(g.score,g.level,g.lives,effects);
- if self.initialized&&self.level==g.level&&self.revision==g.revision&&self.hud==hud&&same_label(self.phase,g.phase)&&self.objects==objects{return}
- if !self.initialized||g.level!=self.level {
- self.restore(g,bytes,Rect::new(0,0,256,192));
+ if self.initialized&&self.level==g.level&&self.revision==g.revision&&self.hud==hud&&same_label(self.phase,g.phase)&&gate(self.phase)==gate(g.phase)&&self.objects==objects{return}
+ let full=!self.initialized||g.level!=self.level;let dense=objects[0]!=self.objects[0]||objects[2].w!=0||objects[3].w!=0||objects[5].w!=0||objects[6].w!=0||objects[7].w!=0;let mut repaint=if dense{255u8}else{0u8};let mut overlaps=[0u8;8];if !dense{for i in 0..8{if objects[i].w==0{continue}for j in i+1..8{if objects[j].w!=0&&objects[i].touches(objects[j]){overlaps[i]|=1<<j;overlaps[j]|=1<<i;}}}}
+ if full {repaint=255;
+ bytes.fill(128);self.restored_bytes=6144;
+ for y in 16..192{bytes[y*32]=background(g,0,y as i16);bytes[y*32+31]=background(g,31,y as i16);}
+ for y in 16..20{for pair in 1..31{bytes[y*32+pair]=background(g,pair as i16,y as i16);}}
+ for i in 0..168{draw_brick(g,i,bytes);}
  }else{
- for i in 0..8 {if self.objects[i]!=objects[i]{self.restore(g,bytes,self.objects[i]);self.restore(g,bytes,objects[i]);}}
- if self.revision!=g.revision {for i in 0..168 {if self.old[i]!=brick_code(g,i){self.restore(g,bytes,Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8));}}}
- if hud!=self.hud {self.restore(g,bytes,Rect::new(0,0,256,10));}
- if !same_label(self.phase,g.phase) {self.restore(g,bytes,Rect::new(40,132,176,22));self.restore(g,bytes,Rect::new(0,174,8,12));self.restore(g,bytes,Rect::new(248,174,8,12));}
+ for i in 0..8 {if self.objects[i]!=objects[i]{repaint|=1<<i;if !dense{for j in 0..8{if objects[j].touches(self.objects[i])||overlaps[i]&(1<<j)!=0{repaint|=1<<j;}}}self.restore(g,bytes,self.objects[i]);self.restore(g,bytes,objects[i]);}}
+ if self.revision!=g.revision {for i in 0..168 {if self.old[i]!=brick_code(g,i){let r=Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8);if !dense{for j in 0..8{if objects[j].touches(r){repaint|=1<<j;}}}draw_brick(g,i,bytes);self.restored_bytes+=16;}}}
+ if g.score!=self.hud.0{self.restore(g,bytes,Rect::new(0,0,96,10));}
+ if g.lives!=self.hud.2{self.restore(g,bytes,Rect::new(104,0,16,10));}
+ if g.level!=self.hud.1{self.restore(g,bytes,Rect::new(128,0,64,10));}
+ if effects!=self.hud.3{self.restore(g,bytes,Rect::new(208,0,48,10));}
+ if !same_label(self.phase,g.phase){let r=Rect::new(40,132,176,22);if !dense{for j in 0..8{if objects[j].touches(r){repaint|=1<<j;}}}self.restore(g,bytes,r);}
+ if gate(self.phase)!=gate(g.phase){self.restore(g,bytes,Rect::new(0,174,8,12));self.restore(g,bytes,Rect::new(248,174,8,12));for j in 0..8{if objects[j].x<8||objects[j].x+objects[j].w>248{repaint|=1<<j;}}}
  }
- // All moving objects are redrawn, including unchanged objects crossed by a restore.
- paddle(bytes,g.paddle,g.width);
- for b in &g.balls{if b.live{let r=ball_rect(b);for y in r.y..r.y+4{dot(bytes,r.x,y,5);}}}
- for d in &g.drops{if d.live{text(bytes,d.x-4,d.y,&[b"MCLES"[d.kind as usize]],[7,6,1,5,2][d.kind as usize]);}}
- if !self.initialized||hud!=self.hud {text(bytes,0,0,&number(g.score),5);text(bytes,104,0,&[b'0'+g.lives],6);text(bytes,128,0,&number(g.level),2);for(i,c)in b"CLS".iter().enumerate(){if effects&(1<<i)!=0{text(bytes,208+i as i16*16,0,&[*c],6);}}}
+ // Close overlapping color-pair dependencies before repainting in stable order.
+ if !dense{loop{let old=repaint;for i in 0..8{if repaint&(1<<i)!=0{repaint|=overlaps[i];}}if old==repaint{break}}}
+
+ if repaint&1!=0{paddle(bytes,g.paddle,g.width);}
+ for(i,b)in g.balls.iter().enumerate(){if b.live&&repaint&(1<<(i+1))!=0{let r=ball_rect(b);for y in r.y..r.y+4{dot(bytes,r.x,y,5);}}}
+ for(i,d)in g.drops.iter().enumerate(){if d.live&&repaint&(1<<(i+4))!=0{text(bytes,d.x-4,d.y,&[b"MCLES"[d.kind as usize]],[7,6,1,5,2][d.kind as usize]);}}
+ if full||g.score!=self.hud.0{text(bytes,0,0,&number(g.score),5);}if full||g.lives!=self.hud.2{text(bytes,104,0,&[b'0'+g.lives],6);}if full||g.level!=self.hud.1{text(bytes,128,0,&number(g.level)[2..],2);}if full||effects!=self.hud.3||g.level!=self.hud.1{for(i,c)in b"CLS".iter().enumerate(){if effects&(1<<i)!=0{text(bytes,208+i as i16*16,0,&[*c],6);}}}
  // Labels can be crossed by balls and drops, so reapply their sparse pixels.
  if matches!(g.phase,Phase::Stage(_)){text(bytes,88,132,b"STAGE",5);let digits=number(g.level);let start=digits.iter().position(|&d|d!=b'0').unwrap_or(5);text(bytes,128-(6-start)as i16*8,144,&digits[start..],5);}
  if g.phase==Phase::Ready{text(bytes,88,132,b"READY",5);text(bytes,48,144,b"PLAYER ONE",5);}
@@ -39,17 +49,31 @@ impl Page{
  fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){if r.w<=0||r.h<=0{return}let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);for y in r.y.max(0)..(r.y+r.h).min(192){if x0>=1&&x1<=31&&y>=120 {let start=y as usize*32+x0 as usize;let end=y as usize*32+x1 as usize;b[start..end].fill(128);self.restored_bytes+=(x1-x0)as u16;}else{for x in x0..x1{b[y as usize*32+x as usize]=background(g,x,y);self.restored_bytes+=1;}}}}
 }
 // One SG24 column, exactly four scanlines, independent of the center's subpixel phase.
-fn same_label(a:Phase,b:Phase)->bool{a==b||matches!((a,b),(Phase::Stage(_),Phase::Stage(_)))}
-fn ball_rect(b:&Ball)->Rect{Rect::new((((b.x/Q)as i16-2)/4)*4,(b.y/Q)as i16-2,4,4)}
+fn same_label(a:Phase,b:Phase)->bool{a==b||matches!((a,b),(Phase::Stage(_),Phase::Stage(_))|(Phase::Gate(_),Phase::Gate(_)))}
+fn gate(p:Phase)->u8{match p{Phase::Gate(n)=>n/2,Phase::Exit=>12,_=>0}}
+fn ball_rect(b:&Ball)->Rect{
+ // Live ball coordinates are bounded to 0..256 physical pixels. Q8 integer
+ // parts are byte 2, avoiding signed 32-bit divides/shifts on the 6809.
+ let x=b.x.to_be_bytes()[2]as i16;let y=b.y.to_be_bytes()[2]as i16;
+ Rect::new(((x-2)>>2)<<2,y-2,4,4)
+}
 fn brick_code(g:&Game,i:usize)->u8{g.board[i].kind<<4|g.board[i].hp|if g.bonus[i]!=0{128}else{0}}
+
+const fn mods(n:u8)->[u8;256]{let mut a=[0;256];let mut i=0;while i<256{a[i]=(i%n as usize)as u8;i+=1;}a}
+const MOD5:[u8;256]=mods(5);const MOD7:[u8;256]=mods(7);
+const fn templates()->[[[u8;7];5];8]{let mut a=[[[0;7];5];8];let mut ink=0;while ink<8{let mut damage=0;while damage<5{let mut phase=0;while phase<7{a[ink][damage][phase]=0x80|((ink as u8)<<4)|if phase<damage{0}else{10}|if (phase+1)%7<damage{0}else{5};phase+=1;}damage+=1;}ink+=1;}a}
+const BRICK:[[[u8;7];5];8]=templates();
+fn draw_brick(g:&Game,i:usize,b:&mut[u8]){let brick=g.board[i];let top=24+(i/14)*8;let pair=2+(i%14)*2;let damage=if brick.hp==0{0}else{(HP[brick.kind as usize]-brick.hp)as usize};for y in top..top+8{let ink=if g.bonus[i]!=0{y&7}else{INK[brick.kind as usize]as usize};for x in pair..pair+2{b[y*32+x]=if brick.hp==0||(y&7==7&&g.bonus[i]==0){128}else{BRICK[ink][damage][MOD7[x*2+y]as usize]};}}}
+
 fn background(g:&Game,pair:i16,y:i16)->u8{
  if (16..20).contains(&y)||(y>=16&&(pair==0||pair==31)){
  let gate=match g.phase{Phase::Gate(n)=>n as i16/2,Phase::Exit=>12,_=>0};
  if y>=174&&y<174+gate&&((g.level&1==1&&pair==31)||(g.level&1==0&&pair==0)){return 128}
- let phase=(pair*2+y)%5;return 0xc0|if phase==0{0}else{10}|if phase==4{0}else{5};
+ let phase=MOD5[(pair*2+y)as usize];return 0xc0|if phase==0{0}else{10}|if phase==4{0}else{5};
  }
  if (24..120).contains(&y)&&(2..30).contains(&pair){
- let i=((y-24)/8*14+(pair-2)/2)as usize;let b=g.board[i];let bonus=g.bonus[i]!=0;if b.hp!=0&&(y%8!=7||bonus) {let damage=HP[b.kind as usize]-b.hp;let phase=(pair*2+y)%7;return 0x80|((if bonus{(y&7)as u8}else{INK[b.kind as usize]})<<4)|if phase<damage as i16{0}else{10}|if (phase+1)%7<damage as i16{0}else{5};}}
+ let i=(((y as u16-24)>>3)*14+((pair as u16-2)>>1))as usize;let b=g.board[i];let bonus=g.bonus[i]!=0;if b.hp!=0&&(y%8!=7||bonus){let damage=HP[b.kind as usize]-b.hp;let ink=if bonus{(y&7)as usize}else{INK[b.kind as usize]as usize};return BRICK[ink][damage as usize][MOD7[(pair*2+y)as usize]as usize];}}
+
  128
 }
 fn dot(b:&mut[u8],x:i16,y:i16,color:u8){if !(0..256).contains(&x)||!(0..192).contains(&y){return}let off=y as usize*32+(x/8)as usize;let mask=if x&4==0{10}else{5};b[off]=0x80|((color-1)<<4)|(b[off]&15)|mask;}
@@ -67,16 +91,19 @@ fn paddle(b:&mut[u8],x:i16,width:i16){for(row,radius)in CAPSULE.iter().enumerate
 fn text(b:&mut[u8],x:i16,y:i16,s:&[u8],color:u8){for(i,&c)in s.iter().enumerate(){let glyph=glyph(c);for(row,&bits)in glyph.iter().enumerate(){for col in 0..3{if bits&(4>>col)!=0{dot(b,x+i as i16*16+col*4,y+row as i16*2,color);dot(b,x+i as i16*16+col*4,y+row as i16*2+1,color);}}}}}
 fn glyph(c:u8)->[u8;5] {match c {
 b'A'=>[2,5,7,5,5],b'B'=>[6,5,6,5,6],b'C'=>[3,4,4,4,3],b'D'=>[6,5,5,5,6],b'E'=>[7,4,6,4,7],b'F'=>[7,4,6,4,4],b'G'=>[3,4,5,5,3],b'H'=>[5,5,7,5,5],b'I'=>[7,2,2,2,7],b'K'=>[5,5,6,5,5],b'L'=>[4,4,4,4,7],b'M'=>[5,7,7,5,5],b'N'=>[5,7,7,7,5],b'O'=>[2,5,5,5,2],b'P'=>[6,5,6,4,4],b'R'=>[6,5,6,5,5],b'S'=>[3,4,2,1,6],b'T'=>[7,2,2,2,2],b'U'=>[5,5,5,5,7],b'V'=>[5,5,5,5,2],b'Y'=>[5,5,2,2,2],b'0'=>[7,5,5,5,7],b'1'=>[2,6,2,2,7],b'2'=>[6,1,7,4,7],b'3'=>[6,1,3,1,6],b'4'=>[5,5,7,1,1],b'5'=>[7,4,6,1,6],b'6'=>[3,4,7,5,7],b'7'=>[7,1,2,2,2],b'8'=>[7,5,7,5,7],b'9'=>[7,5,7,1,6],_=>[0;5]}}
-fn number(mut n:u32)->[u8;6] {let mut out=[b'0';6];for d in out.iter_mut().rev(){*d+= (n%10)as u8;n/=10;}out}
+fn number(mut n:u32)->[u8;6]{if n>=1_000_000{n%=1_000_000;}let mut out=[b'0';6];for(i,power)in [100000,10000,1000,100,10,1].into_iter().enumerate(){while n>=power{n-=power;out[i]+=1;}}out}
 #[cfg(test)]mod tests{
 use super::*;
 fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
-#[test]fn alternating_pages_match_full_redraw(){let mut g=Game::new();let mut pages=[Page::new(),Page::new()];let mut buffers=[[0;6144];2];for tick in 0..240 {if tick==2{g.pickup(0)}if tick==5{g.pickup(2)}if tick==9{g.damage(0)}if tick==15{g.pickup(1)}if tick==30{g.phase=Phase::Gate(0)}if tick==90{g.phase=Phase::Over}g.step(Input{left:tick%20<10,right:tick%20>=10,fire:tick==1});let i=tick%2;pages[i].draw(&g,&mut buffers[i]);assert_eq!(buffers[i],full(&g),"frame {tick}");assert!(buffers[i].iter().all(|b|b&128!=0&&(b&3)==((b>>2)&3)));}}
+#[test]fn alternating_pages_match_full_redraw(){let mut g=Game::new();let mut pages=[Page::new(),Page::new()];let mut buffers=[[0;6144];2];for tick in 0..240 {if tick==2{g.pickup(0)}if tick==5{g.pickup(2)}if tick==9{g.damage(0)}if tick==15{g.pickup(1)}if tick==30{g.phase=Phase::Gate(0)}if tick==90{g.phase=Phase::Over}g.step(Input{left:tick%20<10,right:tick%20>=10,fire:tick==1});let i=tick%2;pages[i].draw(&g,&mut buffers[i]);let expected=full(&g);assert!(buffers[i]==expected,"frame {tick} first difference {:?}",buffers[i].iter().zip(expected.iter()).position(|(a,b)|a!=b));assert!(buffers[i].iter().all(|b|b&128!=0&&(b&3)==((b>>2)&3)));}}
 #[test]fn stationary_frame_restores_nothing(){let g=Game::new();let mut p=Page::new();let mut b=[0;6144];p.draw(&g,&mut b);p.draw(&g,&mut b);assert_eq!(p.restored_bytes,0);}
 #[test]fn damage_both_pages(){let mut g=Game::new();let mut p=[Page::new(),Page::new()];let mut b=[[0;6144];2];for i in 0..2{p[i].draw(&g,&mut b[i]);}for i in 0..168 {g.damage(i);}for i in 0..2{p[i].draw(&g,&mut b[i]);assert_eq!(b[i],full(&g));}}
 #[test]fn ball_is_one_column_four_scanlines_at_every_phase(){for x in 16*Q..24*Q {let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);let mut pixels=[128;6144];for y in r.y..r.y+4{dot(&mut pixels,r.x,y,5);}let mut count=0;for y in 0..192{for col in 0..64{let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;if on{count+=1;assert!((r.y..r.y+4).contains(&(y as i16)));assert_eq!(col as i16,r.x/4);}}}assert_eq!(count,4);}}
 #[test]fn paddle_has_no_single_pixel_tips(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,152]{assert_eq!(b[180*32+x/8]&if x&4==0{10}else{5},0);}assert_ne!(b[180*32+108/8]&5,0);}
 
 #[test]fn rainbow_bonus_has_eight_distinct_scanline_colors(){let mut g=Game::new();g.board[0]=Brick{kind:0,hp:1};g.bonus[0]=1;let b=full(&g);let mut colors=0u16;for y in 24..32 {let v=b[y*32+2];assert_ne!(v&15,0);colors|=1<<((v>>4)&7);}assert_eq!(colors,255);}
+
+#[test]fn templates_match_independent_sg24_reference(){let mut g=Game::new();for kind in 0..8{for hp in 1..=HP[kind as usize]{for bonus in [0,1]{g.board[0]=Brick{kind,hp};g.bonus[0]=bonus;let image=full(&g);for y in 24..32{for x in 2..4{let damage=HP[kind as usize]-hp;let phase=(x*2+y)%7;let ink=if bonus!=0{(y%8)as u8}else{[0,5,1,7,3,6,2,4][kind as usize]};let expected=if y%8==7&&bonus==0{128}else{0x80|(ink<<4)|if phase<damage as usize{0}else{10}|if (phase+1)%7<damage as usize{0}else{5}};assert_eq!(image[y*32+x],expected);}}}}}}
+#[test]fn overlapping_objects_match_fresh_pages(){let mut g=Game::new();g.phase=Phase::Play;let mut pages=[Page::new(),Page::new()];let mut b=[[0;6144];2];for t in 0..100{g.width=if t%12<6{48}else{80};g.paddle=128+(t%5)as i16*4;g.score=t as u32*10;for i in 0..3{g.balls[i]=Ball{x:(110+(t+i)%20)as i32*Q,y:(172+(t+i)%10)as i32*Q,vx:Q,vy:-Q,live:true,attached:false};}for i in 0..4{g.drops[i]=Drop{x:112+((t+i)%20)as i16,y:170+((t+i)%5)as i16,kind:i as u8,live:true};}let p=t%2;pages[p].draw(&g,&mut b[p]);let expected=full(&g);assert!(b[p]==expected,"overlap frame {t}");}}
 
 }

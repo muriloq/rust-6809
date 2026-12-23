@@ -1,5 +1,10 @@
-//! Bounded 48-sample bell mixer; duplicate notes coalesce in the event bitset.
+//! Monophonic bells: select the newest impact's precomputed waveform.
 const STEP:[u16;8]=[8573,9624,10802,11444,12846,14419,16185,17146];
-fn triangle(p:u16)->i16 {let a=(p>>10)as i16;if a<32{a-16}else{47-a}}
-pub fn mix(notes:u8)->[u8;48] {let mut out=[32;48];let count=notes.count_ones().max(1)as i16;for (i,s)in out.iter_mut().enumerate(){let mut v=0i16;for (n,step)in STEP.iter().enumerate(){if notes&(1<<n)!=0 {let p=step.wrapping_mul(i as u16);v+=triangle(p)+triangle(p.wrapping_mul(7)/5)/3;}}*s=(32+v*(48-i as i16)/48/count).clamp(0,63)as u8;}out}
-#[cfg(test)]mod tests {use super::*;#[test]fn notes(){for n in 0..8{let a=mix(1<<n);assert!(a.iter().all(|&x|x<64));assert_ne!(a,mix(0));if n>0{assert_ne!(a,mix(1<<(n-1)));}}}}
+const fn triangle(p:u16)->i16{let a=(p>>10)as i16;if a<32{a-16}else{47-a}}
+const fn waves()->[[u8;48];8]{let mut out=[[32;48];8];let mut n=0;while n<8{let mut i=0;while i<48{let p=STEP[n].wrapping_mul(i as u16);let v=triangle(p)+triangle(p.wrapping_mul(7)/5)/3;out[n][i]=(32+v*(48-i as i16)/48)as u8;i+=1;}n+=1;}out}
+const WAVES:[[u8;48];8]=waves();
+/// Notes are 1..=8; zero means silence and is handled by the caller.
+pub fn samples(note:u8)->&'static [u8;48]{&WAVES[(note-1)as usize]}
+#[cfg(test)]mod tests{use super::*;
+#[test]fn all_notes_match_reference_exactly(){for n in 0..8{for i in 0..48{let p=STEP[n].wrapping_mul(i as u16);let v=triangle(p)+triangle(p.wrapping_mul(7)/5)/3;assert_eq!(samples(n as u8+1)[i],(32+v*(48-i as i16)/48)as u8);assert!(samples(n as u8+1)[i]<64);}if n>0{assert_ne!(samples(n as u8+1),samples(n as u8));}}}
+}
