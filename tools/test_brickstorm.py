@@ -16,7 +16,7 @@ def main():
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   def frame():
-   t=ticks(r);r.until(labels['brickstorm_frame']);return delta_cycles(t,ticks(r))
+   t=ticks(r);r.until(labels['brickstorm_simulated']);sim=ticks(r);r.until(labels['brickstorm_drawn']);draw=ticks(r);r.until(labels['brickstorm_frame']);end=ticks(r);report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)});return delta_cycles(t,end)
   report['ready_frame_cycles']=frame()
   data=r.read(0xe00,6144);assert all(v&128 for v in data)
   # Independent SG24 decoding to a portable screenshot.
@@ -26,10 +26,14 @@ def main():
    for x in range(256):
     b=data[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
   (out/'ready.ppm').write_bytes(b'P6\n256 192\n255\n'+image)
-  monitor(r,'input key 32 1');frame();monitor(r,'input reset');report['play_frame_cycles']=frame()
+  monitor(r,'input key 32 1');frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[frame()for _ in range(8)];report['play_frame_cycles']=max(report['play_samples'])
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0
   report['integration']='PASS' if report['basic_return']else 'FAIL'
   report['performance_30hz']='PASS' if max(report['ready_frame_cycles'],report['play_frame_cycles'])<=29830 else 'FAIL'
   report['disk_sha256']=hashlib.sha256((out/'brickstorm.dsk').read_bytes()).hexdigest()
+ for name in ['verification.json','manifest.json']:
+  path=out/name
+  if path.exists():
+   record=json.loads(path.read_text());v=record.get('verification',record);v['emulator']=report['integration'];v['performance_30hz']=report['performance_30hz'];path.write_text(json.dumps(record,indent=2)+'\n')
  (out/'emulator-verification.json').write_text(json.dumps(report,indent=2)+'\n');print(report)
 if __name__=='__main__':main()

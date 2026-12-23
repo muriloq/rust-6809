@@ -11,7 +11,7 @@ Browser instructions are in `build/brickstorm/browser/index.html`.
 
 Implemented: fixed-point engine, resistance/scoring, independent layout and
 loot PRNG state, 32 masks, five pickups, timers, multiball, smooth width changes,
-ready/game-over/gate lifecycle, SG24 rendering with per-page row restoration,
+ready/game-over/gate lifecycle, SG24 rendering with per-page dirty rectangles,
 scoped DAC access and a bounded bell mixer. No heap or third framebuffer.
 
 Acceptance is incomplete. Do not describe this development build as a finished
@@ -30,10 +30,42 @@ Acceptance is incomplete. Do not describe this development build as a finished
 Host generation tests cover levels 1 through 10,000 and large level numbers.
 Physical hardware remains unverified.
 
-The first XRoar integration run boots the packaged disk, verifies initial video
-page agreement, captures `ready.ppm`, advances ready/play frames, and returns
-successfully through Q. Measured ready/play frame costs are 61,032,687 and
-43,443,014 slow CPU cycles respectively, failing the approximately 29,830-cycle
-30 Hz budget by a wide margin. This is a known blocking performance failure,
-not a qualified playable release. The target compiler emits especially costly
-code for the per-pixel scene queries and wide arithmetic; both need redesign.
+The current XRoar integration run boots the packaged disk, verifies initial
+video page agreement, captures `ready.ppm`, advances ready/play frames, and
+returns successfully through Q. Sixteen host tests pass, including comparisons
+of alternating dirty pages with a fresh full render across 240 lifecycle ticks.
+
+Rendering keeps independent previous object bounds, brick revisions, HUD and
+phase state for each of the two existing 6,144-byte pages. It restores complete
+SG24 bytes in old/new object rectangles, damaged brick slots and changed HUD,
+label or gate regions. No full-screen copy or third framebuffer is used. An
+unchanged page skips rendering. Blank playfield rectangles and capsule paddle
+scanlines use byte spans; radius-six extents are a constant table.
+
+`src/motion.rs` contains generated 32-direction first-quadrant velocities for
+nine stage speeds and their slow variants, plus radius-eight capsule-contact
+normals. Signs and swapped axes cover all quadrants; minimum velocity components
+prevent axis-aligned trajectories. Regenerate with
+`python3 tools/generate_brickstorm_tables.py`. Float arithmetic is confined to
+the host generator and tests. Ordinary reflections preserve velocity magnitude;
+launches, speed changes and paddle responses select table velocities. Movement
+increments are calculated once per ball and refreshed only after reflection.
+Brick collision broad phase visits only nearby cells, and paddle interpolation
+runs only within its possible contact band.
+
+Latest packaged-disk measurements (slow 6809 cycles):
+
+| Sample | Cycles |
+| --- | ---: |
+| Ready frame | 35,005 |
+| Ready-to-play second-page transition | 194,141 |
+| Steady play, maximum of eight sampled frames | 119,493 |
+| Typical steady simulation | 50,249–50,668 |
+| Typical steady rendering/audio | 43,547–45,397 |
+
+The previous implementation measured 43–61 million cycles around ready/launch.
+Those older samples included transitions; the new report distinguishes them
+from steady play. Despite the improvement, the approximately 29,830-cycle 30 Hz
+budget is still exceeded. Worst-case three-ball/four-drop performance, collision
+audio and browser acceptance remain unqualified. See
+`build/brickstorm/emulator-verification.json` for samples tied to the disk hash.
