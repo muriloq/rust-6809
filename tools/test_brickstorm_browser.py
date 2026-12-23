@@ -76,7 +76,12 @@ def main():
         ready = ram[0xe00:0x3e00]
         canvas.focus()
         page.keyboard.press('Space', delay=150)
-        page.wait_for_timeout(600)
+        # The complete launch phrase plays before the first ball movement.
+        page.wait_for_function(f"""() => {{
+            const ram = ({SNAPSHOT})();
+            return [0xe00, 0x2600].every(base =>
+                !(ram[base+166*32+15] & 4) && !(ram[base+166*32+16] & 8));
+        }}""", polling=200, timeout=10000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
         canvas.screenshot(path=out/'browser-playing.png')
         page.keyboard.press('q', delay=400)

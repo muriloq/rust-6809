@@ -102,3 +102,42 @@ pcm_delay:
  puls u,pc
 .section .data.brickstorm_pcm,"aw",@progbits
 pcm_low: .byte 0
+
+/* Eight-step triangle for the round-start phrase. X points at
+ * [sample delay, period count high, period count low]. No synthesis or mixing
+ * runs in Rust; IRQ stays enabled and the caller owns the scoped DAC guard.
+ * Each period takes 322 + 40 * delay CPU cycles, excluding field IRQs. */
+.section .text.brickstorm_round_tone,"ax",@progbits
+.globl brickstorm_round_tone
+brickstorm_round_tone:
+ pshs y,u
+ ldb ,x+
+ stb round_delay,pc
+ ldu ,x
+ lda $ff20
+ anda #3
+ sta pcm_low,pc
+round_period:
+ leax round_triangle,pc
+ ldy #8
+round_sample:
+ lda ,x+
+ ora pcm_low,pc
+ sta $ff20
+ ldb round_delay,pc
+round_wait:
+ decb
+ bne round_wait
+ leay -1,y
+ bne round_sample
+ leau -1,u
+ cmpu #0
+ bne round_period
+ lda #128
+ ora pcm_low,pc
+ sta $ff20
+ puls y,u,pc
+round_triangle:
+ .byte 0,64,128,192,252,192,128,64
+.section .data.brickstorm_round_tone,"aw",@progbits
+round_delay: .byte 0

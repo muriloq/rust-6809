@@ -1,6 +1,6 @@
 use crate::{engine::*,render::Page};
 use coco_runtime::hardware::Hardware;
-unsafe extern "C"{fn brickstorm_pcm_play(samples:*const u8);}
+unsafe extern "C"{fn brickstorm_pcm_play(samples:*const u8);fn brickstorm_round_tone(parameters:*const u8);}
 use coco_video::{hdb::{HdbDisplay,VideoState,Machine},DisplayConfig,VideoMemory};
 #[unsafe(no_mangle)]
 pub extern "C" fn coco_main()->u16 {
@@ -58,7 +58,9 @@ fn run()->Result<(),()> {
   let input=Input{left:k[2]&8!=0||k[5]&8!=0,right:k[0]&8!=0||k[6]&8!=0,fire:k[7]&8!=0||unsafe{core::ptr::read_volatile(0xff00 as *const u8)}&1==0};
   #[cfg(feature="benchmark")]
   let input=Input{right:input.right||unsafe{core::ptr::read_volatile(0x4c82 as *const u8)}!=0,..input};
+  let ready=g.phase==Phase::Ready;
   g.step(input);
+  let round_started=ready&&g.phase==Phase::Play;
   #[cfg(feature="benchmark")]
   unsafe{let p=0x4c90 as *mut u8;core::ptr::write_volatile(p,g.balls.iter().filter(|b|b.live).count()as u8);core::ptr::write_volatile(p.add(1),g.drops.iter().filter(|d|d.live).count()as u8);core::ptr::write_volatile(p.add(2),g.notes);core::ptr::write_volatile(p.add(3),g.width as u8);}
 
@@ -66,7 +68,11 @@ fn run()->Result<(),()> {
   let notes=if k[4]&4!=0 {((g.tick/15)%8)as u8+1}else{g.last_note}; // T: color-note test
   #[cfg(feature="benchmark")]
   let notes=if unsafe{core::ptr::read_volatile(0x4c81 as *const u8)}!=0{8}else{notes};
-  if notes!=0 {let samples=crate::audio::samples(notes);let _dac=hw.audio();unsafe{brickstorm_pcm_play(samples.as_ptr());}}
+  if round_started||notes!=0 {
+   let _dac=hw.audio();
+   if round_started {for tone in &crate::audio::ROUND_START {unsafe{brickstorm_round_tone(tone.as_ptr());}}}
+   else {unsafe{brickstorm_pcm_play(crate::audio::samples(notes).as_ptr());}}
+  }
 
   #[cfg(feature="benchmark")]
   brickstorm_audio_done();

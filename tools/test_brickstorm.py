@@ -6,7 +6,7 @@ from coco import CoCo
 from smoke import symbols
 from std_disk_gate import prepare,release
 from ebdt_disk import read_files,disk_image
-from bench_measure import monitor,ticks,delta_cycles
+from bench_measure import monitor,ticks,delta_cycles,MASTER_HZ
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  out=ROOT/'build/brickstorm';os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
@@ -19,8 +19,44 @@ def main():
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   bottom=r.read(0xe00+188*32,128)
-  def frame():
-   t=ticks(r);assert r.command('Z2,e00,3000')=='OK';r.until(labels['brickstorm_simulated']);sim=ticks(r);r.command('z2,e00,3000');front=((r.registers()['sam']>>3)&127)*512;assert r.command(f'Z2,{front:x},1800')=='OK';r.until(labels['brickstorm_drawn']);draw=ticks(r);r.command(f'z2,{front:x},1800');assert r.read(0xe00+188*32,128)==bottom;assert r.read(0x2600+188*32,128)==bottom;r.until(labels['brickstorm_frame']);end=ticks(r);report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)});return delta_cycles(t,end)
+  def frame(round_start=False):
+   t=ticks(r);assert r.command('Z2,e00,3000')=='OK'
+   r.until(labels['brickstorm_simulated']);sim=ticks(r);r.command('z2,e00,3000')
+   front=((r.registers()['sam']>>3)&127)*512;assert r.command(f'Z2,{front:x},1800')=='OK'
+   if round_start:
+    phrase=[];fields_before=int.from_bytes(r.read(labels['brickstorm_fields'],2),'big')
+    for index,(name,hz)in enumerate([('D5',587.3295),('E5',659.2551),('C5',523.2511),('C4',261.6256),('G4',391.9954)]):
+     r.until(labels['brickstorm_round_tone']);registers=r.registers()
+     parameters=r.read(registers['x'],3);periods=int.from_bytes(parameters[1:],'big')
+     tone_return=int.from_bytes(r.read(registers['s'],2),'big');tone_start=ticks(r)
+     if index==0:
+      assert r.command('Z2,ff20,1')=='OK'
+      values=[]
+      for _ in range(16):
+       assert r.command('c').startswith(('S05','T05'))
+       values.append(r.read(0xff20,1)[0]&252)
+      assert r.command('z2,ff20,1')=='OK'
+      assert values==[0,64,128,192,252,192,128,64]*2,values
+      report['round_start_triangle_dac']='PASS'
+     r.until(tone_return);cycles=delta_cycles(tone_start,ticks(r))
+     seconds=cycles/(MASTER_HZ/16);measured_hz=periods/seconds
+     phrase.append(dict(note=name,hz=measured_hz,duration_seconds=seconds))
+     assert abs(measured_hz/hz-1)<.02,(name,measured_hz,hz)
+    assert abs(phrase[2]['hz']/phrase[3]['hz']-2)<.04,phrase
+    assert all(.16<note['duration_seconds']<.20 for note in phrase[:3]),phrase
+    assert .22<phrase[3]['duration_seconds']<.26 and .40<phrase[4]['duration_seconds']<.44,phrase
+    fields=(int.from_bytes(r.read(labels['brickstorm_fields'],2),'big')-fields_before)&65535
+    assert 68<=fields<=76,fields
+    report['round_start_fields']=fields;report['round_start_phrase']=phrase
+   # Every other frame must skip the phrase, including a held Space key.
+   r.breakpoint(labels['brickstorm_round_tone'])
+   try:r.until(labels['brickstorm_drawn'])
+   finally:r.breakpoint(labels['brickstorm_round_tone'],False)
+   draw=ticks(r);r.command(f'z2,{front:x},1800')
+   assert r.read(0xe00+188*32,128)==bottom;assert r.read(0x2600+188*32,128)==bottom
+   r.until(labels['brickstorm_frame']);end=ticks(r)
+   report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)})
+   return delta_cycles(t,end)
   report['stage_frame_cycles']=frame()
   for _ in range(30):frame()
   report['simulation_video_write_guard']='PASS'
@@ -66,7 +102,7 @@ def main():
    for x in range(256):
     b=data[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
   (out/'ready.ppm').write_bytes(b'P6\n256 192\n255\n'+image)
-  monitor(r,'input key 32 1');frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
+  monitor(r,'input key 32 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
   for _ in range(8):
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)

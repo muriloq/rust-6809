@@ -16,6 +16,9 @@ the shipped launcher, 64 KB RAM, unmodified disk startup, ball geometry,
 keyboard serving and return to BASIC. This test requires Playwright.
 
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
+Starting a round with Space/fire plays D5–E5–C5–C4–G4 before the ball moves.
+The phrase uses a compact triangle oscillator and plays once per ready-to-play
+transition; holding fire or releasing a sticky ball does not replay it.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
 at the playfield edges. All eight brick colors/types are available from stage 1,
 with their usual hit points and bonus chances.
@@ -50,8 +53,10 @@ and PIA state on exit. No heap or third framebuffer is allocated.
 
 Sound is monophonic: the most recently resolved impact replaces earlier events,
 regardless of pitch. Precomputed triangle-based bell samples avoid runtime
-synthesis and mixing. DAC playback is bounded to 48 samples and measured below
-12 ms; complete audio handling also includes scoped PIA setup/restoration.
+synthesis and mixing for impacts. Impact DAC playback is bounded to 48 samples
+and measured below 12 ms; complete audio handling also includes scoped PIA
+setup/restoration. The round-start phrase uses a separate eight-step triangle
+oscillator for about 1.2 seconds while the ball waits; the field IRQ stays active.
 
 All 34 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
