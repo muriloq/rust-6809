@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Boot the actual packaged all-RAM disk and inspect SG24 pages and input."""
+import json, os, hashlib
+from pathlib import Path
+from coco import CoCo
+from smoke import symbols
+from std_disk_gate import prepare,release
+from bench_measure import monitor,ticks,delta_cycles
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+ out=ROOT/'build/brickstorm';os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ labels=symbols(out/'target/program.map');report={}
+ disk=out/'probe.dsk';disk.write_bytes(prepare((out/'brickstorm.dsk').read_bytes()))
+ with CoCo(disk,out/'xroar.log',pseudo_regs=True)as m:
+  r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big')
+  r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
+  assert r.read(0xe00,6144)==r.read(0x2600,6144)
+  def frame():
+   t=ticks(r);r.until(labels['brickstorm_frame']);return delta_cycles(t,ticks(r))
+  report['ready_frame_cycles']=frame()
+  data=r.read(0xe00,6144);assert all(v&128 for v in data)
+  # Independent SG24 decoding to a portable screenshot.
+  palette=[(0,220,0),(255,255,0),(0,64,255),(255,0,0),(255,255,255),(0,255,255),(255,0,255),(255,128,0)]
+  image=bytearray()
+  for y in range(192):
+   for x in range(256):
+    b=data[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
+  (out/'ready.ppm').write_bytes(b'P6\n256 192\n255\n'+image)
+  monitor(r,'input key 32 1');frame();monitor(r,'input reset');report['play_frame_cycles']=frame()
+  monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0
+  report['integration']='PASS' if report['basic_return']else 'FAIL'
+  report['performance_30hz']='PASS' if max(report['ready_frame_cycles'],report['play_frame_cycles'])<=29830 else 'FAIL'
+  report['disk_sha256']=hashlib.sha256((out/'brickstorm.dsk').read_bytes()).hexdigest()
+ (out/'emulator-verification.json').write_text(json.dumps(report,indent=2)+'\n');print(report)
+if __name__=='__main__':main()

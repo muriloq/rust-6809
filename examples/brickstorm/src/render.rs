@@ -5,6 +5,7 @@ const INK:[u8;8]=[0,5,1,7,3,6,2,4];
 pub struct Page {dirty:[bool;192], old:[u8;168], dynamic:[bool;192], initialized:bool}
 impl Default for Page {fn default()->Self {Self{dirty:[true;192],old:[0;168],dynamic:[false;192],initialized:false}}}
 impl Page {
+ pub const fn new()->Self {Self{dirty:[true;192],old:[0;168],dynamic:[false;192],initialized:false}}
  pub fn draw(&mut self,g:&Game,bytes:&mut[u8]) {assert_eq!(bytes.len(),6144);
  let mut active=[false;192];
  for y in 0..16 {active[y]=true;}

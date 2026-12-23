@@ -1,5 +1,6 @@
 #![cfg_attr(target_os="decb", no_std)]
 pub mod engine;
+pub mod audio;
 pub mod render;
 #[cfg(target_os="decb")]
 mod target;
