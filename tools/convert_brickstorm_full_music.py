@@ -3,8 +3,8 @@
 
 All musical events come from the local MIDI; the prompt supplies timbres,
 attack/decay envelopes, octave doubling and the bass register. No continuation
-is composed beyond the file. Three hardware-limited tone parts share one PCM
-percussion lane. High string notes are octave-folded into the DAC register.
+is composed beyond the file. Only the first tone part (pedal/organ) is retained, with the existing PCM
+percussion lane. The other tone slots remain silent in the playback format.
 """
 import argparse
 from collections import defaultdict,deque
@@ -21,7 +21,7 @@ SAMPLES_PER_FIELD=Fraction(97,2)
 SAMPLE_HZ=FIELD_HZ*SAMPLES_PER_FIELD
 
 
-def midi_frames(division,ending,events,pattern):
+def midi_frames(division,ending,events,pattern,*,tone_channels=(0,)):
     held=defaultdict(deque);pedal=[False]*16;released=defaultdict(list)
     volume=[127]*16;expression=[127]*16;program=[0]*16
     frames=[];attacks={};provenance=[]
@@ -44,7 +44,7 @@ def midi_frames(division,ending,events,pattern):
         if harmony is None:harmony=choose((3,5,6))
         selected=(bass,lead,harmony);voices=[];sources=[]
         for part,chosen in enumerate(selected):
-            if chosen is None:voices.append((0,0,None));sources.append(None);continue
+            if part not in tone_channels or chosen is None:voices.append((0,0,None));sources.append(None);continue
             channel,raw,event=chosen;note=raw
             if part==0 and note<36:note+=12
             if part==2 and lead and note==lead[1]:note-=12
@@ -179,7 +179,7 @@ def main():
         pcm_sha256=hashlib.sha256(pcm).hexdigest(),pcm_bytes=len(pcm),samples=samples,
         score_format='packed duration/mask + changed voice IDs + optional PCM ID',score_address=0x4400,score_bytes=len(score),
         field_hz=float(FIELD_HZ),samples_per_field=float(SAMPLES_PER_FIELD),effective_sample_hz=float(SAMPLE_HZ),fields=len(frames),duration_seconds=float(len(frames)/FIELD_HZ),
-        voices=3,pcm_voices=1,waveform='three AY-style square tones + independent PCM',priority='MIDI pedal/lead/harmony reduction; newest PCM attack',
+        voices=1,voice_slots=3,active_tone_channels=[0],pcm_voices=1,waveform='first AY-style tone channel + independent PCM',priority='first tone channel (pedal/organ); newest PCM attack',
         percussion=True,percussion_attacks=sum(hit[0]!='off'for field,hit in attacks.items()if field<len(frames)),
         percussion_releases=sum(hit[0]=='off'for field,hit in attacks.items()if field<len(frames)),
         octave_mapping='bass below C2 raised one octave; unison horn harmony lowered one octave; upper strings folded below C7',

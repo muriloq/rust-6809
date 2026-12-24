@@ -38,6 +38,18 @@ class CompleteMusic(unittest.TestCase):
                 self.assertTrue(0<=tone[1]<=15)
                 self.assertTrue(0<=tone[0]<32768)
 
+    def test_only_first_tone_remains_with_identical_timing_and_percussion(self):
+        original,hits,sources=midi_frames(*self.source,self.pattern,tone_channels=(0,1,2))
+        self.assertEqual(self.attacks,hits)
+        self.assertEqual(len(self.frames),len(original))
+        for current,previous,provenance,old_sources in zip(self.frames,original,self.provenance,sources):
+            self.assertEqual(current[0],previous[0])
+            self.assertEqual(provenance[0],old_sources[0])
+            self.assertEqual(current[1:],((0,0,None),(0,0,None)))
+            self.assertEqual(provenance[1:],[None,None])
+        _,_,_,_,runs,_,_=self.assets
+        self.assertTrue(all(run['mask']&6==0 for run in runs))
+
     def test_percussion_has_full_midi_timpani_and_cymbal_material(self):
         played={hit for hit in self.attacks.values()if hit[0]!='off'}
         self.assertEqual({note for inst,note in played if inst=='03'},{36,43,48,50,52})
@@ -45,7 +57,7 @@ class CompleteMusic(unittest.TestCase):
         self.assertIn(('off',0),set(self.attacks.values()))
         self.assertGreater(sum(hit[0]!='off' for hit in self.attacks.values()),200)
 
-    def test_sparse_stream_exactly_decodes_all_three_channels(self):
+    def test_sparse_stream_exactly_decodes_active_and_silent_channels(self):
         score,dictionary,table,pcm,runs,samples,count=self.assets
         self.assertLessEqual(len(score),1536)
         self.assertLessEqual(count,256)
@@ -74,7 +86,7 @@ class CompleteMusic(unittest.TestCase):
             data=pcm[offset+4:offset+4+length]
             self.assertTrue(all(abs(value if value<128 else value-256)<=15 for value in data))
             if sample['instrument']!='04':self.assertEqual(data[loop:],b'\0')
-        self.assertEqual(((-45-15)//2+32,(45+15)//2+32),(2,62))
+        self.assertEqual(((-15-15)//2+32,(15+15)//2+32),(17,47))
 
     def test_source_gaps_remain_silent_and_cymbal_releases_are_not_tones(self):
         frames,hits,_=midi_frames(100,200,[(0,0xc9,bytes([0])),(0,0x99,bytes([49,100])),(100,0x89,bytes([49,0]))],self.pattern)

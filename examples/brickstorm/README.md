@@ -40,19 +40,18 @@ This uses the existing local EBDT converter and its MC6847 character ROM.
 
 Opening audio plays the complete supplied local MIDI (74.80 seconds), with
 its tempo changes, rests, note lengths, velocity and channel volume. The
-three-voice reduction selects pedal, lead and harmony from the existing notes;
-it raises the deepest bass and folds the highest strings by octaves to fit
-the DAC range. This is a reduction of the supplied MIDI, rather than a complete
-orchestral rendering. No continuation is added beyond the file.
-The timbres come from `assets/sunrise-pattern.json`: AY-style organ and brass,
-including the suggested one-period harmony detune. Timpani and cymbals use a
+opening retains only the first tone channel (pedal/organ) and percussion.
+Its bass notes and dynamics match the previous first channel, including raising
+the deepest bass by one octave to fit the DAC range. Lead and harmony are
+silent. The tone uses the AY-style organ envelope from
+`assets/sunrise-pattern.json`. Timpani and cymbals use a
 separate PCM lane with the supplied pitch drop, noise and envelope definitions.
 A newer percussion event replaces the previous one; cymbal note-offs release
-its tail. The sources mix with headroom at about 2.91 kHz and finish silently.
+its tail. The two sources mix with headroom at about 2.91 kHz and finish silently.
 Regenerate with `python3 tools/convert_brickstorm_full_music.py`; the shorter
 128-row prompt transcription remains available through
 `tools/convert_brickstorm_tracker.py`.
-Sparse updates and a tone dictionary compress the complete score to 1,507 bytes
+Sparse updates and a tone dictionary compress the complete score to 536 bytes
 at `$4400`, below the black handoff page. The opening loads separate records
 for code/PCM and score, preserving the live BASIC program and stack between
 them. `python3 tools/test_brickstorm_opening.py` checks all 4,482 fields, every
