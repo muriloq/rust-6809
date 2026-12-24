@@ -17,6 +17,14 @@ pub struct Brick {pub kind:u8,pub hp:u8}
 pub struct Ball {pub x:i32,pub y:i32,pub vx:i32,pub vy:i32,pub live:bool,pub attached:bool}
 #[derive(Clone,Copy,Default)]
 pub struct Drop {pub x:i16,pub y:i16,pub kind:u8,pub live:bool}
+// Bonus glyphs occupy [x-4,x+8] x [y,y+10]. Inclusive contact with the
+// swept radius-six paddle capsule collects them, including its rounded ends.
+fn touches_paddle(d:Drop,old:i16,new:i16,width:i16)->bool{
+ let half=width/2-6;
+ let dx=(old.min(new)-half-(d.x+8)).max(d.x-4-(old.max(new)+half)).max(0);
+ let dy=(180-(d.y+10)).max(d.y-2-180).max(0);
+ dx<=6&&dy<=6&&dx*dx+dy*dy<=36
+}
 pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
 pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
 pub use crate::motion::normalize;
@@ -45,7 +53,7 @@ impl Game {
  pub fn step(&mut self,input:Input){
   self.notes=0;self.last_note=0;self.tick=self.tick.wrapping_add(1);let edge=input.fire&&!self.fire;self.fire=input.fire;
   match self.phase {Phase::Stage(n)=>{self.phase=if n<=1{Phase::Ready}else{Phase::Stage(n-1)};return},Phase::Over=>{if edge{self.restart();}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
-  let old=self.paddle;self.paddle=(self.paddle+PADDLE_STEP*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
+  let old=self.paddle;let old_width=self.width;self.paddle=(self.paddle+PADDLE_STEP*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-4,4);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
   let speed=self.speed();let steps=((speed+Q-1)/Q)as usize;let mut paddle_x=[0i32;6];if movement==0{paddle_x.fill(old as i32*Q);}else{for sub in 0..steps{paddle_x[sub]=old as i32*Q+movement as i32*Q*(sub+1)as i32/steps as i32;}}
@@ -62,7 +70,7 @@ impl Game {
     if b.y>(192+BALL_RADIUS)*Q {b.live=false;break}
    }self.plans[index]=plan;self.balls[index]=b;
   }
-  for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if d.y>=174&&d.y<=188&&(d.x-self.paddle).abs()<=self.width/2 {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
+  for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if touches_paddle(d,old,self.paddle,old_width.max(self.width)) {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
   if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready();}}
  }
 }
@@ -88,6 +96,22 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 #[test]fn gates(){for level in [1,2] {let mut g=game();g.level=level;g.phase=Phase::Gate(0);for _ in 0..120 {g.step(Input::default());if g.level!=level{break}}assert_eq!(g.level,level+1);assert_eq!(g.phase,Phase::Stage(30));}}
 #[test]fn paddle_impacts(){for offset in [-24,-20,-12,0,12,20,24] {for direction in [-1,0,1] {if direction!=0&&offset!=0{continue}let mut g=game();g.phase=Phase::Play;g.balls[0]=Ball{x:(128+offset)*Q,y:170*Q,vx:if offset>0{-Q/2}else{Q/2},vy:4*Q,live:true,attached:false};for _ in 0..5 {g.step(Input{left:direction<0,right:direction>0,fire:false});if g.balls[0].vy<0{break}}let b=g.balls[0];assert!(b.vy<0,"offset {offset} direction {direction}");assert!((sqrt((b.vx*b.vx+b.vy*b.vy)as u32)-g.speed()).abs()<6);}}}
 #[test]fn final_ball_only(){let mut g=game();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=(193+BALL_RADIUS)*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=(193+BALL_RADIUS)*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Stage(30));}
+#[test]fn bonuses_collect_on_top_and_side_contact(){
+ for (x,y)in [(128,162),(96,176),(156,176)]{
+  let mut g=game();g.drops[0]=Drop{x,y,kind:3,live:true};
+  g.step(Input::default());assert!(!g.drops[0].live,"contact {x},{y}");assert_eq!(g.lives,4);
+ }
+}
+#[test]fn bonus_near_misses_stay_outside_the_rounded_paddle(){
+ for (x,y)in [(128,161),(95,176),(157,176),(96,164)]{
+  let mut g=game();g.drops[0]=Drop{x,y,kind:3,live:true};
+  g.step(Input::default());assert!(g.drops[0].live,"near miss {x},{y}");assert_eq!(g.lives,3);
+ }
+}
+#[test]fn moving_paddle_collects_a_bonus_touched_at_the_start_of_the_step(){
+ let mut g=game();g.drops[0]=Drop{x:96,y:176,kind:3,live:true};
+ g.step(Input{right:true,..Input::default()});assert!(!g.drops[0].live);assert_eq!(g.lives,4);
+}
 #[test]fn timer_refresh(){let mut g=game();g.pickup(1);g.step(Input::default());assert_eq!(g.timers[0],899);g.pickup(1);assert_eq!(g.timers[0],900);}
 #[test]fn ball_hits_brick_seven_pixels_beyond_its_edge(){
  let mut g=game();g.phase=Phase::Play;g.board.fill(Brick::default());

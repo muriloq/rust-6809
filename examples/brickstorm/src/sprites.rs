@@ -19,11 +19,11 @@ impl PaddlePose {
             let left=phase as i16+7-radius;
             let right=phase as i16+width as i16-7+radius;
             let first=((left+3)/4)as usize;let last=(right/4)as usize;
-            let start=row*STRIDE+first/2;let end=row*STRIDE+last/2;
-            self.pixels[start..=end].fill(0xdf);self.preserve[start..=end].fill(0);
-            let left_bits=if first&1==0{15}else{5};let right_bits=if last&1==0{10}else{15};
-            self.pixels[start]=0xd0|left_bits;self.preserve[start]=15&!left_bits;
-            self.pixels[end]=0xd0|right_bits;self.preserve[end]=15&!right_bits;
+            for pair in first/2..=last/2{
+                let shape=if (first..=last).contains(&(pair*2)){10}else{0}|if (first..=last).contains(&(pair*2+1)){5}else{0};
+                let(pixel,preserve)=crate::render::paddle_paint(row,pair as i16*8-phase as i16,width as i16,shape);
+                self.pixels[row*STRIDE+pair]=pixel;self.preserve[row*STRIDE+pair]=preserve;
+            }
         }
         self.width=width;self.phase=phase;self.columns=((phase as u16+width as u16+7)/8)as u8;
     }

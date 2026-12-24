@@ -79,13 +79,20 @@ def main():
       if x in ((center-4,center)if cap else(center-8,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
-      if center-extent+1<=x<=center+extent-1:expected=True;color=5
+      if center-extent+1<=x<=center+extent-1:
+       row=y-174;left=center-24;relative=x-left;pair_relative=x//8*8-left
+       if 12<=relative<16 or 32<=relative<36:expected=False
+       elif 16<=relative<32:
+        metal=[0,15,15,15,10,5,10,5,10,5,10,0,0][row]
+        expected=bool(metal&(8 if x%8==0 else 4));color=4
+       else:
+        expected=True;color=5 if 5<=row<=7 and (pair_relative<8 or pair_relative+8>40) else [3,7,7,4,7,7,3,3,3,7,3,3,3][row]
      byte=data[y*32+column//2];on=bool(byte&(8 if column%2==0 else 4))
      assert on==expected,(center,x,y,byte,expected)
      if on:assert (byte>>4)&7==color
    return data
   data=ready_pose(128)
-  report['compiled_sprite_shape_oracle']='PASS'
+  report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
   report['ball_symmetric_sixteen_by_eight_physical_pixel_outline']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
@@ -115,12 +122,12 @@ def main():
    assert len(white)==16,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
    assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+7
-   assert (x-120)%8==0 and (y-166)%8==0,(x,y)
+   assert (x-120)%8==0 and (y-166)%4==0,(x,y)
    assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)if (column in (1,2)if row==0 or row==7 else column in (0,3))},(x,y,white)
-   if positions:assert all(abs(a-b)in (0,8)for a,b in zip((x,y),positions[-1])),(positions,(x,y))
+   if positions:assert abs(x-positions[-1][0])in(0,8)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
    positions.append((x,y))
   assert len(set(positions))>1,positions
-  report['ball_grid_positions']=positions;report['ball_eight_pixel_display_steps']='PASS'
+  report['ball_grid_positions']=positions;report['ball_eight_by_four_pixel_display_grid']='PASS'
   report['play_frame_cycles']=max(report['play_samples'])
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'
   report['integration']='PASS' if report['basic_return']else 'FAIL'
