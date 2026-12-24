@@ -105,11 +105,11 @@ def main():
         }}""", polling=200, timeout=10000)
         ram = page.evaluate(SNAPSHOT)
         for base in (0xe00, 0x2600):
-            for row in range(16):
+            for row in range(14):
                 for column in range(4):
-                    byte = ram[base+(158+row)*32+15+column//2]
+                    byte = ram[base+(159+row)*32+15+column//2]
                     on = bool(byte & (8 if column%2 == 0 else 4))
-                    expected = row not in (0,15) or column in (1,2)
+                    expected = row not in (0,13) or column in (1,2)
                     assert on == expected, (base, row, column, on, expected)
                     if on:
                         assert (byte >> 4) & 7 == 4, (row, column, byte)
@@ -135,11 +135,11 @@ def main():
         page.wait_for_function(f"""() => {{
             const ram = ({SNAPSHOT})();
             return [0xe00, 0x2600].every(base =>
-                !(ram[base+158*32+15] & 4) && !(ram[base+158*32+16] & 8));
+                !(ram[base+159*32+15] & 4) && !(ram[base+159*32+16] & 8));
         }}""", polling=200, timeout=20000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
         if args.joystick:
-            def paddle_center():
+            def paddle_center(require_same=False):
                 # A snapshot may catch the back page between dirty restore
                 # and sprite drawing. Retry until both complete poses exist.
                 for attempt in range(12):
@@ -149,7 +149,7 @@ def main():
                               (state[base+180*32+x//8]>>4)&7==5 and
                               state[base+180*32+x//8]&(8 if x%8==0 else 4)]
                         if len(tips)==6: centers.append((tips[0]+tips[-1]+4)//2)
-                    if len(centers)==2: return sum(centers)//2
+                    if len(centers)==2 and (not require_same or centers[0]==centers[1]): return sum(centers)//2
                     page.wait_for_timeout(30)
                 (out/f'{prefix}-joystick-failure.ram').write_bytes(bytes(state))
                 canvas.screenshot(path=out/f'{prefix}-joystick-failure.png')
@@ -158,15 +158,15 @@ def main():
             page.evaluate('wasm_js_set_axis(0,0)')
             page.wait_for_timeout(700)
             page.evaluate('wasm_js_set_axis(0,32767)')
-            page.wait_for_timeout(150)
-            left=paddle_center();assert left<before,(before,left)
+            page.wait_for_timeout(500)
+            left=paddle_center(True);assert left<before,(before,left)
             page.wait_for_timeout(200)
-            assert paddle_center()==left,'Centered browser joystick drifts'
+            assert paddle_center(True)==left,'Centered browser joystick drifts'
             page.evaluate('wasm_js_set_axis(0,65535)')
             page.wait_for_timeout(700)
             page.evaluate('wasm_js_set_axis(0,32767)')
-            page.wait_for_timeout(150)
-            assert paddle_center()>left,'Browser joystick does not move right'
+            page.wait_for_timeout(500)
+            assert paddle_center(True)>left,'Browser joystick does not move right'
         canvas.screenshot(path=out/f'{prefix}-playing.png')
         page.keyboard.press('q', delay=400)
         try:

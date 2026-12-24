@@ -5,7 +5,9 @@ pub const BALL_RADIUS:i32=8;
 pub const BALL_HALF_WIDTH:i32=8;
 const BALL_STRETCH:i32=BALL_HALF_WIDTH-BALL_RADIUS;
 const PADDLE_STEP:i16=8; // Two SG24 pixels, measured in physical pixels.
-pub const HP:[u8;8]=[1,1,2,2,3,3,4,4];
+// Half the original resistance, rounded down, with at least one hit.
+const fn resistance()->[u8;8]{let original=[1,1,2,2,3,3,4,4];let mut hp=[1;8];let mut i=0;while i<8{let half=original[i]/2;hp[i]=if half<1{1}else{half};i+=1;}hp}
+pub const HP:[u8;8]=resistance();
 pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
 #[derive(Clone,Copy,Default)]
 pub struct Input {pub left:bool,pub right:bool,pub fire:bool}
@@ -24,6 +26,51 @@ fn touches_paddle(d:Drop,old:i16,new:i16,width:i16)->bool{
  let dx=(old.min(new)-half-(d.x+8)).max(d.x-4-(old.max(new)+half)).max(0);
  let dy=(180-(d.y+10)).max(d.y-2-180).max(0);
  dx<=6&&dy<=6&&dx*dx+dy*dy<=36
+}
+// Contact math narrows to Q4 positions and Q8 velocities for the 16-bit CPU.
+#[derive(Clone,Copy)]
+struct Contact{x:i16,y:i16,vx:i16,vy:i16}
+impl Contact{
+ fn from_ball(b:&Ball)->Self{Self{x:((b.x as u16)>>4)as i16,y:((b.y as u16)>>4)as i16,vx:b.vx as i16,vy:b.vy as i16}}
+ fn store(self,b:&mut Ball){b.x=self.x as i32*16;b.y=self.y as i32*16;b.vx=self.vx as i32;b.vy=self.vy as i32;}
+}
+#[inline(never)]
+fn contact(a:&mut Contact,b:&mut Contact,speed:i16)->bool{
+ let dx=a.x-b.x;let dy=a.y-b.y;
+ if dx.unsigned_abs()>=256||dy.unsigned_abs()>=256{return false}
+ let nx=dx/16;let ny=dy/16;
+ if nx*nx+ny*ny>=256{return false}
+ let tx=(nx.unsigned_abs()*7/8)as usize;let ty=(ny.unsigned_abs()*7/8)as usize;
+ let (tx,ty)=crate::motion::CONTACT[tx][14-ty];
+ let ux=(tx+16)/32;let uy=(-ty+16)/32;
+ let (ux,uy)=if ux==0&&uy==0{
+  if a.vx!=b.vx{(if a.vx>b.vx{8}else{-8},0)}else{(0,if a.vy>=b.vy{8}else{-8})}
+ }else{(if dx<0{-ux}else{ux},if dy<0{-uy}else{uy})};
+ let dot=(a.vx-b.vx)/16*ux+(a.vy-b.vy)/16*uy;
+ let impact=dot<0;
+ if impact{
+  let ix=dot*ux/64*16;let iy=dot*uy/64*16;
+  (a.vx,a.vy)=crate::motion::normalize16(a.vx-ix,a.vy-iy,speed);
+  (b.vx,b.vy)=crate::motion::normalize16(b.vx+ix,b.vy+iy,speed);
+ }
+ let push=(18-(nx*ux+ny*uy)/8)/2;
+ let sx=ux*push*2;let sy=uy*push*2;
+ a.x+=sx;a.y+=sy;b.x-=sx;b.y-=sy;
+ for ball in [a,b]{
+  if ball.x<256{ball.x=256;ball.vx=ball.vx.abs();}
+  if ball.x>3840{ball.x=3840;ball.vx=-ball.vx.abs();}
+  if ball.y<384{ball.y=384;ball.vy=ball.vy.abs();}
+ }
+ impact
+}
+#[inline(never)]
+fn ball_contact(a:&mut Ball,b:&mut Ball,speed:i32)->bool{
+ if !a.live||!b.live||a.attached||b.attached{return false}
+ let mut pa=Contact::from_ball(a);let mut pb=Contact::from_ball(b);
+ // Preserve sub-Q4 fractions when the pair has no possible contact.
+ if (pa.x-pb.x).unsigned_abs()>=256||(pa.y-pb.y).unsigned_abs()>=256{return false}
+ let result=contact(&mut pa,&mut pb,speed as i16);
+ pa.store(a);pb.store(b);result
 }
 pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
 pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
@@ -45,6 +92,7 @@ impl Game {
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
  fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ #[inline(never)]
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
  pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.sound(kind as u8);self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if self.bonus[i]!=0 {let kind=self.bonus[i]-1;if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
@@ -71,9 +119,37 @@ impl Game {
     if b.y>(192+BALL_RADIUS)*Q {b.live=false;break}
    }self.plans[index]=plan;self.balls[index]=b;
   }
+  if self.balls[1].live||self.balls[2].live {
+   // Two passes settle the three possible pairs without allocating memory.
+   for _ in 0..2{
+    let [a,b,c]=&mut self.balls;
+    let hit=ball_contact(a,b,speed)|ball_contact(a,c,speed)|ball_contact(b,c,speed);
+    if hit{self.sound(7);}
+   }
+  }
   for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if touches_paddle(d,old,self.paddle,old_width.max(self.width)) {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
   if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready();}}
  }
+}
+// Native-only acceptance: exercise the same game step and contact code
+// compiled for the CoCo rather than relying solely on the host arithmetic.
+#[cfg(feature="physics-check")]
+pub fn native_self_check()->u16{
+ let mut a=Ball{x:100*Q,y:140*Q,vx:4*Q,vy:Q,live:true,attached:false};
+ let mut b=Ball{x:112*Q,vx:-4*Q,..a};
+ if !ball_contact(&mut a,&mut b,4*Q)||a.vx>=0||b.vx<=0||b.x-a.x<16*Q{return 1}
+ if ball_contact(&mut a,&mut b,4*Q){return 2}
+ b.x=a.x;b.vx=-a.vx;
+ if ball_contact(&mut a,&mut b,4*Q)||b.x-a.x<16*Q{return 3}
+ b.x=a.x;b.attached=true;let previous=a.x;
+ if ball_contact(&mut a,&mut b,4*Q)||a.x!=previous{return 4}
+ let mut game=Game::new();game.phase=Phase::Play;
+ game.balls[0]=Ball{x:100*Q,y:140*Q,vx:4*Q,vy:Q,live:true,attached:false};
+ game.balls[1]=Ball{x:120*Q,vx:-4*Q,..game.balls[0]};
+ game.step(Input::default());
+ if game.balls[0].vx>=0||game.balls[1].vx<=0{return 5}
+ if HP!=[1,1,1,1,1,1,2,2]{return 6}
+ 0
 }
 // Seven-bit, six-row masks: walls, arches, pyramids, corridors and silhouettes.
 pub const MOTIFS:[[u8;6];32]=[
@@ -144,8 +220,46 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 
 #[test]fn stage_precedes_ready_and_held_fire_cannot_launch(){let mut g=Game::new();assert_eq!(g.phase,Phase::Stage(30));for _ in 0..30{g.step(Input{fire:true,..Input::default()});}assert_eq!(g.phase,Phase::Ready);g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
 
-#[test]fn bonus_is_predetermined_and_released_only_on_destruction(){let mut g=game();let saved=g.bonus;g.generate();assert_eq!(saved,g.bonus);g.board[0]=Brick{kind:2,hp:2};g.bonus[0]=5;g.damage(0);assert!(g.drops.iter().all(|d|!d.live));g.damage(0);assert_eq!(g.drops.iter().find(|d|d.live).unwrap().kind,4);}
+#[test]fn bonus_is_predetermined_and_released_only_on_destruction(){let mut g=game();let saved=g.bonus;g.generate();assert_eq!(saved,g.bonus);g.board[0]=Brick{kind:6,hp:2};g.bonus[0]=5;g.damage(0);assert!(g.drops.iter().all(|d|!d.live));g.damage(0);assert_eq!(g.drops.iter().find(|d|d.live).unwrap().kind,4);}
 
 #[test]fn newest_impact_replaces_prior_notes_even_when_lower_pitch(){let mut g=game();g.sound(7);g.sound(1);assert_eq!(g.last_note,2);assert_eq!(g.notes,130);g.sound(0);assert_eq!(g.last_note,1);g.step(Input::default());assert_eq!(g.last_note,0);}
+
+#[test]fn brick_resistance_is_halved_with_minimum_one(){assert_eq!(HP,[1,1,1,1,1,1,2,2]);}
+fn free_ball(x:i32,y:i32,vx:i32,vy:i32)->Ball{Ball{x:x*Q,y:y*Q,vx:vx*Q,vy:vy*Q,live:true,attached:false}}
+#[test]fn approaching_balls_exchange_horizontal_impulse_and_separate(){
+ let mut a=free_ball(100,140,4,1);let mut b=free_ball(112,140,-4,1);
+ assert!(ball_contact(&mut a,&mut b,4*Q));assert!(a.vx<0&&b.vx>0);
+ assert!(b.x-a.x>=16*Q);assert!(a.vy>0&&b.vy>0);
+ let velocities=(a.vx,a.vy,b.vx,b.vy);
+ assert!(!ball_contact(&mut a,&mut b,4*Q));assert_eq!((a.vx,a.vy,b.vx,b.vy),velocities);
+}
+#[test]fn separating_overlapping_balls_do_not_bounce_again(){
+ let mut a=free_ball(100,140,-4,1);let mut b=free_ball(112,140,4,1);
+ assert!(!ball_contact(&mut a,&mut b,4*Q));assert!(b.x-a.x>=16*Q);
+ assert_eq!((a.vx,b.vx),(-4*Q,4*Q));
+}
+#[test]fn attached_and_inactive_balls_do_not_collide(){
+ for attached in [false,true]{let mut a=free_ball(100,140,4,1);let mut b=free_ball(112,140,-4,1);
+  b.attached=attached;b.live=attached;let before=(a.x,a.vx,b.x,b.vx);
+  assert!(!ball_contact(&mut a,&mut b,4*Q));assert_eq!((a.x,a.vx,b.x,b.vx),before);
+ }
+}
+#[test]fn coincident_spawns_separate_without_reversing_divergence(){
+ let mut a=free_ball(128,140,-3,-2);let mut b=free_ball(128,140,3,-2);
+ assert!(!ball_contact(&mut a,&mut b,4*Q));assert!(b.x-a.x>=16*Q);
+ assert_eq!((a.vx,b.vx),(-3*Q,3*Q));
+}
+#[test]fn multiball_frame_bounces_two_approaching_balls(){
+ let mut g=game();g.phase=Phase::Play;
+ g.balls[0]=free_ball(100,140,4,1);g.balls[1]=free_ball(120,140,-4,1);
+ g.step(Input::default());assert!(g.balls[0].vx<0&&g.balls[1].vx>0);
+ assert!(g.balls[1].x-g.balls[0].x>=16*Q);
+}
+#[test]fn glancing_contacts_stay_at_the_speed_cap_and_inside_walls(){
+ for y in 0..15{let mut a=free_ball(16,140,6,0);let mut b=free_ball(28,140+y,-6,0);
+  if ball_contact(&mut a,&mut b,6*Q){for ball in [a,b]{assert!((16*Q..=240*Q).contains(&ball.x));
+   assert!((sqrt((ball.vx*ball.vx+ball.vy*ball.vy)as u32)-6*Q).abs()<6);}}
+ }
+}
 
 }

@@ -4,11 +4,17 @@ unsafe extern "C"{fn brickstorm_joystick()->u16;fn brickstorm_pcm_play(samples:*
 use coco_video::{hdb::{HdbDisplay,VideoState,Machine},DisplayConfig,VideoMemory};
 #[unsafe(no_mangle)]
 pub extern "C" fn coco_main()->u16 {
- #[cfg(feature="blitter-check")]
+ #[cfg(feature="physics-check")]
+ {let status=crate::engine::native_self_check();unsafe{core::ptr::write_volatile(0x4c70 as *mut u16,status);}brickstorm_physics_check_done();status}
+ #[cfg(all(feature="blitter-check",not(feature="physics-check")))]
  {brickstorm_clock();let ok=unsafe{crate::bitmap::native_self_check()};unsafe{core::ptr::write_volatile(0x4c70 as *mut u8,ok as u8);}brickstorm_blit_check_done();if ok{0}else{1}}
- #[cfg(not(feature="blitter-check"))]
+ #[cfg(not(any(feature="blitter-check",feature="physics-check")))]
  {if run().is_ok(){0}else{1}}
 }
+#[cfg(feature="physics-check")]
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn brickstorm_physics_check_done(){unsafe{core::ptr::write_volatile(0x4c8f as *mut u8,6);}}
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn brickstorm_frame(){unsafe{core::ptr::write_volatile(0x4c8f as *mut u8,1);}}
@@ -30,7 +36,7 @@ static mut GAME:Game=Game::empty();
 const _:()=assert!(core::mem::size_of::<crate::sprites::Assets>()<=640);
 static mut PAGES:[Page;2]=[Page::new(),Page::new()];
 #[inline(never)]
-fn initialize_game()->&'static mut Game {unsafe{let g=&mut *core::ptr::addr_of_mut!(GAME);g.reset();g}}
+fn initialize_game()->&'static mut Game {unsafe{let g=&mut *core::ptr::addr_of_mut!(GAME);g.reset();g.pickup(0);g}}
 #[cfg(feature="blitter-check")]
 #[unsafe(no_mangle)]
 #[inline(never)]
@@ -104,7 +110,7 @@ fn benchmark_fixture(g:&mut Game){
  g.phase=Phase::Play;g.balls=[Ball::default();3];
  g.balls[0]=Ball{x:100*Q,y:140*Q,vx:1010,vy:-168,live:true,attached:false};
  if command==3||command>=5{
-  g.board.fill(Brick{kind:7,hp:4});g.revision=g.revision.wrapping_add(1);
+  g.board.fill(Brick{kind:7,hp:HP[7]});g.revision=g.revision.wrapping_add(1);
   g.balls[0]=Ball{x:24*Q,y:122*Q,vx:168,vy:-1010,live:true,attached:false};
  }
  if command==4{g.balls[0]=Ball{x:128*Q,y:171*Q,vx:168,vy:1010,live:true,attached:false};}

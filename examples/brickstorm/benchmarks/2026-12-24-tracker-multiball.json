@@ -1,0 +1,506 @@
+{
+  "disk_sha256": "dc96acb6658b469066b851a20575e2585e14a027e21e550027d26c47e294ad1b",
+  "host_tests": 49,
+  "doctests": 1,
+  "tracker_tests": 6,
+  "native_physics_cases": 6,
+  "bss_end": "0xFDD7",
+  "remaining_ram_bytes": 41,
+  "initial_balls": 3,
+  "brick_resistance": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+  ],
+  "ball_logical_pixels": [
+    4,
+    14
+  ],
+  "native": {
+    "opening_full_raster_phase_offsets": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "black_handoff_before_game": "PASS",
+    "opening_input": "right-fire",
+    "opening_fresh_press_and_alternating_fields": "PASS",
+    "blue_walls_original_pattern": "PASS",
+    "stages": [
+      {
+        "simulation_cycles": 457,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 20419
+      },
+      {
+        "simulation_cycles": 3780,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3733,
+        "render_audio_cycles": 164222,
+        "sync_cycles": 11354
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 164222,
+        "sync_cycles": 16788
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12193
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12402
+      },
+      {
+        "simulation_cycles": 29793,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 6756
+      },
+      {
+        "simulation_cycles": 29766,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 10727
+      },
+      {
+        "simulation_cycles": 13352,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 8219
+      },
+      {
+        "simulation_cycles": 29779,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 6756
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 8219
+      },
+      {
+        "simulation_cycles": 29433,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 6965
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 8219
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12611
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 11984
+      },
+      {
+        "simulation_cycles": 29351,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 7174
+      },
+      {
+        "simulation_cycles": 13329,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 8219
+      },
+      {
+        "simulation_cycles": 29771,
+        "render_audio_cycles": 172559,
+        "sync_cycles": 6756
+      },
+      {
+        "simulation_cycles": 52411,
+        "render_audio_cycles": 6563051,
+        "sync_cycles": 15325
+      },
+      {
+        "simulation_cycles": 57817,
+        "render_audio_cycles": 35154,
+        "sync_cycles": 11563
+      },
+      {
+        "simulation_cycles": 41904,
+        "render_audio_cycles": 18775,
+        "sync_cycles": 13862
+      },
+      {
+        "simulation_cycles": 41485,
+        "render_audio_cycles": 19075,
+        "sync_cycles": 14071
+      },
+      {
+        "simulation_cycles": 41904,
+        "render_audio_cycles": 19377,
+        "sync_cycles": 13444
+      },
+      {
+        "simulation_cycles": 41485,
+        "render_audio_cycles": 18373,
+        "sync_cycles": 14907
+      },
+      {
+        "simulation_cycles": 41904,
+        "render_audio_cycles": 19477,
+        "sync_cycles": 13235
+      },
+      {
+        "simulation_cycles": 41485,
+        "render_audio_cycles": 19277,
+        "sync_cycles": 13862
+      },
+      {
+        "simulation_cycles": 41904,
+        "render_audio_cycles": 18975,
+        "sync_cycles": 13862
+      },
+      {
+        "simulation_cycles": 41485,
+        "render_audio_cycles": 18975,
+        "sync_cycles": 14280
+      },
+      {
+        "simulation_cycles": 41904,
+        "render_audio_cycles": 19377,
+        "sync_cycles": 13235
+      }
+    ],
+    "inactive_joystick_no_drift": "PASS",
+    "stage_frame_cycles": 29827,
+    "stage_normal_width_without_preview": "PASS",
+    "simulation_video_write_guard": "PASS",
+    "visible_page_write_guard": "PASS",
+    "bottom_four_scanlines": "STABLE IN BOTH PAGES",
+    "ready_frame_cycles": 29763,
+    "compiled_sprite_shape_oracle": "PASS",
+    "paddle_reference_palette_and_silver_dither": "PASS",
+    "ball_rounded_four_by_fourteen_logical_pixels": "PASS",
+    "stage_one_ordinary_brick_colors": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "paddle_two_sg24_pixel_steps_and_opposed_keys": "PASS",
+    "right_joystick_left_neutral_right_and_keyboard_priority": "PASS",
+    "round_start_triangle_dac": "PASS",
+    "round_start_bpm": 66,
+    "round_start_fields": 436,
+    "round_start_phrase": [
+      {
+        "note": "D4",
+        "hz": 292.65898073322194,
+        "duration_seconds": 0.9089076963692313
+      },
+      {
+        "note": "E4",
+        "hz": 331.9743215090298,
+        "duration_seconds": 0.9097089155185925
+      },
+      {
+        "note": "C4",
+        "hz": 261.69061696358034,
+        "duration_seconds": 0.9094708964407487
+      },
+      {
+        "note": "C3",
+        "hz": 130.89564844633463,
+        "duration_seconds": 0.909121131316969
+      },
+      {
+        "note": "G3",
+        "hz": 195.17141988706908,
+        "duration_seconds": 3.637827712740027
+      }
+    ],
+    "round_start_cycles": 6630787,
+    "play_transition_cycles": 74541,
+    "play_samples": [
+      74631,
+      74725,
+      74765,
+      74616,
+      74624,
+      74741,
+      74740,
+      74516
+    ],
+    "initial_multiball_white_cells": [
+      156,
+      156,
+      156,
+      156,
+      156,
+      156,
+      156,
+      156
+    ],
+    "three_balls_on_first_serve": "PASS",
+    "ball_grid_positions": [
+      [
+        92,
+        151
+      ],
+      [
+        88,
+        147
+      ],
+      [
+        88,
+        147
+      ],
+      [
+        84,
+        143
+      ],
+      [
+        80,
+        139
+      ],
+      [
+        76,
+        135
+      ],
+      [
+        72,
+        135
+      ],
+      [
+        72,
+        131
+      ]
+    ],
+    "ball_four_by_four_pixel_display_grid": "PASS",
+    "play_frame_cycles": 74765,
+    "basic_return": true,
+    "irq_and_pia_restored": "PASS",
+    "integration": "PASS",
+    "performance_30hz": "FAIL",
+    "disk_sha256": "dc96acb6658b469066b851a20575e2585e14a027e21e550027d26c47e294ad1b"
+  },
+  "tracker_audio": {
+    "disk_sha256": "dc96acb6658b469066b851a20575e2585e14a027e21e550027d26c47e294ad1b",
+    "sample_cycles_median": 285,
+    "pedal_dac_range": [
+      28,
+      36
+    ],
+    "first_note_hz": 65.45123287192061,
+    "score_fields": 920,
+    "percussion_attacks": 9,
+    "field_cycle_values": [
+      14763,
+      15105
+    ],
+    "score_and_silent_end": "PASS",
+    "pia_dac_restored_and_black_handoff": "PASS",
+    "integration": "PASS"
+  },
+  "physics": {
+    "integration": "PASS",
+    "cases": 6,
+    "arithmetic": "integer only; Q4 contact positions and Q8 velocity",
+    "coverage": [
+      "approaching pair",
+      "no repeated bounce",
+      "coincident divergence",
+      "attached exclusion",
+      "full multiball frame",
+      "halved resistance minimum one"
+    ],
+    "disk_sha256": "054155571c2bf4cf5dc88667772dc342787e0e718ca74ae56e8f78dff0b0ab7f"
+  },
+  "browser_offline": {
+    "integration": "PASS",
+    "disk_sha256": "dc96acb6658b469066b851a20575e2585e14a027e21e550027d26c47e294ad1b",
+    "url": "http://127.0.0.1/emulator.html",
+    "insertion_clock": "PASS",
+    "basic_dir": "PASS",
+    "ram_bytes": 65536,
+    "launcher": "PASS",
+    "javascript_errors": [],
+    "ready_ball_geometry": "PASS",
+    "paddle_reference_palette": "PASS",
+    "paddle_color_symmetry": "PASS",
+    "opening_wobble_bitmap": "PASS",
+    "input": "right-joystick",
+    "joystick_motion": "PASS",
+    "serve": "PASS",
+    "basic_return": "PASS"
+  },
+  "browser_online": {
+    "integration": "PASS",
+    "disk_sha256": "dc96acb6658b469066b851a20575e2585e14a027e21e550027d26c47e294ad1b",
+    "url": "https://www.6809.org.uk/xroar/online/?machine=cocous&cart=rsdos",
+    "insertion_clock": "PASS",
+    "basic_dir": "PASS",
+    "ram_bytes": 65536,
+    "launcher": "PASS",
+    "javascript_errors": [],
+    "ready_ball_geometry": "PASS",
+    "paddle_reference_palette": "PASS",
+    "paddle_color_symmetry": "PASS",
+    "opening_wobble_bitmap": "PASS",
+    "input": "keyboard",
+    "joystick_motion": "UNTESTED",
+    "serve": "PASS",
+    "basic_return": "PASS"
+  }
+}

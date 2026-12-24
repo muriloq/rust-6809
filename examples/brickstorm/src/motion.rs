@@ -20,14 +20,22 @@ const VELOCITY:[[(i16,i16);32];18]=[
 [(1089,181),(1081,225),(1071,268),(1059,311),(1046,353),(1031,394),(1015,435),(996,475),(977,515),(955,554),(932,591),(908,628),(882,664),(855,699),(826,732),(796,765),(765,796),(732,826),(699,855),(664,882),(628,908),(591,932),(554,955),(515,977),(475,996),(435,1015),(394,1031),(353,1046),(311,1059),(268,1071),(225,1081),(181,1089)],
 [(1136,189),(1128,235),(1118,280),(1105,324),(1092,368),(1076,411),(1059,454),(1040,496),(1019,537),(997,578),(973,617),(947,656),(920,693),(892,729),(862,764),(831,798),(798,831),(764,862),(729,892),(693,920),(656,947),(617,973),(578,997),(537,1019),(496,1040),(454,1059),(411,1076),(368,1092),(324,1105),(280,1118),(235,1128),(189,1136)],
 ];
+#[inline(never)]
 pub fn normalize(x:i32,y:i32,speed:i32)->(i32,i32){
- let ax=x.unsigned_abs();let ay=y.unsigned_abs();
- let (ratio,swap)=if ax>=ay {((ay*256/ax.max(1))as usize,false)}else{((ax*256/ay.max(1))as usize,true)};
- let direction=RATIO[ratio]as usize;
- let (slow,base)=if speed<1024 {(9,(speed*4/3-1024)/64)}else if speed%64!=0 {(9,(speed*4/3-1024)/64)}else{(0,(speed-1024)/64)};
- let (a,b)=VELOCITY[slow+base.clamp(0,8)as usize][direction];
- let (a,b)=if swap{(b,a)}else{(a,b)};
- (if x<0{-(a as i32)}else{a as i32},if y<0{-(b as i32)}else{b as i32})
+ debug_assert!((-32767..=32767).contains(&x)&&(-32767..=32767).contains(&y));
+ let(a,b)=normalize16(x as i16,y as i16,speed as i16);
+ (a as i32,b as i32)
+}
+
+/// Narrow collision path: quantize only the direction lookup ratio.
+#[inline(never)]
+pub fn normalize16(x:i16,y:i16,speed:i16)->(i16,i16){
+ let ax=(x.unsigned_abs()>>5).min(255);let ay=(y.unsigned_abs()>>5).min(255);
+ let (ratio,swap)=if ax>=ay{(ay*256/ax.max(1),false)}else{(ax*256/ay.max(1),true)};
+ let (slow,base)=if speed<1024||speed%64!=0{(9,(speed*4/3-1024)/64)}else{(0,(speed-1024)/64)};
+ let(a,b)=VELOCITY[slow+base.clamp(0,8)as usize][RATIO[ratio as usize]as usize];
+ let(a,b)=if swap{(b,a)}else{(a,b)};
+ (if x<0{-a}else{a},if y<0{-b}else{b})
 }
 pub const CONTACT_RADIUS:i32=14;
 pub const CONTACT:[[(i16,i16);15];15]=[

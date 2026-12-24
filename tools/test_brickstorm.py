@@ -45,9 +45,12 @@ def main():
    assert set(matched)=={0,1},matched
    report['opening_full_raster_phase_offsets']=matched
   monitor(r,press);r.until(labels['std_banked_start']);monitor(r,release_input)
+  assert ((r.registers()['sam']>>3)&127)*512==0x0c00
+  assert r.read(0x0c00,512)==bytes([128])*512
+  report['black_handoff_before_game']='PASS'
   report['opening_input']=args.opening_input
   report['opening_fresh_press_and_alternating_fields']='PASS'
-  print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
+  print('waiting for coco_main',flush=True);r.until(labels['coco_main']);assert ((r.registers()['sam']>>3)&127)*512==0x0c00;print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   bottom=r.read(0xe00+188*32,128)
@@ -97,6 +100,14 @@ def main():
    return 8|((byte>>4)&7)if byte&(8 if x%8==0 else 4)else 0
   monitor(r,'input axis 0 0 65535')
   initial=r.read(0xe00,6144)
+  for base in (0xe00,0x2600):
+   wall=r.read(base,6144)
+   for y in range(16,192):
+    for pair in (range(32)if y<20 else(0,31)):
+     phase=(pair*2+y)%5
+     expected=0xa0|(0 if phase==0 else 10)|(0 if phase==4 else 5)
+     assert wall[y*32+pair]==expected,('blue patterned wall',base,pair,y)
+  report['blue_walls_original_pattern']='PASS'
   edges=[[paddle_sample(initial,104+i*4,y)for i in range(4)]for y in range(174,187)]
   # Inactive analog must ignore the unplugged/high axis before the first fire.
   r.until(labels['brickstorm_joystick'])
@@ -119,11 +130,11 @@ def main():
   def ready_pose(center):
    visible=((r.registers()['sam']>>3)&127)*512
    data=r.read(visible,6144);assert all(v&128 for v in data)
-   for y in range(158,187):
+   for y in range(159,187):
     for column in range(2,62):
      x=column*4;expected=False;color=None
-     if 158<=y<174:
-      if x in ((center-4,center)if y in (158,173)else(center-8,center-4,center,center+4)):expected=True;color=4
+     if 159<=y<173:
+      if x in ((center-4,center)if y in (159,172)else(center-8,center-4,center,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
       if center-extent+1<=x+2<=center+extent-1:
@@ -140,7 +151,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
-  report['ball_rounded_four_by_sixteen_logical_pixels']='PASS'
+  report['ball_rounded_four_by_fourteen_logical_pixels']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):
@@ -172,19 +183,20 @@ def main():
      b=pixels[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
    (out/name).write_bytes(b'P6\n256 192\n255\n'+image)
   screenshot('ready.ppm',data)
-  monitor(r,'input buttons 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input buttons 0');monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
+  monitor(r,'input buttons 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input buttons 0');monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[];counts=[]
   for _ in range(8):
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert len(white)==60,white
+   assert 0<len(white)<=156,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
-   assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+15
-   assert (x-120)%4==0 and (y-158)%4==0,(x,y)
-   assert set(white)=={(x+column*4,y+row)for row in range(16)for column in range(4)if row not in (0,15)or column in (1,2)},(x,y,white)
-   if positions:assert abs(x-positions[-1][0])in(0,4)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
+   assert (x-120)%4==0 and (y-159)%4==0,(x,y)
+   counts.append(len(white))
    positions.append((x,y))
   assert len(set(positions))>1,positions
+  assert max(counts)>104,('three rendered balls',counts)
+  report['initial_multiball_white_cells']=counts
+  report['three_balls_on_first_serve']='PASS'
   report['ball_grid_positions']=positions;report['ball_four_by_four_pixel_display_grid']='PASS'
   report['play_frame_cycles']=max(report['play_samples'])
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'

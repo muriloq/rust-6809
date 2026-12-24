@@ -1,3134 +1,2400 @@
 {
-  "source": "examples/sprites/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid",
-  "source_sha256": "27eed2231aebd63390936ae809c65b38f7ba2fa74187a75adb67f437da09678b",
-  "score_sha256": "aec74bc3f4e0bfcf10010042cfe81ae4b247f7d212e7bc0ba26a584a9d8cb55c",
+  "source": "examples/brickstorm/assets/sunrise-pattern.json",
+  "source_type": "user-supplied tracker pattern",
+  "source_sha256": "f9683ef8dcf4788a9d8420fc860b2a4440a4863b3b95a6399222bbe5791b9b54",
+  "score_sha256": "f888dfc6c7fb87c88424205c8007359e8458778f64b227e95fd83f5db0e643de",
+  "pcm_source": "examples/brickstorm/assets/sunrise-pattern.json",
+  "pcm_source_sha256": "f9683ef8dcf4788a9d8420fc860b2a4440a4863b3b95a6399222bbe5791b9b54",
+  "pcm_sha256": "ac5a45cc4d3f7457b025aaafb69b3b61232f3e6284ed69e8b3c9ab5f5decc22a",
+  "pcm_bytes": 1736,
+  "samples": [
+    {
+      "instrument": "03",
+      "note": 31,
+      "offset": 1,
+      "length": 535,
+      "loop": 534
+    },
+    {
+      "instrument": "03",
+      "note": 36,
+      "offset": 540,
+      "length": 535,
+      "loop": 534
+    },
+    {
+      "instrument": "04",
+      "note": 72,
+      "offset": 1079,
+      "length": 653,
+      "loop": 593
+    }
+  ],
+  "rows": 128,
+  "speed": 6,
+  "tick_hz": 50,
   "field_hz": 59.92274340431231,
-  "samples_per_field": 84,
-  "effective_sample_hz": 5033.5104459622335,
-  "fields": 4482,
-  "duration_seconds": 74.7963084693725,
-  "voices": 1,
+  "samples_per_field": 49.5,
+  "effective_sample_hz": 2966.175798513459,
+  "fields": 920,
+  "duration_seconds": 15.353102140076462,
+  "voices": 3,
   "pcm_voices": 1,
-  "priority": "newest note per voice; interrupted notes do not resume",
-  "waveform": "triangle + independent PCM",
+  "waveform": "three AY-style square tones + independent PCM",
+  "priority": "independent tracker channels; newest PCM attack",
   "percussion": true,
+  "percussion_attacks": 9,
   "loop": false,
-  "pcm_source": "examples/orbital-patrol/generated/mars-pcm.bin",
-  "pcm_source_sha256": "6300ee77319a4bd990cd57035279e19b850145c585ee7684c3c236df1d859fe6",
-  "pcm_sha256": "6716234f6c0b36681bfc579fd7ee04859792e3f1a75aad06fc545374f5ee0474",
-  "pcm_bytes": 1271,
-  "percussion_attacks": 205,
   "runs": [
     {
       "start_field": 0,
-      "fields": 243,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": null,
-      "pcm_offset": 0
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 7,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 243,
-      "fields": 113,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 1,
+      "fields": 229,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 356,
-      "fields": 13,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 230,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 8,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 8,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 369,
-      "fields": 110,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 231,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 10,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 10,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 479,
-      "fields": 13,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 233,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 12,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 12,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 492,
-      "fields": 199,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 234,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 13,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 13,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 691,
-      "fields": 17,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 235,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 14,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 14,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 236,
+      "fields": 52,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 15,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 15,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 288,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 8,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 8,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 289,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 10,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 10,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 290,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 12,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 12,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 291,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 13,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 13,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 292,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 14,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 14,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 294,
+      "fields": 51,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 15,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 15,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 345,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 8,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 8,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 346,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 10,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 10,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 348,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 12,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 12,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 349,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 13,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 13,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 350,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 14,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 14,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 351,
+      "fields": 52,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 15,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 15,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 403,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 8,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 7,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 404,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 10,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 9,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 405,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 12,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 10,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 406,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 13,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 11,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 407,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 14,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 12,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 409,
+      "fields": 8,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 15,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 417,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 8,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 418,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 10,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 419,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 12,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 421,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 13,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 422,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 14,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 423,
+      "fields": 37,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 15,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 460,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 4,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 1,
+      "percussion": [
+        "03",
+        31
+      ]
+    },
+    {
+      "start_field": 461,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 475,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 540,
+      "percussion": [
+        "03",
+        36
+      ]
+    },
+    {
+      "start_field": 489,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 1,
+      "percussion": [
+        "03",
+        31
+      ]
+    },
+    {
+      "start_field": 503,
+      "fields": 15,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 540,
+      "percussion": [
+        "03",
+        36
+      ]
+    },
+    {
+      "start_field": 518,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 8,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 8,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 519,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 10,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 10,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 520,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 12,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 12,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 521,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 13,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 13,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 523,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 14,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 14,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 524,
+      "fields": 51,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 15,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 2884,
+          "volume": 15,
+          "midi_note": 48
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 575,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 8,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 8,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 576,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 10,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 10,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 578,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 12,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 12,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 579,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 13,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 13,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 580,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 14,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 14,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 581,
+      "fields": 52,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 15,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 4317,
+          "volume": 15,
+          "midi_note": 55
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 633,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 8,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 8,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 634,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 10,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 10,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 635,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 12,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 12,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 636,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 13,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 13,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 638,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 14,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 14,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 639,
+      "fields": 51,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 15,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 5756,
+          "volume": 15,
+          "midi_note": 60
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 690,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 8,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 7,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 692,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 10,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 9,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 693,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 12,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 10,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 694,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 13,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 11,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 695,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 14,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 12,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 696,
+      "fields": 9,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 13748,
+          "volume": 15,
+          "midi_note": 75
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 705,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 8,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 706,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 10,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 707,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 12,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 708,
-      "fields": 3,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 13,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 709,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 14,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 711,
-      "fields": 10,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 721,
-      "fields": 7,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 728,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 729,
-      "fields": 4,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "cymbal",
-        49
+      "fields": 37,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 6,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 15,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 8607,
+          "volume": 13,
+          "midi_note": 67
+        }
       ],
-      "pcm_offset": 1
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 733,
-      "fields": 102,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": null,
-      "pcm_offset": 0
+      "start_field": 748,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 1,
+      "percussion": [
+        "03",
+        31
+      ]
+    },
+    {
+      "start_field": 762,
+      "fields": 15,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 540,
+      "percussion": [
+        "03",
+        36
+      ]
+    },
+    {
+      "start_field": 777,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 1,
+      "percussion": [
+        "03",
+        31
+      ]
+    },
+    {
+      "start_field": 791,
+      "fields": 14,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 5,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 540,
+      "percussion": [
+        "03",
+        36
+      ]
+    },
+    {
+      "start_field": 805,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 7,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 8,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 7,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 807,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 10,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 9,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 808,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 12,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 11,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 809,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 13,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 12,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 810,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 14,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 13,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 811,
+      "fields": 9,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 5780,
+          "volume": 15,
+          "midi_note": 60
+        },
+        {
+          "phase_step": 7245,
+          "volume": 14,
+          "midi_note": 64
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 820,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 8,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 7,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 821,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 10,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 9,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 822,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 12,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 11,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 823,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 13,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 12,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 825,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 14,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 13,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 826,
+      "fields": 8,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 8661,
+          "volume": 15,
+          "midi_note": 67
+        },
+        {
+          "phase_step": 11465,
+          "volume": 14,
+          "midi_note": 72
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 834,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 8,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 8,
+          "midi_note": 79
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 835,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 10,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 10,
+          "midi_note": 79
+        }
       ],
-      "pcm_offset": 864
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 837,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 12,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 12,
+          "midi_note": 79
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 838,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 13,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 13,
+          "midi_note": 79
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 839,
-      "fields": 6,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 14,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 14,
+          "midi_note": 79
+        }
       ],
-      "pcm_offset": 1015
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 845,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
+      "start_field": 840,
+      "fields": 9,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 11561,
+          "volume": 15,
+          "midi_note": 72
+        },
+        {
+          "phase_step": 17107,
+          "volume": 15,
+          "midi_note": 79
+        }
       ],
-      "pcm_offset": 864
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 849,
-      "fields": 5,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 8,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 8,
+          "midi_note": 84
+        }
       ],
-      "pcm_offset": 1015
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 850,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 10,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 10,
+          "midi_note": 84
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 851,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 12,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 12,
+          "midi_note": 84
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 852,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 13,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 13,
+          "midi_note": 84
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 853,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 14,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 14,
+          "midi_note": 84
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 854,
-      "fields": 2,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
+      "fields": 9,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 14566,
+          "volume": 15,
+          "midi_note": 76
+        },
+        {
+          "phase_step": 22741,
+          "volume": 15,
+          "midi_note": 84
+        }
       ],
-      "pcm_offset": 864
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
-      "start_field": 856,
-      "fields": 5,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
+      "start_field": 863,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 7,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 8,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
       ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 861,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
+      "pcm_offset": 1079,
       "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
+        "04",
+        72
+      ]
     },
     {
       "start_field": 864,
-      "fields": 5,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 10,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
       ],
-      "pcm_offset": 1015
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 865,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 12,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 866,
+      "fields": 2,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 13,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
+    },
+    {
+      "start_field": 868,
+      "fields": 1,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 14,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     },
     {
       "start_field": 869,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 873,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 877,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 880,
-      "fields": 5,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 885,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 888,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 892,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 896,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 900,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 903,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 907,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 911,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 915,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 918,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 922,
-      "fields": 3,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 925,
-      "fields": 5,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 930,
-      "fields": 2,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 932,
-      "fields": 4,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 936,
-      "fields": 7,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 943,
-      "fields": 7,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 950,
-      "fields": 10,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 960,
-      "fields": 18,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 978,
-      "fields": 18,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 996,
-      "fields": 18,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1014,
-      "fields": 20,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1034,
-      "fields": 19,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1053,
-      "fields": 20,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1073,
-      "fields": 21,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1094,
-      "fields": 23,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1117,
-      "fields": 23,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1140,
-      "fields": 25,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1165,
-      "fields": 29,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1194,
-      "fields": 5,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1199,
-      "fields": 114,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1313,
-      "fields": 108,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1421,
-      "fields": 9,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1430,
-      "fields": 209,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1639,
-      "fields": 19,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1658,
-      "fields": 8,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1666,
-      "fields": 10,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1676,
-      "fields": 1,
-      "midi_note": 84,
-      "phase_step": 13625,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1677,
-      "fields": 1,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1678,
-      "fields": 101,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "cymbal",
-        57
-      ],
-      "pcm_offset": 182
-    },
-    {
-      "start_field": 1779,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1784,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1789,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1794,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1799,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1803,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1808,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1812,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1817,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1821,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1825,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1829,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1834,
-      "fields": 3,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1837,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1841,
-      "fields": 5,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1846,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1850,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1854,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1858,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1862,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1866,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1870,
-      "fields": 3,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1873,
-      "fields": 4,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1877,
-      "fields": 2,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 1879,
-      "fields": 3,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1882,
-      "fields": 5,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 1887,
-      "fields": 21,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1908,
-      "fields": 19,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1927,
-      "fields": 19,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1946,
-      "fields": 20,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 1966,
-      "fields": 19,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 1985,
-      "fields": 20,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 2005,
-      "fields": 22,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2027,
-      "fields": 22,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 2049,
-      "fields": 22,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2071,
-      "fields": 24,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 2095,
-      "fields": 25,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2120,
-      "fields": 11,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 2131,
-      "fields": 15,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2146,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2147,
-      "fields": 3,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2150,
-      "fields": 120,
-      "midi_note": 24,
-      "phase_step": 426,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2270,
-      "fields": 104,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2374,
-      "fields": 20,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2394,
-      "fields": 212,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2606,
-      "fields": 14,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2620,
-      "fields": 1,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2621,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2629,
-      "fields": 8,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2637,
-      "fields": 3,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2640,
-      "fields": 1,
-      "midi_note": 41,
-      "phase_step": 1137,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2641,
-      "fields": 2,
-      "midi_note": 41,
-      "phase_step": 1137,
-      "percussion": [
-        "cymbal",
-        57
-      ],
-      "pcm_offset": 182
-    },
-    {
-      "start_field": 2643,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2644,
-      "fields": 96,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2740,
-      "fields": 7,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2747,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2752,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2757,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2761,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2766,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2771,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2775,
-      "fields": 6,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2781,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2785,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2789,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2793,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2798,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2802,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2806,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2811,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2816,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2820,
-      "fields": 4,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2824,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2829,
-      "fields": 3,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2832,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2837,
-      "fields": 3,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2840,
-      "fields": 5,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2845,
-      "fields": 2,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 2847,
-      "fields": 6,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2853,
-      "fields": 6,
-      "midi_note": 29,
-      "phase_step": 568,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 2859,
-      "fields": 5,
-      "midi_note": 81,
-      "phase_step": 11458,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2864,
-      "fields": 6,
-      "midi_note": 65,
-      "phase_step": 4547,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2870,
-      "fields": 11,
-      "midi_note": 53,
-      "phase_step": 2273,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2881,
-      "fields": 1,
-      "midi_note": 83,
-      "phase_step": 12861,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2882,
-      "fields": 4,
-      "midi_note": 79,
-      "phase_step": 10208,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2886,
-      "fields": 15,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2901,
-      "fields": 1,
-      "midi_note": 84,
-      "phase_step": 13625,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2902,
-      "fields": 6,
-      "midi_note": 81,
-      "phase_step": 11458,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2908,
-      "fields": 2,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 2910,
-      "fields": 120,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3030,
-      "fields": 6,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3036,
-      "fields": 6,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3042,
-      "fields": 4,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3046,
-      "fields": 6,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3052,
-      "fields": 3,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3055,
-      "fields": 6,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3061,
-      "fields": 4,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3065,
-      "fields": 2,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3067,
-      "fields": 1,
-      "midi_note": 86,
-      "phase_step": 15294,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3068,
-      "fields": 2,
-      "midi_note": 74,
-      "phase_step": 7647,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3070,
-      "fields": 5,
-      "midi_note": 74,
-      "phase_step": 7647,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3075,
-      "fields": 2,
-      "midi_note": 74,
-      "phase_step": 7647,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3077,
-      "fields": 1,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3078,
-      "fields": 3,
-      "midi_note": 65,
-      "phase_step": 4547,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3081,
-      "fields": 3,
-      "midi_note": 65,
-      "phase_step": 4547,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3084,
-      "fields": 2,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3086,
-      "fields": 5,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3091,
-      "fields": 5,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3096,
-      "fields": 6,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3102,
-      "fields": 4,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3106,
-      "fields": 6,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3112,
-      "fields": 5,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3117,
-      "fields": 6,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3123,
-      "fields": 3,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3126,
-      "fields": 6,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3132,
-      "fields": 4,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3136,
-      "fields": 5,
-      "midi_note": 68,
-      "phase_step": 5407,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3141,
-      "fields": 5,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3146,
-      "fields": 1,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3147,
-      "fields": 3,
-      "midi_note": 88,
-      "phase_step": 17167,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3150,
-      "fields": 6,
-      "midi_note": 88,
-      "phase_step": 17167,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3156,
-      "fields": 5,
-      "midi_note": 88,
-      "phase_step": 17167,
-      "percussion": [
-        "cymbal",
-        57
-      ],
-      "pcm_offset": 182
-    },
-    {
-      "start_field": 3161,
-      "fields": 1,
-      "midi_note": 72,
-      "phase_step": 6813,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3162,
-      "fields": 21,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3183,
-      "fields": 6,
-      "midi_note": 89,
-      "phase_step": 18188,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3189,
-      "fields": 3,
-      "midi_note": 62,
-      "phase_step": 3823,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3192,
-      "fields": 3,
-      "midi_note": 74,
-      "phase_step": 7647,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3195,
-      "fields": 28,
-      "midi_note": 53,
-      "phase_step": 2273,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3223,
-      "fields": 1,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3224,
-      "fields": 1,
-      "midi_note": 91,
-      "phase_step": 20415,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3225,
-      "fields": 3,
-      "midi_note": 79,
-      "phase_step": 10208,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3228,
-      "fields": 49,
-      "midi_note": 64,
-      "phase_step": 4292,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3277,
-      "fields": 14,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3291,
-      "fields": 18,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3309,
-      "fields": 16,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3325,
-      "fields": 17,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3342,
-      "fields": 15,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3357,
-      "fields": 7,
-      "midi_note": 52,
-      "phase_step": 2146,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3364,
-      "fields": 13,
-      "midi_note": 52,
-      "phase_step": 2146,
-      "percussion": [
-        "timpani",
-        52
-      ],
-      "pcm_offset": 1150
-    },
-    {
-      "start_field": 3377,
-      "fields": 15,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3392,
-      "fields": 1,
-      "midi_note": 52,
-      "phase_step": 2146,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3393,
-      "fields": 2,
-      "midi_note": 48,
-      "phase_step": 1703,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3395,
-      "fields": 3,
-      "midi_note": 76,
-      "phase_step": 8583,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3398,
-      "fields": 14,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3412,
-      "fields": 1,
-      "midi_note": 77,
-      "phase_step": 9094,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3413,
-      "fields": 1,
-      "midi_note": 62,
-      "phase_step": 3823,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3414,
-      "fields": 1,
-      "midi_note": 53,
-      "phase_step": 2273,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3415,
-      "fields": 13,
-      "midi_note": 65,
-      "phase_step": 4547,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3428,
-      "fields": 3,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3431,
-      "fields": 3,
-      "midi_note": 91,
-      "phase_step": 20415,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3434,
-      "fields": 2,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3436,
-      "fields": 1,
-      "midi_note": 64,
-      "phase_step": 4292,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3437,
-      "fields": 1,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3438,
-      "fields": 3,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3441,
-      "fields": 124,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 3565,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3566,
-      "fields": 5,
-      "midi_note": 52,
-      "phase_step": 2146,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3571,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3572,
-      "fields": 1,
-      "midi_note": 93,
-      "phase_step": 22915,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3573,
-      "fields": 1,
-      "midi_note": 81,
-      "phase_step": 11458,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3574,
-      "fields": 1,
-      "midi_note": 69,
-      "phase_step": 5729,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3575,
-      "fields": 3,
-      "midi_note": 45,
-      "phase_step": 1432,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3578,
-      "fields": 70,
-      "midi_note": 45,
-      "phase_step": 1432,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3648,
-      "fields": 1,
-      "midi_note": 59,
-      "phase_step": 3215,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3649,
-      "fields": 3,
-      "midi_note": 50,
-      "phase_step": 1912,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3652,
-      "fields": 6,
-      "midi_note": 62,
-      "phase_step": 3823,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3658,
-      "fields": 1,
-      "midi_note": 43,
-      "phase_step": 1276,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3659,
-      "fields": 4,
-      "midi_note": 71,
-      "phase_step": 6430,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3663,
-      "fields": 1,
-      "midi_note": 83,
-      "phase_step": 12861,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3664,
-      "fields": 2,
-      "midi_note": 95,
-      "phase_step": 25721,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3666,
-      "fields": 1,
-      "midi_note": 62,
-      "phase_step": 3823,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3667,
-      "fields": 2,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3669,
-      "fields": 97,
-      "midi_note": 67,
-      "phase_step": 5104,
-      "percussion": [
-        "timpani",
-        43
-      ],
-      "pcm_offset": 663
-    },
-    {
-      "start_field": 3766,
-      "fields": 1,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3767,
-      "fields": 4,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "cymbal",
-        57
-      ],
-      "pcm_offset": 182
-    },
-    {
-      "start_field": 3771,
-      "fields": 1,
-      "midi_note": 96,
-      "phase_step": 27251,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3772,
-      "fields": 1,
-      "midi_note": 76,
-      "phase_step": 8583,
-      "percussion": [
-        "timpani",
-        36
-      ],
-      "pcm_offset": 363
-    },
-    {
-      "start_field": 3773,
-      "fields": 5,
-      "midi_note": 48,
-      "phase_step": 1703,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3778,
-      "fields": 1,
-      "midi_note": 55,
-      "phase_step": 2552,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3779,
-      "fields": 3,
-      "midi_note": 48,
-      "phase_step": 1703,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3782,
-      "fields": 1,
-      "midi_note": 36,
-      "phase_step": 852,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3783,
-      "fields": 99,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": null,
-      "pcm_offset": 0
-    },
-    {
-      "start_field": 3882,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3889,
-      "fields": 9,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3898,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3905,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3912,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3920,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3926,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3934,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3941,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3947,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3954,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3962,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3968,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3976,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3983,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 3989,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 3996,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4003,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4010,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4018,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4025,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4031,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4039,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4046,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4053,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4060,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4067,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4073,
-      "fields": 9,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4082,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4088,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4096,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4104,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4112,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4120,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4128,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4135,
-      "fields": 9,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4144,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4151,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4159,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4165,
-      "fields": 9,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4174,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4180,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4188,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4194,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4201,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4207,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4213,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4219,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4226,
-      "fields": 8,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4234,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4240,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4246,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4252,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4258,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4264,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4271,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4277,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4283,
-      "fields": 7,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4290,
-      "fields": 5,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4295,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4301,
-      "fields": 5,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4306,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4312,
-      "fields": 6,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4318,
-      "fields": 5,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        50
-      ],
-      "pcm_offset": 1015
-    },
-    {
-      "start_field": 4323,
-      "fields": 16,
-      "midi_note": 60,
-      "phase_step": 3406,
-      "percussion": [
-        "timpani",
-        48
-      ],
-      "pcm_offset": 864
-    },
-    {
-      "start_field": 4339,
-      "fields": 143,
-      "midi_note": null,
-      "phase_step": 0,
-      "percussion": null,
-      "pcm_offset": 0
+      "fields": 51,
+      "channels": [
+        {
+          "phase_step": 1445,
+          "volume": 8,
+          "midi_note": 36
+        },
+        {
+          "phase_step": 19443,
+          "volume": 15,
+          "midi_note": 81
+        },
+        {
+          "phase_step": 0,
+          "volume": 0,
+          "midi_note": null
+        }
+      ],
+      "pcm_offset": 0,
+      "percussion": null
     }
   ]
 }

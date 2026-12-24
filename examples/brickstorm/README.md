@@ -33,26 +33,39 @@ in full-frame Wobblemode. The 193-row bitmap loads at `$0FE0`; a small separate
 kernel at `$2800` alternates HS delays of 68 and 71, displaying rows 0–191 and
 1–192 in successive NTSC fields. It runs after the game payload is staged and
 before game startup, reusing framebuffer RAM without increasing resident game
-storage. Space/either fire button requires a fresh press; controls and BASIC
-text mode are restored before entering Rust.
+storage. Space/either fire button requires a fresh press; DAC and input
+controls are restored before entering Rust.
 Regenerate the asset with `../ebdt/.venv/bin/python tools/convert_brickstorm_opening.py`.
 This uses the existing local EBDT converter and its MC6847 character ROM.
 
-Opening audio plays the supplied local *Also sprach Zarathustra* MIDI once,
-for about 74.8 seconds. One triangle voice follows the newest pitched note;
-interrupted notes do not resume. A separate PCM voice plays timpani (GM
-program 48) and channel-10 percussion, with the newest attack replacing its
-previous tail. Both voices are mixed with reserved headroom at approximately
-5.03 kHz, synchronized to horizontal edges. The PCM sounds are retimed from
-the existing local Orbital Patrol sample bank; they approximate the orchestral
-instruments. Original MIDI tempo changes and rests are retained at NTSC field
-resolution. The cover remains silent after the score ends. Space/fire stops
-both voices immediately and restores the DAC/PIAs before entering the game.
-Regenerate score and PCM assets with `python3 tools/convert_brickstorm_music.py`.
-`python3 tools/test_brickstorm_music_converter.py` checks timing, note priority,
-sustain, independent percussion and PCM headroom. `python3 tools/test_brickstorm_opening.py`
-audits every field and score boundary through the entire MIDI in native XRoar.
-The source MIDI, score and PCM hashes are recorded beside the generated assets.
+Opening audio follows the supplied 128-row *Sunrise* tracker pattern in
+`assets/sunrise-pattern.json`: six ticks per row at 50 Hz, about 15.36 seconds.
+Three independent AY-style square tone channels play the pedal, fanfare and
+harmony using the supplied four-bit instrument/column volumes. Channel C brass
+uses the suggested one-period detune. Timpani and cymbal definitions render
+to a separate PCM voice:
+timpani noise lasts two ticks with the supplied pitch drop and decay, while
+the cymbal loops its last specified envelope tick through the final hold.
+The four sources mix with headroom at about 2.97 kHz and finish silently.
+Regenerate with `python3 tools/convert_brickstorm_tracker.py` and check the
+transcription with `python3 tools/test_brickstorm_tracker.py`.
+`python3 tools/test_brickstorm_opening.py` checks every channel, volume change,
+PCM attack and field interval through the entire pattern in native XRoar.
+The previous MIDI conversion utility remains available separately.
+
+Leaving the cover selects a separate black SG4 page at `$0C00`. BASIC EXEC
+and game initialization keep it visible until both SG24 pages are ready,
+eliminating the BASIC text flash. Q still returns normally to BASIC.
+
+This test build starts with three attached balls. Ball contacts use integer
+circle tests, a quantized normal from the existing LUT, normal impulse exchange
+and overlap separation. Attached balls are excluded; receding pairs do not
+bounce again. Contact positions narrow to Q4 and velocities remain Q8. A shared
+16-bit direction lookup keeps all balls at the stage speed cap. The normal and
+expanded byte-aligned paddle poses retain compiled stores; other alignments use
+the compact renderer to leave room for collision code.
+The native physics acceptance can be built with `--features physics-check`
+and checked using `python3 tools/test_brickstorm_physics.py`.
 
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 Starting a round with Space/fire plays D4–E4–C4–C3–G3 before the ball moves.
@@ -67,7 +80,8 @@ unchanged, from 48 to 80 physical pixels in centered 8-pixel width steps.
 Every stage starts at the normal 48-pixel width; expansion requires the L bonus.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
 at the playfield edges. All eight brick colors/types are available from stage 1,
-with their usual hit points and bonus chances.
+with their original bonus chances. Resistance is the original value divided
+by two, rounded down, with a minimum of one: `[1,1,1,1,1,1,2,2]`.
 
 Bonus bricks show eight differently colored scanlines. Contents are selected
 before play from a separate deterministic loot stream and released on destruction.
@@ -87,16 +101,16 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is rounded white, 4×16 SG24 pixels (16×16 physical pixels): `.##.` on
-the first and last scanline, `####` on the fourteen interior scanlines. Its
+ball is rounded white, 4×14 SG24 pixels (16×14 physical pixels): `.##.` on
+the first and last scanline, `####` on the twelve interior scanlines. Its
 displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
+The blue walls retain their original occupancy pattern.
 Grid positions are clamped inside the walls. Its swept circular collider has an eight-pixel radius; the paddle contact
 normal LUT includes the combined fourteen-pixel radius. Isolated paddle-tip pixels are omitted.
 The default uses generated safe Rust sprite routines for the ball and common
-paddle poses (normal and fully expanded), with compact fallbacks while resizing
-or exiting. Intermediate compiled preview poses were removed to make room for
-the taller ball and enlarged contact table. Regenerate with
+byte-aligned paddle poses (normal and fully expanded), with compact fallbacks
+for other alignments, resizing and clipped exits. Regenerate with
 `python3 tools/compile_brickstorm_sprites.py`. A separate safe borrowed-bitmap
 API in `bitmap.rs` provides the tested MC6809 inline-assembly blitter for general
 packed images, masks, strides and clipping.

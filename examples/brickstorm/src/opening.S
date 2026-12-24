@@ -1,10 +1,11 @@
-/* Full-frame NTSC Wobblemode cover and local MIDI triangle/PCM playback.
+/* Full-frame NTSC Wobblemode cover and user-supplied tracker/PCM playback.
  * Runs only before game startup,
  * overlaying the framebuffer RAM. HS IRQ edges wake SYNC with IRQ masked. */
 .section .text,"ax",@progbits
 .globl brickstorm_opening,brickstorm_opening_fsync,brickstorm_opening_field
 .globl brickstorm_opening_delay,brickstorm_opening_audio
 .globl brickstorm_opening_phase,brickstorm_opening_step,brickstorm_opening_remaining
+.globl brickstorm_opening_voices,brickstorm_opening_handoff
 .globl brickstorm_opening_score,brickstorm_opening_cursor,brickstorm_opening_update
 brickstorm_opening:
  pshs cc,dp,x,y,u
@@ -20,7 +21,7 @@ brickstorm_opening:
  anda #7
  ora #8
  sta sg
- /* Save and configure the shared DAC; the foreground mixer has one triangle and one PCM lane. */
+ /* Save and configure the shared DAC; the foreground mixer has three tracker tone channels and one PCM lane. */
  lda <$21
  sta old_control
  ora #4
@@ -73,20 +74,25 @@ black:
  sta held
  lda #68
  sta brickstorm_opening_delay
- ldx #64
+ ldx #63
  stx first_edges
  ldx #144
  stx second_edges
  ldy #pcm_silence
- ldu #triangle_wave+128
+ sty pcm_loop
+ leax 1,y
+ stx pcm_end
  ldx #brickstorm_opening_score
  stx brickstorm_opening_cursor
- ldd #1
- std brickstorm_opening_remaining
- ldd #0
- std brickstorm_opening_step
- ldd #$4000
- std brickstorm_opening_phase
+ lda #1
+ sta brickstorm_opening_remaining
+ ldx #brickstorm_opening_voices
+ ldb #15
+ clra
+reset_voices:
+ sta ,x+
+ decb
+ bne reset_voices
  tst <$02
 brickstorm_opening_fsync:
  tst <$03
@@ -95,7 +101,7 @@ brickstorm_opening_fsync:
  sta <$c4
  lda sg
  sta <$22
- /* The update always consumes four HS edges, including rests/end. */
+ /* The update always consumes five HS edges, including rests/end. */
  tst <$00
  sync
  lbsr brickstorm_opening_update
@@ -134,7 +140,7 @@ next:
  eora #(68^71)
  sta brickstorm_opening_delay
  lda first_edges+1
- eora #(64^67)
+ eora #(63^66)
  sta first_edges+1
  lda second_edges+1
  eora #(144^141)
@@ -156,114 +162,141 @@ done:
  sta <$21
  lda old_gate
  sta <$23
- /* Restore BASIC text SAM mode and its original video/keyboard controls. */
+ /* Keep a separate black SG4 page visible while BASIC EXEC and the
+  * Rust initialization run. Game framebuffer clears never touch this page. */
+ ldx #$0c00
+ lda #$80
+handoff_black:
+ sta ,x+
+ cmpx #$0e00
+ bne handoff_black
+ lda sg
+ sta <$22
  clr <$c0
  clr <$c2
  clr <$c4
  clr <$c6
  sta <$c9
- clr <$ca
+ sta <$cb
  clr <$cc
  clr <$ce
  clr <$d0
  clr <$d2
  puls d
- sta <$22
  stb <$02
  puls d
  sta <$01
  stb <$03
+brickstorm_opening_handoff:
  puls u,y,x,dp,cc,pc
-/* One mixed DAC sample per three horizontal edges. The bounded mixer
- * fits between the first and third edge; exit leaves time for the SAM write.
- * Short tails finish with one or two unmodified horizontal edges. */
+/* Three phase accumulators and signed four-bit AY tone amplitudes.
+ * PCM has its own cursor and loop/end, including a one-byte silent tail.
+ * The bounded mixer always reaches the fifth HS edge before continuing. */
 edges:
  tst <$00
  sync
- ldd brickstorm_opening_phase
- addd brickstorm_opening_step
- std brickstorm_opening_phase
- lda a,u
+.irp voice,0,5,10
+ ldd brickstorm_opening_voices+\voice
+ addd brickstorm_opening_voices+\voice+2
+ std brickstorm_opening_voices+\voice
+ asla
+ lda brickstorm_opening_voices+\voice+4
+ bcc positive_\voice
+ nega
+positive_\voice:
+ .if \voice != 0
+ adda mix
+ .endif
+ sta mix
+.endr
+ cmpy pcm_end
+ blo pcm_ready
+ ldy pcm_loop
+pcm_ready:
  ldb ,y+
- cmpb #$80
- bne pcm_live
- leay -1,y
- clrb
-pcm_live:
  pshs b
+ lda mix
  adda ,s+
+ asra
+ adda #32
  lsla
  lsla
  ora dac_low
 brickstorm_opening_audio:
  sta <$20
+ .rept 8
+ nop
+ .endr
  tst <$00
  sync
- leax -3,x
- cmpx #2
+ leax -5,x
+ cmpx #4
  bhi edges
- beq two_edges
- cmpx #1
- beq one_edge
- rts
-two_edges:
+ cmpx #0
+ beq edges_done
+short_tail:
  tst <$00
  sync
-one_edge:
- tst <$00
- sync
+ leax -1,x
+ bne short_tail
+edges_done:
  rts
 
-/* RLE commands contain [field count, phase step, PCM attack offset].
- * Zero attack offset continues the PCM tail; zero duration ends playback.
- * Every path occupies the same three-HS computation slot. */
+/* Twelve-byte commands: duration, three [step16, volume8] channels,
+ * and a PCM attack offset. Channel effects/envelopes are resolved offline
+ * at exactly 50 Hz; fractional NTSC field boundaries share one origin. */
 brickstorm_opening_update:
- ldd brickstorm_opening_remaining
- subd #1
- std brickstorm_opening_remaining
- beq load_note
- ldb #22
+ dec brickstorm_opening_remaining
+ beq load_row
+ ldb #31
 update_hold:
  decb
  bne update_hold
  rts
-load_note:
+load_row:
  ldx brickstorm_opening_cursor
- ldd ,x++
+ ldb ,x+
  beq score_done
- std brickstorm_opening_remaining
+ stb brickstorm_opening_remaining
+.irp voice,0,5,10
  ldd ,x++
- std brickstorm_opening_step
- bne update_live
- ldd #$4000
- std brickstorm_opening_phase
- bra update_pcm
-update_live:
- .rept 3
- nop
- .endr
-update_pcm:
+ std brickstorm_opening_voices+\voice+2
+ lda ,x+
+ sta brickstorm_opening_voices+\voice+4
+.endr
  ldd ,x++
  stx brickstorm_opening_cursor
  cmpd #0
  beq pcm_continue
  addd #pcm_data
  tfr d,y
+ ldd ,y++
+ leau 2,y
+ leau d,u
+ stu pcm_end
+ ldd ,y++
+ leax d,y
+ stx pcm_loop
  rts
 pcm_continue:
- .rept 5
- nop
- .endr
+ ldb #11
+pcm_hold:
+ decb
+ bne pcm_hold
  rts
 score_done:
- ldd #$ffff
- std brickstorm_opening_remaining
+ lda #255
+ sta brickstorm_opening_remaining
  ldd #0
- std brickstorm_opening_step
- ldd #$4000
- std brickstorm_opening_phase
+.irp voice,0,5,10
+ std brickstorm_opening_voices+\voice+2
+ sta brickstorm_opening_voices+\voice+4
+.endr
  ldy #pcm_silence
- ldb #12
+ sty pcm_loop
+ leax 1,y
+ stx pcm_end
+ ldb #16
 end_hold:
  decb
  bne end_hold
@@ -276,23 +309,17 @@ old_direction: .byte 0
 old_dac: .byte 0
 old_gate: .byte 0
 dac_low: .byte 0
-first_edges: .word 64
+mix: .byte 0
+first_edges: .word 63
 second_edges: .word 144
-brickstorm_opening_phase: .word $4000
-brickstorm_opening_step: .word 0
-brickstorm_opening_remaining: .word 1
+brickstorm_opening_voices: .space 15
+.set brickstorm_opening_phase,brickstorm_opening_voices
+.set brickstorm_opening_step,brickstorm_opening_voices+2
+brickstorm_opening_remaining: .byte 1
 brickstorm_opening_cursor: .word 0
-triangle_wave:
- .set phase,128
- .rept 256
- .if (phase & 128)
- .byte 16+((255-(phase & 255)) >> 2)
- .else
- .byte 16+((phase & 127) >> 2)
- .endif
- .set phase,phase+1
- .endr
-pcm_silence: .byte $80
+pcm_loop: .word pcm_silence
+pcm_end: .word pcm_silence+1
+pcm_silence: .byte 0
 pcm_data:
  .incbin BRICKSTORM_OPENING_PCM
 brickstorm_opening_score:

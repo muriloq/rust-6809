@@ -1,0 +1,41 @@
+{
+  "title": "Also sprach Zarathustra - Sunrise",
+  "source": "Tracker pattern and instrument definitions supplied by the user",
+  "rows": 128,
+  "speed": 6,
+  "tick_hz": 50,
+  "noise_clock_hz": 1000000,
+  "instruments": {
+    "01": {"name":"Deep Organ Pedal","tone":true,"noise":false,"envelope":[7,8],"loop":1},
+    "02": {"name":"Brass Fanfare","tone":true,"noise":false,"envelope":[8,10,12,13,14,15],"loop":5,"channel_c_detune_periods":1},
+    "03": {"name":"Timpani Strike","tone":true,"noise_ticks":2,"noise_period":31,"envelope":[15,13,11,9,7,5,3,1,0],"pitch":[3,1,0]},
+    "04": {"name":"Cymbal Swell / Crash","tone":false,"noise":true,"noise_period":10,"envelope":[2,3,4,6,8,10,12,14,15,14,13],"loop":10}
+  },
+  "events": [
+    {"row":"00","A":["C-2","01",null]},
+    {"row":"20","A":["C-2","01",10],"B":["C-4","02",null],"C":["C-3","02",null]},
+    {"row":"28","B":["G-4","02",null],"C":["G-3","02",null]},
+    {"row":"30","B":["C-5","02",null],"C":["C-4","02",null]},
+    {"row":"38","B":["E-5","02",15],"C":["G-4","02",13]},
+    {"row":"3A","B":["D#5","02",15]},
+    {"row":"40","A":["C-2","01",9],"B":["R--",null,null],"C":["G-1","03",15]},
+    {"row":"42","C":["C-2","03",15]},
+    {"row":"44","C":["G-1","03",15]},
+    {"row":"46","C":["C-2","03",15]},
+    {"row":"48","A":["C-2","01",12],"B":["C-4","02",null],"C":["C-3","02",null]},
+    {"row":"50","B":["G-4","02",null],"C":["G-3","02",null]},
+    {"row":"58","B":["C-5","02",null],"C":["C-4","02",null]},
+    {"row":"60","B":["D#5","02",15],"C":["G-4","02",13]},
+    {"row":"62","B":["E-5","02",15]},
+    {"row":"68","A":["C-2","01",10],"B":["R--",null,null],"C":["G-1","03",15]},
+    {"row":"6A","C":["C-2","03",15]},
+    {"row":"6C","C":["G-1","03",15]},
+    {"row":"6E","C":["C-2","03",15]},
+    {"row":"70","A":["C-2","01",15],"B":["C-4","02",15],"C":["E-4","02",14]},
+    {"row":"72","B":["G-4","02",15],"C":["C-5","02",14]},
+    {"row":"74","B":["C-5","02",15],"C":["G-5","02",15]},
+    {"row":"76","B":["E-5","02",15],"C":["C-6","02",15]},
+    {"row":"78","A":["C-2","01",15],"B":["A-5","02",15],"C":["C-5","04",15]},
+    {"row":"7C"}
+  ]
+}
