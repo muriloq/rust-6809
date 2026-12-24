@@ -105,11 +105,11 @@ def main():
         }}""", polling=200, timeout=10000)
         ram = page.evaluate(SNAPSHOT)
         for base in (0xe00, 0x2600):
-            for row in range(12):
+            for row in range(10):
                 for column in range(4):
-                    byte = ram[base+(160+row)*32+15+column//2]
+                    byte = ram[base+(161+row)*32+15+column//2]
                     on = bool(byte & (8 if column%2 == 0 else 4))
-                    expected = row not in (0,11) or column in (1,2)
+                    expected = row not in (0,9) or column in (1,2)
                     assert on == expected, (base, row, column, on, expected)
                     if on:
                         assert (byte >> 4) & 7 == 4, (row, column, byte)
@@ -135,7 +135,7 @@ def main():
         page.wait_for_function(f"""() => {{
             const ram = ({SNAPSHOT})();
             return [0xe00, 0x2600].every(base =>
-                !(ram[base+160*32+15] & 4) && !(ram[base+160*32+16] & 8));
+                !(ram[base+161*32+15] & 4) && !(ram[base+161*32+16] & 8));
         }}""", polling=200, timeout=20000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
         if args.joystick:

@@ -63,10 +63,10 @@ impl Page{
  fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){
   if r.w<=0||r.h<=0{return}
   let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);
-  // Restore the complete twelve-scanline ball footprint in byte spans.
-  if r.w==16&&r.h==12&&r.y>=120&&r.y<=180&&x0>=1&&x1<=31&&x1-x0<=3{
+  // Restore the complete ten-scanline ball footprint in byte spans.
+  if r.w==16&&r.h==10&&r.y>=120&&r.y<=182&&x0>=1&&x1<=31&&x1-x0<=3{
    let at=r.y as usize*32+x0 as usize;
-   let dst=&mut b[at..at+355];
+   let dst=&mut b[at..at+291];
    macro_rules! clear{($i:expr)=>{dst[$i]=128;dst[$i+1]=128;}}
    clear!(0);
    clear!(32);
@@ -78,10 +78,8 @@ impl Page{
    clear!(224);
    clear!(256);
    clear!(288);
-   clear!(320);
-   clear!(352);
-   if x1-x0==3{dst[2]=128;dst[34]=128;dst[66]=128;dst[98]=128;dst[130]=128;dst[162]=128;dst[194]=128;dst[226]=128;dst[258]=128;dst[290]=128;dst[322]=128;dst[354]=128;}
-   self.restored_bytes+=12*(x1-x0)as u16;return
+   if x1-x0==3{dst[2]=128;dst[34]=128;dst[66]=128;dst[98]=128;dst[130]=128;dst[162]=128;dst[194]=128;dst[226]=128;dst[258]=128;dst[290]=128;}
+   self.restored_bytes+=10*(x1-x0)as u16;return
   }
   for y in r.y.max(0)..(r.y+r.h).min(192){
    if x0>=1&&x1<=31&&y>=120{
@@ -93,7 +91,7 @@ impl Page{
  }
 
 }
-// Four SG24 columns by twelve scanlines, independent of subpixel phase.
+// Four SG24 columns by ten scanlines, independent of subpixel phase.
 fn same_label(a:Phase,b:Phase)->bool{a==b||matches!((a,b),(Phase::Stage(_),Phase::Stage(_))|(Phase::Gate(_),Phase::Gate(_)))}
 fn gate(p:Phase)->u8{match p{Phase::Gate(n)=>n/2,Phase::Exit=>12,_=>0}}
 fn ball_rect(b:&Ball)->Rect{
@@ -105,7 +103,7 @@ fn ball_rect(b:&Ball)->Rect{
  // Clamp to complete cells inside the walls so quantization cannot cover them.
  let center_x=((x+2)&!3).clamp(16,240);
  let center_y=((y&!3)+2).max(30);
- Rect::new(center_x-8,center_y-6,16,12)
+ Rect::new(center_x-8,center_y-5,16,10)
 }
 fn brick_code(g:&Game,i:usize)->u8{g.board[i].kind<<4|g.board[i].hp|if g.bonus[i]!=0{128}else{0}}
 
@@ -126,12 +124,10 @@ fn background(g:&Game,pair:i16,y:i16)->u8{
 
  128
 }
-// Rounded white ball: four SG24 columns by twelve physical scanlines.
-pub(crate) const BALL_ROWS:[u8;12]=[6,15,15,15,15,15,15,15,15,15,15,6];
-pub(crate) const BALL_PACKED:[[u8;2];12]=[
+// Rounded white ball: four SG24 columns by ten physical scanlines.
+pub(crate) const BALL_ROWS:[u8;10]=[6,15,15,15,15,15,15,15,15,6];
+pub(crate) const BALL_PACKED:[[u8;2];10]=[
  [0xc5,0xca],
- [0xcf,0xcf],
- [0xcf,0xcf],
  [0xcf,0xcf],
  [0xcf,0xcf],
  [0xcf,0xcf],
@@ -152,10 +148,10 @@ fn ball(bytes:&mut[u8],left:i16,top:i16){
  }}
 }
 pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
- if left<0||left>240||top<0||top>180{ball(bytes,left,top);return}
+ if left<0||left>240||top<0||top>182{ball(bytes,left,top);return}
  let at=top as usize*32+(left as usize>>3);
  if left&4==0{
-  let dst=&mut bytes[at..at+354];
+  let dst=&mut bytes[at..at+290];
   macro_rules! row{($i:expr,$a:expr,$b:expr)=>{dst[$i]=$a;dst[$i+1]=$b;}}
   row!(0,0xc5,0xca);
   row!(32,0xcf,0xcf);
@@ -166,11 +162,9 @@ pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
   row!(192,0xcf,0xcf);
   row!(224,0xcf,0xcf);
   row!(256,0xcf,0xcf);
-  row!(288,0xcf,0xcf);
-  row!(320,0xcf,0xcf);
-  row!(352,0xc5,0xca);
+  row!(288,0xc5,0xca);
  }else{
-  let dst=&mut bytes[at..at+355];
+  let dst=&mut bytes[at..at+291];
   macro_rules! row{($i:expr,$a:expr,$b:expr,$c:expr)=>{dst[$i]=(dst[$i]&10)|$a;dst[$i+1]=$b;dst[$i+2]=(dst[$i+2]&5)|$c;}}
   row!(0,0xc0,0xcf,0xc0);
   row!(32,0xc5,0xcf,0xca);
@@ -181,9 +175,7 @@ pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
   row!(192,0xc5,0xcf,0xca);
   row!(224,0xc5,0xcf,0xca);
   row!(256,0xc5,0xcf,0xca);
-  row!(288,0xc5,0xcf,0xca);
-  row!(320,0xc5,0xcf,0xca);
-  row!(352,0xc0,0xcf,0xc0);
+  row!(288,0xc0,0xcf,0xc0);
  }
 }
 
@@ -228,18 +220,18 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 #[test]fn alternating_pages_match_full_redraw(){let mut g=Game::new();let mut pages=[Page::new(),Page::new()];let mut buffers=[[0;6144];2];for tick in 0..240 {if tick==2{g.pickup(0)}if tick==5{g.pickup(2)}if tick==9{g.damage(0)}if tick==15{g.pickup(1)}if tick==30{g.phase=Phase::Gate(0)}if tick==90{g.phase=Phase::Over}g.step(Input{left:tick%20<10,right:tick%20>=10,fire:tick==1});let i=tick%2;pages[i].draw(&g,&mut buffers[i]);let expected=full(&g);assert!(buffers[i]==expected,"frame {tick} first difference {:?}",buffers[i].iter().zip(expected.iter()).position(|(a,b)|a!=b));assert!(buffers[i].iter().all(|b|b&128!=0&&(b&3)==((b>>2)&3)));}}
 #[test]fn stationary_frame_restores_nothing(){let g=Game::new();let mut p=Page::new();let mut b=[0;6144];p.draw(&g,&mut b);p.draw(&g,&mut b);assert_eq!(p.restored_bytes,0);}
 #[test]fn damage_both_pages(){let mut g=Game::new();let mut p=[Page::new(),Page::new()];let mut b=[[0;6144];2];for i in 0..2{p[i].draw(&g,&mut b[i]);}for i in 0..168 {g.damage(i);}for i in 0..2{p[i].draw(&g,&mut b[i]);assert_eq!(b[i],full(&g));}}
-#[test]fn ball_has_rounded_caps_at_four_by_twelve_logical_pixels(){
+#[test]fn ball_has_rounded_caps_at_four_by_ten_logical_pixels(){
  for x in 16*Q..24*Q{
   let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);
-  assert_eq!((r.w,r.h),(16,12));let mut pixels=[128;6144];ball(&mut pixels,r.x,r.y);
+  assert_eq!((r.w,r.h),(16,10));let mut pixels=[128;6144];ball(&mut pixels,r.x,r.y);
   let mut count=0;
   for y in 0..192{for col in 0..64{
    let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;
    let local_x=col as i16-r.x/4;let local_y=y as i16-r.y;
-   let inside=(0..4).contains(&local_x)&&(0..12).contains(&local_y);
-   let expected=inside&&if local_y==0||local_y==11{local_x==1||local_x==2}else{true};
+   let inside=(0..4).contains(&local_x)&&(0..10).contains(&local_y);
+   let expected=inside&&if local_y==0||local_y==9{local_x==1||local_x==2}else{true};
    assert_eq!(on,expected,"center {x}, cell {col},{y}");count+=on as usize;
-  }}assert_eq!(count,44);
+  }}assert_eq!(count,36);
  }
 }
 #[test]fn displayed_ball_moves_on_a_four_by_four_physical_pixel_grid(){
@@ -249,12 +241,12 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
   assert!(matches!(current.x-previous.x,0|4));
   assert!(matches!(current.y-previous.y,0|4));
   assert_eq!((current.x-120).rem_euclid(4),0);
-  assert_eq!((current.y-160).rem_euclid(4),0);
+  assert_eq!((current.y-161).rem_euclid(4),0);
   assert!((8..=232).contains(&current.x));assert!(current.y>=22);
   previous=current;
  }
  let ready=ball_rect(&Ball{x:128*Q,y:166*Q,live:true,..Ball::default()});
- assert_eq!(ready,Rect::new(120,160,16,12));
+ assert_eq!(ready,Rect::new(120,161,16,10));
 }
 
 #[test]fn paddle_tips_span_multiple_scanlines(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,148]{for y in [179,180,181]{assert_ne!(b[y*32+x/8]&if x&4==0{10}else{5},0);}}}

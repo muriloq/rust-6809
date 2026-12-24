@@ -38,26 +38,32 @@ controls are restored before entering Rust.
 Regenerate the asset with `../ebdt/.venv/bin/python tools/convert_brickstorm_opening.py`.
 This uses the existing local EBDT converter and its MC6847 character ROM.
 
-Opening audio follows the supplied 128-row *Sunrise* tracker pattern in
-`assets/sunrise-pattern.json`: six ticks per row at 50 Hz, about 15.36 seconds.
-Three independent AY-style square tone channels play the pedal, fanfare and
-harmony using the supplied four-bit instrument/column volumes. Channel C brass
-uses the suggested one-period detune. Timpani and cymbal definitions render
-to a separate PCM voice:
-timpani noise lasts two ticks with the supplied pitch drop and decay, while
-the cymbal loops its last specified envelope tick through the final hold.
-The four sources mix with headroom at about 2.97 kHz and finish silently.
-Regenerate with `python3 tools/convert_brickstorm_tracker.py` and check the
-transcription with `python3 tools/test_brickstorm_tracker.py`.
-`python3 tools/test_brickstorm_opening.py` checks every channel, volume change,
-PCM attack and field interval through the entire pattern in native XRoar.
-The previous MIDI conversion utility remains available separately.
+Opening audio plays the complete supplied local MIDI (74.80 seconds), with
+its tempo changes, rests, note lengths, velocity and channel volume. The
+three-voice reduction selects pedal, lead and harmony from the existing notes;
+it raises the deepest bass and folds the highest strings by octaves to fit
+the DAC range. This is a reduction of the supplied MIDI, rather than a complete
+orchestral rendering. No continuation is added beyond the file.
+The timbres come from `assets/sunrise-pattern.json`: AY-style organ and brass,
+including the suggested one-period harmony detune. Timpani and cymbals use a
+separate PCM lane with the supplied pitch drop, noise and envelope definitions.
+A newer percussion event replaces the previous one; cymbal note-offs release
+its tail. The sources mix with headroom at about 2.91 kHz and finish silently.
+Regenerate with `python3 tools/convert_brickstorm_full_music.py`; the shorter
+128-row prompt transcription remains available through
+`tools/convert_brickstorm_tracker.py`.
+Sparse updates and a tone dictionary compress the complete score to 1,507 bytes
+at `$4400`, below the black handoff page. The opening loads separate records
+for code/PCM and score, preserving the live BASIC program and stack between
+them. `python3 tools/test_brickstorm_opening.py` checks all 4,482 fields, every
+channel and volume change, percussion triggers, pitch and raster timing in
+native XRoar.
 
 Leaving the cover selects a separate black SG4 page at `$4A00`, inside the
 reserved game cache area. BASIC EXEC and game initialization keep it visible until both SG24 pages are ready,
 eliminating the BASIC text flash. Q still returns normally to BASIC.
 
-This test build starts with three attached balls. Ball contacts use integer
+Every life, new stage and restart begins with three attached balls. Ball contacts use integer
 circle tests, a quantized normal from the existing LUT, normal impulse exchange
 and overlap separation. Attached balls are excluded; receding pairs do not
 bounce again. A post-quantization check prevents a grazing impact from leaving
@@ -110,15 +116,15 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is rounded white, 4×12 SG24 pixels (16×12 physical pixels): `.##.` on
-the first and last scanline, `####` on the ten interior scanlines. Its
+ball is rounded white, 4×10 SG24 pixels (16×10 physical pixels): `.##.` on
+the first and last scanline, `####` on the eight interior scanlines. Its
 displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
 The blue walls retain their original occupancy pattern.
 Grid positions are clamped inside the walls. Its swept circular collider has an eight-pixel radius; the paddle contact
 normal LUT includes the combined fourteen-pixel radius. Isolated paddle-tip pixels are omitted.
-The default uses generated safe Rust sprite routines for the ball and common
-byte-aligned paddle poses (normal and fully expanded), with compact fallbacks
+The default uses generated safe Rust sprite routines for the ball and the
+byte-aligned normal paddle pose, with compact fallbacks
 for other alignments, resizing and clipped exits. Regenerate with
 `python3 tools/compile_brickstorm_sprites.py`. A separate safe borrowed-bitmap
 API in `bitmap.rs` provides the tested MC6809 inline-assembly blitter for general
@@ -133,13 +139,12 @@ and measured below 12 ms; complete audio handling also includes scoped PIA
 setup/restoration. The round-start phrase uses a separate eight-step triangle
 oscillator for about 7.27 seconds while the ball waits; the field IRQ stays active.
 
-All 42 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
+All 51 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
 [SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the earlier 4×4-ball comparisons.
-The current 16×8-ball build samples about 20 updates/s in the eight-frame XRoar
-free-flight check, using fixed eight-row clears for ball dirt in the blank lower
-field ([integration record](benchmarks/2026-12-24-symmetric-expansion.json)). Crowded
-resize/drop scenes have not been remeasured for this ball size.
-The generic inline blitter passes 398 target cases,
-including 16-bit widths/heights. Earlier optimizations are preserved in
+The current three-ball 16×10 build samples about 12 updates/s in the eight-frame
+XRoar check (74,487–74,771 CPU cycles per update); the 30 Hz target remains unmet.
+
+The generic inline blitter passes 398 target cases, including 16-bit widths and
+heights. Earlier optimizations are recorded in
 [OPTIMIZATION-RESULTS.md](OPTIMIZATION-RESULTS.md).

@@ -133,11 +133,11 @@ def main():
   def ready_pose(center):
    visible=((r.registers()['sam']>>3)&127)*512
    data=r.read(visible,6144);assert all(v&128 for v in data)
-   for y in range(160,187):
+   for y in range(161,187):
     for column in range(2,62):
      x=column*4;expected=False;color=None
-     if 160<=y<172:
-      if x in ((center-4,center)if y in (160,171)else(center-8,center-4,center,center+4)):expected=True;color=4
+     if 161<=y<171:
+      if x in ((center-4,center)if y in (161,170)else(center-8,center-4,center,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
       if center-extent+1<=x+2<=center+extent-1:
@@ -154,7 +154,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
-  report['ball_rounded_four_by_twelve_logical_pixels']='PASS'
+  report['ball_rounded_four_by_ten_logical_pixels']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):
@@ -191,13 +191,13 @@ def main():
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert 0<len(white)<=132,white
+   assert 0<len(white)<=108,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
-   assert (x-120)%4==0 and (y-160)%4==0,(x,y)
+   assert (x-120)%4==0 and (y-161)%4==0,(x,y)
    counts.append(len(white))
    positions.append((x,y))
   assert len(set(positions))>1,positions
-  assert max(counts)>88,('three rendered balls',counts)
+  assert max(counts)>72,('three rendered balls',counts)
   report['initial_multiball_white_cells']=counts
   report['three_balls_on_first_serve']='PASS'
   report['ball_grid_positions']=positions;report['ball_four_by_four_pixel_display_grid']='PASS'

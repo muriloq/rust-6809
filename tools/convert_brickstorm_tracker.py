@@ -31,16 +31,16 @@ def envelope(instrument,age):
     return values[-1]
 
 
-def pcm_sample(instrument,note,tick_hz,clock):
+def pcm_sample(instrument,note,tick_hz,clock,*,sample_hz=SAMPLE_HZ):
     """Render the provided percussion definition, including its noise gate."""
-    values=instrument['envelope'];length=round(Fraction(len(values),tick_hz)*SAMPLE_HZ)
+    values=instrument['envelope'];length=round(Fraction(len(values),tick_hz)*sample_hz)
     phase=0.;noise_phase=0.;lfsr=1;data=bytearray()
     for sample in range(length):
-        age=min(len(values)-1,int(sample*tick_hz/float(SAMPLE_HZ)))
+        age=min(len(values)-1,int(sample*tick_hz/float(sample_hz)))
         pitch=instrument.get('pitch',[0]);semitone=pitch[min(age,len(pitch)-1)]
-        phase=(phase+440*2**((note+semitone-69)/12)/float(SAMPLE_HZ))%1
+        phase=(phase+440*2**((note+semitone-69)/12)/float(sample_hz))%1
         tone=1 if phase<.5 else -1
-        noise_phase+=clock/(16*instrument['noise_period'])/float(SAMPLE_HZ)
+        noise_phase+=clock/(16*instrument['noise_period'])/float(sample_hz)
         while noise_phase>=1:
             lfsr=(lfsr>>1)|(((lfsr^(lfsr>>3))&1)<<16);noise_phase-=1
         noise=1 if lfsr&1 else -1
@@ -49,7 +49,7 @@ def pcm_sample(instrument,note,tick_hz,clock):
         signal=(1 if tone>0 and noise>0 else -1) if noisy and instrument['tone'] else noise if noisy else tone
         data.append((signal*values[age])&255)
     if 'loop' in instrument:
-        loop=round(Fraction(instrument['loop'],tick_hz)*SAMPLE_HZ)
+        loop=round(Fraction(instrument['loop'],tick_hz)*sample_hz)
     else:
         data.append(0);loop=len(data)-1
     return bytes(data),loop

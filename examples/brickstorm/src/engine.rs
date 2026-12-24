@@ -104,7 +104,7 @@ impl Game {
   for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=((random(&mut seed)>>24)&7)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
- fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};self.pickup(0);}
  #[inline(never)]
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
@@ -185,7 +185,7 @@ pub const MOTIFS:[[u8;6];32]=[
 [28,34,73,85,65,62],[127,73,73,127,73,127],[34,127,85,127,62,20],[8,28,127,62,28,8]];
 #[cfg(test)]mod tests {
 use super::*;
-fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
+fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g.balls[1]=Ball::default();g.balls[2]=Ball::default();g}
 
 #[test]fn generation(){let mut g=game();let mut previous=[0;168];for level in 1..=10000 {g.level=level;g.generate();let a=g.board.map(|b|b.hp);assert!(a.iter().any(|&x|x>0));assert_ne!(a,previous);g.generate();assert_eq!(a,g.board.map(|b|b.hp));assert!(g.board.iter().all(|b|b.hp<=HP[b.kind as usize]));previous=a;}for level in [u32::MAX,1000000]{g.level=level;g.generate();assert!(g.board.iter().any(|b|b.hp>0));}}
 #[test]fn ready_edges(){let mut g=game();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready();g.phase=Phase::Ready;g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
@@ -304,6 +304,16 @@ fn free_ball(x:i32,y:i32,vx:i32,vy:i32)->Ball{Ball{x:x*Q,y:y*Q,vx:vx*Q,vy:vy*Q,l
    }
   }}
  }}
+}
+
+#[test]fn multiball_is_armed_for_every_life_and_restart(){
+ let mut g=Game::new();
+ for expected in [3,2,1]{
+  assert_eq!(g.lives,expected);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);
+  g.phase=Phase::Play;g.balls.fill(Ball::default());g.step(Input::default());
+ }
+ assert_eq!(g.phase,Phase::Over);g.step(Input{fire:true,..Input::default()});
+ assert_eq!(g.lives,3);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);
 }
 
 }

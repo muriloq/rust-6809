@@ -74,7 +74,7 @@ black:
  sta held
  lda #68
  sta brickstorm_opening_delay
- ldx #63
+ ldx #59
  stx first_edges
  ldx #144
  stx second_edges
@@ -101,7 +101,7 @@ brickstorm_opening_fsync:
  sta <$c4
  lda sg
  sta <$22
- /* The update always consumes five HS edges, including rests/end. */
+ /* The update always consumes nine HS edges, including rests/end. */
  tst <$00
  sync
  lbsr brickstorm_opening_update
@@ -140,7 +140,7 @@ next:
  eora #(68^71)
  sta brickstorm_opening_delay
  lda first_edges+1
- eora #(63^66)
+ eora #(59^62)
  sta first_edges+1
  lda second_edges+1
  eora #(144^141)
@@ -242,13 +242,13 @@ short_tail:
 edges_done:
  rts
 
-/* Twelve-byte commands: duration, three [step16, volume8] channels,
- * and a PCM attack offset. Channel effects/envelopes are resolved offline
- * at exactly 50 Hz; fractional NTSC field boundaries share one origin. */
+/* Packed commands: duration in the high nibble (15 adds a duration byte),
+ * changed-channel mask in the low nibble, then biased dictionary IDs and an
+ * optional PCM ID. Every decode path occupies the same eight-HS slot. */
 brickstorm_opening_update:
  dec brickstorm_opening_remaining
  beq load_row
- ldb #31
+ ldb #79
 update_hold:
  decb
  bne update_hold
@@ -256,18 +256,58 @@ update_hold:
 load_row:
  ldx brickstorm_opening_cursor
  ldb ,x+
- beq score_done
+ lbeq score_done
+ stb row_mask
+ lsrb
+ lsrb
+ lsrb
+ lsrb
+ cmpb #15
+ blo short_duration
+ ldb ,x+
+short_duration:
  stb brickstorm_opening_remaining
 .irp voice,0,5,10
- ldd ,x++
- std brickstorm_opening_voices+\voice+2
- lda ,x+
+ lda row_mask
+ .if \voice == 0
+ bita #1
+ .elseif \voice == 5
+ bita #2
+ .else
+ bita #4
+ .endif
+ beq skip_voice_\voice
+ ldb ,x+
+ ldu #voice_table+128
+ lda b,u
+ sta brickstorm_opening_voices+\voice+2
+ ldu #voice_table+BRICKSTORM_VOICE_COUNT+128
+ lda b,u
+ sta brickstorm_opening_voices+\voice+3
+ ldu #voice_table+2*BRICKSTORM_VOICE_COUNT+128
+ lda b,u
  sta brickstorm_opening_voices+\voice+4
+ bra voice_done_\voice
+skip_voice_\voice:
+ ldb #8
+voice_hold_\voice:
+ decb
+ bne voice_hold_\voice
+ .rept 3
+ nop
+ .endr
+voice_done_\voice:
 .endr
- ldd ,x++
- stx brickstorm_opening_cursor
- cmpd #0
+ lda row_mask
+ bita #8
  beq pcm_continue
+ ldb ,x+
+ stx brickstorm_opening_cursor
+ clra
+ lslb
+ rola
+ ldu #percussion_table
+ ldd d,u
  addd #pcm_data
  tfr d,y
  ldd ,y++
@@ -277,9 +317,14 @@ load_row:
  ldd ,y++
  leax d,y
  stx pcm_loop
+ ldb #14
+pcm_attack_hold:
+ decb
+ bne pcm_attack_hold
  rts
 pcm_continue:
- ldb #11
+ stx brickstorm_opening_cursor
+ ldb #30
 pcm_hold:
  decb
  bne pcm_hold
@@ -296,7 +341,7 @@ score_done:
  sty pcm_loop
  leax 1,y
  stx pcm_end
- ldb #16
+ ldb #61
 end_hold:
  decb
  bne end_hold
@@ -310,7 +355,8 @@ old_dac: .byte 0
 old_gate: .byte 0
 dac_low: .byte 0
 mix: .byte 0
-first_edges: .word 63
+row_mask: .byte 0
+first_edges: .word 59
 second_edges: .word 144
 brickstorm_opening_voices: .space 15
 .set brickstorm_opening_phase,brickstorm_opening_voices
@@ -320,7 +366,13 @@ brickstorm_opening_cursor: .word 0
 pcm_loop: .word pcm_silence
 pcm_end: .word pcm_silence+1
 pcm_silence: .byte 0
+voice_table:
+ .incbin BRICKSTORM_OPENING_VOICES
+percussion_table:
+ .incbin BRICKSTORM_OPENING_PERCUSSION_TABLE
 pcm_data:
  .incbin BRICKSTORM_OPENING_PCM
+/* The score borrows the sprite cache only before the Rust game starts. */
+.section .opening_score,"a",@progbits
 brickstorm_opening_score:
  .incbin BRICKSTORM_OPENING_MUSIC

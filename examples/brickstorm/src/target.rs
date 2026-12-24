@@ -36,7 +36,7 @@ static mut GAME:Game=Game::empty();
 const _:()=assert!(core::mem::size_of::<crate::sprites::Assets>()<=640);
 static mut PAGES:[Page;2]=[Page::new(),Page::new()];
 #[inline(never)]
-fn initialize_game()->&'static mut Game {unsafe{let g=&mut *core::ptr::addr_of_mut!(GAME);g.reset();g.pickup(0);g}}
+fn initialize_game()->&'static mut Game {unsafe{let g=&mut *core::ptr::addr_of_mut!(GAME);g.reset();g}}
 #[cfg(feature="blitter-check")]
 #[unsafe(no_mangle)]
 #[inline(never)]

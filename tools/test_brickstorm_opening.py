@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the entire user-supplied tracker pattern against the native opening sequencer.
+"""Audit the entire supplied MIDI reduction against the native opening sequencer.
 
 Checks every source-derived RLE boundary and field interval, including PCM
 attacks, note rests and completion; samples the real DAC routine for pitch.
@@ -44,7 +44,7 @@ def main():
             samples.append(r.registers()['a']>>2);stamps.append(ticks(r))
         cadence=[delta_cycles(a,b)for a,b in zip(stamps,stamps[1:])]
         assert statistics.median(cadence)==285,cadence[:25]
-        assert min(samples)==28 and max(samples)==36,(min(samples),max(samples))
+        assert min(samples)==31 and max(samples)==33,(min(samples),max(samples))
         rising=[stamp for index,stamp in enumerate(stamps)if index and samples[index-1]<32<=samples[index]]
         hz=(len(rising)-1)*(MASTER_HZ/16)/delta_cycles(rising[0],rising[-1])
         expected=440*2**((music['runs'][0]['channels'][0]['midi_note']-69)/12)
@@ -53,7 +53,7 @@ def main():
                       pedal_dac_range=[min(samples),max(samples)],first_note_hz=hz)
         r.until(labels['brickstorm_opening_field'])
         cursor=int.from_bytes(r.read(labels['brickstorm_opening_cursor'],2),'big')
-        run=(cursor-labels['brickstorm_opening_score'])//12-1
+        run=next(i for i,row in enumerate(music['runs']) if row['next_offset']==cursor-labels['brickstorm_opening_score'])
         remaining=int.from_bytes(r.read(labels['brickstorm_opening_remaining'],1),'big')
         field=music['runs'][run]['start_field']+music['runs'][run]['fields']-remaining
         previous=ticks(r);periods=[];attacks=0
@@ -65,9 +65,14 @@ def main():
                 base=channel*5;step=int.from_bytes(data[base+2:base+4],'big');volume=data[base+4]
                 assert (step,volume)==(expected_channel['phase_step'],expected_channel['volume']),('channel',field,channel,step,volume,expected_channel)
             if field==current['start_field'] and current['pcm_offset']:
-                count=12 if r.read(labels['brickstorm_opening_delay'],1)==bytes([68]) else 13
+                count=11 if r.read(labels['brickstorm_opening_delay'],1)==bytes([68]) else 12
                 base=labels['pcm_data']+current['pcm_offset']+4
-                assert r.registers()['y']==base+count,('PCM attack',field,r.registers()['y'],base,count)
+                offset=current['pcm_offset'];length=int.from_bytes(pcm[offset:offset+2],'big');loop=int.from_bytes(pcm[offset+2:offset+4],'big')
+                position=0
+                for _ in range(count):
+                    if position==length:position=loop
+                    position+=1
+                assert r.registers()['y']==base+position,('PCM attack',field,r.registers()['y'],base,position)
                 attacks+=1
             r.until(labels['brickstorm_opening_field'])
             now=ticks(r);period=delta_cycles(previous,now);periods.append(period)
@@ -75,10 +80,11 @@ def main():
                 assert abs(periods[-1]+periods[-2]-29868)<=2,('field drift',field,periods[-4:])
             previous=now;field+=1
             if run+1<len(music['runs']) and field>=music['runs'][run+1]['start_field']:run+=1
-        assert attacks==music['percussion_attacks'],(attacks,music['percussion_attacks'])
+        assert attacks==music['percussion_attacks']+music['percussion_releases'],(attacks,music['percussion_attacks'])
         assert int.from_bytes(r.read(labels['brickstorm_opening_step'],2),'big')==0
         assert r.read(r.registers()['y']-1,1)==b'\0'
-        report.update(score_fields=music['fields'],percussion_attacks=attacks,
+        report.update(score_fields=music['fields'],percussion_triggers=attacks,
+                      percussion_attacks=music['percussion_attacks'],percussion_releases=music['percussion_releases'],
                       field_cycle_values=sorted(set(periods)),score_and_silent_end='PASS')
         monitor(r,'input key 32 1');r.until(opening_return);monitor(r,'input reset')
         assert [r.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]==controls
