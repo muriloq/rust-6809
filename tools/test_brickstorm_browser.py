@@ -93,10 +93,14 @@ def main():
         }}""", polling=200, timeout=10000)
         ram = page.evaluate(SNAPSHOT)
         for base in (0xe00, 0x2600):
-            for row in range(8):
-                left = bool(ram[base+(166+row)*32+15] & 4)
-                right = bool(ram[base+(166+row)*32+16] & 8)
-                assert (left, right) == (True, True), (base, row, left, right)
+            for row in range(16):
+                for column in range(4):
+                    byte = ram[base+(158+row)*32+15+column//2]
+                    on = bool(byte & (8 if column%2 == 0 else 4))
+                    expected = column in ((1, 2) if row < 2 or row >= 14 else (0, 3))
+                    assert on == expected, (base, row, column, on, expected)
+                    if on:
+                        assert (byte >> 4) & 7 == 4, (row, column, byte)
         canvas.screenshot(path=out/f'{prefix}-ready.png')
         ready = ram[0xe00:0x3e00]
         canvas.focus()
@@ -105,7 +109,7 @@ def main():
         page.wait_for_function(f"""() => {{
             const ram = ({SNAPSHOT})();
             return [0xe00, 0x2600].every(base =>
-                !(ram[base+166*32+15] & 4) && !(ram[base+166*32+16] & 8));
+                !(ram[base+158*32+15] & 4) && !(ram[base+158*32+16] & 8));
         }}""", polling=200, timeout=10000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
         canvas.screenshot(path=out/f'{prefix}-playing.png')

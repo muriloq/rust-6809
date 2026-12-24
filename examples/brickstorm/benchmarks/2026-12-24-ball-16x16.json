@@ -1,0 +1,334 @@
+{
+  "stages": [
+    {
+      "simulation_cycles": 3378,
+      "render_audio_cycles": 4165,
+      "sync_cycles": 16582
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22300
+    },
+    {
+      "simulation_cycles": 3342,
+      "render_audio_cycles": 4090,
+      "sync_cycles": 22509
+    },
+    {
+      "simulation_cycles": 3338,
+      "render_audio_cycles": 167583,
+      "sync_cycles": 8219
+    },
+    {
+      "simulation_cycles": 10705,
+      "render_audio_cycles": 167658,
+      "sync_cycles": 15743
+    },
+    {
+      "simulation_cycles": 11118,
+      "render_audio_cycles": 4148,
+      "sync_cycles": 14701
+    },
+    {
+      "simulation_cycles": 27087,
+      "render_audio_cycles": 167122,
+      "sync_cycles": 14907
+    },
+    {
+      "simulation_cycles": 27944,
+      "render_audio_cycles": 4073,
+      "sync_cycles": 12817
+    },
+    {
+      "simulation_cycles": 10664,
+      "render_audio_cycles": 167122,
+      "sync_cycles": 16370
+    },
+    {
+      "simulation_cycles": 16733,
+      "render_audio_cycles": 1111050,
+      "sync_cycles": 7174
+    },
+    {
+      "simulation_cycles": 23099,
+      "render_audio_cycles": 30133,
+      "sync_cycles": 6338
+    },
+    {
+      "simulation_cycles": 19959,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 6965
+    },
+    {
+      "simulation_cycles": 19546,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19959,
+      "render_audio_cycles": 18015,
+      "sync_cycles": 6756
+    },
+    {
+      "simulation_cycles": 19546,
+      "render_audio_cycles": 18015,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19959,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 6756
+    },
+    {
+      "simulation_cycles": 19546,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19959,
+      "render_audio_cycles": 18015,
+      "sync_cycles": 6756
+    },
+    {
+      "simulation_cycles": 19546,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 7383
+    },
+    {
+      "simulation_cycles": 19959,
+      "render_audio_cycles": 17938,
+      "sync_cycles": 6965
+    }
+  ],
+  "stage_frame_cycles": 24125,
+  "simulation_video_write_guard": "PASS",
+  "visible_page_write_guard": "PASS",
+  "bottom_four_scanlines": "STABLE IN BOTH PAGES",
+  "ready_frame_cycles": 29967,
+  "compiled_sprite_shape_oracle": "PASS",
+  "ball_symmetric_sixteen_physical_pixel_outline": "PASS",
+  "stage_one_ordinary_brick_colors": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "paddle_two_sg24_pixel_steps_and_opposed_keys": "PASS",
+  "round_start_triangle_dac": "PASS",
+  "round_start_fields": 72,
+  "round_start_phrase": [
+    {
+      "note": "D5",
+      "hz": 584.6855224103493,
+      "duration_seconds": 0.17958371804237688
+    },
+    {
+      "note": "E5",
+      "hz": 653.6949665094281,
+      "duration_seconds": 0.1805123276841051
+    },
+    {
+      "note": "C5",
+      "hz": 516.8144717844746,
+      "duration_seconds": 0.1818834516677399
+    },
+    {
+      "note": "C4",
+      "hz": 261.58615901783105,
+      "duration_seconds": 0.24083843058265786
+    },
+    {
+      "note": "G4",
+      "hz": 390.13264016043246,
+      "duration_seconds": 0.4229330822772168
+    }
+  ],
+  "round_start_cycles": 1134957,
+  "play_transition_cycles": 44862,
+  "play_samples": [
+    44867,
+    44730,
+    44944,
+    44653,
+    44867,
+    44730,
+    44867,
+    44862
+  ],
+  "ball_grid_positions": [
+    [
+      128,
+      150
+    ],
+    [
+      128,
+      142
+    ],
+    [
+      128,
+      142
+    ],
+    [
+      136,
+      142
+    ],
+    [
+      136,
+      134
+    ],
+    [
+      136,
+      134
+    ],
+    [
+      144,
+      126
+    ],
+    [
+      144,
+      126
+    ]
+  ],
+  "ball_eight_pixel_display_steps": "PASS",
+  "play_frame_cycles": 44944,
+  "basic_return": true,
+  "irq_and_pia_restored": "PASS",
+  "integration": "PASS",
+  "performance_30hz": "FAIL",
+  "disk_sha256": "1a5859ff4ae1f5ff6dc7c500865f641ae92fb2be996e0f063aa42e6693af4917"
+}

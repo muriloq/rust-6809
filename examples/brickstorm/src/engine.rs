@@ -1,6 +1,6 @@
 //! Deterministic fixed-point physical-pixel simulation. No heap or firmware.
 pub const Q:i32=256;
-pub const BALL_RADIUS:i32=4;
+pub const BALL_RADIUS:i32=8;
 const PADDLE_STEP:i16=8; // Two SG24 pixels, measured in physical pixels.
 pub const HP:[u8;8]=[1,1,2,2,3,3,4,4];
 pub const CHANCE:[u8;8]=[8,10,12,15,18,22,25,30];
@@ -52,7 +52,7 @@ impl Game {
     if b.x<(8+BALL_RADIUS)*Q {b.x=(8+BALL_RADIUS)*Q;b.vx=b.vx.abs();self.sound(7);}if b.x>(248-BALL_RADIUS)*Q {b.x=(248-BALL_RADIUS)*Q;b.vx= -b.vx.abs();self.sound(7);}if b.y<(16+BALL_RADIUS)*Q {b.y=(16+BALL_RADIUS)*Q;b.vy=b.vy.abs();self.sound(7);}
     let radius=crate::motion::CONTACT_RADIUS;
     if b.y>=(180-radius)*Q&&b.y<=180*Q {let px=paddle_x[sub as usize];let half=(self.width as i32/2-6)*Q;let nearest=b.x.clamp(px-half,px+half);let nx=b.x-nearest;let ny=b.y-180*Q;let dist=if ny>= -radius*Q&&ny<=0&&nx.abs()<radius*Q {nx*nx+ny*ny}else{radius*radius*Q*Q};
-    if ny<=0&&dist<radius*radius*Q*Q {let (nx,ny)=crate::motion::CONTACT[((nx/Q).clamp(-radius,radius)+radius)as usize][((ny/Q).clamp(-radius,0)+radius)as usize];let nx=nx as i32;let ny=ny as i32;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*radius;b.y=180*Q+ny*radius;self.sound(1);if self.timers[0]>0 {b.attached=true;break}}}
+    if ny<=0&&dist<radius*radius*Q*Q {let left=nx<0;let (nx,ny)=crate::motion::CONTACT[(nx/Q).abs().min(radius)as usize][((ny/Q).clamp(-radius,0)+radius)as usize];let nx=if left{-(nx as i32)}else{nx as i32};let ny=ny as i32;let rvx=b.vx-movement as i32*Q;let dot=(rvx*nx+b.vy*ny)/Q;if dot<0 {let vx=rvx-2*dot*nx/Q+movement as i32*Q*135/100;let vy=b.vy-2*dot*ny/Q;(b.vx,b.vy)=normalize(vx,vy,speed);b.x=nearest+nx*radius;b.y=180*Q+ny*radius;self.sound(1);if self.timers[0]>0 {b.attached=true;break}}}
     }
     if b.y>(24-BALL_RADIUS)*Q&&b.y<(120+BALL_RADIUS)*Q {let bx=((b.x as u32>>8)&255)as i16;let by=((b.y as u32>>8)&255)as i16;for r in ((by-(24+BALL_RADIUS as i16))>>3).max(0)..=((by-(24-BALL_RADIUS as i16))>>3).min(11) {for c in ((bx-(16+BALL_RADIUS as i16))>>4).max(0)..=((bx-(16-BALL_RADIUS as i16))>>4).min(13) {let i=(r*14+c)as usize;if self.board[i].hp==0||hit[i]{continue}let left=(16+c as i32*16)*Q;let top=(24+r as i32*8)*Q;let cx=b.x.clamp(left,left+16*Q);let cy=b.y.clamp(top,top+8*Q);let dx=b.x-cx;let dy=b.y-cy;if dx*dx+dy*dy<BALL_RADIUS*BALL_RADIUS*Q*Q {hit[i]=true;self.damage(i);if prevy+BALL_RADIUS*Q<=top||prevy-BALL_RADIUS*Q>=top+8*Q {b.vy= -b.vy;b.y=prevy;}else{b.vx= -b.vx;b.x=prevx;}}}}
     }
@@ -84,12 +84,12 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 #[test]fn speed_normal(){for x in -10..=10 {for y in -10..=10 {if x==0&&y==0{continue}let(a,b)=normalize(x*Q,y*Q,6*Q);assert!((sqrt((a*a+b*b)as u32)-6*Q).abs()<5);}}}
 #[test]fn gates(){for level in [1,2] {let mut g=game();g.level=level;g.phase=Phase::Gate(0);for _ in 0..120 {g.step(Input::default());if g.level!=level{break}}assert_eq!(g.level,level+1);assert_eq!(g.phase,Phase::Stage(30));}}
 #[test]fn paddle_impacts(){for offset in [-24,-20,-12,0,12,20,24] {for direction in [-1,0,1] {if direction!=0&&offset!=0{continue}let mut g=game();g.phase=Phase::Play;g.balls[0]=Ball{x:(128+offset)*Q,y:170*Q,vx:if offset>0{-Q/2}else{Q/2},vy:4*Q,live:true,attached:false};for _ in 0..5 {g.step(Input{left:direction<0,right:direction>0,fire:false});if g.balls[0].vy<0{break}}let b=g.balls[0];assert!(b.vy<0,"offset {offset} direction {direction}");assert!((sqrt((b.vx*b.vx+b.vy*b.vy)as u32)-g.speed()).abs()<6);}}}
-#[test]fn final_ball_only(){let mut g=game();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=197*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=197*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Stage(30));}
+#[test]fn final_ball_only(){let mut g=game();g.phase=Phase::Play;g.pickup(0);g.balls[0].attached=false;g.balls[0].y=(193+BALL_RADIUS)*Q;g.step(Input::default());assert_eq!(g.lives,3);for b in &mut g.balls {b.attached=false;b.y=(193+BALL_RADIUS)*Q;}g.step(Input::default());assert_eq!(g.lives,2);assert_eq!(g.phase,Phase::Stage(30));}
 #[test]fn timer_refresh(){let mut g=game();g.pickup(1);g.step(Input::default());assert_eq!(g.timers[0],899);g.pickup(1);assert_eq!(g.timers[0],900);}
-#[test]fn larger_ball_hits_brick_with_a_three_pixel_side_overlap(){
+#[test]fn ball_hits_brick_seven_pixels_beyond_its_edge(){
  let mut g=game();g.phase=Phase::Play;g.board.fill(Brick::default());
  g.board[0]=Brick{kind:0,hp:1};g.board[167]=Brick{kind:0,hp:1};
- g.balls[0]=Ball{x:35*Q,y:28*Q,vx:-Q,vy:-Q,live:true,attached:false};
+ g.balls[0]=Ball{x:39*Q,y:28*Q,vx:-Q,vy:-Q,live:true,attached:false};
  g.step(Input::default());assert_eq!(g.board[0].hp,0);assert!(g.balls[0].vx>0);
  assert_eq!(crate::motion::CONTACT_RADIUS,6+BALL_RADIUS);
 }

@@ -51,15 +51,22 @@ impl Assets{
         Self::ball(surface,left,top,Backend::CompiledRust);
     }
     pub fn ball(surface:&mut Surface<'_>,left:i16,top:i16,backend:Backend){
-        const ALIGNED:[u8;8]=[0xcf;8];
-        const SPLIT:[u8;16]=[0xc5,0xca,0xc5,0xca,0xc5,0xca,0xc5,0xca,
-                             0xc5,0xca,0xc5,0xca,0xc5,0xca,0xc5,0xca];
-        const PRESERVE:[u8;16]=[10,5,10,5,10,5,10,5,10,5,10,5,10,5,10,5];
+        const fn split()->[u8;48]{
+            let mut out=[0;48];let mut row=0;
+            while row<16{let bits=crate::render::BALL_ROWS[row];
+                out[row*3]=0xc0|((bits>>3)&1)*5;
+                out[row*3+1]=0xc0|((bits>>2)&1)*10|((bits>>1)&1)*5;
+                out[row*3+2]=0xc0|(bits&1)*10;row+=1;
+            }out
+        }
+        const fn preserve()->[u8;48]{let mut out=[0;48];let mut row=0;while row<16{out[row*3]=10;out[row*3+2]=5;row+=1;}out}
+        const SPLIT:[u8;48]=split();
+        const PRESERVE:[u8;48]=preserve();
         if left&4==0{
-            Bitmap::new(&ALIGNED,1,8,1).unwrap_or_else(|_|panic!("invalid generated sprite"))
+            Bitmap::new(crate::render::BALL_PACKED.as_flattened(),2,16,2).unwrap_or_else(|_|panic!("invalid generated sprite"))
                 .blit(surface,left.div_euclid(8),top,backend);
         }else{
-            Bitmap::new(&SPLIT,2,8,2).unwrap_or_else(|_|panic!("invalid generated sprite"))
+            Bitmap::new(&SPLIT,3,16,3).unwrap_or_else(|_|panic!("invalid generated sprite"))
                 .with_mask(&PRESERVE).unwrap_or_else(|_|panic!("invalid generated sprite"))
                 .blit(surface,left.div_euclid(8),top,backend);
         }

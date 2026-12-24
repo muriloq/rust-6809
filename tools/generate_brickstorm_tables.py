@@ -21,11 +21,12 @@ s+='''pub fn normalize(x:i32,y:i32,speed:i32)->(i32,i32){
 }
 '''
 # slow speeds overlap normal speeds (e.g.1152) -> determine by exact lookup first both identical speed so same normalized table fine; normal integer maps okay
-# Paddle radius six plus the ball's four-physical-pixel radius.
-radius=10
+# Paddle radius six plus the ball's eight-physical-pixel radius.
+# Store only nonnegative X: reflection reuses these exact normals on the left.
+radius=14
 s+=f'pub const CONTACT_RADIUS:i32={radius};\n'
-s+=f'pub const CONTACT:[[(i16,i16);{radius+1}];{radius*2+1}]=[\n'
-for x in range(-radius,radius+1):
+s+=f'pub const CONTACT:[[(i16,i16);{radius+1}];{radius+1}]=[\n'
+for x in range(radius+1):
  row=[]
  for y in range(-radius,1):
   d=math.hypot(x,y)
