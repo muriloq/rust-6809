@@ -28,9 +28,14 @@ Starting a round with Space/fire plays D4–E4–C4–C3–G3 before the ball mo
 At 66 BPM the durations are 1–1–1–1–4 beats, about 7.27 seconds total.
 The phrase uses a compact triangle oscillator and plays once per ready-to-play
 transition; holding fire or releasing a sticky ball does not replay it.
-The paddle has orange/red caps, cyan tips, white highlights and a silver body
+The paddle has orange/red caps with a thin cyan center stripe, white highlights and a silver body
 approximated with white/black dithering because SG24 has no gray. Black
-separators divide the body from the caps. Its capsule shape stays unchanged.
+separators divide the color regions. Rasterization and shading are mirrored
+about the paddle center. L grows only the central body, keeping both endcaps
+unchanged, from 48 to 80 physical pixels in centered 8-pixel width steps.
+For testing, each new stage previews this expansion and shrinks back to 48
+pixels during the stage banner. It does not activate L or run after losing a
+life; normal play begins at the normal width.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
 at the playfield edges. All eight brick colors/types are available from stage 1,
 with their usual hit points and bonus chances.
@@ -56,7 +61,7 @@ brick byte templates, partial HUD updates and adaptive sprite repainting. The
 ball is a symmetric hollow outline, 4×8 SG24 pixels (16×8 physical pixels).
 The first and last scanlines light the middle two columns; the six
 intervening scanlines light the outer columns. Black regions are opaque. Its
-displayed position advances on an 8×4-physical-pixel grid anchored to the ready pose;
+displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
 Grid positions are clamped inside the walls. Its capsule collider has an
 eight-pixel horizontal extent and a four-pixel vertical radius. Isolated paddle-tip pixels are omitted.
@@ -75,12 +80,12 @@ and measured below 12 ms; complete audio handling also includes scoped PIA
 setup/restoration. The round-start phrase uses a separate eight-step triangle
 oscillator for about 7.27 seconds while the ball waits; the field IRQ stays active.
 
-All 39 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
+All 42 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
 [SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the earlier 4×4-ball comparisons.
 The current 16×8-ball build samples about 20 updates/s in the eight-frame XRoar
 free-flight check, using fixed eight-row clears for ball dirt in the blank lower
-field ([integration record](benchmarks/2026-12-24-paddle-bonus-grid.json)). Crowded
+field ([integration record](benchmarks/2026-12-24-symmetric-expansion.json)). Crowded
 resize/drop scenes have not been remeasured for this ball size.
 The generic inline blitter passes 398 target cases,
 including 16-bit widths/heights. Earlier optimizations are preserved in

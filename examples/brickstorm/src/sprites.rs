@@ -16,8 +16,8 @@ impl PaddlePose {
     fn prepare(&mut self,width:u8,phase:u8){
         self.pixels.fill(0);self.preserve.fill(255);
         for(row,radius)in RADIUS.iter().enumerate(){
-            let left=phase as i16+7-radius;
-            let right=phase as i16+width as i16-7+radius;
+            let left=phase as i16+5-radius;
+            let right=phase as i16+width as i16-9+radius;
             let first=((left+3)/4)as usize;let last=(right/4)as usize;
             for pair in first/2..=last/2{
                 let shape=if (first..=last).contains(&(pair*2)){10}else{0}|if (first..=last).contains(&(pair*2+1)){5}else{0};

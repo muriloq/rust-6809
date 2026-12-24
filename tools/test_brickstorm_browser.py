@@ -102,10 +102,18 @@ def main():
                     if on:
                         assert (byte >> 4) & 7 == 4, (row, column, byte)
         for base in (0xe00, 0x2600):
-            for x,y,color in [(112,175,7),(112,180,3),(112,177,4),(108,180,5),(148,180,5),(120,175,4),(116,180,None),(136,180,None),(120,178,4),(124,178,None),(120,179,None),(124,179,4)]:
+            for x,y,color in [(112,175,7),(112,180,5),(112,177,4),(104,180,5),(148,180,5),(120,175,4),(116,180,None),(136,180,None),(120,178,4),(124,178,None),(120,179,None),(124,179,4)]:
                 byte=ram[base+y*32+x//8]
                 actual=(byte>>4)&7 if byte&(8 if x%8==0 else 4) else None
                 assert actual==color,(base,x,y,actual,color)
+        for base in (0xe00, 0x2600):
+            for y in range(174,187):
+                for column in range(12):
+                    colors=[]
+                    for x in (104+column*4,148-column*4):
+                        byte=ram[base+y*32+x//8]
+                        colors.append((byte>>4)&7 if byte&(8 if x%8==0 else 4) else None)
+                    assert colors[0]==colors[1],(base,y,column,colors)
         canvas.screenshot(path=out/f'{prefix}-ready.png')
         ready = ram[0xe00:0x3e00]
         canvas.focus()
@@ -137,7 +145,7 @@ def main():
     report = dict(integration='PASS', disk_sha256=hashlib.sha256(disk_bytes).hexdigest(),
                   url=tested_url, insertion_clock='PASS', basic_dir='PASS',
                   ram_bytes=65536, launcher='PASS', javascript_errors=errors,
-                  ready_ball_geometry='PASS', paddle_reference_palette='PASS', keyboard_serve='PASS', basic_return='PASS')
+                  ready_ball_geometry='PASS', paddle_reference_palette='PASS', paddle_color_symmetry='PASS', keyboard_serve='PASS', basic_return='PASS')
     (out/f'{prefix}-verification.json').write_text(json.dumps(report, indent=2)+'\n')
     for name in ('verification.json', 'manifest.json'):
         path = out/name

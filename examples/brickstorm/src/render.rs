@@ -64,13 +64,14 @@ impl Page{
   if r.w<=0||r.h<=0{return}
   let x0=r.x.max(0)/8;let x1=((r.x+r.w+7)/8).clamp(0,32);
   // The display grid aligns 16x8 balls to complete SG24 byte pairs.
-  if r.w==16&&r.h==8&&r.y>=120&&r.y<=184&&x0>=1&&x1<=31&&x1-x0==2{
+  if r.w==16&&r.h==8&&r.y>=120&&r.y<=184&&x0>=1&&x1<=31&&x1-x0<=3{
    let at=r.y as usize*32+x0 as usize;
-   let dst=&mut b[at..at+226];
+   let dst=&mut b[at..at+227];
    macro_rules! clear{($i:expr)=>{dst[$i]=128;dst[$i+1]=128;}}
    clear!(0);clear!(32);clear!(64);clear!(96);
    clear!(128);clear!(160);clear!(192);clear!(224);
-   self.restored_bytes+=16;return
+   if x1-x0==3{dst[2]=128;dst[34]=128;dst[66]=128;dst[98]=128;dst[130]=128;dst[162]=128;dst[194]=128;dst[226]=128;}
+   self.restored_bytes+=8*(x1-x0)as u16;return
   }
   for y in r.y.max(0)..(r.y+r.h).min(192){
    if x0>=1&&x1<=31&&y>=120{
@@ -92,7 +93,7 @@ fn ball_rect(b:&Ball)->Rect{
  // Quantize only presentation; swept collision checks retain Q8 precision.
  // Anchor the grid to the ready pose (128,170), rounding to the nearest cell.
  // Clamp to complete cells inside the walls so quantization cannot cover them.
- let center_x=((x+4)&!7).clamp(16,240);
+ let center_x=((x+2)&!3).clamp(16,240);
  let center_y=((y&!3)+2).max(26);
  Rect::new(center_x-8,center_y-4,16,8)
 }
@@ -132,12 +133,19 @@ fn ball(bytes:&mut[u8],left:i16,top:i16){
  }}
 }
 pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
- if left<0||left>240||top<0||top>184||left&4!=0{ball(bytes,left,top);return}
+ if left<0||left>240||top<0||top>184{ball(bytes,left,top);return}
  let at=top as usize*32+(left as usize>>3);
- let dst=&mut bytes[at..at+226];
- macro_rules! row{($i:expr,$a:expr,$b:expr)=>{dst[$i]=$a;dst[$i+1]=$b;}}
- row!(0,0xc5,0xca);row!(32,0xca,0xc5);row!(64,0xca,0xc5);row!(96,0xca,0xc5);
- row!(128,0xca,0xc5);row!(160,0xca,0xc5);row!(192,0xca,0xc5);row!(224,0xc5,0xca);
+ if left&4==0{
+  let dst=&mut bytes[at..at+226];
+  macro_rules! row{($i:expr,$a:expr,$b:expr)=>{dst[$i]=$a;dst[$i+1]=$b;}}
+  row!(0,0xc5,0xca);row!(32,0xca,0xc5);row!(64,0xca,0xc5);row!(96,0xca,0xc5);
+  row!(128,0xca,0xc5);row!(160,0xca,0xc5);row!(192,0xca,0xc5);row!(224,0xc5,0xca);
+ }else{
+  let dst=&mut bytes[at..at+227];
+  macro_rules! row{($i:expr,$a:expr,$b:expr,$c:expr)=>{dst[$i]=(dst[$i]&10)|$a;dst[$i+1]=$b;dst[$i+2]=(dst[$i+2]&5)|$c;}}
+  row!(0,0xc0,0xcf,0xc0);row!(32,0xc5,0xc0,0xca);row!(64,0xc5,0xc0,0xca);row!(96,0xc5,0xc0,0xca);
+  row!(128,0xc5,0xc0,0xca);row!(160,0xc5,0xc0,0xca);row!(192,0xc5,0xc0,0xca);row!(224,0xc0,0xcf,0xc0);
+ }
 }
 fn dot(b:&mut[u8],x:i16,y:i16,color:u8){if !(0..256).contains(&x)||!(0..192).contains(&y){return}let off=y as usize*32+(x/8)as usize;let mask=if x&4==0{10}else{5};b[off]=0x80|((color-1)<<4)|(b[off]&15)|mask;}
 // Reference colors: orange/red caps, cyan tips, a white highlight, and
@@ -146,13 +154,14 @@ const CAPSULE:[i16;13]=[0,3,4,5,5,5,6,5,5,5,4,3,0];
 const CAP_INK:[u8;13]=[3,7,7,4,7,7,3,3,3,7,3,3,3];
 const METAL:[u8;13]=[0,15,15,15,10,5,10,5,10,5,10,0,0];
 pub(crate) fn paddle_paint(row:usize,relative:i16,width:i16,shape:u8)->(u8,u8){
- let cap=if (5..=7).contains(&row)&&(relative<8||relative+8>width-8){5}else{CAP_INK[row]};
- let mut bits=0;let mut ink=cap;
+ let mut bits=0;let mut ink=CAP_INK[row];
  for column in 0..2{
   let mask=if column==0{10}else{5};if shape&mask==0{continue}
-  let x=relative+column*4;
-  if (12..16).contains(&x)||(width-16..width-12).contains(&x){continue}
-  if x>=16&&x<width-16{ink=4;bits|=METAL[row]&mask;}else{bits|=mask;}
+  let sample=relative+column*4+2;let distance=sample.min(width-sample);
+  if (12..16).contains(&distance){continue}
+  if distance>=16{
+   ink=4;let phase=if distance&4==0{10}else{5};if METAL[row]&phase!=0{bits|=mask;}
+  }else{ink=if row==6{5}else{CAP_INK[row]};bits|=mask;}
  }
  (0x80|(ink<<4)|bits,15&!shape)
 }
@@ -160,8 +169,8 @@ pub(crate) fn paddle(b:&mut[u8],x:i16,width:i16){
  let left=x-width/2;
  for(row,radius)in CAPSULE.iter().enumerate(){
   let extent=width/2-6+radius;
-  let first=((x-extent+1).max(0)+3)/4;let last=(x+extent-1).min(255)/4;
-  if first>last||x+extent-1<0{continue}
+  let first=((x-extent-1).max(0)+3)/4;let last=(x+extent-3).min(255)/4;
+  if first>last||x+extent-3<0{continue}
   for pair in first/2..=last/2{
    let shape=if pair*2>=first&&pair*2<=last{10}else{0}|if pair*2+1>=first&&pair*2+1<=last{5}else{0};
    let(pixel,preserve)=paddle_paint(row,pair*8-left,width,shape);
@@ -194,13 +203,13 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
   }}assert_eq!(count,16);
  }
 }
-#[test]fn displayed_ball_moves_on_an_eight_by_four_physical_pixel_grid(){
+#[test]fn displayed_ball_moves_on_a_four_by_four_physical_pixel_grid(){
  let mut previous=ball_rect(&Ball{x:12*Q+127,y:12*Q+127,live:true,..Ball::default()});
  for pixel in 13..=244 {
   let current=ball_rect(&Ball{x:pixel*Q+127,y:pixel*Q+127,live:true,..Ball::default()});
-  assert!(matches!(current.x-previous.x,0|8));
+  assert!(matches!(current.x-previous.x,0|4));
   assert!(matches!(current.y-previous.y,0|4));
-  assert_eq!((current.x-120).rem_euclid(8),0);
+  assert_eq!((current.x-120).rem_euclid(4),0);
   assert_eq!((current.y-166).rem_euclid(4),0);
   assert!((8..=232).contains(&current.x));assert!(current.y>=22);
   previous=current;
@@ -209,16 +218,32 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
  assert_eq!(ready,Rect::new(120,166,16,8));
 }
 
-#[test]fn paddle_has_no_single_pixel_tips(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,152]{assert_eq!(b[180*32+x/8]&if x&4==0{10}else{5},0);}assert_ne!(b[180*32+108/8]&5,0);}
+#[test]fn paddle_tips_span_multiple_scanlines(){let mut b=[128;6144];paddle(&mut b,128,48);for x in [104,148]{for y in [179,180,181]{assert_ne!(b[y*32+x/8]&if x&4==0{10}else{5},0);}}}
 
 #[test]fn paddle_matches_reference_color_regions_and_metal_dither(){
  let mut b=[128;6144];paddle(&mut b,128,48);
  let pixel=|x:usize,y:usize|{let byte=b[y*32+x/8];if byte&if x&4==0{8}else{4}!=0{Some((byte>>4)&7)}else{None}};
- assert_eq!(pixel(112,175),Some(7));assert_eq!(pixel(112,180),Some(3));
- assert_eq!(pixel(112,177),Some(4));assert_eq!(pixel(108,180),Some(5));assert_eq!(pixel(148,180),Some(5));
+ assert_eq!(pixel(112,175),Some(7));assert_eq!(pixel(112,180),Some(5));
+ assert_eq!(pixel(112,177),Some(4));assert_eq!(pixel(104,180),Some(5));assert_eq!(pixel(148,180),Some(5));
  assert_eq!(pixel(120,175),Some(4));assert_eq!(pixel(116,180),None);assert_eq!(pixel(136,180),None);
  assert_eq!(pixel(120,178),Some(4));assert_eq!(pixel(124,178),None);
  assert_eq!(pixel(120,179),None);assert_eq!(pixel(124,179),Some(4));
+}
+
+#[test]fn paddle_colors_are_mirrored_and_expansion_keeps_the_endcaps(){
+ for center in [80i16,84,128,132,176]{
+  let normal={let mut b=[128;6144];paddle(&mut b,center,48);b};
+  let color=|b:&[u8],x:i16,y:usize|{let v=b[y*32+x as usize/8];if v&if x&4==0{8}else{4}!=0{8|((v>>4)&7)}else{0}};
+  for width in [48i16,56,64,72,80]{
+   let mut b=[128;6144];paddle(&mut b,center,width);let left=center-width/2;
+   for y in 174..187{for col in 0..width/4{
+    assert_eq!(color(&b,left+col*4,y),color(&b,left+width-4-col*4,y),"mirror {center} {width} {col} {y}");
+   }for edge in 0..4{
+    assert_eq!(color(&b,left+edge*4,y),color(&normal,center-24+edge*4,y),"left edge {width} {edge} {y}");
+    assert_eq!(color(&b,left+width-4-edge*4,y),color(&normal,center+20-edge*4,y),"right edge {width} {edge} {y}");
+   }}
+  }
+ }
 }
 
 #[test]fn rainbow_bonus_has_eight_distinct_scanline_colors(){let mut g=Game::new();g.board[0]=Brick{kind:0,hp:1};g.bonus[0]=1;let b=full(&g);let mut colors=0u16;for y in 24..32 {let v=b[y*32+2];assert_ne!(v&15,0);colors|=1<<((v>>4)&7);}assert_eq!(colors,255);}

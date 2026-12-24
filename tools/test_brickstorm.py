@@ -60,8 +60,29 @@ def main():
    r.until(labels['brickstorm_frame']);end=ticks(r)
    report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)})
    return delta_cycles(t,end)
-  report['stage_frame_cycles']=frame()
-  for _ in range(30):frame()
+  def paddle_sample(data,x,y):
+   byte=data[y*32+x//8]
+   return 8|((byte>>4)&7)if byte&(8 if x%8==0 else 4)else 0
+  initial=r.read(0xe00,6144)
+  edges=[[paddle_sample(initial,104+i*4,y)for i in range(4)]for y in range(174,187)]
+  widths=[48];wide=None
+  def inspect_preview():
+   nonlocal wide
+   visible=((r.registers()['sam']>>3)&127)*512;data=r.read(visible,6144)
+   tips=[x for x in range(8,248,4)if paddle_sample(data,x,180)==13]
+   assert len(tips)==6 and tips[0]+tips[-1]+4==256,tips
+   width=tips[-1]-tips[0]+4;assert width in (48,56,64,72,80),width
+   left=128-width//2;widths.append(width)
+   for row,y in enumerate(range(174,187)):
+    for col in range(width//4):assert paddle_sample(data,left+col*4,y)==paddle_sample(data,left+width-4-col*4,y),(width,col,y)
+    for col in range(4):assert paddle_sample(data,left+col*4,y)==edges[row][col],(width,col,y)
+   if width==80:wide=data
+  report['stage_frame_cycles']=frame();inspect_preview()
+  for _ in range(30):frame();inspect_preview()
+  peak=widths.index(80);assert widths[0]==48 and widths[-1]==48
+  assert all(b>=a for a,b in zip(widths[:peak],widths[1:peak+1]))
+  assert all(b<=a for a,b in zip(widths[peak:],widths[peak+1:]))
+  report['stage_preview_widths']=widths;report['symmetric_preserved_paddle_borders']='PASS'
   report['simulation_video_write_guard']='PASS'
   report['visible_page_write_guard']='PASS'
   report['bottom_four_scanlines']='STABLE IN BOTH PAGES'
@@ -79,14 +100,14 @@ def main():
       if x in ((center-4,center)if cap else(center-8,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
-      if center-extent+1<=x<=center+extent-1:
-       row=y-174;left=center-24;relative=x-left;pair_relative=x//8*8-left
-       if 12<=relative<16 or 32<=relative<36:expected=False
-       elif 16<=relative<32:
+      if center-extent+1<=x+2<=center+extent-1:
+       row=y-174;left=center-24;sample=x-left+2;distance=min(sample,48-sample)
+       if 12<=distance<16:expected=False
+       elif distance>=16:
         metal=[0,15,15,15,10,5,10,5,10,5,10,0,0][row]
-        expected=bool(metal&(8 if x%8==0 else 4));color=4
+        expected=bool(metal&(10 if distance&4==0 else 5));color=4
        else:
-        expected=True;color=5 if 5<=row<=7 and (pair_relative<8 or pair_relative+8>40) else [3,7,7,4,7,7,3,3,3,7,3,3,3][row]
+        expected=True;color=5 if row==6 else [3,7,7,4,7,7,3,3,3,7,3,3,3][row]
      byte=data[y*32+column//2];on=bool(byte&(8 if column%2==0 else 4))
      assert on==expected,(center,x,y,byte,expected)
      if on:assert (byte>>4)&7==color
@@ -109,11 +130,13 @@ def main():
 
   # Independent SG24 decoding to a portable screenshot.
   palette=[(0,220,0),(255,255,0),(0,64,255),(255,0,0),(255,255,255),(0,255,255),(255,0,255),(255,128,0)]
-  image=bytearray()
-  for y in range(192):
-   for x in range(256):
-    b=data[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
-  (out/'ready.ppm').write_bytes(b'P6\n256 192\n255\n'+image)
+  def screenshot(name,pixels):
+   image=bytearray()
+   for y in range(192):
+    for x in range(256):
+     b=pixels[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
+   (out/name).write_bytes(b'P6\n256 192\n255\n'+image)
+  screenshot('ready.ppm',data);screenshot('wide-paddle.ppm',wide)
   monitor(r,'input key 32 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
   for _ in range(8):
    report['play_samples'].append(frame())
@@ -122,12 +145,12 @@ def main():
    assert len(white)==16,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
    assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+7
-   assert (x-120)%8==0 and (y-166)%4==0,(x,y)
+   assert (x-120)%4==0 and (y-166)%4==0,(x,y)
    assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)if (column in (1,2)if row==0 or row==7 else column in (0,3))},(x,y,white)
-   if positions:assert abs(x-positions[-1][0])in(0,8)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
+   if positions:assert abs(x-positions[-1][0])in(0,4)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
    positions.append((x,y))
   assert len(set(positions))>1,positions
-  report['ball_grid_positions']=positions;report['ball_eight_by_four_pixel_display_grid']='PASS'
+  report['ball_grid_positions']=positions;report['ball_four_by_four_pixel_display_grid']='PASS'
   report['play_frame_cycles']=max(report['play_samples'])
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'
   report['integration']='PASS' if report['basic_return']else 'FAIL'
