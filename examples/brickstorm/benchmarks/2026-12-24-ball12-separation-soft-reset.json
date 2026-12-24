@@ -1,0 +1,491 @@
+{
+  "disk_sha256": "6f7937853ceab774cf083e6a7cd2689a95f92b1a8d2f05fe890fb26ec4ea50e8",
+  "host_tests": 50,
+  "doctests": 1,
+  "native_physics_cases": 8,
+  "contact_position_velocity_combinations": 256608,
+  "separation_movements": 8,
+  "ball_logical_pixels": [
+    4,
+    12
+  ],
+  "initial_balls": 3,
+  "bss_end": "0xFCB1",
+  "remaining_ram_bytes": 335,
+  "native": {
+    "opening_full_raster_phase_offsets": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "reserved_below_framebuffers_unchanged": "PASS",
+    "black_handoff_before_game": "PASS",
+    "opening_input": "right-fire",
+    "opening_fresh_press_and_alternating_fields": "PASS",
+    "blue_walls_original_pattern": "PASS",
+    "stages": [
+      {
+        "simulation_cycles": 457,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 20628
+      },
+      {
+        "simulation_cycles": 3780,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21673
+      },
+      {
+        "simulation_cycles": 3737,
+        "render_audio_cycles": 4374,
+        "sync_cycles": 21882
+      },
+      {
+        "simulation_cycles": 3733,
+        "render_audio_cycles": 164127,
+        "sync_cycles": 11354
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 164127,
+        "sync_cycles": 16997
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 11984
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12611
+      },
+      {
+        "simulation_cycles": 29793,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 6965
+      },
+      {
+        "simulation_cycles": 29766,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 10727
+      },
+      {
+        "simulation_cycles": 13352,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 8428
+      },
+      {
+        "simulation_cycles": 29779,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 6965
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 8637
+      },
+      {
+        "simulation_cycles": 29433,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 7383
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 8428
+      },
+      {
+        "simulation_cycles": 13004,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12402
+      },
+      {
+        "simulation_cycles": 13423,
+        "render_audio_cycles": 4357,
+        "sync_cycles": 12193
+      },
+      {
+        "simulation_cycles": 29351,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 7383
+      },
+      {
+        "simulation_cycles": 13329,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 8428
+      },
+      {
+        "simulation_cycles": 29771,
+        "render_audio_cycles": 172272,
+        "sync_cycles": 7174
+      },
+      {
+        "simulation_cycles": 58398,
+        "render_audio_cycles": 6562689,
+        "sync_cycles": 9473
+      },
+      {
+        "simulation_cycles": 52583,
+        "render_audio_cycles": 34702,
+        "sync_cycles": 17415
+      },
+      {
+        "simulation_cycles": 42280,
+        "render_audio_cycles": 18333,
+        "sync_cycles": 14071
+      },
+      {
+        "simulation_cycles": 41786,
+        "render_audio_cycles": 18660,
+        "sync_cycles": 14071
+      },
+      {
+        "simulation_cycles": 42205,
+        "render_audio_cycles": 18914,
+        "sync_cycles": 13653
+      },
+      {
+        "simulation_cycles": 41786,
+        "render_audio_cycles": 18492,
+        "sync_cycles": 14280
+      },
+      {
+        "simulation_cycles": 42205,
+        "render_audio_cycles": 18998,
+        "sync_cycles": 13653
+      },
+      {
+        "simulation_cycles": 41786,
+        "render_audio_cycles": 18070,
+        "sync_cycles": 14698
+      },
+      {
+        "simulation_cycles": 42205,
+        "render_audio_cycles": 19420,
+        "sync_cycles": 13026
+      },
+      {
+        "simulation_cycles": 41786,
+        "render_audio_cycles": 18830,
+        "sync_cycles": 14071
+      },
+      {
+        "simulation_cycles": 42205,
+        "render_audio_cycles": 18238,
+        "sync_cycles": 14280
+      }
+    ],
+    "inactive_joystick_no_drift": "PASS",
+    "stage_frame_cycles": 29827,
+    "stage_normal_width_without_preview": "PASS",
+    "simulation_video_write_guard": "PASS",
+    "visible_page_write_guard": "PASS",
+    "bottom_four_scanlines": "STABLE IN BOTH PAGES",
+    "ready_frame_cycles": 29972,
+    "compiled_sprite_shape_oracle": "PASS",
+    "paddle_reference_palette_and_silver_dither": "PASS",
+    "ball_rounded_four_by_twelve_logical_pixels": "PASS",
+    "stage_one_ordinary_brick_colors": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "paddle_two_sg24_pixel_steps_and_opposed_keys": "PASS",
+    "right_joystick_left_neutral_right_and_keyboard_priority": "PASS",
+    "round_start_triangle_dac": "PASS",
+    "round_start_bpm": 66,
+    "round_start_fields": 436,
+    "round_start_phrase": [
+      {
+        "note": "D4",
+        "hz": 292.6859690345681,
+        "duration_seconds": 0.9088238868347793
+      },
+      {
+        "note": "E4",
+        "hz": 331.94374024302317,
+        "duration_seconds": 0.9097927250530444
+      },
+      {
+        "note": "C4",
+        "hz": 261.7147344918518,
+        "duration_seconds": 0.9093870869062968
+      },
+      {
+        "note": "C3",
+        "hz": 130.88358262611615,
+        "duration_seconds": 0.909204940851421
+      },
+      {
+        "note": "G3",
+        "hz": 195.17141988706908,
+        "duration_seconds": 3.637827712740027
+      }
+    ],
+    "round_start_cycles": 6630560,
+    "play_transition_cycles": 74684,
+    "play_samples": [
+      74517,
+      74772,
+      74558,
+      74856,
+      74554,
+      74651,
+      74687,
+      74723
+    ],
+    "initial_multiball_white_cells": [
+      132,
+      132,
+      132,
+      132,
+      132,
+      132,
+      132,
+      132
+    ],
+    "three_balls_on_first_serve": "PASS",
+    "ball_grid_positions": [
+      [
+        92,
+        152
+      ],
+      [
+        88,
+        148
+      ],
+      [
+        88,
+        144
+      ],
+      [
+        84,
+        140
+      ],
+      [
+        80,
+        136
+      ],
+      [
+        76,
+        132
+      ],
+      [
+        72,
+        132
+      ],
+      [
+        72,
+        128
+      ]
+    ],
+    "ball_four_by_four_pixel_display_grid": "PASS",
+    "play_frame_cycles": 74856,
+    "basic_return": true,
+    "irq_and_pia_restored": "PASS",
+    "integration": "PASS",
+    "performance_30hz": "FAIL",
+    "disk_sha256": "6f7937853ceab774cf083e6a7cd2689a95f92b1a8d2f05fe890fb26ec4ea50e8"
+  },
+  "physics": {
+    "integration": "PASS",
+    "cases": 8,
+    "arithmetic": "integer only; Q4 contact positions and Q8 velocity",
+    "coverage": [
+      "approaching pair",
+      "no repeated bounce",
+      "coincident divergence",
+      "attached exclusion",
+      "full multiball frame",
+      "halved resistance minimum one",
+      "grazing quantization regression",
+      "separation grows for eight frames"
+    ],
+    "disk_sha256": "4a41248328f1fd353489526182850efa5a959138d9b952c754c31f255db0fdb2"
+  },
+  "opening": {
+    "disk_sha256": "6f7937853ceab774cf083e6a7cd2689a95f92b1a8d2f05fe890fb26ec4ea50e8",
+    "sample_cycles_median": 285,
+    "pedal_dac_range": [
+      28,
+      36
+    ],
+    "first_note_hz": 65.45123287192061,
+    "score_fields": 920,
+    "percussion_attacks": 9,
+    "field_cycle_values": [
+      14763,
+      15105
+    ],
+    "score_and_silent_end": "PASS",
+    "pia_dac_restored_and_black_handoff": "PASS",
+    "integration": "PASS"
+  },
+  "browser": {
+    "integration": "PASS",
+    "disk_sha256": "6f7937853ceab774cf083e6a7cd2689a95f92b1a8d2f05fe890fb26ec4ea50e8",
+    "url": "http://127.0.0.1/emulator.html",
+    "insertion_clock": "PASS",
+    "basic_dir": "PASS",
+    "ram_bytes": 65536,
+    "launcher": "PASS",
+    "javascript_errors": [],
+    "ready_ball_geometry": "PASS",
+    "paddle_reference_palette": "PASS",
+    "paddle_color_symmetry": "PASS",
+    "opening_wobble_bitmap": "PASS",
+    "input": "right-joystick",
+    "joystick_motion": "PASS",
+    "serve": "PASS",
+    "basic_return": "PASS"
+  },
+  "soft_reset": {
+    "disk_sha256": "6f7937853ceab774cf083e6a7cd2689a95f92b1a8d2f05fe890fb26ec4ea50e8",
+    "stages": {
+      "opening": "PASS",
+      "playing": "PASS",
+      "launch_sound": "PASS"
+    },
+    "integration": "PASS"
+  }
+}

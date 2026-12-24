@@ -34,6 +34,7 @@ brickstorm_clock_start:
  clra
  clrb
  std brickstorm_fields,pc
+ lbsr brickstorm_reset_arm
  andcc #$ef
  rts
 field_irq:
@@ -48,6 +49,7 @@ field_done:
 .globl brickstorm_clock_stop
 brickstorm_clock_stop:
  orcc #$50
+ lbsr brickstorm_reset_disarm
  ldd saved_irq,pc
  std $010d
  lda saved_irq_op,pc
@@ -63,7 +65,7 @@ brickstorm_clock_stop:
  lda saved_cc,pc
  tfr a,cc
  rts
-.section .data.brickstorm_clock,"aw",@progbits
+.section .data.std_bridge,"aw",@progbits
 .globl brickstorm_fields
 brickstorm_fields: .word 0
 saved_irq: .word 0
@@ -246,3 +248,57 @@ joy_restore_mux:
  puls u,y,cc,pc
 .section .bss.brickstorm_joystick,"aw",@nobits
 joy_active: .space 1
+
+/* These reset entries and saved vectors must remain below $8000: hardware
+ * reset re-enables the BASIC ROM before its warm-start callback executes. */
+.section .text.std_bridge.brickstorm_reset,"ax",@progbits
+.globl brickstorm_reset_arm,brickstorm_reset_disarm
+.globl brickstorm_warm_reset,brickstorm_ram_reset
+brickstorm_reset_arm:
+ lda $0071
+ sta reset_flag,pc
+ ldd $0072
+ std reset_vector,pc
+ ldd $fffe
+ std reset_ram_vector,pc
+ leax brickstorm_warm_reset,pc
+ stx $0072
+ leax brickstorm_ram_reset,pc
+ stx $fffe
+ lda #$55
+ sta $0071
+ rts
+brickstorm_reset_disarm:
+ ldd reset_ram_vector,pc
+ std $fffe
+ ldd reset_vector,pc
+ std $0072
+ lda reset_flag,pc
+ sta $0071
+ rts
+brickstorm_ram_reset:
+ orcc #$50
+ clr $ffde
+ jmp [$fffe]
+brickstorm_warm_reset:
+ nop                         /* Color BASIC validates this warm-start tag. */
+ pshs cc,d
+ orcc #$50
+ ldd saved_irq,pc
+ std $010d
+ lda saved_irq_op,pc
+ sta $010c
+ /* ROM reset has initialized PIAs and the screen. Restore only the RAM
+  * vectors, then continue the original Disk BASIC warm-start callback. */
+ clr $ffda
+ sta $ffdd
+ clr $ffd4
+ clr $ffdf
+ lbsr brickstorm_reset_disarm
+ clr $ffde
+ puls d,cc
+ jmp [$0072]
+.section .data.std_bridge,"aw",@progbits
+reset_flag: .byte 0
+reset_vector: .word 0
+reset_ram_vector: .word 0

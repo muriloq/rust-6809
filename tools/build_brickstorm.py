@@ -78,12 +78,12 @@ def main():
   if probe.get('disk_sha256')==hashlib.sha256(raw).hexdigest():
    verification['emulator']=probe.get('integration','PENDING')
    verification['performance_30hz']=probe.get('performance_30hz','PENDING')
- for name,key in [('opening-music-verification.json','audio_timing'),('browser-verification.json','browser'),('browser-online-verification.json','browser_online')]:
+ for name,key in [('opening-music-verification.json','audio_timing'),('browser-verification.json','browser'),('browser-online-verification.json','browser_online'),('reset-verification.json','soft_reset')]:
   report=out/name
   if report.exists():
    result=json.loads(report.read_text())
    if result.get('disk_sha256')==hashlib.sha256(raw).hexdigest():verification[key]=result.get('integration','PENDING')
  (out/'verification.json').write_text(json.dumps(verification,indent=2)+'\n')
- manifest={'title':'Brickstorm','initial_balls':3,'ball':{'logical_pixels':[4,14],'physical_pixels':[16,14],'grid':[4,4]},'brick_hp':[1,1,1,1,1,1,2,2],'disk':'brstorm.dsk','entry':'BRSTORM.BAS','status':'DEVELOPMENT — acceptance incomplete','target':'NTSC CoCo 1/2 64 KB all-RAM','framebuffers':{'addresses':[3584,9728],'bytes_each':6144},'disk_files':list(files),'disk_sha256':hashlib.sha256(raw).hexdigest(),'opening':dict(cover,mode='NTSC Wobblemode',load_address=0xfe0,kernel_address=0x2800,music={k:v for k,v in music.items() if k!='runs'}), 'joystick':'right; first fire activates analog; keyboard has priority','binary_bytes':(out/'target/test.bin').stat().st_size,'verification':verification}
+ manifest={'title':'Brickstorm','initial_balls':3,'ball':{'logical_pixels':[4,12],'physical_pixels':[16,12],'grid':[4,4]},'brick_hp':[1,1,1,1,1,1,2,2],'disk':'brstorm.dsk','entry':'BRSTORM.BAS','status':'DEVELOPMENT — acceptance incomplete','target':'NTSC CoCo 1/2 64 KB all-RAM','framebuffers':{'addresses':[3584,9728],'bytes_each':6144},'disk_files':list(files),'disk_sha256':hashlib.sha256(raw).hexdigest(),'opening':dict(cover,mode='NTSC Wobblemode',load_address=0xfe0,kernel_address=0x2800,music={k:v for k,v in music.items() if k!='runs'}), 'joystick':'right; first fire activates analog; keyboard has priority','binary_bytes':(out/'target/test.bin').stat().st_size,'verification':verification}
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');print(out/'brstorm.dsk')
 if __name__=='__main__':main()

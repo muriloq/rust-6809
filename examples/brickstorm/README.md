@@ -53,17 +53,26 @@ transcription with `python3 tools/test_brickstorm_tracker.py`.
 PCM attack and field interval through the entire pattern in native XRoar.
 The previous MIDI conversion utility remains available separately.
 
-Leaving the cover selects a separate black SG4 page at `$0C00`. BASIC EXEC
-and game initialization keep it visible until both SG24 pages are ready,
+Leaving the cover selects a separate black SG4 page at `$4A00`, inside the
+reserved game cache area. BASIC EXEC and game initialization keep it visible until both SG24 pages are ready,
 eliminating the BASIC text flash. Q still returns normally to BASIC.
 
 This test build starts with three attached balls. Ball contacts use integer
 circle tests, a quantized normal from the existing LUT, normal impulse exchange
 and overlap separation. Attached balls are excluded; receding pairs do not
-bounce again. Contact positions narrow to Q4 and velocities remain Q8. A shared
-16-bit direction lookup keeps all balls at the stage speed cap. The normal and
-expanded byte-aligned paddle poses retain compiled stores; other alignments use
-the compact renderer to leave room for collision code.
+bounce again. A post-quantization check prevents a grazing impact from leaving
+the pair approaching again; unresolved direction rounding uses the incoming
+directions ordered to separate. The regression checks eight later movements.
+Contact positions narrow to Q4 and velocities remain Q8. A shared
+16-bit direction lookup keeps all balls at the stage speed cap. The normal
+byte-aligned paddle pose retains compiled stores; expanded poses and other
+alignments use the compact renderer to leave room for collision code.
+Soft reset is checked on XRoar Online during the cover, gameplay and launch sound;
+the test requires BASIC execution, a working `DIR`, and an advancing timer
+afterward.
+The game installs a ROM-visible warm-reset callback that restores the BASIC
+IRQ and reset vectors before chaining to Disk BASIC; Q disarms it normally.
+Run it with `python3 tools/test_brickstorm_reset.py` using Playwright.
 The native physics acceptance can be built with `--features physics-check`
 and checked using `python3 tools/test_brickstorm_physics.py`.
 
@@ -101,8 +110,8 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is rounded white, 4×14 SG24 pixels (16×14 physical pixels): `.##.` on
-the first and last scanline, `####` on the twelve interior scanlines. Its
+ball is rounded white, 4×12 SG24 pixels (16×12 physical pixels): `.##.` on
+the first and last scanline, `####` on the ten interior scanlines. Its
 displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
 The blue walls retain their original occupancy pattern.

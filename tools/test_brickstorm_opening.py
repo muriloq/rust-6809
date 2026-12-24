@@ -84,8 +84,8 @@ def main():
         assert [r.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]==controls
         assert r.read(0xff20,1)[0]&252==dac[0]&252
         assert r.read(0xff22,1)[0]&248==8
-        assert ((r.registers()['sam']>>3)&127)*512==0x0c00
-        assert r.read(0x0c00,512)==bytes([128])*512
+        assert ((r.registers()['sam']>>3)&127)*512==0x4a00
+        assert r.read(0x4a00,512)==bytes([128])*512
         r.until(game['std_banked_start'])
         report['pia_dac_restored_and_black_handoff']='PASS'
     report['integration']='PASS'

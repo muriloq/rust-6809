@@ -35,6 +35,10 @@ impl Contact{
  fn store(self,b:&mut Ball){b.x=self.x as i32*16;b.y=self.y as i32*16;b.vx=self.vx as i32;b.vy=self.vy as i32;}
 }
 #[inline(never)]
+fn relative_dot(a:&Contact,b:&Contact)->i32{
+ (a.vx-b.vx)as i32*(a.x-b.x)as i32+(a.vy-b.vy)as i32*(a.y-b.y)as i32
+}
+#[inline(never)]
 fn contact(a:&mut Contact,b:&mut Contact,speed:i16)->bool{
  let dx=a.x-b.x;let dy=a.y-b.y;
  if dx.unsigned_abs()>=256||dy.unsigned_abs()>=256{return false}
@@ -47,19 +51,28 @@ fn contact(a:&mut Contact,b:&mut Contact,speed:i16)->bool{
   if a.vx!=b.vx{(if a.vx>b.vx{8}else{-8},0)}else{(0,if a.vy>=b.vy{8}else{-8})}
  }else{(if dx<0{-ux}else{ux},if dy<0{-uy}else{uy})};
  let dot=(a.vx-b.vx)/16*ux+(a.vy-b.vy)/16*uy;
- let impact=dot<0;
+ let impact=relative_dot(a,b)<0;
+ let before=(a.vx,a.vy,b.vx,b.vy);
  if impact{
-  let ix=dot*ux/64*16;let iy=dot*uy/64*16;
+  let ix=dot*ux/4;let iy=dot*uy/4;
   (a.vx,a.vy)=crate::motion::normalize16(a.vx-ix,a.vy-iy,speed);
   (b.vx,b.vy)=crate::motion::normalize16(b.vx+ix,b.vy+iy,speed);
  }
  let push=(18-(nx*ux+ny*uy)/8)/2;
  let sx=ux*push*2;let sy=uy*push*2;
  a.x+=sx;a.y+=sy;b.x-=sx;b.y-=sy;
- for ball in [a,b]{
+ for ball in [&mut *a,&mut *b]{
   if ball.x<256{ball.x=256;ball.vx=ball.vx.abs();}
   if ball.x>3840{ball.x=3840;ball.vx=-ball.vx.abs();}
   if ball.y<384{ball.y=384;ball.vy=ball.vy.abs();}
+ }
+ // Direction quantization can erase a grazing impulse. Fall back to the
+ // incoming directions ordered to separate, preserving their stage speeds.
+ if impact&&relative_dot(a,b)<=0{
+  a.vx=before.0;a.vy=before.1;b.vx=before.2;b.vy=before.3;
+  if relative_dot(a,b)<0{
+   core::mem::swap(&mut a.vx,&mut b.vx);core::mem::swap(&mut a.vy,&mut b.vy);
+  }
  }
  impact
 }
@@ -149,6 +162,15 @@ pub fn native_self_check()->u16{
  game.step(Input::default());
  if game.balls[0].vx>=0||game.balls[1].vx<=0{return 5}
  if HP!=[1,1,1,1,1,1,2,2]{return 6}
+ a=Ball{x:128*Q,y:140*Q,vx:1010,vy:168,live:true,attached:false};
+ b=Ball{x:113*Q,y:135*Q,vx:993,vy:249,live:true,attached:false};
+ if !ball_contact(&mut a,&mut b,4*Q){return 7}
+ let mut previous=0;
+ for _ in 0..8{
+  let dx=a.x-b.x;let dy=a.y-b.y;let distance=dx*dx+dy*dy;
+  if distance<=previous{return 8}previous=distance;
+  a.x+=a.vx;a.y+=a.vy;b.x+=b.vx;b.y+=b.vy;
+ }
  0
 }
 // Seven-bit, six-row masks: walls, arches, pyramids, corridors and silhouettes.
@@ -260,6 +282,28 @@ fn free_ball(x:i32,y:i32,vx:i32,vy:i32)->Ball{Ball{x:x*Q,y:y*Q,vx:vx*Q,vy:vy*Q,l
   if ball_contact(&mut a,&mut b,6*Q){for ball in [a,b]{assert!((16*Q..=240*Q).contains(&ball.x));
    assert!((sqrt((ball.vx*ball.vx+ball.vy*ball.vy)as u32)-6*Q).abs()<6);}}
  }
+}
+
+#[test]fn every_impact_has_outgoing_separating_velocity(){
+ let directions=[(1024,0),(1024,256),(1024,512),(1024,1024),(512,1024),(256,1024),(0,1024),(-256,1024),(-512,1024),(-1024,1024),(-1024,512),(-1024,256),(-1024,0),(-1024,-512),(-512,-1024),(0,-1024),(512,-1024),(1024,-512)];
+ for dx in -15..=15 {for dy in -15..=15{
+  if dx*dx+dy*dy>=256||dx==0&&dy==0{continue}
+  for &(avx,avy)in &directions{for &(bvx,bvy)in &directions{
+   let mut a=free_ball(128,140,0,0);let mut b=free_ball(128+dx,140+dy,0,0);
+   (a.vx,a.vy)=normalize(avx,avy,4*Q);(b.vx,b.vy)=normalize(bvx,bvy,4*Q);
+   let before=(a.vx,a.vy,b.vx,b.vy);
+   if ball_contact(&mut a,&mut b,4*Q){
+    let dot=(a.vx-b.vx)*((a.x-b.x)/16)+(a.vy-b.vy)*((a.y-b.y)/16);
+    assert!(dot>=0&&((a.vx,a.vy)!=(b.vx,b.vy)),"pair offset {dx},{dy}, incoming {before:?}, outgoing {:?}, dot {dot}",(a.vx,a.vy,b.vx,b.vy));
+    let mut distance=0i64;
+    for _ in 0..8{
+     let x=(a.x-b.x)as i64;let y=(a.y-b.y)as i64;let next=x*x+y*y;
+     assert!(next>distance,"balls approach again at offset {dx},{dy}");distance=next;
+     a.x+=a.vx;a.y+=a.vy;b.x+=b.vx;b.y+=b.vy;
+    }
+   }
+  }}
+ }}
 }
 
 }

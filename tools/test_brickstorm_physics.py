@@ -22,8 +22,8 @@ def main():
         remote.until(labels['coco_main']);remote.until(labels['brickstorm_physics_check_done'])
         status=int.from_bytes(remote.read(0x4c70,2),'big')
         assert status==0,('native collision acceptance failed',status)
-    report=dict(integration='PASS',cases=6,arithmetic='integer only; Q4 contact positions and Q8 velocity',
-                coverage=['approaching pair','no repeated bounce','coincident divergence','attached exclusion','full multiball frame','halved resistance minimum one'],
+    report=dict(integration='PASS',cases=8,arithmetic='integer only; Q4 contact positions and Q8 velocity',
+                coverage=['approaching pair','no repeated bounce','coincident divergence','attached exclusion','full multiball frame','halved resistance minimum one','grazing quantization regression','separation grows for eight frames'],
                 disk_sha256=hashlib.sha256(source).hexdigest())
     (out/'physics-verification.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))

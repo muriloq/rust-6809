@@ -164,23 +164,23 @@ done:
  sta <$23
  /* Keep a separate black SG4 page visible while BASIC EXEC and the
   * Rust initialization run. Game framebuffer clears never touch this page. */
- ldx #$0c00
+ ldx #$4a00
  lda #$80
 handoff_black:
  sta ,x+
- cmpx #$0e00
+ cmpx #$4c00
  bne handoff_black
  lda sg
  sta <$22
  clr <$c0
  clr <$c2
  clr <$c4
- clr <$c6
- sta <$c9
+ sta <$c7
+ clr <$c8
  sta <$cb
  clr <$cc
  clr <$ce
- clr <$d0
+ sta <$d1
  clr <$d2
  puls d
  stb <$02
