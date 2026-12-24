@@ -5,11 +5,12 @@ const fn waves()->[[u8;48];8]{let mut out=[[32;48];8];let mut n=0;while n<8{let 
 const WAVES:[[u8;48];8]=waves();
 /// Notes are 1..=8; zero means silence and is handled by the caller.
 pub fn samples(note:u8)->&'static [u8;48]{&WAVES[(note-1)as usize]}
-/// Triangle tones for D5, E5, C5, C4, G4 at the NTSC slow CPU rate.
+/// Existing round-start phrase transposed down an octave and retimed to 66 BPM.
+/// D4, E4, C4, C3 last one beat each; G3 lasts four beats.
 /// Each descriptor holds the sample delay and a big-endian period count.
-/// The short first three notes lead into a longer low C and final G.
+pub const ROUND_START_BPM:u16=66;
 pub const ROUND_START:[[u8;3];5]=[
- [30,0,105],[26,0,118],[35,0,94],[77,0,63],[49,0,165],
+ [68,1,10],[59,1,46],[77,0,238],[162,0,119],[106,2,198],
 ];
 #[cfg(test)]mod tests{use super::*;
 #[test]fn all_notes_match_reference_exactly(){for n in 0..8{for i in 0..48{let p=STEP[n].wrapping_mul(i as u16);let v=triangle(p)+triangle(p.wrapping_mul(7)/5)/3;assert_eq!(samples(n as u8+1)[i],(32+v*(48-i as i16)/48)as u8);assert!(samples(n as u8+1)[i]<64);}if n>0{assert_ne!(samples(n as u8+1),samples(n as u8));}}}

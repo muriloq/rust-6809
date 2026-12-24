@@ -24,7 +24,8 @@ The browser check verifies that insertion alone keeps the CoCo timer running
 and that `DIR` works before starting the game; online results are saved separately.
 
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
-Starting a round with Space/fire plays D5–E5–C5–C4–G4 before the ball moves.
+Starting a round with Space/fire plays D4–E4–C4–C3–G3 before the ball moves.
+At 66 BPM the durations are 1–1–1–1–4 beats, about 7.27 seconds total.
 The phrase uses a compact triangle oscillator and plays once per ready-to-play
 transition; holding fire or releasing a sticky ball does not replay it.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
@@ -46,13 +47,13 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is a symmetric hollow outline, 4×16 SG24 pixels (16×16 physical pixels).
-The top and bottom two scanlines light the middle two columns; the twelve
+ball is a symmetric hollow outline, 4×8 SG24 pixels (16×8 physical pixels).
+The first and last scanlines light the middle two columns; the six
 intervening scanlines light the outer columns. Black regions are opaque. Its
 displayed position advances on an 8×8-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
-Grid positions are clamped inside the walls. Its collision radius is eight
-physical pixels. Isolated paddle-tip pixels are omitted.
+Grid positions are clamped inside the walls. Its capsule collider has an
+eight-pixel horizontal extent and a four-pixel vertical radius. Isolated paddle-tip pixels are omitted.
 The default uses generated safe Rust sprite routines for the ball and common
 paddle poses, with compact fallbacks while resizing or exiting. Regenerate with
 `python3 tools/compile_brickstorm_sprites.py`. A separate safe borrowed-bitmap
@@ -66,14 +67,14 @@ regardless of pitch. Precomputed triangle-based bell samples avoid runtime
 synthesis and mixing for impacts. Impact DAC playback is bounded to 48 samples
 and measured below 12 ms; complete audio handling also includes scoped PIA
 setup/restoration. The round-start phrase uses a separate eight-step triangle
-oscillator for about 1.2 seconds while the ball waits; the field IRQ stays active.
+oscillator for about 7.27 seconds while the ball waits; the field IRQ stays active.
 
-All 34 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
+All 35 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
 [SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the earlier 4×4-ball comparisons.
-The current 16×16-ball build samples about 20 updates/s in the eight-frame XRoar
-free-flight check, using fixed sixteen-row clears for ball dirt in the blank lower
-field ([integration record](benchmarks/2026-12-24-ball-16x16.json)). Crowded
+The current 16×8-ball build samples about 20 updates/s in the eight-frame XRoar
+free-flight check, using fixed eight-row clears for ball dirt in the blank lower
+field ([integration record](benchmarks/2026-12-24-ball-16x8.json)). Crowded
 resize/drop scenes have not been remeasured for this ball size.
 The generic inline blitter passes 398 target cases,
 including 16-bit widths/heights. Earlier optimizations are preserved in

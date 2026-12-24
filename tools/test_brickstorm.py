@@ -25,7 +25,7 @@ def main():
    front=((r.registers()['sam']>>3)&127)*512;assert r.command(f'Z2,{front:x},1800')=='OK'
    if round_start:
     phrase=[];fields_before=int.from_bytes(r.read(labels['brickstorm_fields'],2),'big')
-    for index,(name,hz)in enumerate([('D5',587.3295),('E5',659.2551),('C5',523.2511),('C4',261.6256),('G4',391.9954)]):
+    for index,(name,hz)in enumerate([('D4',293.6648),('E4',329.6276),('C4',261.6256),('C3',130.8128),('G3',195.9977)]):
      r.until(labels['brickstorm_round_tone']);registers=r.registers()
      parameters=r.read(registers['x'],3);periods=int.from_bytes(parameters[1:],'big')
      tone_return=int.from_bytes(r.read(registers['s'],2),'big');tone_start=ticks(r)
@@ -43,10 +43,13 @@ def main():
      phrase.append(dict(note=name,hz=measured_hz,duration_seconds=seconds))
      assert abs(measured_hz/hz-1)<.02,(name,measured_hz,hz)
     assert abs(phrase[2]['hz']/phrase[3]['hz']-2)<.04,phrase
-    assert all(.16<note['duration_seconds']<.20 for note in phrase[:3]),phrase
-    assert .22<phrase[3]['duration_seconds']<.26 and .40<phrase[4]['duration_seconds']<.44,phrase
+    beat=60/66
+    assert all(abs(note['duration_seconds']-beat)<.012 for note in phrase[:4]),phrase
+    assert abs(phrase[4]['duration_seconds']-4*beat)<.025,phrase
+    assert max(note['duration_seconds']for note in phrase[:4])-min(note['duration_seconds']for note in phrase[:4])<.01,phrase
+    report['round_start_bpm']=66
     fields=(int.from_bytes(r.read(labels['brickstorm_fields'],2),'big')-fields_before)&65535
-    assert 68<=fields<=76,fields
+    assert 430<=fields<=443,fields
     report['round_start_fields']=fields;report['round_start_phrase']=phrase
    # Every other frame must skip the phrase, including a held Space key.
    r.breakpoint(labels['brickstorm_round_tone'])
@@ -68,11 +71,11 @@ def main():
   def ready_pose(center):
    visible=((r.registers()['sam']>>3)&127)*512
    data=r.read(visible,6144);assert all(v&128 for v in data)
-   for y in range(158,187):
+   for y in range(166,187):
     for column in range(2,62):
      x=column*4;expected=False;color=None
-     if 158<=y<174:
-      cap=y<160 or y>=172
+     if 166<=y<174:
+      cap=y==166 or y==173
       if x in ((center-4,center)if cap else(center-8,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
@@ -83,7 +86,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS'
-  report['ball_symmetric_sixteen_physical_pixel_outline']='PASS'
+  report['ball_symmetric_sixteen_by_eight_physical_pixel_outline']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):
@@ -109,11 +112,11 @@ def main():
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert len(white)==32,white
+   assert len(white)==16,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
-   assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+15
-   assert (x-120)%8==0 and (y-158)%8==0,(x,y)
-   assert set(white)=={(x+column*4,y+row)for row in range(16)for column in range(4)if (column in (1,2)if row<2 or row>=14 else column in (0,3))},(x,y,white)
+   assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+7
+   assert (x-120)%8==0 and (y-166)%8==0,(x,y)
+   assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)if (column in (1,2)if row==0 or row==7 else column in (0,3))},(x,y,white)
    if positions:assert all(abs(a-b)in (0,8)for a,b in zip((x,y),positions[-1])),(positions,(x,y))
    positions.append((x,y))
   assert len(set(positions))>1,positions
