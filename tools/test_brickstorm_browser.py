@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--output', type=Path, default=ROOT/'build/brickstorm')
     parser.add_argument('--chromium', type=Path)
+    parser.add_argument('--joystick',action='store_true',help='exercise browser right-joystick axis and fire instead of Space')
     parser.add_argument('--url', help='test an existing XRoar page instead of the offline launcher')
     args = parser.parse_args()
     out = args.output.resolve()
@@ -78,6 +79,17 @@ def main():
         assert not errors, errors
         print('Disk insertion keeps the CoCo clock and DIR responsive', flush=True)
         page.evaluate(queue, 'RUN"BRSTORM"\r')
+        bitmap=list((ROOT/'examples/brickstorm/generated/opening.bin').read_bytes())
+        page.wait_for_function(f"""image => {{const ram=({SNAPSHOT})();
+            return ram[0x4c8e]>=4 && image.every((value,i)=>ram[0xfe0+i]===value);}}""",arg=bitmap,timeout=60000)
+        canvas.screenshot(path=out/f'{prefix}-opening.png')
+        canvas.focus()
+        def fire():
+            page.evaluate('wasm_js_set_button(0,1)')
+            page.wait_for_timeout(400)
+            page.evaluate('wasm_js_set_button(0,0)')
+        if args.joystick: fire()
+        else: page.keyboard.press('Space',delay=500)
         page.wait_for_function(f"""() => {{
             const ram = ({SNAPSHOT})();
             return [1, 2, 4].includes(ram[0x4c8f]) &&
@@ -97,7 +109,7 @@ def main():
                 for column in range(4):
                     byte = ram[base+(166+row)*32+15+column//2]
                     on = bool(byte & (8 if column%2 == 0 else 4))
-                    expected = column in ((1, 2) if row == 0 or row == 7 else (0, 3))
+                    expected = True
                     assert on == expected, (base, row, column, on, expected)
                     if on:
                         assert (byte >> 4) & 7 == 4, (row, column, byte)
@@ -117,7 +129,8 @@ def main():
         canvas.screenshot(path=out/f'{prefix}-ready.png')
         ready = ram[0xe00:0x3e00]
         canvas.focus()
-        page.keyboard.press('Space', delay=400)
+        if args.joystick: fire()
+        else: page.keyboard.press('Space', delay=400)
         # The complete launch phrase plays before the first ball movement.
         page.wait_for_function(f"""() => {{
             const ram = ({SNAPSHOT})();
@@ -125,6 +138,35 @@ def main():
                 !(ram[base+166*32+15] & 4) && !(ram[base+166*32+16] & 8));
         }}""", polling=200, timeout=20000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
+        if args.joystick:
+            def paddle_center():
+                # A snapshot may catch the back page between dirty restore
+                # and sprite drawing. Retry until both complete poses exist.
+                for attempt in range(12):
+                    state=page.evaluate(SNAPSHOT);centers=[]
+                    for base in (0xe00,0x2600):
+                        tips=[x for x in range(8,248,4) if
+                              (state[base+180*32+x//8]>>4)&7==5 and
+                              state[base+180*32+x//8]&(8 if x%8==0 else 4)]
+                        if len(tips)==6: centers.append((tips[0]+tips[-1]+4)//2)
+                    if len(centers)==2: return sum(centers)//2
+                    page.wait_for_timeout(30)
+                (out/f'{prefix}-joystick-failure.ram').write_bytes(bytes(state))
+                canvas.screenshot(path=out/f'{prefix}-joystick-failure.png')
+                raise AssertionError('No complete paddle poses in browser pages')
+            before=paddle_center()
+            page.evaluate('wasm_js_set_axis(0,0)')
+            page.wait_for_timeout(700)
+            page.evaluate('wasm_js_set_axis(0,32767)')
+            page.wait_for_timeout(150)
+            left=paddle_center();assert left<before,(before,left)
+            page.wait_for_timeout(200)
+            assert paddle_center()==left,'Centered browser joystick drifts'
+            page.evaluate('wasm_js_set_axis(0,65535)')
+            page.wait_for_timeout(700)
+            page.evaluate('wasm_js_set_axis(0,32767)')
+            page.wait_for_timeout(150)
+            assert paddle_center()>left,'Browser joystick does not move right'
         canvas.screenshot(path=out/f'{prefix}-playing.png')
         page.keyboard.press('q', delay=400)
         try:
@@ -145,7 +187,7 @@ def main():
     report = dict(integration='PASS', disk_sha256=hashlib.sha256(disk_bytes).hexdigest(),
                   url=tested_url, insertion_clock='PASS', basic_dir='PASS',
                   ram_bytes=65536, launcher='PASS', javascript_errors=errors,
-                  ready_ball_geometry='PASS', paddle_reference_palette='PASS', paddle_color_symmetry='PASS', keyboard_serve='PASS', basic_return='PASS')
+                  ready_ball_geometry='PASS', paddle_reference_palette='PASS', paddle_color_symmetry='PASS', opening_wobble_bitmap='PASS', input=('right-joystick' if args.joystick else 'keyboard'), joystick_motion=('PASS' if args.joystick else 'UNTESTED'), serve='PASS', basic_return='PASS')
     (out/f'{prefix}-verification.json').write_text(json.dumps(report, indent=2)+'\n')
     for name in ('verification.json', 'manifest.json'):
         path = out/name

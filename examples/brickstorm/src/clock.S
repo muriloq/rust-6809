@@ -141,3 +141,108 @@ round_triangle:
  .byte 0,64,128,192,252,192,128,64
 .section .data.brickstorm_round_tone,"aw",@progbits
 round_delay: .byte 0
+
+/* Right joystick threshold ADC. Exclusive Hardware ownership is held by Rust.
+ * Save every altered PIA register, mask IRQ for the shared DAC/mux probe,
+ * mute the DAC and preserve its data direction and low two output bits.
+ * Return X: bit0 left, bit1 right, bit2 fire. Analog movement activates on
+ * the first fire press, so an unplugged joystick cannot move keyboard play. */
+.section .text.brickstorm_joystick,"ax",@progbits
+.globl brickstorm_joystick
+brickstorm_joystick:
+ pshs cc,y,u
+ orcc #$50
+ ldy #$ff00
+ lda 1,y
+ ldb 3,y
+ pshs d
+ anda #$c7
+ ora #$30
+ sta 1,y
+ tfr b,a
+ anda #$c7
+ ora #$30
+ sta 3,y
+ lda 2,y
+ pshs a
+ lda #$ff
+ sta 2,y
+ ldx #0
+ lda ,y
+ bita #1
+ bne joy_button_up
+ ldx #4
+ lda #1
+ sta joy_active,pc
+joy_button_up:
+ tst joy_active,pc
+ lbeq joy_restore_mux
+ lda $ff23
+ pshs a
+ anda #$c7
+ ora #$30
+ sta $ff23
+ lda $ff21
+ pshs a
+ ora #4
+ sta $ff21
+ lda $ff20
+ pshs a
+ lda $ff21
+ anda #$fb
+ sta $ff21
+ lda $ff20
+ pshs a
+ ora #$fc
+ sta $ff20
+ lda $ff21
+ ora #4
+ sta $ff21
+ lda 1,s
+ anda #3
+ ora #96
+ sta $ff20
+ nop
+ nop
+ nop
+ nop
+ tst ,y
+ bmi joy_not_left
+ leax 1,x
+ bra joy_adc_done
+joy_not_left:
+ lda 1,s
+ anda #3
+ ora #160
+ sta $ff20
+ nop
+ nop
+ nop
+ nop
+ tst ,y
+ bpl joy_adc_done
+ leax 2,x
+joy_adc_done:
+ lda $ff21
+ anda #$fb
+ sta $ff21
+ puls a
+ sta $ff20
+ lda $ff21
+ ora #4
+ sta $ff21
+ puls a
+ sta $ff20
+ puls a
+ sta $ff21
+ puls a
+ sta $ff23
+joy_restore_mux:
+ puls a
+ sta 2,y
+ puls d
+ sta 1,y
+ stb 3,y
+ puls u,y,cc,pc
+.section .bss.brickstorm_joystick,"aw",@nobits
+joy_active: .space 1

@@ -116,13 +116,9 @@ fn background(g:&Game,pair:i16,y:i16)->u8{
 
  128
 }
-// Four SG24 columns, eight scanlines: .##., six rows of #..#, .##.
-// Each cell spans four physical pixels horizontally; black cells are opaque.
-pub(crate) const BALL_ROWS:[u8;8]=[6,9,9,9,9,9,9,6];
-pub(crate) const BALL_PACKED:[[u8;2];8]=[
- [0xc5,0xca],[0xca,0xc5],[0xca,0xc5],[0xca,0xc5],
- [0xca,0xc5],[0xca,0xc5],[0xca,0xc5],[0xc5,0xca],
-];
+// Solid white, four SG24 columns by eight scanlines (16 x 8 physical pixels).
+pub(crate) const BALL_ROWS:[u8;8]=[15;8];
+pub(crate) const BALL_PACKED:[[u8;2];8]=[[0xcf,0xcf];8];
 fn ball(bytes:&mut[u8],left:i16,top:i16){
  for(row,&bits)in BALL_ROWS.iter().enumerate(){for column in 0..4{
   let x=left+column*4;let y=top+row as i16;
@@ -138,13 +134,13 @@ pub(crate) fn compiled_ball(bytes:&mut[u8],left:i16,top:i16){
  if left&4==0{
   let dst=&mut bytes[at..at+226];
   macro_rules! row{($i:expr,$a:expr,$b:expr)=>{dst[$i]=$a;dst[$i+1]=$b;}}
-  row!(0,0xc5,0xca);row!(32,0xca,0xc5);row!(64,0xca,0xc5);row!(96,0xca,0xc5);
-  row!(128,0xca,0xc5);row!(160,0xca,0xc5);row!(192,0xca,0xc5);row!(224,0xc5,0xca);
+  row!(0,0xcf,0xcf);row!(32,0xcf,0xcf);row!(64,0xcf,0xcf);row!(96,0xcf,0xcf);
+  row!(128,0xcf,0xcf);row!(160,0xcf,0xcf);row!(192,0xcf,0xcf);row!(224,0xcf,0xcf);
  }else{
   let dst=&mut bytes[at..at+227];
   macro_rules! row{($i:expr,$a:expr,$b:expr,$c:expr)=>{dst[$i]=(dst[$i]&10)|$a;dst[$i+1]=$b;dst[$i+2]=(dst[$i+2]&5)|$c;}}
-  row!(0,0xc0,0xcf,0xc0);row!(32,0xc5,0xc0,0xca);row!(64,0xc5,0xc0,0xca);row!(96,0xc5,0xc0,0xca);
-  row!(128,0xc5,0xc0,0xca);row!(160,0xc5,0xc0,0xca);row!(192,0xc5,0xc0,0xca);row!(224,0xc0,0xcf,0xc0);
+  row!(0,0xc5,0xcf,0xca);row!(32,0xc5,0xcf,0xca);row!(64,0xc5,0xcf,0xca);row!(96,0xc5,0xcf,0xca);
+  row!(128,0xc5,0xcf,0xca);row!(160,0xc5,0xcf,0xca);row!(192,0xc5,0xcf,0xca);row!(224,0xc5,0xcf,0xca);
  }
 }
 fn dot(b:&mut[u8],x:i16,y:i16,color:u8){if !(0..256).contains(&x)||!(0..192).contains(&y){return}let off=y as usize*32+(x/8)as usize;let mask=if x&4==0{10}else{5};b[off]=0x80|((color-1)<<4)|(b[off]&15)|mask;}
@@ -188,7 +184,7 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 #[test]fn alternating_pages_match_full_redraw(){let mut g=Game::new();let mut pages=[Page::new(),Page::new()];let mut buffers=[[0;6144];2];for tick in 0..240 {if tick==2{g.pickup(0)}if tick==5{g.pickup(2)}if tick==9{g.damage(0)}if tick==15{g.pickup(1)}if tick==30{g.phase=Phase::Gate(0)}if tick==90{g.phase=Phase::Over}g.step(Input{left:tick%20<10,right:tick%20>=10,fire:tick==1});let i=tick%2;pages[i].draw(&g,&mut buffers[i]);let expected=full(&g);assert!(buffers[i]==expected,"frame {tick} first difference {:?}",buffers[i].iter().zip(expected.iter()).position(|(a,b)|a!=b));assert!(buffers[i].iter().all(|b|b&128!=0&&(b&3)==((b>>2)&3)));}}
 #[test]fn stationary_frame_restores_nothing(){let g=Game::new();let mut p=Page::new();let mut b=[0;6144];p.draw(&g,&mut b);p.draw(&g,&mut b);assert_eq!(p.restored_bytes,0);}
 #[test]fn damage_both_pages(){let mut g=Game::new();let mut p=[Page::new(),Page::new()];let mut b=[[0;6144];2];for i in 0..2{p[i].draw(&g,&mut b[i]);}for i in 0..168 {g.damage(i);}for i in 0..2{p[i].draw(&g,&mut b[i]);assert_eq!(b[i],full(&g));}}
-#[test]fn ball_has_the_symmetric_sixteen_by_eight_physical_pixel_outline(){
+#[test]fn ball_is_solid_white_sixteen_by_eight_physical_pixels(){
  for x in 16*Q..24*Q{
   let b=Ball{x,y:150*Q+127,live:true,..Ball::default()};let r=ball_rect(&b);
   assert_eq!((r.w,r.h),(16,8));let mut pixels=[128;6144];ball(&mut pixels,r.x,r.y);
@@ -197,10 +193,9 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
    let byte=pixels[y*32+col/2];let on=byte&if col&1==0{8}else{4}!=0;
    let local_x=col as i16-r.x/4;let local_y=y as i16-r.y;
    let inside=(0..4).contains(&local_x)&&(0..8).contains(&local_y);
-   let cap=local_y==0||local_y==7;
-   let expected=inside&&if cap{local_x==1||local_x==2}else{local_x==0||local_x==3};
+   let expected=inside;
    assert_eq!(on,expected,"center {x}, cell {col},{y}");count+=on as usize;
-  }}assert_eq!(count,16);
+  }}assert_eq!(count,32);
  }
 }
 #[test]fn displayed_ball_moves_on_a_four_by_four_physical_pixel_grid(){

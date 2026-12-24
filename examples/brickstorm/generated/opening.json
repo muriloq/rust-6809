@@ -1,0 +1,11 @@
+{
+  "source": "examples/sprites/brickstorm.webp",
+  "source_sha256": "872cc7b7440ed19fd8f37740e3057e3d551936a96b69fb0d7f9550c2f4df2aec",
+  "bitmap_sha256": "fb02c38878753cb6b32c836212aa8d7038c09bd4fffd7acfe92465836b2e438e",
+  "dimensions": [
+    256,
+    192
+  ],
+  "guard_scanlines": 1,
+  "crop": false
+}

@@ -5,8 +5,13 @@ local XRoar browser bundle. This remains a development build: sustained 30 Hz
 play and physical hardware are not qualified.
 
 Build: `python3 tools/build_brickstorm.py`. Output: `build/brickstorm`.
-Insert `brstorm.dsk` and type `RUN "BRSTORM"`. Left/Right or Z/X moves, Space/fire
-serves or releases, Q returns to BASIC, and held T cycles the eight color notes.
+Insert `brstorm.dsk` and type `RUN "BRSTORM"`. Space or joystick fire leaves the
+opening. The right joystick, Left/Right or Z/X moves; Space/fire serves or
+releases, Q returns to BASIC, and held T cycles the eight color notes.
+The right joystick activates on its first fire press so an unplugged analog
+input cannot move the keyboard-controlled paddle. Its center dead zone spans
+24 through 39 on the 0–63 axis. Keyboard directions take priority; opposing
+keys cancel. DAC, multiplexer and PIA state are restored after every probe.
 For the offline browser, run `python3 build/brickstorm/browser/serve.py` and open
 `http://localhost:8000`. The bundled launcher selects the 64 KB CoCo before
 XRoar initializes; the RAM option must apply to the CoCo configuration.
@@ -23,6 +28,16 @@ Insert** for `brstorm.dsk`, then type `RUN "BRSTORM"`. Loading takes about
 The browser check verifies that insertion alone keeps the CoCo timer running
 and that `DIR` works before starting the game; online results are saved separately.
 
+The silent opening uses the complete supplied `examples/sprites/brickstorm.webp`
+in full-frame Wobblemode. The 193-row bitmap loads at `$0FE0`; a small separate
+kernel at `$2800` alternates HS delays of 68 and 71, displaying rows 0–191 and
+1–192 in successive NTSC fields. It runs after the game payload is staged and
+before game startup, reusing framebuffer RAM without increasing resident game
+storage. Space/either fire button requires a fresh press; controls and BASIC
+text mode are restored before entering Rust.
+Regenerate the asset with `../ebdt/.venv/bin/python tools/convert_brickstorm_opening.py`.
+This uses the existing local EBDT converter and its MC6847 character ROM.
+
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 Starting a round with Space/fire plays D4–E4–C4–C3–G3 before the ball moves.
 At 66 BPM the durations are 1–1–1–1–4 beats, about 7.27 seconds total.
@@ -33,9 +48,7 @@ approximated with white/black dithering because SG24 has no gray. Black
 separators divide the color regions. Rasterization and shading are mirrored
 about the paddle center. L grows only the central body, keeping both endcaps
 unchanged, from 48 to 80 physical pixels in centered 8-pixel width steps.
-For testing, each new stage previews this expansion and shrinks back to 48
-pixels during the stage banner. It does not activate L or run after losing a
-life; normal play begins at the normal width.
+Every stage starts at the normal 48-pixel width; expansion requires the L bonus.
 Each input step moves the paddle two SG24 pixels (8 physical pixels), clamped
 at the playfield edges. All eight brick colors/types are available from stage 1,
 with their usual hit points and bonus chances.
@@ -58,9 +71,7 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is a symmetric hollow outline, 4×8 SG24 pixels (16×8 physical pixels).
-The first and last scanlines light the middle two columns; the six
-intervening scanlines light the outer columns. Black regions are opaque. Its
+ball is solid white, 4×8 SG24 pixels (16×8 physical pixels). Its
 displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
 Grid positions are clamped inside the walls. Its capsule collider has an

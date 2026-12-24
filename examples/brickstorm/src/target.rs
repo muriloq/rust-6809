@@ -1,6 +1,6 @@
 use crate::{engine::*,render::Page};
 use coco_runtime::hardware::Hardware;
-unsafe extern "C"{fn brickstorm_pcm_play(samples:*const u8);fn brickstorm_round_tone(parameters:*const u8);}
+unsafe extern "C"{fn brickstorm_joystick()->u16;fn brickstorm_pcm_play(samples:*const u8);fn brickstorm_round_tone(parameters:*const u8);}
 use coco_video::{hdb::{HdbDisplay,VideoState,Machine},DisplayConfig,VideoMemory};
 #[unsafe(no_mangle)]
 pub extern "C" fn coco_main()->u16 {
@@ -55,7 +55,12 @@ fn run()->Result<(),()> {
   let k=hw.keyboard_matrix();
   // Matrix rows: @..G, H..O, P..W, X..left arrow, digits, punctuation, controls.
   if k[1]&4!=0 {break} // Q
-  let input=Input{left:k[2]&8!=0||k[5]&8!=0,right:k[0]&8!=0||k[6]&8!=0,fire:k[7]&8!=0||unsafe{core::ptr::read_volatile(0xff00 as *const u8)}&1==0};
+  // Hardware is exclusively owned here; the sampler restores the shared
+  // DAC, multiplexer and interrupt state before returning.
+  let joystick=unsafe{brickstorm_joystick()};
+  let left=k[2]&8!=0||k[5]&8!=0;let right=k[0]&8!=0||k[6]&8!=0;
+  let keyboard=left||right;
+  let input=Input{left:left||!keyboard&&joystick&1!=0,right:right||!keyboard&&joystick&2!=0,fire:k[7]&8!=0||joystick&4!=0};
   #[cfg(feature="benchmark")]
   let input=Input{right:input.right||unsafe{core::ptr::read_volatile(0x4c82 as *const u8)}!=0,..input};
   let ready=g.phase==Phase::Ready;

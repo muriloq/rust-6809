@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Boot the actual packaged all-RAM disk and inspect SG24 pages and input."""
-import json, os, hashlib, math
+import argparse, json, os, hashlib, math
 from pathlib import Path
 from coco import CoCo
 from smoke import symbols
@@ -9,13 +9,44 @@ from ebdt_disk import read_files,disk_image
 from bench_measure import monitor,ticks,delta_cycles,MASTER_HZ
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- out=ROOT/'build/brickstorm';os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar')
+ parser=argparse.ArgumentParser(__doc__)
+ parser.add_argument('--opening-input',choices=['space','right-fire'],default='space')
+ args=parser.parse_args()
+ out=ROOT/'build/brickstorm';os.environ.setdefault('XROAR',str(ROOT/'.tools/xroar-input/bin/xroar'))
  labels=symbols(out/'target/program.map');report={}
  # The shared runner types RUN TEST; this probe-only wrapper runs the real renamed entry.
  disk=out/'probe.dsk';files=read_files(prepare((out/'brstorm.dsk').read_bytes(),entry='BRSTORM.BAS'))
  disk.write_bytes(disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+[('TEST.BAS',0,255,b'10 RUN \"BRSTORM\"\r')]))
  with CoCo(disk,out/'xroar.log',pseudo_regs=True)as m:
-  r=m.remote;r.sock.settimeout(30);release(r);r.until(labels['std_banked_start']);print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
+  r=m.remote;r.sock.settimeout(30);release(r)
+  intro=symbols(out/'intro.map');r.until(intro['brickstorm_opening'])
+  press='input key 32 1' if args.opening_input=='space' else 'input buttons 1'
+  release_input='input reset' if args.opening_input=='space' else 'input buttons 0'
+  monitor(r,press);r.until(intro['brickstorm_opening_field'])
+  bitmap=(ROOT/'examples/brickstorm/generated/opening.bin').read_bytes()
+  assert r.read(0xfe0,len(bitmap))==bitmap
+  phases=[]
+  for _ in range(8):
+   r.until(intro['brickstorm_opening_field']);phases.append(r.read(intro['brickstorm_opening_delay'],1)[0])
+  assert phases==[71,68]*4,phases
+  # Holding the opening input must not skip the cover. Release, then press.
+  monitor(r,release_input)
+  for _ in range(2):r.until(intro['brickstorm_opening_field'])
+  trace=os.environ.get('TINY_RASTER_TRACE')
+  if trace:
+   raw=Path(trace).read_bytes();record=777;field=record*192;matched=[]
+   for start in range(0,len(raw)-field+1,record):
+    if raw[start]!=0:continue
+    rows=b''.join(raw[j+record-32:j+record]for j in range(start,start+field,record))
+    for phase in (0,1):
+     if rows==bitmap[phase*32:(phase+192)*32]:matched.append(phase)
+   assert len(matched)>=6 and all(a!=b for a,b in zip(matched,matched[1:])),matched
+   assert set(matched)=={0,1},matched
+   report['opening_full_raster_phase_offsets']=matched
+  monitor(r,press);r.until(labels['std_banked_start']);monitor(r,release_input)
+  report['opening_input']=args.opening_input
+  report['opening_fresh_press_and_alternating_fields']='PASS'
+  print('waiting for coco_main',flush=True);r.until(labels['coco_main']);print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   bottom=r.read(0xe00+188*32,128)
@@ -63,26 +94,21 @@ def main():
   def paddle_sample(data,x,y):
    byte=data[y*32+x//8]
    return 8|((byte>>4)&7)if byte&(8 if x%8==0 else 4)else 0
+  monitor(r,'input axis 0 0 65535')
   initial=r.read(0xe00,6144)
   edges=[[paddle_sample(initial,104+i*4,y)for i in range(4)]for y in range(174,187)]
-  widths=[48];wide=None
-  def inspect_preview():
-   nonlocal wide
-   visible=((r.registers()['sam']>>3)&127)*512;data=r.read(visible,6144)
+  # Inactive analog must ignore the unplugged/high axis before the first fire.
+  r.until(labels['brickstorm_joystick'])
+  sample_return=int.from_bytes(r.read(r.registers()['s'],2),'big')
+  r.until(sample_return);assert r.registers()['x']==0,'Unplugged axis activated movement'
+  frame();monitor(r,'input axis 0 0 32767')
+  report['inactive_joystick_no_drift']='PASS'
+  monitor(r,'input buttons 1');report['stage_frame_cycles']=frame();monitor(r,'input buttons 0')
+  for _ in range(30):
+   frame();visible=((r.registers()['sam']>>3)&127)*512;data=r.read(visible,6144)
    tips=[x for x in range(8,248,4)if paddle_sample(data,x,180)==13]
-   assert len(tips)==6 and tips[0]+tips[-1]+4==256,tips
-   width=tips[-1]-tips[0]+4;assert width in (48,56,64,72,80),width
-   left=128-width//2;widths.append(width)
-   for row,y in enumerate(range(174,187)):
-    for col in range(width//4):assert paddle_sample(data,left+col*4,y)==paddle_sample(data,left+width-4-col*4,y),(width,col,y)
-    for col in range(4):assert paddle_sample(data,left+col*4,y)==edges[row][col],(width,col,y)
-   if width==80:wide=data
-  report['stage_frame_cycles']=frame();inspect_preview()
-  for _ in range(30):frame();inspect_preview()
-  peak=widths.index(80);assert widths[0]==48 and widths[-1]==48
-  assert all(b>=a for a,b in zip(widths[:peak],widths[1:peak+1]))
-  assert all(b<=a for a,b in zip(widths[peak:],widths[peak+1:]))
-  report['stage_preview_widths']=widths;report['symmetric_preserved_paddle_borders']='PASS'
+   assert tips[0]==104 and tips[-1]==148,tips
+  report['stage_normal_width_without_preview']='PASS'
   report['simulation_video_write_guard']='PASS'
   report['visible_page_write_guard']='PASS'
   report['bottom_four_scanlines']='STABLE IN BOTH PAGES'
@@ -96,8 +122,7 @@ def main():
     for column in range(2,62):
      x=column*4;expected=False;color=None
      if 166<=y<174:
-      cap=y==166 or y==173
-      if x in ((center-4,center)if cap else(center-8,center+4)):expected=True;color=4
+      if center-8<=x<center+8:expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
       if center-extent+1<=x+2<=center+extent-1:
@@ -114,7 +139,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
-  report['ball_symmetric_sixteen_by_eight_physical_pixel_outline']='PASS'
+  report['ball_solid_white_sixteen_by_eight_physical_pixels']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):
@@ -127,6 +152,15 @@ def main():
    monitor(r,f'input key {key} 1');frame();monitor(r,'input reset');ready_pose(center)
   monitor(r,'input key 120 1');monitor(r,'input key 122 1');frame();monitor(r,'input reset');ready_pose(128)
   report['paddle_two_sg24_pixel_steps_and_opposed_keys']='PASS'
+  for axis,center in [(0,120),(32767,120),(65535,128),(32767,128),(25*1024,128),(39*1024,128)]:
+   monitor(r,f'input axis 0 0 {axis}');frame();ready_pose(center)
+  # Keyboard takes priority over an analog deflection; opposing keys cancel.
+  monitor(r,'input axis 0 0 0');monitor(r,'input key 120 1');frame();ready_pose(136)
+  monitor(r,'input key 122 1');frame();ready_pose(136)
+  monitor(r,'input reset');monitor(r,'input axis 0 0 65535');monitor(r,'input key 122 1');frame();ready_pose(128)
+  monitor(r,'input reset');monitor(r,'input axis 0 0 32767')
+  report['right_joystick_left_neutral_right_and_keyboard_priority']='PASS'
+
 
   # Independent SG24 decoding to a portable screenshot.
   palette=[(0,220,0),(255,255,0),(0,64,255),(255,0,0),(255,255,255),(0,255,255),(255,0,255),(255,128,0)]
@@ -136,17 +170,17 @@ def main():
     for x in range(256):
      b=pixels[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
    (out/name).write_bytes(b'P6\n256 192\n255\n'+image)
-  screenshot('ready.ppm',data);screenshot('wide-paddle.ppm',wide)
-  monitor(r,'input key 32 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
+  screenshot('ready.ppm',data)
+  monitor(r,'input buttons 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input buttons 0');monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[]
   for _ in range(8):
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert len(white)==16,white
+   assert len(white)==32,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
    assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+7
    assert (x-120)%4==0 and (y-166)%4==0,(x,y)
-   assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)if (column in (1,2)if row==0 or row==7 else column in (0,3))},(x,y,white)
+   assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)},(x,y,white)
    if positions:assert abs(x-positions[-1][0])in(0,4)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
    positions.append((x,y))
   assert len(set(positions))>1,positions

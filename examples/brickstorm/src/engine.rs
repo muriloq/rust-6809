@@ -28,12 +28,12 @@ fn touches_paddle(d:Drop,old:i16,new:i16,width:i16)->bool{
 pub fn random(s:&mut u32)->u32 { *s=s.wrapping_mul(1664525).wrapping_add(1013904223);*s }
 pub fn sqrt(n:u32)->i32 {let mut x=0u32;let mut bit=1u32<<30;let mut rem=n;while bit>rem {bit>>=2;}while bit!=0 {if rem>=x+bit {rem-=x+bit;x=(x>>1)+bit;}else{x>>=1;}bit>>=2;}x as i32}
 pub use crate::motion::normalize;
-pub struct Game {plans:[crate::stepper::Plan;3],pub revision:u16,pub board:[Brick;168],pub bonus:[u8;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub last_note:u8,pub tick:u16,fire:bool,preview:bool,loot:u32}
+pub struct Game {plans:[crate::stepper::Plan;3],pub revision:u16,pub board:[Brick;168],pub bonus:[u8;168],pub balls:[Ball;3],pub drops:[Drop;4],pub phase:Phase,pub score:u32,pub lives:u8,pub level:u32,pub paddle:i16,pub width:i16,pub timers:[u16;3],pub notes:u8,pub last_note:u8,pub tick:u16,fire:bool,loot:u32}
 impl Default for Game {fn default()->Self {Self::new()}}
 impl Game {
- pub const fn empty()->Self{Self{plans:[crate::stepper::Plan::EMPTY;3],revision:0,board:[Brick{kind:0,hp:0};168],bonus:[0;168],balls:[Ball{x:0,y:0,vx:0,vy:0,live:false,attached:false};3],drops:[Drop{x:0,y:0,kind:0,live:false};4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,last_note:0,tick:0,fire:false,preview:false,loot:0}}
+ pub const fn empty()->Self{Self{plans:[crate::stepper::Plan::EMPTY;3],revision:0,board:[Brick{kind:0,hp:0};168],bonus:[0;168],balls:[Ball{x:0,y:0,vx:0,vy:0,live:false,attached:false};3],drops:[Drop{x:0,y:0,kind:0,live:false};4],phase:Phase::Ready,score:0,lives:3,level:1,paddle:128,width:48,timers:[0;3],notes:0,last_note:0,tick:0,fire:false,loot:0}}
  pub fn new()->Self{let mut g=Self::empty();g.reset();g}
- pub fn reset(&mut self){self.score=0;self.lives=3;self.level=1;self.notes=0;self.last_note=0;self.tick=0;self.fire=false;self.plans.fill(crate::stepper::Plan::EMPTY);self.generate();self.ready(true);}
+ pub fn reset(&mut self){self.score=0;self.lives=3;self.level=1;self.notes=0;self.last_note=0;self.tick=0;self.fire=false;self.plans.fill(crate::stepper::Plan::EMPTY);self.generate();self.ready();}
 
  pub fn speed(&self)->i32 {let s=(4*Q+(self.level.saturating_sub(1)/8).min(8)as i32*64).min(6*Q);if self.timers[2]>0{s*3/4}else{s}}
  pub fn sound(&mut self,ink:u8){self.notes|=1<<ink;self.last_note=ink+1;}
@@ -44,7 +44,7 @@ impl Game {
   for r in 0..12 {for c in 0..14 {let x=if self.level&1==0{13-c}else{c};let mask=MOTIFS[motif][r/2];let on=mask&(1<<(6-x/2))!=0;let extra=motif>=24&&random(&mut seed)%100<(30+self.level.min(60));let kind=((random(&mut seed)>>24)&7)as u8;self.board[r*14+c]=Brick{kind,hp:if on||extra{HP[kind as usize]}else{0}};let roll=random(&mut self.loot)%100;let pick=random(&mut self.loot)%100;self.bonus[r*14+c]=if roll<CHANCE[kind as usize]as u32 {if pick<25{1}else if pick<45{2}else if pick<70{3}else if pick<80{4}else{5}}else{0};}}
  }
  fn clear_effects(&mut self){self.timers=[0;3];self.width=48;self.drops=[Drop::default();4];}
- fn ready(&mut self,preview:bool){self.preview=preview;self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
+ fn ready(&mut self){self.phase=Phase::Stage(30);self.clear_effects();self.paddle=128;self.balls=[Ball::default();3];self.balls[0]=Ball{x:128*Q,y:(174-BALL_RADIUS)*Q,vx:2*Q,vy:-3*Q,live:true,attached:true};}
  pub fn pickup(&mut self,kind:u8){match kind {0=>{let source=self.balls.iter().copied().find(|b|b.live);if let Some(b)=source {let speed=self.speed();let mut angle=0;for ball in &mut self.balls {if !ball.live {angle+=1;let(vx,vy)=normalize(if angle==1{-3*Q}else{3*Q},-2*Q,speed);*ball=Ball{vx,vy,..b};}}}},1=>self.timers[0]=900,2=>self.timers[1]=900,3=>if self.lives<9 {self.lives+=1}else{self.add_score(500)},4=>{self.timers[2]=900;self.rescale();},_=>{}}}
  fn rescale(&mut self){let speed=self.speed();for b in &mut self.balls {if b.live {(b.vx,b.vy)=normalize(b.vx,b.vy,speed);}}}
  pub fn damage(&mut self,i:usize){if self.board[i].hp==0{return}self.revision=self.revision.wrapping_add(1);let kind=self.board[i].kind as usize;self.sound(kind as u8);self.board[i].hp-=1;self.add_score(10);if self.board[i].hp==0 {self.add_score(50*HP[kind]as u32);if self.bonus[i]!=0 {let kind=self.bonus[i]-1;if let Some(d)=self.drops.iter_mut().find(|d|!d.live){*d=Drop{x:24+(i%14)as i16*16,y:28+(i/14)as i16*8,kind,live:true};}}}}
@@ -53,8 +53,7 @@ impl Game {
  pub fn step(&mut self,input:Input){
   self.notes=0;self.last_note=0;self.tick=self.tick.wrapping_add(1);let edge=input.fire&&!self.fire;self.fire=input.fire;
   match self.phase {Phase::Stage(n)=>{
-   if self.preview&&n&1==0 {let goal=if n>15{80}else{48};self.width+=(goal-self.width).clamp(-8,8);}
-   self.phase=if n<=1{self.width=48;self.preview=false;Phase::Ready}else{Phase::Stage(n-1)};return},Phase::Over=>{if edge{self.restart();}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready(true);}return},_=>{}}
+   self.phase=if n<=1{Phase::Ready}else{Phase::Stage(n-1)};return},Phase::Over=>{if edge{self.restart();}return},Phase::Gate(n)=>{self.phase=if n==24{Phase::Exit}else{Phase::Gate(n+1)};return},Phase::Exit=>{self.paddle+=if self.level&1==1{4}else{-4};if self.paddle>288||self.paddle< -32 {self.level=self.level.saturating_add(1);self.generate();self.ready();}return},_=>{}}
   let old=self.paddle;let old_width=self.width;self.paddle=(self.paddle+PADDLE_STEP*(input.right as i16-input.left as i16)).clamp(8+self.width/2,248-self.width/2);let movement=self.paddle-old;
   for i in 0..3 {if self.timers[i]>0 {self.timers[i]-=1;if self.timers[i]==0 {if i==0 {for b in &mut self.balls {b.attached=false;}}if i==2 {self.rescale();}}}}
   if self.tick&1==0 {let goal=if self.timers[1]>0{80}else{48};self.width+=(goal-self.width).clamp(-8,8);self.paddle=self.paddle.clamp(8+self.width/2,248-self.width/2);}
@@ -73,7 +72,7 @@ impl Game {
    }self.plans[index]=plan;self.balls[index]=b;
   }
   for i in 0..4 {if !self.drops[i].live{continue}self.drops[i].y+=2;let d=self.drops[i];if touches_paddle(d,old,self.paddle,old_width.max(self.width)) {self.drops[i].live=false;self.pickup(d.kind);}else if d.y>192 {self.drops[i].live=false;}}
-  if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready(false);}}
+  if self.board.iter().all(|b|b.hp==0){self.phase=Phase::Gate(0);self.balls=[Ball::default();3];self.drops=[Drop::default();4];}else if self.balls.iter().all(|b|!b.live){self.lives-=1;if self.lives==0{self.phase=Phase::Over;}else{self.ready();}}
  }
 }
 // Seven-bit, six-row masks: walls, arches, pyramids, corridors and silhouettes.
@@ -91,7 +90,7 @@ use super::*;
 fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
 
 #[test]fn generation(){let mut g=game();let mut previous=[0;168];for level in 1..=10000 {g.level=level;g.generate();let a=g.board.map(|b|b.hp);assert!(a.iter().any(|&x|x>0));assert_ne!(a,previous);g.generate();assert_eq!(a,g.board.map(|b|b.hp));assert!(g.board.iter().all(|b|b.hp<=HP[b.kind as usize]));previous=a;}for level in [u32::MAX,1000000]{g.level=level;g.generate();assert!(g.board.iter().any(|b|b.hp>0));}}
-#[test]fn ready_edges(){let mut g=game();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready(false);g.phase=Phase::Ready;g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
+#[test]fn ready_edges(){let mut g=game();g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);g.ready();g.phase=Phase::Ready;g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Ready);g.step(Input::default());g.step(Input{fire:true,..Input::default()});assert_eq!(g.phase,Phase::Play);}
 #[test]fn resistance(){for kind in 0..8 {let mut g=game();g.board[0]=Brick{kind,hp:HP[kind as usize]};for _ in 0..HP[kind as usize]{g.damage(0);}assert_eq!(g.score,HP[kind as usize]as u32*60);}}
 #[test]fn effects(){let mut g=game();for k in [1,2,4]{g.pickup(k);}assert_eq!(g.timers,[900;3]);g.pickup(0);assert_eq!(g.balls.iter().filter(|b|b.live&&b.attached).count(),3);g.lives=9;g.pickup(3);assert_eq!(g.score,500);for _ in 0..16 {g.step(Input::default());}assert_eq!(g.width,80);g.timers[0]=1;g.step(Input::default());assert!(g.balls.iter().all(|b|!b.attached));}
 #[test]fn speed_normal(){for x in -10..=10 {for y in -10..=10 {if x==0&&y==0{continue}let(a,b)=normalize(x*Q,y*Q,6*Q);assert!((sqrt((a*a+b*b)as u32)-6*Q).abs()<5);}}}
@@ -114,14 +113,10 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
  let mut g=game();g.drops[0]=Drop{x:96,y:176,kind:3,live:true};
  g.step(Input{right:true,..Input::default()});assert!(!g.drops[0].live);assert_eq!(g.lives,4);
 }
-#[test]fn stage_previews_centered_expansion_and_returns_to_normal(){
- let mut g=Game::new();let mut widths=[0i16;31];widths[0]=g.width;
- for width in &mut widths[1..]{g.step(Input::default());*width=g.width;assert_eq!(g.paddle,128);assert_eq!(g.timers[1],0);assert!(g.balls[0].attached);}
- assert_eq!(widths[0],48);assert!(widths.contains(&80));assert_eq!(g.width,48);assert_eq!(g.phase,Phase::Ready);
- let peak=widths.iter().position(|&w|w==80).unwrap();
- assert!(widths[..=peak].windows(2).all(|w|w[1]>=w[0]&&w[1]-w[0]<=8));
- assert!(widths[peak..].windows(2).all(|w|w[1]<=w[0]&&w[0]-w[1]<=8));
- g.ready(false);for _ in 0..30{g.step(Input::default());assert_eq!(g.width,48);}
+#[test]fn stage_keeps_normal_paddle_width(){
+ let mut g=Game::new();
+ for _ in 0..30{g.step(Input::default());assert_eq!(g.width,48);assert_eq!(g.paddle,128);}
+ assert_eq!(g.phase,Phase::Ready);
 }
 #[test]fn long_pickup_grows_from_the_center_and_restores_after_expiry(){
  let mut g=game();g.pickup(2);let mut previous=48;
