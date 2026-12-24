@@ -28,7 +28,7 @@ Insert** for `brstorm.dsk`, then type `RUN "BRSTORM"`. Loading takes about
 The browser check verifies that insertion alone keeps the CoCo timer running
 and that `DIR` works before starting the game; online results are saved separately.
 
-The silent opening uses the complete supplied `examples/sprites/brickstorm.webp`
+The opening uses the complete supplied `examples/sprites/brickstorm.webp`
 in full-frame Wobblemode. The 193-row bitmap loads at `$0FE0`; a small separate
 kernel at `$2800` alternates HS delays of 68 and 71, displaying rows 0–191 and
 1–192 in successive NTSC fields. It runs after the game payload is staged and
@@ -37,6 +37,22 @@ storage. Space/either fire button requires a fresh press; controls and BASIC
 text mode are restored before entering Rust.
 Regenerate the asset with `../ebdt/.venv/bin/python tools/convert_brickstorm_opening.py`.
 This uses the existing local EBDT converter and its MC6847 character ROM.
+
+Opening audio plays the supplied local *Also sprach Zarathustra* MIDI once,
+for about 74.8 seconds. One triangle voice follows the newest pitched note;
+interrupted notes do not resume. A separate PCM voice plays timpani (GM
+program 48) and channel-10 percussion, with the newest attack replacing its
+previous tail. Both voices are mixed with reserved headroom at approximately
+5.03 kHz, synchronized to horizontal edges. The PCM sounds are retimed from
+the existing local Orbital Patrol sample bank; they approximate the orchestral
+instruments. Original MIDI tempo changes and rests are retained at NTSC field
+resolution. The cover remains silent after the score ends. Space/fire stops
+both voices immediately and restores the DAC/PIAs before entering the game.
+Regenerate score and PCM assets with `python3 tools/convert_brickstorm_music.py`.
+`python3 tools/test_brickstorm_music_converter.py` checks timing, note priority,
+sustain, independent percussion and PCM headroom. `python3 tools/test_brickstorm_opening.py`
+audits every field and score boundary through the entire MIDI in native XRoar.
+The source MIDI, score and PCM hashes are recorded beside the generated assets.
 
 A stage-number screen precedes READY PLAYER ONE; a fresh fire press is required.
 Starting a round with Space/fire plays D4–E4–C4–C3–G3 before the ball moves.
@@ -71,13 +87,16 @@ impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
-ball is solid white, 4×8 SG24 pixels (16×8 physical pixels). Its
+ball is rounded white, 4×16 SG24 pixels (16×16 physical pixels): `.##.` on
+the first and last scanline, `####` on the fourteen interior scanlines. Its
 displayed position advances on a 4×4-physical-pixel grid anchored to the ready pose;
 Q8 movement and swept collisions retain the existing speed and bounce angles.
-Grid positions are clamped inside the walls. Its capsule collider has an
-eight-pixel horizontal extent and a four-pixel vertical radius. Isolated paddle-tip pixels are omitted.
+Grid positions are clamped inside the walls. Its swept circular collider has an eight-pixel radius; the paddle contact
+normal LUT includes the combined fourteen-pixel radius. Isolated paddle-tip pixels are omitted.
 The default uses generated safe Rust sprite routines for the ball and common
-paddle poses, with compact fallbacks while resizing or exiting. Regenerate with
+paddle poses (normal and fully expanded), with compact fallbacks while resizing
+or exiting. Intermediate compiled preview poses were removed to make room for
+the taller ball and enlarged contact table. Regenerate with
 `python3 tools/compile_brickstorm_sprites.py`. A separate safe borrowed-bitmap
 API in `bitmap.rs` provides the tested MC6809 inline-assembly blitter for general
 packed images, masks, strides and clipping.

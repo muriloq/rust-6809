@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Audit the entire local-MIDI score against the native opening sequencer.
+
+Checks every source-derived RLE boundary and field interval, including PCM
+attacks, note rests and completion; samples the real DAC routine for pitch.
+"""
+import hashlib
+import json
+import os
+import statistics
+from pathlib import Path
+from bench_measure import delta_cycles, monitor, ticks, MASTER_HZ
+from coco import CoCo
+from ebdt_disk import disk_image,read_files
+from smoke import symbols
+from std_disk_gate import prepare,release
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def main():
+    out=ROOT/'build/brickstorm'
+    os.environ.setdefault('XROAR',str(ROOT/'.tools/xroar-input/bin/xroar'))
+    # Raster alignment is separately audited by test_brickstorm.py. Avoid a
+    # whole-film raw raster capture when this test only needs cycle counters.
+    os.environ.pop('TINY_RASTER_TRACE',None)
+    files=read_files(prepare((out/'brstorm.dsk').read_bytes(),entry='BRSTORM.BAS'))
+    disk=out/'music-probe.dsk'
+    disk.write_bytes(disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+
+                               [('TEST.BAS',0,255,b'10 RUN "BRSTORM"\r')]))
+    labels=symbols(out/'intro.map');game=symbols(out/'target/program.map')
+    music=json.loads((ROOT/'examples/brickstorm/generated/opening-music.json').read_text())
+    report={'disk_sha256':hashlib.sha256((out/'brstorm.dsk').read_bytes()).hexdigest()}
+    with CoCo(disk,out/'music-xroar.log',pseudo_regs=True) as machine:
+        r=machine.remote;r.sock.settimeout(30);release(r)
+        r.until(labels['brickstorm_opening'])
+        opening_return=int.from_bytes(r.read(r.registers()['s'],2),'big')
+        pcm=(ROOT/'examples/brickstorm/generated/opening-percussion.bin').read_bytes()
+        controls=[r.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]
+        dac=r.read(0xff20,1);video=r.read(0xff22,1)
+        r.until(labels['brickstorm_opening_field'])
+        samples=[];stamps=[]
+        for _ in range(1100):
+            r.until(labels['brickstorm_opening_audio'])
+            samples.append(r.registers()['a']>>2);stamps.append(ticks(r))
+        cadence=[delta_cycles(a,b)for a,b in zip(stamps,stamps[1:])]
+        assert statistics.median(cadence)==171,cadence[:25]
+        assert min(samples)==16 and max(samples)==47,(min(samples),max(samples))
+        rising=[stamp for index,stamp in enumerate(stamps)if index and samples[index-1]<32<=samples[index]]
+        hz=(len(rising)-1)*(MASTER_HZ/16)/delta_cycles(rising[0],rising[-1])
+        expected=440*2**((music['runs'][0]['midi_note']-69)/12)
+        assert abs(hz/expected-1)<.015,(hz,expected)
+        report.update(sample_cycles_median=statistics.median(cadence),
+                      triangle_dac_range=[min(samples),max(samples)],first_note_hz=hz)
+        r.until(labels['brickstorm_opening_field'])
+        cursor=int.from_bytes(r.read(labels['brickstorm_opening_cursor'],2),'big')
+        run=(cursor-labels['brickstorm_opening_score'])//6-1
+        remaining=int.from_bytes(r.read(labels['brickstorm_opening_remaining'],2),'big')
+        field=music['runs'][run]['start_field']+music['runs'][run]['fields']-remaining
+        previous=ticks(r);periods=[];attacks=0
+        while field < music['fields']+3:
+            current=music['runs'][run]
+            expected_step=current['phase_step'] if field<music['fields'] else 0
+            step=int.from_bytes(r.read(labels['brickstorm_opening_step'],2),'big')
+            assert step==expected_step,('score step',field,run,step,expected_step)
+            if field==current['start_field'] and current['pcm_offset']:
+                count=21 if r.read(labels['brickstorm_opening_delay'],1)==bytes([68]) else 22
+                base=labels['pcm_data']+current['pcm_offset']
+                end=pcm.index(128,current['pcm_offset'])-current['pcm_offset']
+                assert r.registers()['y']==base+min(count,end),('PCM attack',field,r.registers()['y'],base,count)
+                attacks+=1
+            r.until(labels['brickstorm_opening_field'])
+            now=ticks(r);period=delta_cycles(previous,now);periods.append(period)
+            if len(periods)>1:
+                assert abs(periods[-1]+periods[-2]-29868)<=2,('field drift',field,periods[-4:])
+            previous=now;field+=1
+            if run+1<len(music['runs']) and field>=music['runs'][run+1]['start_field']:run+=1
+        assert attacks==music['percussion_attacks'],(attacks,music['percussion_attacks'])
+        assert int.from_bytes(r.read(labels['brickstorm_opening_step'],2),'big')==0
+        assert r.registers()['y']==labels['pcm_silence']
+        report.update(score_fields=music['fields'],percussion_attacks=attacks,
+                      field_cycle_values=sorted(set(periods)),score_and_silent_end='PASS')
+        monitor(r,'input key 32 1');r.until(opening_return);monitor(r,'input reset')
+        assert [r.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]==controls
+        assert r.read(0xff20,1)[0]&252==dac[0]&252 and r.read(0xff22,1)[0]&248==video[0]&248, ('restored output bits', dac.hex(),r.read(0xff20,1).hex(),video.hex(),r.read(0xff22,1).hex())
+        r.until(game['std_banked_start'])
+        report['pia_dac_and_video_restored']='PASS'
+    report['integration']='PASS'
+    (out/'opening-music-verification.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps(report,indent=2))
+
+
+if __name__=='__main__':main()

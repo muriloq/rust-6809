@@ -1,7 +1,7 @@
 //! Deterministic fixed-point physical-pixel simulation. No heap or firmware.
 pub const Q:i32=256;
-// A horizontal capsule: radius four, with a four-pixel half segment.
-pub const BALL_RADIUS:i32=4;
+// Sixteen-physical-pixel ball; swept collisions use radius eight.
+pub const BALL_RADIUS:i32=8;
 pub const BALL_HALF_WIDTH:i32=8;
 const BALL_STRETCH:i32=BALL_HALF_WIDTH-BALL_RADIUS;
 const PADDLE_STEP:i16=8; // Two SG24 pixels, measured in physical pixels.
@@ -133,10 +133,10 @@ fn game()->Game{let mut g=Game::new();g.phase=Phase::Ready;g}
  g.step(Input::default());assert_eq!(g.board[0].hp,0);assert!(g.balls[0].vx>0);
  assert_eq!(crate::motion::CONTACT_RADIUS,6+BALL_RADIUS);
 }
-#[test]fn flat_ball_clears_brick_five_pixels_below_until_it_moves_closer(){
+#[test]fn round_ball_clears_brick_nine_pixels_below_until_it_moves_closer(){
  let mut g=game();g.phase=Phase::Play;g.board.fill(Brick::default());
  g.board[0]=Brick{kind:0,hp:1};g.board[167]=Brick{kind:0,hp:1};
- g.balls[0]=Ball{x:24*Q,y:37*Q,vx:0,vy:-Q,live:true,attached:false};
+ g.balls[0]=Ball{x:24*Q,y:41*Q,vx:0,vy:-Q,live:true,attached:false};
  g.step(Input::default());assert_eq!(g.board[0].hp,1);
  g.step(Input::default());assert_eq!(g.board[0].hp,0);assert!(g.balls[0].vy>0);
 }

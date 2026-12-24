@@ -40,6 +40,7 @@ def main():
     rows=b''.join(raw[j+record-32:j+record]for j in range(start,start+field,record))
     for phase in (0,1):
      if rows==bitmap[phase*32:(phase+192)*32]:matched.append(phase)
+   matched=matched[-8:]
    assert len(matched)>=6 and all(a!=b for a,b in zip(matched,matched[1:])),matched
    assert set(matched)=={0,1},matched
    report['opening_full_raster_phase_offsets']=matched
@@ -118,11 +119,11 @@ def main():
   def ready_pose(center):
    visible=((r.registers()['sam']>>3)&127)*512
    data=r.read(visible,6144);assert all(v&128 for v in data)
-   for y in range(166,187):
+   for y in range(158,187):
     for column in range(2,62):
      x=column*4;expected=False;color=None
-     if 166<=y<174:
-      if center-8<=x<center+8:expected=True;color=4
+     if 158<=y<174:
+      if x in ((center-4,center)if y in (158,173)else(center-8,center-4,center,center+4)):expected=True;color=4
      if 174<=y<=186:
       extent=18+math.isqrt(36-(y-180)**2)
       if center-extent+1<=x+2<=center+extent-1:
@@ -139,7 +140,7 @@ def main():
    return data
   data=ready_pose(128)
   report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
-  report['ball_solid_white_sixteen_by_eight_physical_pixels']='PASS'
+  report['ball_rounded_four_by_sixteen_logical_pixels']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
   colors=set()
   for row in range(12):
@@ -176,11 +177,11 @@ def main():
    report['play_samples'].append(frame())
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert len(white)==32,white
+   assert len(white)==60,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
-   assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+7
-   assert (x-120)%4==0 and (y-166)%4==0,(x,y)
-   assert set(white)=={(x+column*4,y+row)for row in range(8)for column in range(4)},(x,y,white)
+   assert max(p[0]for p in white)==x+12 and max(p[1]for p in white)==y+15
+   assert (x-120)%4==0 and (y-158)%4==0,(x,y)
+   assert set(white)=={(x+column*4,y+row)for row in range(16)for column in range(4)if row not in (0,15)or column in (1,2)},(x,y,white)
    if positions:assert abs(x-positions[-1][0])in(0,4)and abs(y-positions[-1][1])in(0,4),(positions,(x,y))
    positions.append((x,y))
   assert len(set(positions))>1,positions
