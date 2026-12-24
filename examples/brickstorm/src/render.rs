@@ -23,10 +23,10 @@ impl Page{
  bytes.fill(128);self.restored_bytes=6144;
  for y in 16..192{bytes[y*32]=background(g,0,y as i16);bytes[y*32+31]=background(g,31,y as i16);}
  for y in 16..20{for pair in 1..31{bytes[y*32+pair]=background(g,pair as i16,y as i16);}}
- for i in 0..168{draw_brick(g,i,bytes);}
+ for i in 0..168{draw_brick(g,i,bytes);self.old[i]=brick_code(g,i);}
  }else{
  for i in 0..8 {if self.objects[i]!=objects[i]{repaint|=1<<i;if !dense{for j in 0..8{if objects[j].touches(self.objects[i])||overlaps[i]&(1<<j)!=0{repaint|=1<<j;}}}self.restore(g,bytes,self.objects[i]);self.restore(g,bytes,objects[i]);}}
- if self.revision!=g.revision {for i in 0..168 {if self.old[i]!=brick_code(g,i){let r=Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8);if !dense{for j in 0..8{if objects[j].touches(r){repaint|=1<<j;}}}draw_brick(g,i,bytes);self.restored_bytes+=16;}}}
+ if self.revision!=g.revision {for i in 0..168 {let code=brick_code(g,i);if self.old[i]!=code{self.old[i]=code;let r=Rect::new(16+(i%14)as i16*16,24+(i/14)as i16*8,16,8);if !dense{for j in 0..8{if objects[j].touches(r){repaint|=1<<j;}}}draw_brick(g,i,bytes);self.restored_bytes+=16;}}}
  if g.score!=self.hud.0{self.restore(g,bytes,Rect::new(0,0,96,10));}
  if g.lives!=self.hud.2{self.restore(g,bytes,Rect::new(104,0,16,10));}
  if g.level!=self.hud.1{self.restore(g,bytes,Rect::new(128,0,64,10));}
@@ -57,7 +57,7 @@ impl Page{
  if matches!(g.phase,Phase::Stage(_)){text(bytes,88,132,b"STAGE",5);let digits=number(g.level);let start=digits.iter().position(|&d|d!=b'0').unwrap_or(5);text(bytes,128-(6-start)as i16*8,144,&digits[start..],5);}
  if g.phase==Phase::Ready{text(bytes,88,132,b"READY",5);text(bytes,48,144,b"PLAYER ONE",5);}
  if g.phase==Phase::Over{text(bytes,56,138,b"GAME OVER",5);}
- if !self.initialized||self.revision!=g.revision{for i in 0..168{self.old[i]=brick_code(g,i);}}self.revision=g.revision;
+ self.revision=g.revision;
  self.objects=objects;self.hud=hud;self.phase=g.phase;self.level=g.level;self.initialized=true;
  }
  fn restore(&mut self,g:&Game,b:&mut[u8],r:Rect){
@@ -301,4 +301,15 @@ fn full(g:&Game)->[u8;6144]{let mut b=[0;6144];Page::new().draw(g,&mut b);b}
 
 #[test]fn direct_compiled_paddles_match_reference_at_every_pose_and_alignment(){for width in (48..=80).step_by(4){for x in -48..=304{let mut expected=[0u8;6144];for(i,b)in expected.iter_mut().enumerate(){*b=0x80|(i as u8&127);}paddle(&mut expected,x,width);let mut actual=[0u8;6144];for(i,b)in actual.iter_mut().enumerate(){*b=0x80|(i as u8&127);}crate::compiled_sprites::draw_paddle(&mut actual,x,width);assert!(actual==expected,"compiled paddle x{x} width{width}");}}}
 
+}
+
+#[test]
+fn full_redraw_refreshes_brick_cache_even_with_unchanged_revision(){
+ let mut g=Game::new();let mut page=Page::new();let mut pixels=[0u8;6144];
+ page.draw(&g,&mut pixels);
+ g.board[167].hp=0;g.level+=1;
+ page.draw(&g,&mut pixels);
+ for i in 0..168{assert_eq!(page.old[i],brick_code(&g,i));}
+ let mut expected=[0u8;6144];Page::new().draw(&g,&mut expected);
+ assert_eq!(pixels,expected);
 }

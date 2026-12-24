@@ -21,7 +21,8 @@ pub fn allocate(&mut self,layout:Layout)->Option<NonNull<u8>>{
   let base=self.data.0.as_mut_ptr();
   let mut start=0;
   while start<=S-count {
-   if (base as usize+start*block)%layout.align()==0 {
+   // Layout alignment is a nonzero power of two; avoid a runtime divide.
+   if (base as usize+start*block)&(layout.align()-1)==0 {
     let mut free=0;
     while free<count && self.runs[start+free]==0 {free+=1;}
     if free==count {
@@ -104,4 +105,24 @@ unsafe impl<const B:usize,const S:usize>GlobalAlloc for GlobalArena<B,S>{
  heap.dealloc(p,Layout::from_size_align(33,1).unwrap());assert_eq!(heap.metrics(),[128,0,48,0,0]);
  }}
  #[test]fn alignment_and_reclamation(){let mut a=Arena::<512,32>::new();for align in [1,2,4,8,16,32,64,128]{let l=Layout::from_size_align(33,align).unwrap();let p=a.allocate(l).unwrap();assert_eq!(p.as_ptr() as usize%align,0);unsafe{a.deallocate(p);}}}
+}
+
+#[cfg(test)]
+mod speed_regressions {
+ use super::*;
+ #[test]
+ fn fragmented_slots_still_honor_large_alignment_and_reclamation(){
+  let mut arena=Arena::<1024,64>::new();
+  let small=Layout::from_size_align(1,1).unwrap();
+  let mut pointers=[NonNull::dangling();64];
+  for p in &mut pointers{*p=arena.allocate(small).unwrap();}
+  for i in (0..64).step_by(2){unsafe{arena.deallocate(pointers[i]);}}
+  assert!(arena.allocate(Layout::from_size_align(32,32).unwrap()).is_none());
+  for i in (1..64).step_by(2){unsafe{arena.deallocate(pointers[i]);}}
+  for align in [16,32,64,128,256,512]{
+   let p=arena.allocate(Layout::from_size_align(32,align).unwrap()).unwrap();
+   assert_eq!(p.as_ptr()as usize%align,0);
+   unsafe{arena.deallocate(p);}
+  }
+ }
 }

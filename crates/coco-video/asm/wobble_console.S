@@ -589,6 +589,8 @@ tiny_ebdt_footer_last_write:
 #endif
 
 /* 4 + (14 * 112) + 5 = 1577 cycles per call, excluding LBSR. */
+.globl tiny_footer_copy_row
+tiny_footer_copy_row:
 .Lcopy_row:
  ldy #14
 1:

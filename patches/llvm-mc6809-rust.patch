@@ -1088,10 +1088,70 @@
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -95,6 +104,481 @@
+@@ -95,6 +104,541 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
++
++// A zero high byte makes each following word-right-shift a byte LSR.
++// Keep the clear: it establishes A and all its CC effects. LSRB supplies the
++// same NZVC as LSRA/RORB while preserving H and the rest of CC.
++static bool foldZeroHighWordShift(MachineBasicBlock &MBB) {
++  const auto &TII = *MBB.getParent()->getSubtarget().getInstrInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end(); ++It) {
++    if (It->isBundled() || It->getFlags() ||
++        (It->getOpcode() != MC6809::CLRAa &&
++         !(It->getOpcode() == MC6809::LDAi8 &&
++           It->getOperand(0).isImm() && It->getOperand(0).getImm() == 0)))
++      continue;
++    auto Scan = std::next(It);
++    while (Scan != MBB.end()) {
++      auto Rotate = std::next(Scan);
++      if (Rotate == MBB.end() || Scan->getOpcode() != MC6809::LSRAa ||
++          Rotate->getOpcode() != MC6809::RORBa || Scan->isBundled() ||
++          Rotate->isBundled() || Scan->getFlags() || Rotate->getFlags())
++        break;
++      BuildMI(MBB, Scan, Scan->getDebugLoc(), TII.get(MC6809::LSRBa));
++      auto Next = std::next(Rotate);
++      Scan->eraseFromParent();
++      Rotate->eraseFromParent();
++      Scan = Next;
++      Changed = true;
++    }
++  }
++  return Changed;
++}
++
++// An immediate mask that leaves a just-loaded byte unchanged also leaves
++// NZV identical to the load; neither operation changes C or H.
++static bool foldConstantIdentityMask(MachineBasicBlock &MBB) {
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end(); ++It) {
++    auto Mask = std::next(It);
++    if (Mask == MBB.end() || It->isBundled() || Mask->isBundled() ||
++        It->getFlags() || Mask->getFlags() ||
++        It->getNumExplicitOperands() != 1 ||
++        Mask->getNumExplicitOperands() != 1 ||
++        !It->getOperand(0).isImm() || !Mask->getOperand(0).isImm())
++      continue;
++    bool Match = (It->getOpcode() == MC6809::LDAi8 &&
++                  Mask->getOpcode() == MC6809::ANDAi8) ||
++                 (It->getOpcode() == MC6809::LDBi8 &&
++                  Mask->getOpcode() == MC6809::ANDBi8);
++    int64_t K = It->getOperand(0).getImm();
++    int64_t M = Mask->getOperand(0).getImm();
++    if (!Match || K < -128 || K > 255 || M < -128 || M > 255 ||
++        ((K & 255) & (M & 255)) != (K & 255))
++      continue;
++    // Flag users now consume the load's definitions; drop stale dead marks.
++    for (MachineOperand &MO : It->operands())
++      if (MO.isReg() && MO.isDef()) MO.setIsDead(false);
++    Mask->eraseFromParent();
++    Changed = true;
++  }
++  return Changed;
++}
 +
 +static bool foldMaskedWordShift(MachineBasicBlock &MBB) {
 +  MachineFunction &MF = *MBB.getParent();
@@ -1570,10 +1630,12 @@
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +601,25 @@
+@@ -117,12 +661,27 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
++    Changed |= foldZeroHighWordShift(MBB);
++    Changed |= foldConstantIdentityMask(MBB);
 +    Changed |= foldMaskedWordShift(MBB);
 +    Changed |= foldCarryMaterialization(MBB);
 +    Changed |= foldDiscardedCarry(MBB);
@@ -1597,7 +1659,7 @@
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1393,214 @@
+@@ -896,6 +1455,214 @@
      }
    }
    return Use;
@@ -1812,7 +1874,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2106,168 @@
+@@ -1401,6 +2168,168 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;

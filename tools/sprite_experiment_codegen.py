@@ -110,40 +110,51 @@ sprite_clear_rect_stack:
  ldb 3,x
  beq .Lcs_done
  pshs b
+ ldb 2,x
+ pshs b
+ clra
+.Lcs_divide:
+ cmpb #6
+ blo .Lcs_divided
+ subb #6
+ inca
+ bra .Lcs_divide
+.Lcs_divided:
+ pshs d
+ lda 4,x
+ tfr a,b
+ pshs d
+ /* Locals: fill(2), six-byte blocks, tail, width, height. S is IRQ-safe. */
 .Lcs_row:
  pshs x,y
  clra
- ldb 2,x
+ ldb 8,s
  leau d,y
+ ldb 6,s
  pshs b
- lda 4,x
- tfr a,b
+ ldd 5,s
  tfr d,x
  tfr d,y
-.Lcs_six:
- ldb ,s
- cmpb #6
- tfr x,d
- blo .Lcs_tail
- pshu d,x,y
- ldb ,s
- subb #6
- stb ,s
- bra .Lcs_six
-.Lcs_tail:
  tst ,s
+ beq .Lcs_tail
+.Lcs_six:
+ pshu d,x,y
+ dec ,s
+ bne .Lcs_six
+.Lcs_tail:
+ ldb 8,s
  beq .Lcs_next
 .Lcs_one:
  sta ,-u
- dec ,s
+ decb
  bne .Lcs_one
 .Lcs_next:
  leas 1,s
  puls x,y
  leay 32,y
- dec ,s
+ dec 5,s
  bne .Lcs_row
- leas 1,s
+ leas 6,s
 .Lcs_done:
  puls y,u,pc
 """.splitlines()

@@ -206,11 +206,11 @@ coco_gfx_remap:
  ldy 2,x
  beq 2f
  ldx 4,x
+ clra
 1:
  ldb ,u
- clra
- lda d,x
- sta ,u+
+ ldb d,x
+ stb ,u+
  leay -1,y
  bne 1b
 2:
@@ -301,16 +301,75 @@ coco_glyph_tripled:
 coco_glyph_shift:
  ldx ,s
  lda 10,x
+ beq coco_glyph_shift_done
+ cmpa #1
+ beq coco_glyph_load_shift1
+ cmpa #2
+ beq coco_glyph_load_shift2
+ cmpa #3
+ beq coco_glyph_load_shift3
+ cmpa #4
+ beq coco_glyph_load_shift4
+ cmpa #5
+ beq coco_glyph_load_shift5
+ cmpa #6
+ beq coco_glyph_load_shift6
+ cmpa #7
+ beq coco_glyph_load_shift7
+ /* Preserve the generic packet contract for shifts above seven. */
  sta 9,s
- beq 2f
  ldd 5,s
-1:
+coco_glyph_shift_fallback:
  lsra
  rorb
  dec 9,s
- bne 1b
+ bne coco_glyph_shift_fallback
  std 5,s
-2:
+ bra coco_glyph_shift_done
+coco_glyph_load_shift1:
+ ldd 5,s
+ bra coco_glyph_fixed_shift1
+coco_glyph_load_shift2:
+ ldd 5,s
+ bra coco_glyph_fixed_shift2
+coco_glyph_load_shift3:
+ ldd 5,s
+ bra coco_glyph_fixed_shift3
+coco_glyph_load_shift4:
+ ldd 5,s
+ bra coco_glyph_fixed_shift4
+coco_glyph_load_shift5:
+ ldd 5,s
+ bra coco_glyph_fixed_shift5
+coco_glyph_load_shift6:
+ ldd 5,s
+ bra coco_glyph_fixed_shift6
+coco_glyph_load_shift7:
+ ldd 5,s
+ bra coco_glyph_fixed_shift7
+coco_glyph_fixed_shift7:
+ lsra
+ rorb
+coco_glyph_fixed_shift6:
+ lsra
+ rorb
+coco_glyph_fixed_shift5:
+ lsra
+ rorb
+coco_glyph_fixed_shift4:
+ lsra
+ rorb
+coco_glyph_fixed_shift3:
+ lsra
+ rorb
+coco_glyph_fixed_shift2:
+ lsra
+ rorb
+coco_glyph_fixed_shift1:
+ lsra
+ rorb
+ std 5,s
+coco_glyph_shift_done:
  lda 6,x
  sta 3,s
 coco_glyph_row:
@@ -319,13 +378,12 @@ coco_glyph_row:
  ldx ,s
  lda 7,x
  sta 4,s
-coco_glyph_byte:
- ldx ,s
+ /* X remains the packet throughout the mono/indexed byte loop. */
  lda 9,x
  cmpa #3
  bhs coco_glyph_sg
- lda 7,s
- ldb 8,s
+coco_glyph_byte:
+ ldd 7,s
  stb 7,s
  clr 8,s
  anda 10,s
@@ -339,15 +397,18 @@ coco_glyph_byte:
  ldb 12,x
 2:
  cmpb #255
- beq coco_glyph_store
+ beq coco_glyph_mono_store
+ /* Ink/old xor identity; A/B and scratch are dead at the loop tail.
+  * Framebuffer is private ordinary RAM while painting. */
+ eora ,u
  stb 9,s
  anda 9,s
- sta 9,s
- comb
- andb ,u
- orb 9,s
- stb ,u+
- bra coco_glyph_next_byte
+ eora ,u
+coco_glyph_mono_store:
+ sta ,u+
+ dec 4,s
+ bne coco_glyph_byte
+ bra coco_glyph_row_done
 coco_glyph_sg:
  ldd 7,s
  sta 9,s
@@ -375,7 +436,8 @@ coco_glyph_store:
  sta ,u+
 coco_glyph_next_byte:
  dec 4,s
- lbne coco_glyph_byte
+ bne coco_glyph_sg
+coco_glyph_row_done:
  ldx ,s
  ldb 8,x
  clra
