@@ -38,20 +38,6 @@ def main():
         controls=[r.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]
         dac=r.read(0xff20,1);video=r.read(0xff22,1)
         r.until(labels['brickstorm_opening_field'])
-        samples=[];stamps=[]
-        for _ in range(1100):
-            r.until(labels['brickstorm_opening_audio'])
-            samples.append(r.registers()['a']>>2);stamps.append(ticks(r))
-        cadence=[delta_cycles(a,b)for a,b in zip(stamps,stamps[1:])]
-        assert statistics.median(cadence)==285,cadence[:25]
-        assert min(samples)==31 and max(samples)==33,(min(samples),max(samples))
-        rising=[stamp for index,stamp in enumerate(stamps)if index and samples[index-1]<32<=samples[index]]
-        hz=(len(rising)-1)*(MASTER_HZ/16)/delta_cycles(rising[0],rising[-1])
-        expected=440*2**((music['runs'][0]['channels'][0]['midi_note']-69)/12)
-        assert abs(hz/expected-1)<.015,(hz,expected)
-        report.update(sample_cycles_median=statistics.median(cadence),
-                      pedal_dac_range=[min(samples),max(samples)],first_note_hz=hz)
-        r.until(labels['brickstorm_opening_field'])
         cursor=int.from_bytes(r.read(labels['brickstorm_opening_cursor'],2),'big')
         run=next(i for i,row in enumerate(music['runs']) if row['next_offset']==cursor-labels['brickstorm_opening_score'])
         remaining=int.from_bytes(r.read(labels['brickstorm_opening_remaining'],1),'big')
@@ -94,6 +80,31 @@ def main():
         assert r.read(0x4a00,512)==bytes([128])*512
         r.until(game['std_banked_start'])
         report['pia_dac_restored_and_black_handoff']='PASS'
+    # Probe a stable audible part separately so the main audit covers every
+    # field, including the initial rest when channel B has not entered yet.
+    active=music['active_tone_channels'][0]
+    first_pcm=next(row['start_field']for row in music['runs']if row['pcm_offset'])
+    probe=next(row for row in music['runs']if row['channels'][active]['volume']
+               and row['fields']>=26 and row['start_field']+26<first_pcm)
+    with CoCo(disk,out/'music-pitch-xroar.log',pseudo_regs=True) as machine:
+        r=machine.remote;r.sock.settimeout(30);release(r)
+        r.until(labels['brickstorm_opening'])
+        for _ in range(probe['start_field']+1):r.until(labels['brickstorm_opening_field'])
+        samples=[];stamps=[]
+        for _ in range(1100):
+            r.until(labels['brickstorm_opening_audio'])
+            samples.append(r.registers()['a']>>2);stamps.append(ticks(r))
+        cadence=[delta_cycles(a,b)for a,b in zip(stamps,stamps[1:])]
+        assert statistics.median(cadence)==285,cadence[:25]
+        tone=probe['channels'][active];amplitude=tone['volume']
+        assert [min(samples),max(samples)]==[32-(amplitude+1)//2,32+amplitude//2]
+        rising=[stamp for index,stamp in enumerate(stamps)if index and samples[index-1]<32<=samples[index]]
+        hz=(len(rising)-1)*(MASTER_HZ/16)/delta_cycles(rising[0],rising[-1])
+        expected=440*2**((tone['midi_note']-69)/12)
+        assert abs(hz/expected-1)<.015,(hz,expected)
+        report.update(sample_cycles_median=statistics.median(cadence),
+                      tone_channel=active,tone_dac_range=[min(samples),max(samples)],
+                      measured_note_hz=hz,probe_start_field=probe['start_field'])
     report['integration']='PASS'
     (out/'opening-music-verification.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))

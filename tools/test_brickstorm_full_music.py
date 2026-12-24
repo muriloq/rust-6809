@@ -38,17 +38,17 @@ class CompleteMusic(unittest.TestCase):
                 self.assertTrue(0<=tone[1]<=15)
                 self.assertTrue(0<=tone[0]<32768)
 
-    def test_only_first_tone_remains_with_identical_timing_and_percussion(self):
+    def test_only_channel_b_remains_with_identical_timing_and_percussion(self):
         original,hits,sources=midi_frames(*self.source,self.pattern,tone_channels=(0,1,2))
         self.assertEqual(self.attacks,hits)
         self.assertEqual(len(self.frames),len(original))
         for current,previous,provenance,old_sources in zip(self.frames,original,self.provenance,sources):
-            self.assertEqual(current[0],previous[0])
-            self.assertEqual(provenance[0],old_sources[0])
-            self.assertEqual(current[1:],((0,0,None),(0,0,None)))
-            self.assertEqual(provenance[1:],[None,None])
+            self.assertEqual(current[1],previous[1])
+            self.assertEqual(provenance[1],old_sources[1])
+            self.assertEqual((current[0],current[2]),((0,0,None),(0,0,None)))
+            self.assertEqual([provenance[0],provenance[2]],[None,None])
         _,_,_,_,runs,_,_=self.assets
-        self.assertTrue(all(run['mask']&6==0 for run in runs))
+        self.assertTrue(all(run['mask']&5==0 for run in runs))
 
     def test_percussion_has_full_midi_timpani_and_cymbal_material(self):
         played={hit for hit in self.attacks.values()if hit[0]!='off'}
