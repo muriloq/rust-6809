@@ -29,6 +29,7 @@ pub const ROW_REPEAT: u8 = if !SG || cfg!(feature = "sg24-double") { 2 }
     else { 1 };
 pub const SHIP_WIDTH: u8 = if SG { 32 } else { 16 };
 pub const SHIP_HEIGHT: u8 = 16 * ROW_REPEAT;
+const SHIP_STEP: i16 = if SG { 1 } else { 2 };
 pub const CANNON_LEFT: i16 = (SHIP_WIDTH as i16 * 3) / 16;
 pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
 pub const LAP_CYCLE: u16 = if cfg!(feature = "test-medals") { 10 } else { 100 };
@@ -409,7 +410,7 @@ impl Game {
             return;
         }
         let direction = i16::from(input.right)-i16::from(input.left);
-        self.ship_x = (self.ship_x+direction).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
+        self.ship_x = (self.ship_x+direction*SHIP_STEP).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
             if self.energy < self.refill_target {
                 self.energy += 1;
@@ -563,7 +564,7 @@ mod tests {
         assert_eq!(game.effects().next().unwrap().kind,EffectKind::Blast);
         let x=game.ship_x;
         for _ in 0..4 { game.step(Input{right:true,..Input::default()},|_, _, _, _| None); }
-        assert_eq!(game.ship_x,x+4);
+        assert_eq!(game.ship_x,x+4*SHIP_STEP);
         assert_eq!(game.effects().next().unwrap().phase(),2);
         while game.active_slots() == 0 { game.step(Input::default(), |_, _, _, _| None); }
         let next = game.slots.iter().position(|slot| slot.health != 0).unwrap();
@@ -597,7 +598,7 @@ mod tests {
         game.finish_wave();
         let x=game.ship_x;
         for _ in 0..28 { game.step(Input{right:true,..Input::default()},|_, _, _, _| None); }
-        assert_eq!(game.ship_x,(x+28).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
+        assert_eq!(game.ship_x,(x+28*SHIP_STEP).min(128-PLAY_MARGIN-i16::from(SHIP_WIDTH)));
         assert_eq!((game.state,game.wave,game.lap,game.total(),game.active()),(State::Wave,0,2,20,20));
         assert_eq!((game.energy,game.score),(29,500));
     }

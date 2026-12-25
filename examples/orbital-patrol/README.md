@@ -59,6 +59,8 @@ MC6847 generates its own buff overscan around that picture.
 | Left in initials entry | Erase the last letter. |
 | Q or Break | Return to BASIC. Break cancels initials entry. |
 
+The ship moves two logical columns per game update in PMODE 3 and PMODE 4.
+
 The ship moves one horizontal pixel per update while a direction is held.
 Two opposing directions cancel. The two flight frames animate continuously.
 During waves, the ship fires a silent volley every eight updates after the initial

@@ -171,6 +171,7 @@ def main():
     args.output.mkdir(parents=True,exist_ok=False)
     manifest = json.loads((args.build/'manifest.json').read_text())
     mode = manifest['mode']
+    ship_step = manifest.get('ship_step', 1)
     alternate = manifest.get('pmode3_alternate_palette', False)
     violin = manifest.get('wavetable_music', False)
     square = manifest.get('square_music', False)
@@ -260,7 +261,7 @@ def main():
         x = remote.read(0x4c03,1)[0]
         key(remote,122)
         frame = game.step()
-        assert frame[3] == x-1 and frame[7]==2 and frame[24]==2,frame.hex()
+        assert frame[3] == x-ship_step and frame[7]==2 and frame[24]==2,frame.hex()
         assert frame[29] == 0 and frame[30] in (0, 8),frame.hex()
         left_cannon = 3*ship_width//16
         right_cannon = 12*ship_width//16
@@ -313,16 +314,16 @@ def main():
         ship_x = frame[3]
         now = ticks(remote)
         frame = game.step()
-        assert frame[3] == ship_x+1 and frame[34] == 0
+        assert frame[3] == ship_x+ship_step and frame[34] == 0
         blast_frame = delta_cycles(now,ticks(remote))
         print('cycles for frame after blast:',blast_frame,flush=True)
         assert blast_frame < 90000, ('blast stalled the next frame',blast_frame)
         key(remote,120,0)
         monitor(remote,'input reset')
         # XRoar's physical CoCo arrows use the same byte values as BASIC.
-        assert game.pulse(8)[3] == frame[3]-1
+        assert game.pulse(8)[3] == frame[3]-ship_step
         assert game.pulse(9)[3] == frame[3]
-        assert game.pulse(120)[3] == frame[3]+1
+        assert game.pulse(120)[3] == frame[3]+ship_step
         active = front(remote)
         before = remote.read(active,6144)
         assert remote.command(f'Z2,{active:x},1800') == 'OK'
@@ -374,7 +375,7 @@ def main():
         key(remote,122)
         refill = game.step()
         key(remote,122,0)
-        assert refill[1] == energy+1 and refill[3] == frame[3]-1
+        assert refill[1] == energy+1 and refill[3] == frame[3]-ship_step
         assert refill[30]&8 and refill[25] == 0
         refill_pitches = [refill[25]]
         for gain in range(2,5):

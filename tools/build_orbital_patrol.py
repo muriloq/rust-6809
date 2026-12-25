@@ -169,7 +169,8 @@ def main():
     artifact.write_bytes(disk)
     width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
     row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
-    manifest = dict(pmode3_alternate_palette=args.alternate_palette,disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,sprite_backend=args.sprite_backend,blitter_ab=args.benchmark_blitter,
+    manifest = dict(ship_step=2 if args.mode in ('pmode3', 'pmode4') else 1,
+                    pmode3_alternate_palette=args.alternate_palette,disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,sprite_backend=args.sprite_backend,blitter_ab=args.benchmark_blitter,
                     panic_locations=not args.benchmark_blitter,triangle_music=args.music=='triangle-music',
                     wavetable_music=args.music=='wavetable-music',square_music=args.music=='square-music',
                     music_voices=4 if args.music else 3, wobble_opening=args.wobble_opening,
