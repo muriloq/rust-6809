@@ -14,7 +14,7 @@
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -70,6 +77,19 @@
+@@ -70,6 +77,29 @@
  
  static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
  
@@ -31,10 +31,20 @@
 +    "mc6809-enable-leaf-byte-frame", cl::init(true), cl::Hidden,
 +    cl::desc("Remove unread private byte spill frames in simple leaf functions"));
 +
++static cl::opt<bool> EnableZeroByteSelect(
++    "mc6809-enable-zero-byte-select", cl::init(true), cl::Hidden,
++    cl::desc("Reuse B=0 in conditional byte selects without staging through A"));
++static cl::opt<bool> EnableSaturatingIncrement(
++    "mc6809-enable-saturating-increment", cl::init(true), cl::Hidden,
++    cl::desc("Replace carry-guarded saturating increments with subtract-with-carry"));
++static cl::opt<bool> EnableSaturatingWordLeaf(
++    "mc6809-enable-saturating-word-leaf", cl::init(true), cl::Hidden,
++    cl::desc("Use compare, rotate and ABX for scalar saturated word increment"));
++
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -96,10 +116,604 @@
+@@ -96,10 +126,607 @@
  };
  } // namespace
  
@@ -630,6 +640,9 @@
 +static bool elideUnreadStaticSpillStores(MachineFunction &MF);
 +static bool foldLeafByteSwap(MachineFunction &MF);
 +static bool elideUnreadLeafByteFrame(MachineFunction &MF);
++static bool foldSaturatingIncrements(MachineFunction &MF);
++static bool foldZeroByteSelect(MachineFunction &MF);
++static bool foldSaturatingWordLeaf(MachineFunction &MF);
 +
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
@@ -640,7 +653,7 @@
    for (MachineBasicBlock &MBB : MF) {
      Changed |= elidePullPush(MBB);
      // First, so that the byte test it makes can be found redundant.
-@@ -117,12 +731,29 @@
+@@ -117,14 +744,37 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -670,8 +683,16 @@
 +  Changed |= elideUnreadLeafByteFrame(MF);
    if (Changed)
      removeEmptyBlocks(MF);
++  Changed |= foldZeroByteSelect(MF);
++  if (foldSaturatingIncrements(MF)) {
++    Changed = true;
++    Changed |= elideUnreadLeafByteFrame(MF);
++    Changed |= foldSaturatingWordLeaf(MF);
++  }
    return Changed;
-@@ -896,6 +1527,214 @@
+ }
+ 
+@@ -896,6 +1546,214 @@
      }
    }
    return Use;
@@ -886,7 +907,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2240,358 @@
+@@ -1401,6 +2259,594 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
@@ -1079,6 +1100,242 @@
 +  Frame->Release->eraseFromParent();
 +  MF.getFrameInfo().RemoveStackObject(Frame->FI);
 +  MF.getFrameInfo().setStackSize(0);
++  return true;
++}
++
++// TFR B,A; CLRB; TSTA; BEQ join; [LDB k,S]; join selects zero or
++// a stack byte. On the zero edge B already equals zero. TSTB can replace
++// the copy/clear/test when A and the clear's outgoing C are dead on both
++// edges. The fall-through load must overwrite B without using it or A.
++static bool foldZeroByteSelect(MachineFunction &MF) {
++  if (!EnableZeroByteSelect || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  bool Changed = false;
++  for (MachineBasicBlock &MBB : MF) {
++    auto Term = MBB.getFirstTerminator();
++    if (Term == MBB.end() || Term->getOpcode() != MC6809::Bbc_OnlyZ ||
++        Term->getNumExplicitOperands() != 2 || !Term->getOperand(0).isImm() ||
++        Term->getOperand(0).getImm() != MC6809CC::EQ ||
++        !Term->getOperand(1).isMBB() || std::next(Term) != MBB.end() ||
++        MBB.succ_size() != 2)
++      continue;
++    auto Test = Term, Clear = Term, Copy = Term;
++    if (Test == MBB.begin() || --Test == MBB.begin())
++      continue;
++    Clear = std::prev(Test);
++    if (Clear == MBB.begin())
++      continue;
++    Copy = std::prev(Clear);
++    if (Copy->getOpcode() != MC6809::TFRp ||
++        Copy->getNumExplicitOperands() != 2 ||
++        !Copy->getOperand(0).isReg() || Copy->getOperand(0).getReg() != MC6809::AA ||
++        !Copy->getOperand(1).isReg() || Copy->getOperand(1).getReg() != MC6809::AB ||
++        Clear->getOpcode() != MC6809::CLRBa || Test->getOpcode() != MC6809::TSTAa)
++      continue;
++    bool Safe = true;
++    for (auto MI : {Copy, Clear, Test, Term})
++      Safe &= !MI->isBundled() && !MI->getFlags() && !MI->peekDebugInstrNum();
++    MachineBasicBlock *Fill = MBB.getNextNode();
++    MachineBasicBlock *Join = Term->getOperand(1).getMBB();
++    if (!Safe || !Fill || Fill == Join || Fill->getNextNode() != Join ||
++        !MBB.isSuccessor(Fill) || !MBB.isSuccessor(Join) ||
++        Fill->pred_size() != 1 || Fill->succ_size() != 1 || !Fill->isSuccessor(Join))
++      continue;
++    auto Load = Fill->begin();
++    if (Load == Fill->end())
++      continue;
++    auto LS = MC6809InstrInfo::getIdxLoadStore(Load->getOpcode());
++    Register Base;
++    int64_t Offset;
++    if (!LS || LS->IsStore || LS->Value != MC6809::AB ||
++        !MC6809InstrInfo::getIdxBaseOffset(*Load, Base, Offset) || Base != MC6809::SS ||
++        MC6809::stepsIndexRegister(Load->getDesc().TSFlags) ||
++        MC6809InstrInfo::hasOrderedMemOperand(*Load) || Load->isBundled() ||
++        Load->getFlags() || Load->readsRegister(MC6809::AA, &TRI) ||
++        Load->readsRegister(MC6809::AB, &TRI) || Load->readsRegister(MC6809::C, &TRI))
++      continue;
++    auto End = std::next(Load);
++    if (End != Fill->end() &&
++        (End->getOpcode() != MC6809::BRAb || End->isBundled() ||
++         End->getFlags() || End->peekDebugInstrNum() || !End->getOperand(0).isMBB() ||
++         End->getOperand(0).getMBB() != Join || std::next(End) != Fill->end()))
++      continue;
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(MBB);
++    if (!Live.available(MF.getRegInfo(), MC6809::AA) ||
++        !Live.available(MF.getRegInfo(), MC6809::C))
++      continue;
++    for (MCPhysReg Flag : MC6809::PHANTOM_CARRYRegClass)
++      Safe &= Live.available(MF.getRegInfo(), Flag);
++    if (!Safe)
++      continue;
++    BuildMI(MBB, Test, Test->getDebugLoc(), TII.get(MC6809::TSTBa));
++    Copy->eraseFromParent();
++    Clear->eraseFromParent();
++    Test->eraseFromParent();
++    Changed = true;
++  }
++  return Changed;
++}
++
++// At the merge of a carry-clear branch over an all-ones reload, A/B hold
++// exactly a saturating increment. For bytes, ADD #1; SBC #0 also preserves
++// N/Z/C. For words, ADDD #1; SBCB #0; SBCA #0 preserves N/C, but its final
++// Z describes only the high byte. V and the undefined SBC H must be dead.
++static bool foldSaturatingIncrements(MachineFunction &MF) {
++  if (!EnableSaturatingIncrement || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  auto Imm = [](const MachineInstr &MI, unsigned Opcode, int64_t Value) {
++    return MI.getOpcode() == Opcode && !MI.isBundled() && !MI.getFlags() &&
++           MI.getNumExplicitOperands() == 1 && MI.getOperand(0).isImm() &&
++           MI.getOperand(0).getImm() == Value;
++  };
++  auto SafeOperands = [](const MachineInstr &MI) {
++    return llvm::none_of(MI.operands(), [](const MachineOperand &MO) {
++      return MO.isReg() && MC6809::PHANTOM_CARRYRegClass.contains(MO.getReg());
++    });
++  };
++  bool Changed = false;
++  for (auto It = MF.begin(); It != MF.end(); ++It) {
++    MachineBasicBlock &MBB = *It;
++    auto Term = MBB.getFirstTerminator();
++    if (Term == MBB.end() || Term == MBB.begin() ||
++        Term->getOpcode() != MC6809::Bbc_OnlyC || Term->isBundled() ||
++        Term->getFlags() || Term->peekDebugInstrNum() || Term->getNumExplicitOperands() != 2 ||
++        !Term->getOperand(0).isImm() || Term->getOperand(0).getImm() != MC6809CC::HS ||
++        !Term->getOperand(1).isMBB() || std::next(Term) != MBB.end() ||
++        MBB.succ_size() != 2)
++      continue;
++    MachineInstr &Add = *std::prev(Term);
++    unsigned Load, Subtract;
++    bool Word = false;
++    if (Imm(Add, MC6809::ADDBi8, 1)) {
++      Load = MC6809::LDBi8; Subtract = MC6809::SBCBi8;
++    } else if (Imm(Add, MC6809::ADDAi8, 1)) {
++      Load = MC6809::LDAi8; Subtract = MC6809::SBCAi8;
++    } else if (Imm(Add, MC6809::ADDDi16, 1)) {
++      Load = MC6809::LDDi16; Subtract = MC6809::SBCBi8; Word = true;
++    } else {
++      continue;
++    }
++    MachineBasicBlock *Fill = MBB.getNextNode();
++    MachineBasicBlock *Join = Term->getOperand(1).getMBB();
++    if (!Fill || Fill == Join || Fill->getNextNode() != Join ||
++        !MBB.isSuccessor(Fill) || !MBB.isSuccessor(Join) ||
++        Fill->pred_size() != 1 || !Fill->isPredecessor(&MBB) ||
++        Fill->succ_size() != 1 || !Fill->isSuccessor(Join) ||
++        Fill->hasAddressTaken() || Fill->isEHPad() || Join->isEHPad())
++      continue;
++    auto FI = Fill->begin();
++    if (FI == Fill->end() || FI->peekDebugInstrNum() ||
++        !(Imm(*FI, Load, -1) || Imm(*FI, Load, Word ? 65535 : 255)))
++      continue;
++    auto End = std::next(FI);
++    if (End != Fill->end() &&
++        (End->getOpcode() != MC6809::BRAb || End->isBundled() ||
++         End->getFlags() || End->peekDebugInstrNum() || !End->getOperand(0).isMBB() ||
++         End->getOperand(0).getMBB() != Join || std::next(End) != Fill->end()))
++      continue;
++    if (!SafeOperands(Add) || !SafeOperands(*Term) || !SafeOperands(*FI))
++      continue;
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(*Join);
++    unsigned Budget = 2048;
++    bool Safe = true;
++    for (auto J = Join->end(); J != Join->begin();) {
++      if (!Budget--) { Safe = false; break; }
++      --J;
++      if (J->isPHI()) { Safe = false; break; }
++      Live.stepBackward(*J);
++    }
++    for (Register Flag : {MC6809::V, MC6809::H})
++      Safe &= Live.available(MF.getRegInfo(), Flag);
++    if (Word)
++      Safe &= Live.available(MF.getRegInfo(), MC6809::Z);
++    for (MCPhysReg Flag : MC6809::PHANTOM_CARRYRegClass)
++      Safe &= Live.available(MF.getRegInfo(), Flag);
++    if (!Safe)
++      continue;
++    BuildMI(MBB, Term, Term->getDebugLoc(), TII.get(Subtract)).addImm(0);
++    if (Word)
++      BuildMI(MBB, Term, Term->getDebugLoc(), TII.get(MC6809::SBCAi8)).addImm(0);
++    Term->eraseFromParent();
++    MBB.removeSuccessor(Fill);
++    MBB.normalizeSuccProbs();
++    Fill->removeSuccessor(Join);
++    Fill->eraseFromParent();
++    // Merge only a uniquely entered, adjacent continuation. Shared joins
++    // keep their block identity and all other incoming edges unchanged.
++    if (Join->pred_size() == 1 && !Join->hasAddressTaken()) {
++      MBB.removeSuccessor(Join);
++      MBB.splice(MBB.end(), Join, Join->begin(), Join->end());
++      MBB.transferSuccessorsAndUpdatePHIs(Join);
++      Join->eraseFromParent();
++    }
++    Changed = true;
++  }
++  return Changed;
++}
++
++// After the private-frame cleanup, a scalar X-returning word leaf can avoid
++// the accumulator altogether. CMPX #65535 sets C iff an increment is needed;
++// LDB #128; ROLB converts that into 0/1, then ABX adds the unsigned byte.
++// A/B and NZVC must be unobserved at return. Y/U/S/DP and H are unchanged.
++static bool foldSaturatingWordLeaf(MachineFunction &MF) {
++  if (!EnableSaturatingWordLeaf || MF.size() != 1 ||
++      !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309() ||
++      MF.getFrameInfo().getStackSize() != 0)
++    return false;
++  MachineBasicBlock &MBB = MF.front();
++  SmallVector<MachineInstr *, 8> Body;
++  for (MachineInstr &MI : MBB) {
++    if (MI.isCFIInstruction() && Body.empty())
++      continue;
++    if (MI.isBundled() || MI.isDebugInstr() || MI.getFlags() || MI.peekDebugInstrNum())
++      return false;
++    Body.push_back(&MI);
++  }
++  if (Body.size() != 6 || Body.back()->getOpcode() != MC6809::RTSr)
++    return false;
++  auto Transfer = [](const MachineInstr &MI, Register Dst, Register Src) {
++    return MI.getOpcode() == MC6809::TFRp && MI.getNumExplicitOperands() == 2 &&
++           MI.getOperand(0).isReg() && MI.getOperand(0).getReg() == Dst &&
++           MI.getOperand(1).isReg() && MI.getOperand(1).getReg() == Src;
++  };
++  auto Imm = [](const MachineInstr &MI, unsigned Opcode, int64_t Value) {
++    return MI.getOpcode() == Opcode && MI.getNumExplicitOperands() == 1 &&
++           MI.getOperand(0).isImm() && MI.getOperand(0).getImm() == Value;
++  };
++  if (!Transfer(*Body[0], MC6809::AD, MC6809::IX) ||
++      !Imm(*Body[1], MC6809::ADDDi16, 1) ||
++      !Imm(*Body[2], MC6809::SBCBi8, 0) ||
++      !Imm(*Body[3], MC6809::SBCAi8, 0) ||
++      !Transfer(*Body[4], MC6809::IX, MC6809::AD))
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  for (Register R : {MC6809::AA, MC6809::AB, MC6809::N, MC6809::Z,
++                     MC6809::V, MC6809::C})
++    if (Body.back()->readsRegister(R, &TRI))
++      return false;
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  auto At = Body[0]->getIterator();
++  auto DL = Body[0]->getDebugLoc();
++  BuildMI(MBB, At, DL, TII.get(MC6809::CMPXi16)).addImm(65535);
++  BuildMI(MBB, At, DL, TII.get(MC6809::LDBi8)).addImm(128);
++  BuildMI(MBB, At, DL, TII.get(MC6809::ROLBa));
++  BuildMI(MBB, At, DL, TII.get(MC6809::ABXx))
++      .addDef(MC6809::IX, RegState::Implicit)
++      .addUse(MC6809::IX, RegState::Implicit)
++      .addUse(MC6809::AB, RegState::Implicit);
++  for (unsigned I = 0; I < 5; ++I)
++    Body[I]->eraseFromParent();
 +  return true;
 +}
 +
@@ -6222,4 +6479,870 @@
 +define i16 @rot8_size(i16 %x) minsize optsize {
 +  %result = call i16 @llvm.bswap.i16(i16 %x)
 +  ret i16 %result
++}
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-saturating-select.mir
+@@ -0,0 +1,810 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: byte_b
++# CHECK: SBCBi8 0
++# CHECK-LABEL: name: word_leaf
++# CHECK: ABXx
++---
++name: byte_b
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: byte_a
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $aa, $ss, $cc
++    ADDAi8 1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDAi8 -1, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $aa
++    RTSr implicit $aa
++...
++---
++name: word
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad
++    RTSr implicit $ad
++...
++---
++name: word_leaf
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad
++    $ix = TFRp $ad
++    RTSr implicit $ix
++...
++---
++name: byte_keep_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $n
++    RTSr implicit $ab, implicit $n
++...
++---
++name: byte_keep_z
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $z
++    RTSr implicit $ab, implicit $z
++...
++---
++name: byte_keep_c
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $c
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $c
++    RTSr implicit $ab, implicit $c
++...
++---
++name: reject_byte_live_v
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $v
++    RTSr implicit $ab, implicit $v
++...
++---
++name: reject_byte_live_h
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $h
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $h
++    RTSr implicit $ab, implicit $h
++...
++---
++name: reject_byte_live_cc
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $cc
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab, $cc
++    RTSr implicit $ab, implicit $cc
++...
++---
++name: word_keep_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $n
++    RTSr implicit $ad, implicit $n
++...
++---
++name: word_keep_c
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $c
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $c
++    RTSr implicit $ad, implicit $c
++...
++---
++name: reject_word_live_z
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $z
++    RTSr implicit $ad, implicit $z
++...
++---
++name: reject_word_live_v
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $v
++    RTSr implicit $ad, implicit $v
++...
++---
++name: reject_word_live_h
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $h
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $h
++    RTSr implicit $ad, implicit $h
++...
++---
++name: reject_word_live_cc
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $cc
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $cc
++    RTSr implicit $ad, implicit $cc
++...
++---
++name: word_leaf_observe_aa
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $aa
++    $ix = TFRp $ad
++    RTSr implicit $ix, implicit $aa
++...
++---
++name: word_leaf_observe_ab
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $ab
++    $ix = TFRp $ad
++    RTSr implicit $ix, implicit $ab
++...
++---
++name: word_leaf_observe_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $n
++    $ix = TFRp $ad
++    RTSr implicit $ix, implicit $n
++...
++---
++name: word_leaf_observe_c
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    ADDDi16 1, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    liveins: $c
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad, $c
++    $ix = TFRp $ad
++    RTSr implicit $ix, implicit $c
++...
++---
++name: reject_increment_two
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 2, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_wrong_fill
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 254, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_signed_branch
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 5, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_word_increment_two
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ad, $ss, $cc
++    ADDDi16 2, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ad
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDDi16 -1, implicit-def $aq, implicit-def $ad, implicit-def $aa, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ad
++    RTSr implicit $ad
++...
++---
++name: reject_shared_fill
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    Bbc_OnlyZ 6, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2, %bb.3
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.3, implicit $c
++  bb.2:
++    successors: %bb.3
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.3:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: shared_join
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.3
++    liveins: $ab, $ss, $cc
++    Bbc_OnlyZ 6, %bb.3, implicit $z
++  bb.1:
++    successors: %bb.2, %bb.3
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.3, implicit $c
++  bb.2:
++    successors: %bb.3
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.3:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: zero_select
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: select_keep_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $n
++    RTSr implicit $ab, implicit $n
++...
++---
++name: select_keep_z
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $z
++    RTSr implicit $ab, implicit $z
++...
++---
++name: select_keep_v
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $v
++    RTSr implicit $ab, implicit $v
++...
++---
++name: select_keep_h
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss, $h
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $h
++    RTSr implicit $ab, implicit $h
++...
++---
++name: reject_select_live_aa
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss, $aa
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $aa
++    RTSr implicit $ab, implicit $aa
++...
++---
++name: reject_select_live_c
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss, $c
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $c
++    RTSr implicit $ab, implicit $c
++...
++---
++name: reject_select_live_cc
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss, $cc
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab, $cc
++    RTSr implicit $ab, implicit $cc
++...
++---
++name: reject_select_volatile
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_select_wrong_condition
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 6, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_select_missing_liveness
++tracksRegLiveness: false
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_numbered_saturation
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    ADDBi8 1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $ab
++    Bbc_OnlyC 4, %bb.2, implicit $c
++  bb.1:
++    successors: %bb.2
++    LDBi8 -1, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, debug-instr-number 1
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
++---
++name: reject_numbered_select
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 0
++fixedStack:
++  - { id: 0, type: default, offset: 0, size: 1, alignment: 1, isImmutable: true }
++body: |
++  bb.0:
++    successors: %bb.1, %bb.2
++    liveins: $ab, $ss, $cc
++    $aa = TFRp $ab, debug-instr-number 2
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c
++    TSTAa implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $aa
++    Bbc_OnlyZ 7, %bb.2, implicit $z
++  bb.1:
++    successors: %bb.2
++    liveins: $ss
++    LDBi_o5 2, $ss, implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %fixed-stack.0)
++  bb.2:
++    liveins: $ab
++    RTSr implicit $ab
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-saturating-select.ll
+@@ -0,0 +1,50 @@
++; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
++; CHECK-LABEL: satinc8:
++; CHECK: addb{{[ \t]+}}#1
++; CHECK-NEXT: sbcb{{[ \t]+}}#0
++; CHECK-LABEL: satinc16:
++; CHECK: cmpx{{[ \t]+}}#65535
++; CHECK: rolb
++; CHECK-NEXT: abx
++; CHECK-LABEL: select8:
++; CHECK: tstb
++; CHECK-NEXT: beq
++target triple = "mc6809-unknown-decb"
++declare i8 @llvm.uadd.sat.i8(i8, i8)
++declare i16 @llvm.uadd.sat.i16(i16, i16)
++declare i8 @llvm.sadd.sat.i8(i8, i8)
++
++define i8 @satinc8(i8 %x) {
++  %r = call i8 @llvm.uadd.sat.i8(i8 %x, i8 1)
++  ret i8 %r
++}
++define i16 @satinc16(i16 %x) {
++  %r = call i16 @llvm.uadd.sat.i16(i16 %x, i16 1)
++  ret i16 %r
++}
++define i8 @select8(i8 %condition, i8 %value) {
++  %test = icmp ne i8 %condition, 0
++  %r = select i1 %test, i8 %value, i8 0
++  ret i8 %r
++}
++define i8 @satinc8_size(i8 %x) minsize optsize {
++  %r = call i8 @llvm.uadd.sat.i8(i8 %x, i8 1)
++  ret i8 %r
++}
++define i16 @satinc16_size(i16 %x) minsize optsize {
++  %r = call i16 @llvm.uadd.sat.i16(i16 %x, i16 1)
++  ret i16 %r
++}
++define i8 @select8_size(i8 %condition, i8 %value) minsize optsize {
++  %test = icmp ne i8 %condition, 0
++  %r = select i1 %test, i8 %value, i8 0
++  ret i8 %r
++}
++define i8 @dynamic_add(i8 %x, i8 %y) {
++  %r = call i8 @llvm.uadd.sat.i8(i8 %x, i8 %y)
++  ret i8 %r
++}
++define i8 @signed_increment(i8 %x) {
++  %r = call i8 @llvm.sadd.sat.i8(i8 %x, i8 1)
++  ret i8 %r
 +}
