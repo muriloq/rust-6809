@@ -14,19 +14,79 @@
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -70,6 +77,8 @@
+@@ -70,6 +77,12 @@
  
  static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
  
 +static cl::opt<bool> EnableSpeedConstants("mc6809-enable-speed-constants", cl::init(true), cl::Hidden, cl::desc("Use faster constant loads and transfers on MC6809"));
 +
++static cl::opt<bool> EnableBitExtract(
++    "mc6809-enable-bit-extract", cl::init(true), cl::Hidden,
++    cl::desc("Shorten byte bit-extraction shifts on MC6809"));
++
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -95,6 +104,541 @@
+@@ -95,6 +108,597 @@
    bool foldMemoryRMW(MachineBasicBlock &MBB) const;
  };
  } // namespace
++
++// The high one/two bits can be rotated into the low end, then masked.
++// Incoming carry reaches only a discarded bit; outgoing carry is the same
++// source bit as the original logical shifts. AND clears V, whereas LSR
++// preserves it on 6809: V must be dead. Exclude H/whole-CC observers too.
++static bool foldByteBitExtract(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!EnableBitExtract || !MF.getRegInfo().tracksLiveness())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  bool Changed = false;
++  for (auto It = MBB.begin(); It != MBB.end();) {
++    unsigned Shift = It->getOpcode();
++    if (Shift != MC6809::LSRAa && Shift != MC6809::LSRBa) {
++      ++It;
++      continue;
++    }
++    auto End = It;
++    unsigned Count = 0;
++    while (End != MBB.end() && End->getOpcode() == Shift &&
++           !End->isBundled() && !End->getFlags() && Count < 8) {
++      ++End;
++      ++Count;
++    }
++    if (Count != 6 && Count != 7) {
++      ++It;
++      continue;
++    }
++    LivePhysRegs Live(TRI);
++    Live.addLiveOuts(MBB);
++    for (auto Scan = MBB.end(); Scan != End;)
++      Live.stepBackward(*--Scan);
++    if (!Live.available(MF.getRegInfo(), MC6809::V) ||
++        !Live.available(MF.getRegInfo(), MC6809::H)) {
++      It = End;
++      continue;
++    }
++    unsigned Rotate = Shift == MC6809::LSRAa ? MC6809::ROLAa : MC6809::ROLBa;
++    unsigned And = Shift == MC6809::LSRAa ? MC6809::ANDAi8 : MC6809::ANDBi8;
++    for (unsigned I = 0; I != 9 - Count; ++I) {
++      auto R = BuildMI(MBB, It, It->getDebugLoc(), TII.get(Rotate));
++      // Incoming C reaches only bits discarded by the final mask. Do not
++      // introduce a physical live-in that the original LSR did not need.
++      if (I == 0)
++        for (MachineOperand &MO : R->operands())
++          if (MO.isReg() && MO.isUse() && MO.getReg() == MC6809::C)
++            MO.setIsUndef();
++    }
++    BuildMI(MBB, It, It->getDebugLoc(), TII.get(And)).addImm((1u << (8 - Count)) - 1);
++    while (It != End)
++      It = MBB.erase(It);
++    Changed = true;
++  }
++  return Changed;
++}
 +
 +// A zero high byte makes each following word-right-shift a byte LSR.
 +// Keep the clear: it establishes A and all its CC effects. LSRB supplies the
@@ -565,11 +625,12 @@
  
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +661,27 @@
+@@ -117,12 +721,28 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
 +    Changed |= foldZeroHighWordShift(MBB);
++    Changed |= foldByteBitExtract(MBB);
 +    Changed |= foldConstantIdentityMask(MBB);
 +    Changed |= foldMaskedWordShift(MBB);
 +    Changed |= foldCarryMaterialization(MBB);
@@ -594,7 +655,7 @@
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1455,214 @@
+@@ -896,6 +1516,214 @@
      }
    }
    return Use;
@@ -809,7 +870,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2168,168 @@
+@@ -1401,6 +2229,168 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
@@ -4533,3 +4594,708 @@
 +  %r = mul i16 %signed, 17
 +  ret i16 %r
 +}
+--- a/llvm/lib/Target/MC6809/CMakeLists.txt
++++ b/llvm/lib/Target/MC6809/CMakeLists.txt
+@@ -57,6 +57,8 @@
+   MC6809ExpandPseudos.cpp
+   MC6809PostRASpillOpt.cpp
+   MC6809ValueTracker.cpp
++  MC6809BoundedBitTest.cpp
++  MC6809NarrowByteMul.cpp
+   MC6809PreCGPFreeze.cpp
+   MC6809RegisterInfo.cpp
+   MC6809SanitiseDebugInfo.cpp
+--- a/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
++++ b/llvm/lib/Target/MC6809/MC6809TargetMachine.cpp
+@@ -36,6 +36,8 @@
+ 
+ #include "GISel/MC6809Combiner.h"
+ #include "MC6809.h"
++#include "MC6809BoundedBitTest.h"
++#include "MC6809NarrowByteMul.h"
+ #include "MC6809RegisterInfo.h"
+ #include "llvm/CodeGen/MachineRegisterInfo.h"
+ #include "MC6809BundleCC.h"
+@@ -80,6 +82,8 @@
+   initializeGlobalISel(PR);
+   initializeMC6809BundleCCPass(PR);
+   initializeMC6809CombinerPass(PR);
++  initializeMC6809BoundedBitTestPass(PR);
++  initializeMC6809NarrowByteMulPass(PR);
+   initializeMC6809CopyOptPass(PR);
+   initializeMC6809FinalLoweringPass(PR);
+   initializeMC6809CallFrameHoistPass(PR);
+@@ -258,8 +262,10 @@
+   addPass(createAtomicExpandLegacyPass());
+   TargetPassConfig::addIRPasses();
+   // Clean up after LSR in particular.
+-  if (getOptLevel() != CodeGenOptLevel::None)
++  if (getOptLevel() != CodeGenOptLevel::None) {
++    addPass(createMC6809BoundedBitTestPass());
+     addPass(createInstructionCombiningPass());
++  }
+   // Pre-freeze icmps that have multiple select users so CodeGenPrepare's
+   // per-select freeze expansion does not introduce independent poison
+   // resolutions (bug #136). Must be the last IR-level MC6809 pass so it
+@@ -267,7 +273,11 @@
+   addPass(createMC6809PreCGPFreezePass());
+ }
+ 
+-bool MC6809PassConfig::addPreISel() { return false; }
++bool MC6809PassConfig::addPreISel() {
++  if (getOptLevel() != CodeGenOptLevel::None)
++    addPass(createMC6809NarrowByteMulPass());
++  return false;
++}
+ 
+ bool MC6809PassConfig::addIRTranslator() {
+   addPass(new IRTranslatorLegacy(getOptLevel()));
+--- /dev/null
++++ b/llvm/lib/Target/MC6809/MC6809BoundedBitTest.cpp
+@@ -0,0 +1,137 @@
++//===-- MC6809BoundedBitTest.cpp - Fold bounded byte membership tests -------===//
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++// Packed switch/membership lowering can speculate a variable i16 shift before
++// its byte range guard. On MC6809 that shift is a costly runtime call, even
++// for the overwhelmingly common out-of-range inputs. Fold the demonstrated
++// bounded table before CodeGenPrepare expands the select into control flow.
++// No physical-register, condition-code or memory effects exist at this stage.
++
++#include "MC6809BoundedBitTest.h"
++#include "llvm/ADT/SmallVector.h"
++#include "llvm/IR/Constants.h"
++#include "llvm/IR/Function.h"
++#include "llvm/IR/IRBuilder.h"
++#include "llvm/IR/Instructions.h"
++#include "llvm/InitializePasses.h"
++#include "llvm/Pass.h"
++#include "llvm/Support/CommandLine.h"
++
++using namespace llvm;
++#define DEBUG_TYPE "mc6809-bounded-bit-test"
++
++static cl::opt<bool> EnableBoundedBitTests(
++    "mc6809-bounded-bit-tests", cl::init(true), cl::Hidden,
++    cl::desc("Fold bounded packed byte membership tests on MC6809"));
++
++namespace {
++class MC6809BoundedBitTest : public FunctionPass {
++public:
++  static char ID;
++  MC6809BoundedBitTest() : FunctionPass(ID) {
++    initializeMC6809BoundedBitTestPass(*PassRegistry::getPassRegistry());
++  }
++  bool runOnFunction(Function &F) override;
++  void getAnalysisUsage(AnalysisUsage &AU) const override {
++    AU.setPreservesCFG();
++  }
++};
++} // namespace
++
++static bool isInt(Value *V, uint64_t K) {
++  auto *C = dyn_cast<ConstantInt>(V);
++  return C && C->getValue() == K;
++}
++
++// Match exactly the defined low bit, not an arbitrary truncation of the
++// shifted word. Do not look through freeze: it could make an out-of-range
++// shift's poison a shared, non-poison value with other observable users.
++static Value *matchIndex(SelectInst &SI) {
++  if (!SI.getType()->isIntegerTy() || !isInt(SI.getFalseValue(), 0))
++    return nullptr;
++  auto *Guard = dyn_cast<ICmpInst>(SI.getCondition());
++  if (!Guard || Guard->getPredicate() != ICmpInst::ICMP_ULT ||
++      !Guard->getOperand(0)->getType()->isIntegerTy(8) ||
++      !isInt(Guard->getOperand(1), 40))
++    return nullptr;
++  Value *Index = Guard->getOperand(0);
++  Value *Bit = SI.getTrueValue();
++  if (auto *Ext = dyn_cast<ZExtInst>(Bit)) {
++    if (!Ext->getSrcTy()->isIntegerTy(1))
++      return nullptr;
++    Bit = Ext->getOperand(0);
++  }
++  // Also accept trunc(and(shift, 1)), as emitted by the reduced C case.
++  if (auto *Trunc = dyn_cast<TruncInst>(Bit))
++    if (!Trunc->getDestTy()->isIntegerTy(1))
++      Bit = Trunc->getOperand(0);
++  if (auto *And = dyn_cast<BinaryOperator>(Bit)) {
++    if (And->getOpcode() != Instruction::And)
++      return nullptr;
++    if (isInt(And->getOperand(1), 1))
++      Bit = And->getOperand(0);
++    else if (isInt(And->getOperand(0), 1))
++      Bit = And->getOperand(1);
++    else
++      return nullptr;
++    if (auto *Trunc = dyn_cast<TruncInst>(Bit))
++      Bit = Trunc->getOperand(0);
++  } else if (auto *Trunc = dyn_cast<TruncInst>(Bit)) {
++    if (!Trunc->getDestTy()->isIntegerTy(1))
++      return nullptr;
++    Bit = Trunc->getOperand(0);
++  } else {
++    return nullptr;
++  }
++  auto *Shift = dyn_cast<BinaryOperator>(Bit);
++  if (!Shift || Shift->getOpcode() != Instruction::LShr ||
++      !Shift->getType()->isIntegerTy(16) ||
++      !isInt(Shift->getOperand(0), 0x0303))
++    return nullptr;
++  auto *Ext = dyn_cast<ZExtInst>(Shift->getOperand(1));
++  if (!Ext || !Ext->getSrcTy()->isIntegerTy(8))
++    return nullptr;
++  auto *Count = dyn_cast<BinaryOperator>(Ext->getOperand(0));
++  if (!Count || Count->getOpcode() != Instruction::LShr ||
++      Count->getOperand(0) != Index || !isInt(Count->getOperand(1), 2))
++    return nullptr;
++  return Index;
++}
++
++bool MC6809BoundedBitTest::runOnFunction(Function &F) {
++  if (!EnableBoundedBitTests || skipFunction(F))
++    return false;
++  // Replace all roots before deleting them. The following InstCombine removes
++  // dead producers, including expressions shared by multiple candidates.
++  SmallVector<SelectInst *, 8> Worklist;
++  for (BasicBlock &BB : F)
++    for (Instruction &I : BB)
++      if (auto *SI = dyn_cast<SelectInst>(&I))
++        if (matchIndex(*SI))
++          Worklist.push_back(SI);
++  for (SelectInst *SI : Worklist) {
++    Value *Index = matchIndex(*SI);
++    assert(Index && "candidate operands changed unexpectedly");
++    IRBuilder<> B(SI);
++    // For index < 40, 0x0303 has set bits exactly in groups 0,1,8,9:
++    // [0,7] union [32,39]. Thus (index & 0xd8) == 0 is the complete
++    // guarded predicate. On the selected path the original shift count is
++    // <= 9; out-of-range shifts are unselected poison. Index is the same
++    // SSA value in guard and shift, including any existing shared freeze.
++    Value *Masked = B.CreateAnd(Index, B.getInt8(0xd8));
++    Value *Result = B.CreateICmpEQ(Masked, B.getInt8(0));
++    if (!SI->getType()->isIntegerTy(1))
++      Result = B.CreateZExt(Result, SI->getType());
++    SI->replaceAllUsesWith(Result);
++  }
++  for (SelectInst *SI : Worklist)
++    SI->eraseFromParent();
++  return !Worklist.empty();
++}
++
++char MC6809BoundedBitTest::ID = 0;
++INITIALIZE_PASS(MC6809BoundedBitTest, DEBUG_TYPE,
++                "MC6809 bounded packed bit-test folding", false, false)
++FunctionPass *llvm::createMC6809BoundedBitTestPass() {
++  return new MC6809BoundedBitTest();
++}
+--- /dev/null
++++ b/llvm/lib/Target/MC6809/MC6809BoundedBitTest.h
+@@ -0,0 +1,11 @@
++//===-- MC6809BoundedBitTest.h - Fold bounded byte membership tests -*- C++ -*-===//
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++#ifndef LLVM_LIB_TARGET_MC6809_MC6809BOUNDEDBITTEST_H
++#define LLVM_LIB_TARGET_MC6809_MC6809BOUNDEDBITTEST_H
++namespace llvm {
++class FunctionPass;
++class PassRegistry;
++void initializeMC6809BoundedBitTestPass(PassRegistry &);
++FunctionPass *createMC6809BoundedBitTestPass();
++} // namespace llvm
++#endif
+--- /dev/null
++++ b/llvm/lib/Target/MC6809/MC6809NarrowByteMul.cpp
+@@ -0,0 +1,116 @@
++//===-- MC6809NarrowByteMul.cpp - Bounded byte multiplication ---------------===//
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++// MC6809 MUL is unsigned 8x8 -> 16. Legalization already recognizes explicit
++// byte extensions, but MIR known bits cannot recover dominating IR ranges.
++// Expose proven byte operands after CodeGenPrepare, where no InstCombine will
++// remove the trunc/zext pairs before the target's custom MUL legalizer sees them.
++
++#include "MC6809NarrowByteMul.h"
++#include "llvm/ADT/SmallVector.h"
++#include "llvm/Analysis/LazyValueInfo.h"
++#include "llvm/IR/ConstantRange.h"
++#include "llvm/IR/Function.h"
++#include "llvm/IR/Dominators.h"
++#include "llvm/IR/IRBuilder.h"
++#include "llvm/IR/Instructions.h"
++#include "llvm/InitializePasses.h"
++#include "llvm/Pass.h"
++#include "llvm/Support/CommandLine.h"
++
++using namespace llvm;
++#define DEBUG_TYPE "mc6809-narrow-byte-mul"
++
++static cl::opt<bool> EnableNarrowByteMul(
++    "mc6809-narrow-byte-mul", cl::init(true), cl::Hidden,
++    cl::desc("Expose proven unsigned byte operands of word multiplication"));
++
++namespace {
++class MC6809NarrowByteMul : public FunctionPass {
++public:
++  static char ID;
++  MC6809NarrowByteMul() : FunctionPass(ID) {
++    initializeMC6809NarrowByteMulPass(*PassRegistry::getPassRegistry());
++  }
++  bool runOnFunction(Function &F) override;
++  void getAnalysisUsage(AnalysisUsage &AU) const override {
++    AU.addRequired<LazyValueInfoWrapperPass>();
++    AU.addRequired<DominatorTreeWrapperPass>();
++    AU.setPreservesCFG();
++  }
++};
++} // namespace
++
++bool MC6809NarrowByteMul::runOnFunction(Function &F) {
++  if (!EnableNarrowByteMul || skipFunction(F))
++    return false;
++  auto &LVI = getAnalysis<LazyValueInfoWrapperPass>().getLVI();
++  auto &DT = getAnalysis<DominatorTreeWrapperPass>().getDomTree();
++  SmallVector<BinaryOperator *, 8> Worklist;
++  // Finish all analysis queries before mutating any operands. In particular,
++  // never reuse cached facts for instructions introduced by this pass.
++  for (BasicBlock &BB : F)
++    for (Instruction &I : BB) {
++      auto *Mul = dyn_cast<BinaryOperator>(&I);
++      if (!Mul || Mul->getOpcode() != Instruction::Mul ||
++          !Mul->getType()->isIntegerTy(16))
++        continue;
++      auto IsByteRange = [&](Value *V) {
++        ConstantRange R = LVI.getConstantRange(V, Mul, false);
++        return !R.isEmptySet() && R.getUnsignedMax().ule(255);
++      };
++      auto IsByte = [&](Value *V) {
++        if (IsByteRange(V))
++          return true;
++        // InstCombine merges (a < 256 && b < 256) into
++        // ((a | b) < 256). A bounded OR implies the same bound for
++        // each operand. Inspect only a direct dominating OR; do not
++        // look through freeze, calls, truncations or arbitrary users.
++        unsigned Budget = 8;
++        for (User *U : V->users()) {
++          if (!Budget--)
++            break;
++          auto *Or = dyn_cast<BinaryOperator>(U);
++          if (Or && Or->getFunction() == &F &&
++              Or->getOpcode() == Instruction::Or &&
++              Or->getType() == V->getType() && DT.dominates(Or, Mul) &&
++              IsByteRange(Or))
++            return true;
++        }
++        return false;
++      };
++      bool Bytes = IsByte(Mul->getOperand(0)) && IsByte(Mul->getOperand(1));
++      if (Bytes)
++        Worklist.push_back(Mul);
++    }
++  bool Changed = false;
++  for (BinaryOperator *Mul : Worklist) {
++    IRBuilder<> B(Mul);
++    B.SetCurrentDebugLocation(Mul->getDebugLoc());
++    for (unsigned Index : {0u, 1u}) {
++      Value *V = Mul->getOperand(Index);
++      // Existing byte extensions already carry the required information.
++      if (auto *Ext = dyn_cast<ZExtInst>(V))
++        if (Ext->getSrcTy()->isIntegerTy(8))
++          continue;
++      Value *Byte = B.CreateTrunc(V, B.getInt8Ty(), "mul.byte");
++      Value *Word = B.CreateZExt(Byte, B.getInt16Ty(), "mul.word");
++      if (Word != V) {
++        Mul->setOperand(Index, Word);
++        Changed = true;
++      }
++    }
++  }
++  return Changed;
++}
++
++char MC6809NarrowByteMul::ID = 0;
++INITIALIZE_PASS_BEGIN(MC6809NarrowByteMul, DEBUG_TYPE,
++                      "MC6809 expose bounded byte multiplication", false, false)
++INITIALIZE_PASS_DEPENDENCY(LazyValueInfoWrapperPass)
++INITIALIZE_PASS_DEPENDENCY(DominatorTreeWrapperPass)
++INITIALIZE_PASS_END(MC6809NarrowByteMul, DEBUG_TYPE,
++                    "MC6809 expose bounded byte multiplication", false, false)
++FunctionPass *llvm::createMC6809NarrowByteMulPass() {
++  return new MC6809NarrowByteMul();
++}
+--- /dev/null
++++ b/llvm/lib/Target/MC6809/MC6809NarrowByteMul.h
+@@ -0,0 +1,11 @@
++//===-- MC6809NarrowByteMul.h - Bounded byte multiplication -----*- C++ -*-===//
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++#ifndef LLVM_LIB_TARGET_MC6809_MC6809NARROWBYTEMUL_H
++#define LLVM_LIB_TARGET_MC6809_MC6809NARROWBYTEMUL_H
++namespace llvm {
++class FunctionPass;
++class PassRegistry;
++void initializeMC6809NarrowByteMulPass(PassRegistry &);
++FunctionPass *createMC6809NarrowByteMulPass();
++} // namespace llvm
++#endif
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-bit-extract.mir
+@@ -0,0 +1,217 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: top6_a
++# CHECK: ROLAa
++# CHECK: ANDAi8 3
++# CHECK-LABEL: name: top7_a
++# CHECK: ROLAa
++# CHECK: ANDAi8 1
++# CHECK-LABEL: name: top6_b
++# CHECK: ROLBa
++# CHECK: ANDBi8 3
++# CHECK-LABEL: name: top7_b
++# CHECK: ROLBa
++# CHECK: ANDBi8 1
++# CHECK-LABEL: name: reject_live_v
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_live_h
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_whole_cc
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_short
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_interrupted
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_frame_flag
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_shared_entry
++# CHECK-NOT: ROLAa
++# CHECK-LABEL: name: reject_untracked
++# CHECK-NOT: ROLAa
++--- |
++  define void @top6_a() { ret void }
++  define void @top7_a() { ret void }
++  define void @top6_b() { ret void }
++  define void @top7_b() { ret void }
++  define void @reject_live_v() { ret void }
++  define void @reject_live_h() { ret void }
++  define void @reject_whole_cc() { ret void }
++  define void @reject_short() { ret void }
++  define void @reject_interrupted() { ret void }
++  define void @reject_frame_flag() { ret void }
++  define void @reject_shared_entry() { ret void }
++  define void @reject_untracked() { ret void }
++...
++---
++name: top6_a
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $n, implicit $z, implicit $c
++...
++---
++name: top7_a
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $n, implicit $z, implicit $c
++...
++---
++name: top6_b
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $n, implicit $z, implicit $c
++...
++---
++name: top7_b
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $ab
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $n, implicit $z, implicit $c
++...
++---
++name: reject_live_v
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $v
++...
++---
++name: reject_live_h
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $h
++...
++---
++name: reject_whole_cc
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_short
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ad, implicit $ix, implicit $iy, implicit $su, implicit $ss
++...
++---
++name: reject_interrupted
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LDXi16 19, implicit-def $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ab, implicit $ix, implicit $iy, implicit $su, implicit $ss
++...
++---
++name: reject_frame_flag
++tracksRegLiveness: true
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    frame-setup LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ab, implicit $ix, implicit $iy, implicit $su, implicit $ss
++...
++---
++name: reject_shared_entry
++tracksRegLiveness: true
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    BRAb %bb.1
++  bb.1:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ab, implicit $ix, implicit $iy, implicit $su, implicit $ss
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++body: |
++  bb.0:
++    liveins: $aa, $ab, $ix, $iy, $su, $ss, $cc
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    LSRAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit $aa
++    RTSr implicit $ab, implicit $ix, implicit $iy, implicit $su, implicit $ss
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-bit-range.ll
+@@ -0,0 +1,139 @@
++; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
++; Byte extraction is smaller; guarded word products use native MUL.
++; CHECK-LABEL: top2:
++; CHECK: rolb
++; CHECK: rolb
++; CHECK: rolb
++; CHECK: andb{{[ \t]+}}#3
++; CHECK-LABEL: top1:
++; CHECK: rolb
++; CHECK: rolb
++; CHECK: andb{{[ \t]+}}#1
++; CHECK-LABEL: guarded_mul:
++; CHECK-NOT: __mulhi3
++; CHECK: {{^[ \t]+mul[ \t]*$}}
++; CHECK-LABEL: guarded_stride:
++; CHECK-NOT: __mulhi3
++; CHECK: {{^[ \t]+mul[ \t]*$}}
++; CHECK-LABEL: unbounded_mul:
++; CHECK: __mulhi3
++target triple = "mc6809-unknown-decb"
++define i8 @top2(i8 %a) { %r = lshr i8 %a, 6
++ ret i8 %r }
++define i8 @top1(i8 %a) { %r = lshr i8 %a, 7
++ ret i8 %r }
++define i8 @even_top5(i8 %a) { %r = lshr i8 %a, 3
++ %s = shl i8 %r, 1
++ ret i8 %s }
++define i16 @guarded_mul(i16 %a, i16 %b) {
++ %p = icmp ult i16 %a, 256
++ %q = icmp ult i16 %b, 256
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @guarded_stride(i16 %a, i16 %b) {
++ %p = icmp ult i16 %a, 192
++ %q = icmp ult i16 %b, 64
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 65535 }
++define i16 @unbounded_mul(i16 %a, i16 %b) {
++ %m = mul i16 %a, %b
++ ret i16 %m }
++define i16 @only_one_bound(i16 %a, i16 %b) {
++ %ok = icmp ult i16 %a, 256
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @bound_too_wide(i16 %a, i16 %b) {
++ %p = icmp ult i16 %a, 257
++ %q = icmp ult i16 %b, 257
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @signed_negative_allowed(i16 %a, i16 %b) {
++ %p = icmp slt i16 %a, 256
++ %q = icmp slt i16 %b, 256
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @guard_else_arm(i16 %a, i16 %b) {
++ %p = icmp ult i16 %a, 256
++ %q = icmp ult i16 %b, 256
++ %ok = and i1 %p, %q
++ br i1 %ok, label %no, label %yes
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @different_frozen_guard(i16 %a, i16 %b) {
++ %f = freeze i16 %a
++ %p = icmp ult i16 %f, 256
++ %q = icmp ult i16 %b, 256
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @shared_frozen_input(i16 %a, i16 %b) {
++ %f = freeze i16 %a
++ %p = icmp ult i16 %f, 256
++ %q = icmp ult i16 %b, 256
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %f, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i8 @top2_size(i8 %a) minsize optsize {
++ %r = lshr i8 %a, 6
++ ret i8 %r }
++@left_sink = external global i16
++@right_sink = external global i16
++define i16 @retained_inputs(i16 %a, i16 %b) {
++ %p = icmp ult i16 %a, 192
++ %q = icmp ult i16 %b, 64
++ %ok = and i1 %p, %q
++ br i1 %ok, label %yes, label %no
++yes:
++ store volatile i16 %a, ptr @left_sink
++ store volatile i16 %b, ptr @right_sink
++ %m = mul i16 %a, %b
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @wide_constant_with_byte(i16 %a) {
++ %ok = icmp ult i16 %a, 256
++ br i1 %ok, label %yes, label %no
++yes:
++ %m = mul i16 %a, 300
++ ret i16 %m
++no:
++ ret i16 0 }
++define i16 @other_function_shares_constant(i16 %a) {
++ %bits = or i16 %a, 300
++ store volatile i16 %bits, ptr @left_sink
++ ret i16 %bits }
