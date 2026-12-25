@@ -38,17 +38,38 @@ class CompleteMusic(unittest.TestCase):
                 self.assertTrue(0<=tone[1]<=15)
                 self.assertTrue(0<=tone[0]<32768)
 
-    def test_only_channel_b_remains_with_identical_timing_and_percussion(self):
-        original,hits,sources=midi_frames(*self.source,self.pattern,tone_channels=(0,1,2))
+    def test_ab_without_c_preserves_percussion_and_duration(self):
+        muted,hits,sources=midi_frames(*self.source,self.pattern,tone_channels=(0,1))
         self.assertEqual(self.attacks,hits)
-        self.assertEqual(len(self.frames),len(original))
-        for current,previous,provenance,old_sources in zip(self.frames,original,self.provenance,sources):
-            self.assertEqual(current[1],previous[1])
-            self.assertEqual(provenance[1],old_sources[1])
-            self.assertEqual((current[0],current[2]),((0,0,None),(0,0,None)))
-            self.assertEqual([provenance[0],provenance[2]],[None,None])
+        self.assertEqual(len(self.frames),len(muted))
+        for current,previous,provenance,old_sources in zip(self.frames,muted,self.provenance,sources):
+            self.assertEqual(current[:2],previous[:2])
+            self.assertEqual(provenance[:2],old_sources[:2])
+            self.assertEqual(previous[2],(0,0,None))
+            self.assertIsNone(old_sources[2])
+        self.assertTrue(all(any(frame[part][1]>0 for frame in self.frames)for part in range(3)))
         _,_,_,_,runs,_,_=self.assets
-        self.assertTrue(all(run['mask']&5==0 for run in runs))
+        self.assertTrue(any(run['mask']&1 for run in runs))
+
+    def test_each_part_keeps_highest_note_and_retains_unisons(self):
+        events=[(0,0x92,bytes([36,127])),(0,0x92,bytes([48,127])),
+                (0,0x94,bytes([60,127])),(0,0x94,bytes([72,127])),
+                (0,0x93,bytes([67,127])),(0,0x93,bytes([72,127])),
+                (100,0x82,bytes([48,0])),(200,0x84,bytes([72,0])),
+                (300,0x83,bytes([72,0]))]
+        frames,_,sources=midi_frames(100,400,events,self.pattern)
+        def at(tick):return round(Fraction(tick,200)*FIELD_HZ)
+        for tick,expected in [(0,[48,72,72]),(100,[36,72,72]),(200,[36,60,72]),(300,[36,60,67])]:
+            self.assertEqual([s['midi_note']for s in sources[at(tick)]],expected)
+            self.assertEqual([tone[2]for tone in frames[at(tick)]],expected)
+
+    def test_highest_sustained_note_releases_to_the_lower_held_note(self):
+        events=[(0,0x92,bytes([36,127])),(0,0x92,bytes([48,127])),
+                (50,0xb2,bytes([64,127])),(100,0x82,bytes([48,0])),
+                (200,0xb2,bytes([64,0]))]
+        _,_,sources=midi_frames(100,300,events,self.pattern)
+        self.assertEqual(sources[round(Fraction(1,2)*FIELD_HZ)][0]['midi_note'],48)
+        self.assertEqual(sources[round(FIELD_HZ)][0]['midi_note'],36)
 
     def test_percussion_has_full_midi_timpani_and_cymbal_material(self):
         played={hit for hit in self.attacks.values()if hit[0]!='off'}
@@ -86,7 +107,7 @@ class CompleteMusic(unittest.TestCase):
             data=pcm[offset+4:offset+4+length]
             self.assertTrue(all(abs(value if value<128 else value-256)<=15 for value in data))
             if sample['instrument']!='04':self.assertEqual(data[loop:],b'\0')
-        self.assertEqual(((-15-15)//2+32,(15+15)//2+32),(17,47))
+        self.assertEqual(((-45)//2+32,(45)//2+32),(9,54))
 
     def test_source_gaps_remain_silent_and_cymbal_releases_are_not_tones(self):
         frames,hits,_=midi_frames(100,200,[(0,0xc9,bytes([0])),(0,0x99,bytes([49,100])),(100,0x89,bytes([49,0]))],self.pattern)

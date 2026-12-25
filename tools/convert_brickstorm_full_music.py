@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Reduce the complete supplied MIDI using the user's tracker instruments.
 
-All musical events come from the local MIDI; the prompt supplies timbres,
-attack/decay envelopes, octave doubling and the bass register. No continuation
-is composed beyond the file. Only tone channel B (lead/brass) is retained, with the existing PCM
-percussion lane. The other tone slots remain silent in the playback format.
+All musical events come from the local MIDI; the pattern supplies timbres
+and attack/decay envelopes. Existing register bounds are retained. Tone
+channels A, B and C keep only the highest held note in each routed source
+channel, mixed with the existing PCM percussion lane.
 """
 import argparse
 from collections import defaultdict,deque
@@ -19,9 +19,15 @@ MIDI=ROOT/'examples/sprites/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richar
 OUTPUT=ROOT/'examples/brickstorm/generated/opening-music.bin'
 SAMPLES_PER_FIELD=Fraction(97,2)
 SAMPLE_HZ=FIELD_HZ*SAMPLES_PER_FIELD
+TONE_ROUTES=((2,7),(4,0,3,5,6),(3,5,6))
+# Zero-based channel numbers in the supplied score.
+FRENCH_HORN_CHANNEL=3
+TROMBONE_CHANNEL=5
+STRING_CHANNELS=(6,7)
 
 
-def midi_frames(division,ending,events,pattern,*,tone_channels=(1,)):
+def midi_frames(division,ending,events,pattern,*,tone_channels=(0,1,2),tone_routes=TONE_ROUTES,
+                include_cymbals=True):
     held=defaultdict(deque);pedal=[False]*16;released=defaultdict(list)
     volume=[127]*16;expression=[127]*16;program=[0]*16
     frames=[];attacks={};provenance=[]
@@ -30,24 +36,19 @@ def midi_frames(division,ending,events,pattern,*,tone_channels=(1,)):
         nonlocal elapsed,previous
         elapsed+=(tick-previous)*tempo;previous=tick
         return round(Fraction(elapsed,division*1000000)*FIELD_HZ)
-    def choose(channels,highest=True,exclude=None):
+    def choose(channels):
         for channel in channels:
-            options=[(note,queue[-1])for (ch,note),queue in held.items()if ch==channel and queue and note!=exclude]
+            options=[(note,queue[-1])for (ch,note),queue in held.items()if ch==channel and queue]
             if options:
-                note,event=(max if highest else min)(options,key=lambda item:item[0])
+                note,event=max(options,key=lambda item:item[0])
                 return channel,note,event
         return None
     def tones(frame):
-        bass=choose((2,7),False)
-        lead=choose((4,0,3,5,6))
-        harmony=choose((3,5,6),exclude=lead[1] if lead else None)
-        if harmony is None:harmony=choose((3,5,6))
-        selected=(bass,lead,harmony);voices=[];sources=[]
+        selected=[choose(route) for route in tone_routes];voices=[];sources=[]
         for part,chosen in enumerate(selected):
             if part not in tone_channels or chosen is None:voices.append((0,0,None));sources.append(None);continue
             channel,raw,event=chosen;note=raw
             if part==0 and note<36:note+=12
-            if part==2 and lead and note==lead[1]:note-=12
             while note>84:note-=12
             instrument=pattern['instruments']['01' if part==0 else '02']
             age=int(Fraction(max(0,frame-event['frame'])*pattern['tick_hz'],1)/FIELD_HZ)
@@ -91,6 +92,8 @@ def midi_frames(division,ending,events,pattern,*,tone_channels=(1,)):
             note,velocity=data;key=(channel,note)
             on=operation==9 and velocity>0
             if channel==9 or program[channel]==47:
+                if channel==9 and not include_cymbals:
+                    continue
                 if on:
                     instrument='04' if channel==9 else '03'
                     # Noise-only cymbal pitch does not require duplicate PCM.
@@ -164,9 +167,34 @@ def pack(frames,attacks,provenance,pattern):
 
 
 def main():
-    parser=argparse.ArgumentParser(__doc__);parser.add_argument('--midi',type=Path,default=MIDI);parser.add_argument('--pattern',type=Path,default=SOURCE);parser.add_argument('--output',type=Path,default=OUTPUT);args=parser.parse_args()
+    parser=argparse.ArgumentParser(__doc__)
+    parser.add_argument('--midi',type=Path,default=MIDI)
+    parser.add_argument('--pattern',type=Path,default=SOURCE)
+    parser.add_argument('--output',type=Path,default=OUTPUT)
+    variants=parser.add_mutually_exclusive_group()
+    variants.add_argument('--abc',action='store_true',help='Use the original routing for all three tone channels')
+    variants.add_argument('--abc-no-trombone',action='store_true',
+                          help='Enable A, B and C and omit the supplied MIDI trombone channel')
+    variants.add_argument('--abc-no-horn-or-trombone',action='store_true',
+                          help='Enable A, B and C and omit the supplied MIDI French horn and trombone channels')
+    variants.add_argument('--strings-only',action='store_true',
+                          help='Route only the supplied MIDI strings to A, B and C, with PCM percussion')
+    parser.add_argument('--no-cymbals',action='store_true',help='Keep only timpani in the PCM percussion lane')
+    args=parser.parse_args()
+    excluded_channels=set()
+    if args.abc_no_trombone or args.abc_no_horn_or_trombone:
+        excluded_channels.add(TROMBONE_CHANNEL)
+    if args.abc_no_horn_or_trombone:
+        excluded_channels.add(FRENCH_HORN_CHANNEL)
+    use_all_tones=args.abc or bool(excluded_channels) or args.strings_only
+    tone_channels=(0,1,2) if use_all_tones else (2,)
+    tone_routes=tuple(tuple(channel for channel in route if channel not in excluded_channels
+                            and (not args.strings_only or channel in STRING_CHANNELS))
+                      for route in TONE_ROUTES)
     pattern=json.loads(args.pattern.read_text());read=run_path(str(ROOT.parent/'ebdt/CoCo/port/midi_sg24.py'))['midi_events']
-    source=read(args.midi.read_bytes());frames,attacks,provenance=midi_frames(*source,pattern)
+    source=read(args.midi.read_bytes())
+    frames,attacks,provenance=midi_frames(*source,pattern,tone_channels=tone_channels,tone_routes=tone_routes,
+                                         include_cymbals=not args.no_cymbals)
     score,dictionary,table,pcm,runs,samples,count=pack(frames,attacks,provenance,pattern)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     for name,data in [(args.output.name,score),('opening-voices.bin',dictionary),('opening-percussion-table.bin',table),('opening-percussion.bin',pcm)]:
@@ -179,11 +207,14 @@ def main():
         pcm_sha256=hashlib.sha256(pcm).hexdigest(),pcm_bytes=len(pcm),samples=samples,
         score_format='packed duration/mask + changed voice IDs + optional PCM ID',score_address=0x4400,score_bytes=len(score),
         field_hz=float(FIELD_HZ),samples_per_field=float(SAMPLES_PER_FIELD),effective_sample_hz=float(SAMPLE_HZ),fields=len(frames),duration_seconds=float(len(frames)/FIELD_HZ),
-        voices=1,voice_slots=3,active_tone_channels=[1],pcm_voices=1,waveform='AY-style tone channel B + independent PCM',priority='tone channel B (lead/brass); newest PCM attack',
-        percussion=True,percussion_attacks=sum(hit[0]!='off'for field,hit in attacks.items()if field<len(frames)),
+        voices=len(tone_channels),voice_slots=3,active_tone_channels=tone_channels,tone_mix_lanes=1,pcm_voices=1,
+        waveform='Channels A, B and C mixed to mono; PCM overrides the mix' if use_all_tones else 'Channel C alone; PCM overrides the tone',
+        priority='highest held note in each routed source channel; newest PCM attack',
+        tone_source_channel_priority=tone_routes,tone_reduction='highest active pitch per part; sustained notes participate; unisons retained',
+        percussion=True,percussion_playback='active PCM mutes tones while their phases advance; one-shot silence and note-off restore tones; newest attack replaces active PCM',percussion_attacks=sum(hit[0]!='off'for field,hit in attacks.items()if field<len(frames)),
         percussion_releases=sum(hit[0]=='off'for field,hit in attacks.items()if field<len(frames)),
-        octave_mapping='bass below C2 raised one octave; unison horn harmony lowered one octave; upper strings folded below C7',
-        loop=False,runs=runs)
+        octave_mapping='bass below C2 raised one octave; upper notes folded at C7; no unison octave substitution',
+        loop=True,runs=runs)
     args.output.with_suffix('.json').write_text(json.dumps(metadata,indent=2)+'\n')
     print(f'{len(frames)} fields, {metadata["duration_seconds"]:.3f} s; score {len(score)}, voice dictionary {len(dictionary)}, PCM {len(pcm)} bytes')
 

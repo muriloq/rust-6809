@@ -40,20 +40,23 @@ This uses the existing local EBDT converter and its MC6847 character ROM.
 
 Opening audio plays the complete supplied local MIDI (74.80 seconds), with
 its tempo changes, rests, note lengths, velocity and channel volume. The
-opening retains only tone channel B (lead/brass) and percussion.
-Its notes and dynamics match the previous channel B; pedal and harmony are
-silent. The tone uses the AY-style brass envelope from
+opening plays channel C (harmony), with A and B silent. Channel C keeps
+its highest held note from its routed source, including sustained notes.
+It uses the AY-style envelopes from
 `assets/sunrise-pattern.json`. Timpani and cymbals use a
 separate PCM lane with the supplied pitch drop, noise and envelope definitions.
-A newer percussion event replaces the previous one; cymbal note-offs release
-its tail. The two sources mix with headroom at about 2.91 kHz and finish silently.
+Active percussion has priority over channel C. Its phase keeps
+advancing in the background and the tone resumes when the one-shot sample finishes or
+a cymbal receives a note-off. A new percussion hit replaces the current one.
+Channel C and priority PCM share a DAC at about 2.91 kHz. The score
+restarts after its original ending rest and repeats until the player starts.
 Regenerate with `python3 tools/convert_brickstorm_full_music.py`; the shorter
 128-row prompt transcription remains available through
 `tools/convert_brickstorm_tracker.py`.
-Sparse updates and a tone dictionary compress the complete score to 988 bytes
+Sparse updates and a tone dictionary compress the complete score to 1,078 bytes
 at `$4400`, below the black handoff page. The opening loads separate records
 for code/PCM and score, preserving the live BASIC program and stack between
-them. `python3 tools/test_brickstorm_opening.py` checks all 4,482 fields, every
+them. `python3 tools/test_brickstorm_opening.py` checks two complete 4,482-field passes, every
 channel and volume change, percussion triggers, pitch and raster timing in
 native XRoar.
 

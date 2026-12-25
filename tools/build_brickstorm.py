@@ -29,6 +29,7 @@ def bundle_browser(out,emulator):
 def main():
  p=argparse.ArgumentParser(__doc__)
  p.add_argument('--output',type=Path,default=ROOT/'build/brickstorm')
+ p.add_argument('--music-assets',type=Path,default=ROOT/'examples/brickstorm/generated')
  p.add_argument('--emulator',type=Path,default=Path('/home/muriloq/ebdt/web-emulators/coco'))
  a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
  env=dict(os.environ,RUSTC=str(ROOT/'.tools/bootstrap/bin/rustc'),RUSTDOC=str(ROOT/'.tools/bootstrap/bin/rustdoc'))
@@ -44,22 +45,26 @@ def main():
  cover=json.loads((ROOT/'examples/brickstorm/generated/opening.json').read_text())
  assert hashlib.sha256((ROOT/cover['source']).read_bytes()).hexdigest()==cover['source_sha256'], 'Regenerate the opening bitmap after changing the cover'
  assert hashlib.sha256(bitmap).hexdigest()==cover['bitmap_sha256']
- music=json.loads((ROOT/'examples/brickstorm/generated/opening-music.json').read_text())
+ music_assets=a.music_assets.resolve()
+ music=json.loads((music_assets/'opening-music.json').read_text())
  assert hashlib.sha256((ROOT/music['source']).read_bytes()).hexdigest()==music['source_sha256'], 'Regenerate the opening tracker score'
  assert hashlib.sha256((ROOT/music['midi_source']).read_bytes()).hexdigest()==music['midi_sha256'], 'Regenerate the complete MIDI arrangement'
  for name,key in [('opening-voices.bin','voice_table_sha256'),('opening-percussion-table.bin','percussion_table_sha256')]:
-  assert hashlib.sha256((ROOT/'examples/brickstorm/generated'/name).read_bytes()).hexdigest()==music[key]
+  assert hashlib.sha256((music_assets/name).read_bytes()).hexdigest()==music[key]
 
- assert hashlib.sha256((ROOT/'examples/brickstorm/generated/opening-music.bin').read_bytes()).hexdigest()==music['score_sha256']
+ assert hashlib.sha256((music_assets/'opening-music.bin').read_bytes()).hexdigest()==music['score_sha256']
  assert hashlib.sha256((ROOT/music['pcm_source']).read_bytes()).hexdigest()==music['pcm_source_sha256']
- assert hashlib.sha256((ROOT/'examples/brickstorm/generated/opening-percussion.bin').read_bytes()).hexdigest()==music['pcm_sha256']
+ assert hashlib.sha256((music_assets/'opening-percussion.bin').read_bytes()).hexdigest()==music['pcm_sha256']
+ if music.get('loop'):
+  last=music['runs'][-1]
+  assert last['fields']>=2 and all(voice['phase_step']==voice['volume']==0 for voice in last['channels']), 'The loop needs a terminal silent rest to reset oscillator phases within the raster budget'
  intro=out/'intro.bin'
  subprocess.run([str(ROOT/'.sources/mc6809/bin/mc6809-decb-clang'),'-mcpu=mc6809','-nostdlib',
   '-DBRICKSTORM_VOICE_COUNT='+str(music['voice_entries']),
-  '-DBRICKSTORM_OPENING_VOICES="'+str(ROOT/'examples/brickstorm/generated/opening-voices.bin')+'"',
-  '-DBRICKSTORM_OPENING_PERCUSSION_TABLE="'+str(ROOT/'examples/brickstorm/generated/opening-percussion-table.bin')+'"',
-  '-DBRICKSTORM_OPENING_PCM="'+str(ROOT/'examples/brickstorm/generated/opening-percussion.bin')+'"',
-  '-DBRICKSTORM_OPENING_MUSIC="'+str(ROOT/'examples/brickstorm/generated/opening-music.bin')+'"',
+  '-DBRICKSTORM_OPENING_VOICES="'+str(music_assets/'opening-voices.bin')+'"',
+  '-DBRICKSTORM_OPENING_PERCUSSION_TABLE="'+str(music_assets/'opening-percussion-table.bin')+'"',
+  '-DBRICKSTORM_OPENING_PCM="'+str(music_assets/'opening-percussion.bin')+'"',
+  '-DBRICKSTORM_OPENING_MUSIC="'+str(music_assets/'opening-music.bin')+'"',
   '-T'+str(ROOT/'runtime/decb-brickstorm-opening.ld'),str(ROOT/'examples/brickstorm/src/opening.S'),
   '-Wl,-Map='+str(out/'intro.map'),'-o',str(intro)],cwd=ROOT,check=True)
  # The linker emits a contiguous image. Omit its unused hole rather than

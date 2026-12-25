@@ -7,6 +7,7 @@
 .globl brickstorm_opening_phase,brickstorm_opening_step,brickstorm_opening_remaining
 .globl brickstorm_opening_voices,brickstorm_opening_handoff
 .globl brickstorm_opening_score,brickstorm_opening_cursor,brickstorm_opening_update
+.globl pcm_cutoff
 brickstorm_opening:
  pshs cc,dp,x,y,u
  orcc #$50
@@ -21,7 +22,7 @@ brickstorm_opening:
  anda #7
  ora #8
  sta sg
- /* Save and configure the shared DAC; the foreground mixer has three tracker tone channels and one PCM lane. */
+ /* Save and configure the shared DAC; the foreground mixer sums three tone parts to mono, with priority PCM. */
  lda <$21
  sta old_control
  ora #4
@@ -80,6 +81,7 @@ black:
  stx second_edges
  ldy #pcm_silence
  sty pcm_loop
+ sty pcm_cutoff
  leax 1,y
  stx pcm_end
  ldx #brickstorm_opening_score
@@ -189,7 +191,8 @@ handoff_black:
  stb <$03
 brickstorm_opening_handoff:
  puls u,y,x,dp,cc,pc
-/* Three phase accumulators and signed four-bit AY tone amplitudes.
+/* Sum three signed AY tone amplitudes into one mono sample.
+ * All phases keep advancing when active PCM takes over the output.
  * PCM has its own cursor and loop/end, including a one-byte silent tail.
  * The bounded mixer always reaches the fifth HS edge before continuing. */
 edges:
@@ -205,18 +208,26 @@ edges:
  nega
 positive_\voice:
  .if \voice != 0
- adda mix
+ adda tone_mono
  .endif
- sta mix
+ sta tone_mono
 .endr
  cmpy pcm_end
  blo pcm_ready
  ldy pcm_loop
 pcm_ready:
- ldb ,y+
- pshs b
- lda mix
- adda ,s+
+ cmpy pcm_cutoff
+ bhs tone_only
+ lda ,y+
+ bra sample_ready
+tone_only:
+ lda tone_mono
+ nop
+sample_ready:
+ /* Match the original DAC store window so SYNC catches the same HS. */
+ .rept 9
+ nop
+ .endr
  asra
  adda #32
  lsla
@@ -224,7 +235,7 @@ pcm_ready:
  ora dac_low
 brickstorm_opening_audio:
  sta <$20
- .rept 8
+ .rept 2
  nop
  .endr
  tst <$00
@@ -248,7 +259,22 @@ edges_done:
 brickstorm_opening_update:
  dec brickstorm_opening_remaining
  beq load_row
- ldb #79
+ lda brickstorm_opening_remaining
+ cmpa #1
+ bne normal_hold
+ ldx brickstorm_opening_cursor
+ tst ,x
+ bne normal_hold
+ /* The final row is a silent rest. Reset oscillator phases in its
+  * last field so the restart does not overrun the raster decode slot. */
+ ldd #0
+.irp voice,0,5,10
+ std brickstorm_opening_voices+\voice
+.endr
+ ldb #67
+ bra update_hold
+normal_hold:
+ ldb #75
 update_hold:
  decb
  bne update_hold
@@ -256,7 +282,17 @@ update_hold:
 load_row:
  ldx brickstorm_opening_cursor
  ldb ,x+
- lbeq score_done
+ bne decode_row
+ /* The terminal rest has zero steps and amplitudes. Its final
+  * field already reset phases, so here only the PCM cursor needs reset. */
+ ldy #pcm_silence
+ sty pcm_loop
+ sty pcm_cutoff
+ leax 1,y
+ stx pcm_end
+ ldx #brickstorm_opening_score
+ ldb ,x+
+decode_row:
  stb row_mask
  lsrb
  lsrb
@@ -317,34 +353,25 @@ voice_done_\voice:
  ldd ,y++
  leax d,y
  stx pcm_loop
- ldb #14
+ /* A loop on the final zero byte is a one-shot envelope. End
+  * priority before that byte. A cymbal loop holds until note-off. */
+ leau 1,x
+ cmpu pcm_end
+ beq pcm_cutoff_ready
+ ldx pcm_end
+pcm_cutoff_ready:
+ stx pcm_cutoff
+ ldb #8
 pcm_attack_hold:
  decb
  bne pcm_attack_hold
  rts
 pcm_continue:
  stx brickstorm_opening_cursor
- ldb #30
+ ldb #29
 pcm_hold:
  decb
  bne pcm_hold
- rts
-score_done:
- lda #255
- sta brickstorm_opening_remaining
- ldd #0
-.irp voice,0,5,10
- std brickstorm_opening_voices+\voice+2
- sta brickstorm_opening_voices+\voice+4
-.endr
- ldy #pcm_silence
- sty pcm_loop
- leax 1,y
- stx pcm_end
- ldb #61
-end_hold:
- decb
- bne end_hold
  rts
 sg: .byte 0
 held: .byte 0
@@ -354,7 +381,7 @@ old_direction: .byte 0
 old_dac: .byte 0
 old_gate: .byte 0
 dac_low: .byte 0
-mix: .byte 0
+tone_mono: .byte 0
 row_mask: .byte 0
 first_edges: .word 59
 second_edges: .word 144
@@ -365,6 +392,7 @@ brickstorm_opening_remaining: .byte 1
 brickstorm_opening_cursor: .word 0
 pcm_loop: .word pcm_silence
 pcm_end: .word pcm_silence+1
+pcm_cutoff: .word pcm_silence
 pcm_silence: .byte 0
 voice_table:
  .incbin BRICKSTORM_OPENING_VOICES
