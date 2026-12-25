@@ -1065,7 +1065,7 @@
        LLVM_DEBUG(dbgs() << "Intra-block: moving " << *MI << " before " << *II);
 --- a/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
 +++ b/llvm/lib/Target/MC6809/MC6809LateOptimization.cpp
-@@ -32,6 +32,13 @@
+@@ -32,6 +32,15 @@
  #include "llvm/CodeGen/MachineBasicBlock.h"
  #include "llvm/CodeGen/MachineInstrBuilder.h"
  #include "llvm/CodeGen/MachineJumpTableInfo.h"
@@ -1073,13 +1073,15 @@
 +#include "llvm/CodeGen/TargetFrameLowering.h"
 +#include "llvm/IR/Constants.h"
 +#include "llvm/IR/Function.h"
++#include "llvm/IR/IntrinsicInst.h"
++#include "llvm/IR/Instructions.h"
 +#include "llvm/IR/GlobalAlias.h"
 +#include "llvm/IR/GlobalVariable.h"
 +#include "llvm/CodeGen/PseudoSourceValue.h"
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -70,6 +77,29 @@
+@@ -70,6 +79,33 @@
  
  static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
  
@@ -1106,10 +1108,14 @@
 +    "mc6809-enable-saturating-word-leaf", cl::init(true), cl::Hidden,
 +    cl::desc("Use compare, rotate and ABX for scalar saturated word increment"));
 +
++static cl::opt<bool> EnableScalarWordCarry(
++    "mc6809-enable-scalar-word-carry", cl::init(true), cl::Hidden,
++    cl::desc("Lower pure scalar rotate/CRC leaves using the hardware shift carry"));
++
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -96,10 +126,607 @@
+@@ -96,10 +132,608 @@
  };
  } // namespace
  
@@ -1707,6 +1713,7 @@
 +static bool elideUnreadLeafByteFrame(MachineFunction &MF);
 +static bool foldSaturatingIncrements(MachineFunction &MF);
 +static bool foldZeroByteSelect(MachineFunction &MF);
++static bool foldScalarWordCarryLeaves(MachineFunction &MF);
 +static bool foldSaturatingWordLeaf(MachineFunction &MF);
 +
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
@@ -1718,7 +1725,7 @@
    for (MachineBasicBlock &MBB : MF) {
      Changed |= elidePullPush(MBB);
      // First, so that the byte test it makes can be found redundant.
-@@ -117,14 +744,37 @@
+@@ -117,14 +751,38 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -1754,10 +1761,11 @@
 +    Changed |= elideUnreadLeafByteFrame(MF);
 +    Changed |= foldSaturatingWordLeaf(MF);
 +  }
++  Changed |= foldScalarWordCarryLeaves(MF);
    return Changed;
  }
  
-@@ -896,6 +1546,214 @@
+@@ -896,6 +1554,214 @@
      }
    }
    return Use;
@@ -1972,7 +1980,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2259,594 @@
+@@ -1401,6 +2267,849 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
@@ -2401,6 +2409,261 @@
 +      .addUse(MC6809::AB, RegState::Implicit);
 +  for (unsigned I = 0; I < 5; ++I)
 +    Body[I]->eraseFromParent();
++  return true;
++}
++
++// Recognize complete pure scalar leaves by their IR, not by function name or
++// sampled machine states. The late machine checks below exclude instrumentation,
++// unusual ABI/debug/frame contexts and all non-private memory accesses.
++static std::optional<unsigned> wordCarryPolynomial(const Function &F, bool &Rotate) {
++  if (F.arg_size() != 1 || F.isVarArg() ||
++      !F.getReturnType()->isIntegerTy(16) || !F.getArg(0)->getType()->isIntegerTy(16) ||
++      F.getCallingConv() != CallingConv::C || F.hasOptNone() || F.getSubprogram() ||
++      F.hasFnAttribute(Attribute::Naked) || F.hasFnAttribute("zero-call-used-regs") ||
++      F.getAttributes().hasParamAttr(0, Attribute::InReg) ||
++      F.getAttributes().hasRetAttr(Attribute::InReg))
++    return std::nullopt;
++  auto StandardIntegerAttrs = [](AttributeSet Attrs) {
++    for (Attribute A : Attrs) {
++      if (A.isStringAttribute())
++        return false;
++      auto Kind = A.getKindAsEnum();
++      if (Kind != Attribute::NoUndef && Kind != Attribute::SExt &&
++          Kind != Attribute::ZExt && Kind != Attribute::Range)
++        return false;
++    }
++    return true;
++  };
++  if (!StandardIntegerAttrs(F.getAttributes().getParamAttrs(0)) ||
++      !StandardIntegerAttrs(F.getAttributes().getRetAttrs()))
++    return std::nullopt;
++  const Argument *Arg = F.getArg(0);
++  auto IsInt = [](const Value *V, uint64_t N) {
++    const auto *C = dyn_cast<ConstantInt>(V);
++    return C && C->getValue() == N;
++  };
++  if (F.size() == 1 && F.front().size() == 2) {
++    const auto *Call = dyn_cast<IntrinsicInst>(&F.front().front());
++    const auto *Ret = dyn_cast<ReturnInst>(F.front().getTerminator());
++    if (Call && !Call->hasOperandBundles() && Call->getIntrinsicID() == Intrinsic::fshl &&
++        Call->getArgOperand(0) == Arg && Call->getArgOperand(1) == Arg &&
++        IsInt(Call->getArgOperand(2), 1) && Ret && Ret->getReturnValue() == Call) {
++      Rotate = true;
++      return 0;
++    }
++  }
++  if (F.size() != 3)
++    return std::nullopt;
++  const BasicBlock &Entry = F.getEntryBlock();
++  const auto *Branch = dyn_cast<CondBrInst>(Entry.getTerminator());
++  if (!Branch)
++    return std::nullopt;
++  const auto *Test = dyn_cast<ICmpInst>(Branch->getCondition());
++  if (!Test || Test->getPredicate() != ICmpInst::ICMP_SLT ||
++      !IsInt(Test->getOperand(1), 0))
++    return std::nullopt;
++  const Value *Condition = Test->getOperand(0);
++  const FreezeInst *Freeze = dyn_cast<FreezeInst>(Condition);
++  if (Freeze) {
++    // Do not equate independently frozen/poison SSA values. For noundef
++    // input the single freeze is identity, as in ordinary Clang output.
++    if (!Arg->hasAttribute(Attribute::NoUndef) || Freeze->getOperand(0) != Arg)
++      return std::nullopt;
++    Condition = Freeze->getOperand(0);
++  }
++  if (Condition != Arg)
++    return std::nullopt;
++  const BasicBlock *Join = Branch->getSuccessor(0);
++  const BasicBlock *False = Branch->getSuccessor(1);
++  if (Join == &Entry || False == &Entry || Join == False || False->size() != 1)
++    return std::nullopt;
++  const auto *FalseBranch = dyn_cast<UncondBrInst>(False->getTerminator());
++  const auto *Ret = dyn_cast<ReturnInst>(Join->getTerminator());
++  if (!FalseBranch ||
++      FalseBranch->getSuccessor(0) != Join || !Ret)
++    return std::nullopt;
++  const auto *Xor = dyn_cast<BinaryOperator>(Ret->getReturnValue());
++  if (!Xor || Xor->getOpcode() != Instruction::Xor)
++    return std::nullopt;
++  const auto *Phi = dyn_cast<PHINode>(Xor->getOperand(0));
++  const auto *Shift = dyn_cast<BinaryOperator>(Xor->getOperand(1));
++  if (!Phi) {
++    Phi = dyn_cast<PHINode>(Xor->getOperand(1));
++    Shift = dyn_cast<BinaryOperator>(Xor->getOperand(0));
++  }
++  if (!Phi || !Shift || Phi->getParent() != Join || Phi->getNumIncomingValues() != 2 ||
++      Shift->getParent() != &Entry || Shift->getOpcode() != Instruction::Shl ||
++      Shift->getOperand(0) != Arg || !IsInt(Shift->getOperand(1), 1))
++    return std::nullopt;
++  int TrueIndex = Phi->getBasicBlockIndex(&Entry), FalseIndex = Phi->getBasicBlockIndex(False);
++  if (TrueIndex < 0 || FalseIndex < 0 || !IsInt(Phi->getIncomingValue(FalseIndex), 0))
++    return std::nullopt;
++  const auto *Polynomial = dyn_cast<ConstantInt>(Phi->getIncomingValue(TrueIndex));
++  if (!Polynomial || !Polynomial->getType()->isIntegerTy(16) || Polynomial->isZero())
++    return std::nullopt;
++  const Instruction *Expected[] = {Shift, Test, Branch, FalseBranch, Phi, Xor, Ret, Freeze};
++  for (const BasicBlock &BB : F)
++    for (const Instruction &I : BB)
++      if (!llvm::is_contained(Expected, &I))
++        return std::nullopt;
++  Rotate = false;
++  return Polynomial->getZExtValue();
++}
++
++static bool foldScalarWordCarryLeaves(MachineFunction &MF) {
++  if (!EnableScalarWordCarry || MF.empty() || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  bool Rotate;
++  auto Polynomial = wordCarryPolynomial(MF.getFunction(), Rotate);
++  if (!Polynomial)
++    return false;
++  MachineFrameInfo &Frame = MF.getFrameInfo();
++  if (Frame.hasCalls() || Frame.isFrameAddressTaken() || Frame.hasVarSizedObjects() ||
++      Frame.hasStackMap() || Frame.hasPatchPoint() || Frame.hasOpaqueSPAdjustment() ||
++      Frame.getStackProtectorIndex() >= 0 || Frame.getNumFixedObjects() != 0 ||
++      Frame.getStackSize() > 2 || Frame.getOffsetAdjustment() != 0 ||
++      !Frame.getCalleeSavedInfo().empty() ||
++      MF.getSubtarget().getFrameLowering()->hasFP(MF) ||
++      !MF.front().isLiveIn(MC6809::IX) ||
++      (MF.getJumpTableInfo() && !MF.getJumpTableInfo()->getJumpTables().empty()))
++    return false;
++  SmallVector<int, 4> Objects;
++  for (int FI = 0; FI < Frame.getObjectIndexEnd(); ++FI) {
++    if (Frame.isDeadObjectIndex(FI))
++      continue;
++    if (!Frame.isSpillSlotObjectIndex(FI) || Frame.getStackID(FI) != TargetStackID::Default ||
++        Frame.getObjectSize(FI) < 1 || Frame.getObjectSize(FI) > 2 ||
++        Frame.getObjectOffset(FI) < -int64_t(Frame.getStackSize()) ||
++        Frame.getObjectOffset(FI) + Frame.getObjectSize(FI) > 0)
++      return false;
++    Objects.push_back(FI);
++  }
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  auto PrivateDP = [&](Register R) {
++    if (MC6809::Imag8RegClass.contains(R) || MC6809::Imag16RegClass.contains(R))
++      return true;
++    // RS word halves are aliases, not members of the RC-byte register class.
++    for (MCPhysReg Word : MC6809::Imag16RegClass)
++      if (R == TRI.getSubReg(Word, MC6809::sub_lo_byte) ||
++          R == TRI.getSubReg(Word, MC6809::sub_hi_byte))
++        return true;
++    return false;
++  };
++  unsigned Bytes = 0, Returns = 0;
++  bool Leading = true;
++  for (MachineBasicBlock &MBB : MF) {
++    if (MBB.hasAddressTaken() || MBB.isEHPad())
++      return false;
++    for (MachineInstr &MI : MBB) {
++      if (&MBB == &MF.front() && Leading && MI.isCFIInstruction())
++        continue;
++      Leading = false;
++      if (MI.isCFIInstruction() || MI.isDebugInstr() || MI.isInlineAsm() ||
++          MI.isBundled() || MI.peekDebugInstrNum() || MI.isCall() ||
++          MC6809InstrInfo::hasOrderedMemOperand(MI))
++        return false;
++      bool Allowed = false;
++      unsigned Opcode = MI.getOpcode();
++      if (Opcode == MC6809::RTSr) {
++        if (!MI.readsRegister(MC6809::IX, &TRI))
++          return false;
++        for (Register R : {MC6809::AA, MC6809::AB, MC6809::CC})
++          if (MI.readsRegister(R, &TRI))
++            return false;
++        ++Returns;
++        Allowed = true;
++      } else if (MI.isBranch()) {
++        Allowed = !MI.isIndirectBranch() && llvm::any_of(MI.operands(),
++            [](const MachineOperand &MO) { return MO.isMBB(); });
++      } else if (Opcode == MC6809::TFRp) {
++        Allowed = MI.getNumExplicitOperands() == 2;
++        for (const MachineOperand &MO : MI.explicit_operands())
++          Allowed &= MO.isReg() && (MO.getReg() == MC6809::AA || MO.getReg() == MC6809::AB ||
++                                   MO.getReg() == MC6809::AD || MO.getReg() == MC6809::IX);
++      } else if (auto Access = MC6809InstrInfo::getDirLoadStore(Opcode)) {
++        Allowed = MI.getNumExplicitOperands() == 1 && MI.getOperand(0).isReg() &&
++            PrivateDP(MI.getOperand(0).getReg());
++      } else {
++        Register Base;
++        int64_t Offset;
++        bool Indexed = MC6809InstrInfo::getIdxBaseOffset(MI, Base, Offset);
++        if (Opcode == MC6809::LEASi_o5 || Opcode == MC6809::LEASi_o8) {
++          Allowed = Indexed && Base == MC6809::SS &&
++                    (Offset == int64_t(Frame.getStackSize()) || Offset == -int64_t(Frame.getStackSize()));
++        } else if (auto Access = MC6809InstrInfo::getIdxLoadStore(Opcode)) {
++          unsigned Width = MC6809InstrInfo::getValueRegBytes(Access->Value);
++          Allowed = Indexed && Base == MC6809::SS && Offset >= 0 &&
++                    uint64_t(Offset) + Width <= Frame.getStackSize() &&
++                    !MC6809::stepsIndexRegister(MI.getDesc().TSFlags);
++        } else if (Indexed) {
++          StringRef Name = TII.getName(Opcode);
++          Allowed = (Name.starts_with("EORAi_") || Name.starts_with("EORBi_")) &&
++                    Base == MC6809::SS && Offset >= 0 && uint64_t(Offset) < Frame.getStackSize();
++        } else {
++          switch (Opcode) {
++          case MC6809::CLRAa: case MC6809::CLRBa:
++          case MC6809::LDAi8: case MC6809::LDBi8: case MC6809::LDDi16: case MC6809::LDXi16:
++          case MC6809::CMPAi8: case MC6809::CMPBi8: case MC6809::CMPXi16:
++          case MC6809::ASLBa: case MC6809::LSRBa: case MC6809::ROLAa: case MC6809::ROLBa:
++          case MC6809::EORAi8: case MC6809::EORBi8:
++            Allowed = true; break;
++          default: break;
++          }
++        }
++      }
++      if (!Allowed)
++        return false;
++      for (const MachineOperand &MO : MI.operands())
++        if ((MO.isReg() && MC6809::PHANTOM_CARRYRegClass.contains(MO.getReg())) ||
++            MO.isGlobal() || MO.isSymbol() || MO.isTargetIndex())
++          return false;
++      Bytes += TII.getInstSizeInBytes(MI);
++    }
++  }
++  unsigned NewBytes = Rotate ? 9 : 9 + 2 * ((*Polynomial >> 8) != 0) + 2 * ((*Polynomial & 255) != 0);
++  if (!Returns || Bytes <= NewBytes)
++    return false;
++  MachineBasicBlock &Entry = MF.front();
++  Leading = true;
++  for (MachineBasicBlock &MBB : MF) {
++    while (!MBB.succ_empty())
++      MBB.removeSuccessor(*MBB.succ_begin());
++    for (MachineInstr &MI : make_early_inc_range(MBB)) {
++      if (&MBB == &Entry && Leading && MI.isCFIInstruction())
++        continue;
++      Leading = false;
++      MI.eraseFromParent();
++    }
++  }
++  while (&MF.back() != &Entry)
++    MF.back().eraseFromParent();
++  for (int FI : Objects)
++    Frame.RemoveStackObject(FI);
++  Frame.setStackSize(0);
++  auto DL = DebugLoc();
++  BuildMI(Entry, Entry.end(), DL, TII.get(MC6809::TFRp)).addDef(MC6809::AD).addUse(MC6809::IX);
++  BuildMI(Entry, Entry.end(), DL, TII.get(MC6809::ASLBa));
++  BuildMI(Entry, Entry.end(), DL, TII.get(MC6809::ROLAa));
++  MachineBasicBlock *Done = &Entry;
++  if (Rotate) {
++    BuildMI(Entry, Entry.end(), DL, TII.get(MC6809::ADCBi8)).addImm(0);
++  } else {
++    MachineBasicBlock *Apply = MF.CreateMachineBasicBlock();
++    Done = MF.CreateMachineBasicBlock();
++    MF.push_back(Apply); MF.push_back(Done);
++    Apply->addLiveIn(MC6809::AD); Done->addLiveIn(MC6809::AD);
++    BuildMI(Entry, Entry.end(), DL, TII.get(MC6809::Bbc_OnlyC))
++        .addImm(MC6809CC::HS).addMBB(Done);
++    Entry.addSuccessor(Apply); Entry.addSuccessor(Done); Apply->addSuccessor(Done);
++    if (*Polynomial >> 8)
++      BuildMI(*Apply, Apply->end(), DL, TII.get(MC6809::EORAi8)).addImm(*Polynomial >> 8);
++    if (*Polynomial & 255)
++      BuildMI(*Apply, Apply->end(), DL, TII.get(MC6809::EORBi8)).addImm(*Polynomial & 255);
++  }
++  BuildMI(*Done, Done->end(), DL, TII.get(MC6809::TFRp)).addDef(MC6809::IX).addUse(MC6809::AD);
++  BuildMI(*Done, Done->end(), DL, TII.get(MC6809::RTSr)).addUse(MC6809::IX, RegState::Implicit);
 +  return true;
 +}
 +
@@ -8410,4 +8673,819 @@
 +define i8 @signed_increment(i8 %x) {
 +  %r = call i8 @llvm.sadd.sat.i8(i8 %x, i8 1)
 +  ret i8 %r
++}
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-word-carry-guards.mir
+@@ -0,0 +1,689 @@
++--- |
++  ; ModuleID = 'build/llvm-word-carry-20261225/probes.ll'
++  source_filename = "tests/fixtures/llvm/cycle-probes.c"
++  target datalayout = "E-p:16:8-p1:8:8-S8-m:e-i1:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-a:0-n8:16"
++  target triple = "mc6809-unknown-decb"
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i8 @llvm.bitreverse.i8(i8) #1
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i16 @llvm.bswap.i16(i16) #1
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i16 @llvm.fshl.i16(i16, i16, i16) #1
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i8 @llvm.ctpop.i8(i8) #1
++
++  ; Function Attrs: nocallback nofree nosync nounwind speculatable willreturn memory(none)
++  declare i16 @llvm.abs.i16(i16, i1 immarg) #2
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i16 @llvm.uadd.sat.i16(i16, i16) #1
++
++  ; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
++  declare i8 @llvm.uadd.sat.i8(i8, i8) #1
++
++  attributes #0 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) "no-builtins" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="mc6809" }
++  attributes #1 = { nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
++  attributes #2 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
++
++  !llvm.module.flags = !{!0, !1}
++  !llvm.ident = !{!2}
++  !llvm.errno.tbaa = !{!3}
++
++  !0 = !{i32 8, !"PIC Level", i32 2}
++  !1 = !{i32 7, !"PIE Level", i32 2}
++  !2 = !{!"clang version 24.0.0git"}
++  !3 = !{!4, !5, i64 0}
++  !4 = !{!"__libc_errno", !5, i64 0}
++  !5 = !{!"int", !6, i64 0}
++  !6 = !{!"omnipotent char", !7, i64 0}
++  !7 = !{!"Simple C/C++ TBAA"}
++  define dso_local noundef zeroext i16 @machine_observe_c(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++  define dso_local noundef zeroext i16 @machine_observe_a(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++  define dso_local noundef zeroext i16 @machine_untracked(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++  define dso_local noundef zeroext i16 @machine_frame_address(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++  define dso_local noundef zeroext i16 @machine_nonspill(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++  define dso_local noundef zeroext i16 @machine_interior_cfi(i16 noundef zeroext %0) local_unnamed_addr #0 {
++    %2 = tail call i16 @llvm.fshl.i16(i16 %0, i16 %0, i16 1)
++    ret i16 %2
++  }
++
++...
++---
++name:            machine_observe_c
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: true
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: false
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: spill-slot, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ix, implicit-def $rs0
++    LDBd $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    $ix = TFRp $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit $ix, implicit $c
++...
++---
++name:            machine_observe_a
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: true
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: false
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: spill-slot, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $ix, implicit-def $rs0
++    LDBd $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit $ab, implicit $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit $aa, implicit $c
++    $ix = TFRp $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit $ix, implicit $aa
++...
++---
++name:            machine_untracked
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: false
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: false
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: spill-slot, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit killed $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit killed $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit killed $aa, implicit killed $c
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name:            machine_frame_address
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: true
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: true
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: spill-slot, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit killed $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit killed $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit killed $aa, implicit killed $c
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name:            machine_nonspill
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: true
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: false
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: default, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit killed $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit killed $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit killed $aa, implicit killed $c
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name:            machine_interior_cfi
++alignment:       1
++exposesReturnsTwice: false
++legalized:       true
++regBankSelected: true
++selected:        true
++failedISel:      false
++tracksRegLiveness: true
++hasWinCFI:       false
++noPhis:          true
++isSSA:           false
++noVRegs:         true
++hasFakeUses:     false
++callsEHReturn:   false
++callsUnwindInit: false
++hasEHContTarget: false
++hasEHScopes:     false
++hasEHFunclets:   false
++isOutlined:      false
++debugInstrRef:   false
++failsVerification: false
++tracksDebugUserValues: true
++registers:       []
++liveins:         []
++frameInfo:
++  isFrameAddressTaken: false
++  isReturnAddressTaken: false
++  hasStackMap:     false
++  hasPatchPoint:   false
++  stackSize:       1
++  offsetAdjustment: 0
++  maxAlignment:    1
++  adjustsStack:    false
++  hasCalls:        false
++  framePointerPolicy: none
++  stackProtector:  ''
++  functionContext: ''
++  maxCallFrameSize: 0
++  cvBytesOfCalleeSavedRegisters: 0
++  hasOpaqueSPAdjustment: false
++  hasVAStart:      false
++  hasMustTailInVarArgFunc: false
++  hasTailCall:     false
++  isCalleeSavedInfoValid: true
++  localFrameSize:  0
++fixedStack:      []
++stack:
++  - { id: 0, name: '', type: spill-slot, offset: -1, size: 1, alignment: 1,
++      stack-id: default, callee-saved-register: '', callee-saved-restored: true,
++      debug-info-variable: '', debug-info-expression: '', debug-info-location: '' }
++entry_values:    []
++callSites:       []
++debugValueSubstitutions: []
++constants:       []
++machineFunctionInfo: {}
++body:             |
++  bb.0 (%ir-block.1):
++    successors: %bb.1(0x40000000), %bb.2(0x40000000)
++    liveins: $ix, $ss
++
++    frame-setup CFI_INSTRUCTION def_cfa $ss, 2
++    frame-setup CFI_INSTRUCTION offset $pc, -2
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    CFI_INSTRUCTION def_cfa_offset 3
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa
++    CMPAi8 -128, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit $aa
++    Bbc_OnlyC 4, %bb.2, implicit killed $c
++
++  bb.1 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    CLRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab
++    BRAb %bb.3
++
++  bb.2 (%ir-block.1):
++    successors: %bb.3(0x80000000)
++    liveins: $aa
++
++    LDBi8 1, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab, implicit-def $ab
++
++  bb.3 (%ir-block.1):
++    liveins: $aa, $ab, $ss
++
++    LSRBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit-def $ab
++    LDBi_o0 $ss, implicit-def renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (load (s8) from %stack.0)
++    ROLBa implicit-def $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $ab, implicit killed $ab, implicit killed $c
++    ROLAa implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c, implicit-def $aa, implicit killed $aa, implicit killed $c
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-word-carry.ll
+@@ -0,0 +1,120 @@
++; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
++; CHECK-LABEL: rot1:
++; CHECK-NOT: leas
++; CHECK: aslb
++; CHECK-NEXT: rola
++; CHECK-NEXT: adcb{{[ \t]+}}#0
++; CHECK-LABEL: crcstep:
++; CHECK-NOT: leas
++; CHECK: bhs
++; CHECK: eora{{[ \t]+}}#16
++; CHECK: eorb{{[ \t]+}}#33
++
++target triple = "mc6809-unknown-decb"
++declare i16 @llvm.fshl.i16(i16, i16, i16)
++@word_sink = global i16 0
++
++define i16 @rot1(i16 %x) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  ret i16 %r
++}
++
++define i16 @rot1_size(i16 %x) minsize optsize {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  ret i16 %r
++}
++
++define i16 @crcstep(i16 noundef %x) {
++  %s = shl i16 %x, 1
++  %negative = icmp slt i16 %x, 0
++  %p = select i1 %negative, i16 4129, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @crc8005(i16 noundef %x) {
++  %s = shl i16 %x, 1
++  %negative = icmp slt i16 %x, 0
++  %p = select i1 %negative, i16 32773, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @crcstep_size(i16 noundef %x) minsize optsize {
++  %s = shl i16 %x, 1
++  %negative = icmp slt i16 %x, 0
++  %p = select i1 %negative, i16 4129, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @reject_other_count(i16 %x) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 2)
++  ret i16 %r
++}
++
++define i16 @reject_two_inputs(i16 %x, i16 %y) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %y, i16 1)
++  ret i16 %r
++}
++
++define fastcc i16 @reject_fastcc(i16 %x) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  ret i16 %r
++}
++
++define i16 @reject_side_effect(i16 %x) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  store volatile i16 %r, ptr @word_sink
++  ret i16 %r
++}
++
++define i16 @reject_extra_operation(i16 %x) {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  %n = add i16 %r, 1
++  ret i16 %n
++}
++
++define i16 @reject_crc_threshold(i16 noundef %x) {
++  %s = shl i16 %x, 1
++  %negative = icmp slt i16 %x, 256
++  %p = select i1 %negative, i16 4129, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @reject_crc_false_value(i16 noundef %x) {
++  %s = shl i16 %x, 1
++  %negative = icmp slt i16 %x, 0
++  %p = select i1 %negative, i16 4129, i16 1
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @reject_crc_freeze_poison(i16 %x) {
++  %s = shl i16 %x, 1
++  %f = freeze i16 %x
++  %negative = icmp slt i16 %f, 0
++  %p = select i1 %negative, i16 4129, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @reject_crc_side_effect(i16 noundef %x) {
++  %s = shl i16 %x, 1
++  store volatile i16 %s, ptr @word_sink
++  %negative = icmp slt i16 %x, 0
++  %p = select i1 %negative, i16 4129, i16 0
++  %r = xor i16 %s, %p
++  ret i16 %r
++}
++
++define i16 @reject_optnone(i16 %x) noinline optnone {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  ret i16 %r
++}
++
++define i16 @reject_zero_regs(i16 %x) "zero-call-used-regs"="skip" {
++  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
++  ret i16 %r
 +}
