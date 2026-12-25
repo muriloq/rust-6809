@@ -162,7 +162,7 @@ fn text(memory:&mut[u8],x:Option<u8>,y:u8,value:&[u8],color:Index2) {
     #[cfg(feature="sg24")]
     lettering::sg_paint(memory,value,x.map(|x|x/2),y,color.value(),2);
     #[cfg(not(feature="sg24"))]
-    lettering::paint(memory,value,x,y,if screen::ARTIFACT { 3 } else { color.value() });
+    lettering::paint(memory,value,x,y,if screen::ARTIFACT { 3 } else { screen::bitmap_ink(color.value()) });
 }
 
 /// These HUD and projectile rectangles are already clipped. Work in packed
@@ -218,7 +218,7 @@ fn title(memory:&mut[u8],game:&Game,table:Table,status:u8) {
         #[cfg(not(feature="sg24"))]
         {
             let font=Font::new(&lettering::TITLE_FONT,32,4,8).unwrap();
-            lettering::label(memory,&font,b"ORBITAL PATROL",None,17,if screen::ARTIFACT { 1 } else { YELLOW.value() },2);
+            lettering::label(memory,&font,b"ORBITAL PATROL",None,17,if screen::ARTIFACT { 1 } else { screen::bitmap_ink(YELLOW.value()) },2);
             start_prompt(memory, 43);
         }
         #[cfg(feature="sg24")]

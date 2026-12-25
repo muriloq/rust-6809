@@ -171,6 +171,7 @@ def main():
     args.output.mkdir(parents=True,exist_ok=False)
     manifest = json.loads((args.build/'manifest.json').read_text())
     mode = manifest['mode']
+    alternate = manifest.get('pmode3_alternate_palette', False)
     violin = manifest.get('wavetable_music', False)
     square = manifest.get('square_music', False)
     triangle = manifest.get('triangle_music', False) or violin or square
@@ -178,7 +179,7 @@ def main():
     repeat = manifest['sprite_row_repeat']
     ship_width = 32 if sg else 16
     ship_y = HUD_ROW - max(32,16*repeat)
-    graphics_bits = {'pmode3':0xe0,'pmode4':0xf8}.get(mode,0)
+    graphics_bits = {'pmode3':0xe8 if alternate else 0xe0,'pmode4':0xf8}.get(mode,0)
     os.environ['XROAR'] = str(ROOT/'.tools/xroar-input/bin/xroar')
     image = prepare((args.build/'orbital-patrol.dsk').read_bytes())
     disk = args.output/('test.vdk' if args.write_protected else 'test.dsk')
@@ -204,10 +205,10 @@ def main():
         canary = bytes(range(0xa0,0xb0))
         remote.write(STACK_GUARD,canary)
         title = remote.read(front(remote),6144)
-        mode_mask = 0xf8 if mode == 'pmode4' else 0xf0
+        mode_mask = 0xf8 if alternate or mode == 'pmode4' else 0xf0
         selector = remote.read(0xff22, 1)[0]
         assert selector & mode_mask == graphics_bits, (mode, hex(selector), remote.registers())
-        ink = {'pmode3':0x55, 'pmode4':0x55}.get(mode,0x9f)
+        ink = {'pmode3':0xaa if alternate else 0x55, 'pmode4':0x55}.get(mode,0x9f)
         assert ink in title[17*32:33*32], 'missing title ink'
         (args.output/'title.pmode3').write_bytes(title)
         print('title displayed',flush=True)
@@ -235,7 +236,7 @@ def main():
         wave_start = remote.read(front(remote),6144)
         first_x = started[8] - ship_width//2
         first_y = started[9] - 8*repeat
-        art = pack(mode)
+        art = pack(mode, alternate_palette=alternate)
         assert started[21] == 4
         spider = art[4*4*16*(ship_width//4):]
         for y in range(16*repeat):
@@ -283,7 +284,7 @@ def main():
                 if value:
                     if sg:
                         assert video[(ship_y+y)*32+screen_x//4]&0xf0 == 0xd0
-                    else:
+                    elif not alternate:
                         assert value == 2
         key(remote,120)
         before_opposed = ticks(remote)
@@ -389,7 +390,7 @@ def main():
         if sg:
             assert refill_image[BAR_ROW*32+(14+energy+2)//4] & 0xf0 == 0x90
         else:
-            assert logical_pixel(refill_image,BAR_ROW*32,14+energy+1,mode) == (3 if mode == 'pmode4' else 1)
+            assert logical_pixel(refill_image,BAR_ROW*32,14+energy+1,mode) == (3 if mode == 'pmode4' else 2 if alternate else 1)
         if mode == 'pmode4':
             for packed in (title, wave_start, queued, video, refill_image):
                 assert not any(packed[:4*32])

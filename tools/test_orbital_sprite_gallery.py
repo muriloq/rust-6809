@@ -3,10 +3,12 @@
 import base64
 from html.parser import HTMLParser
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from PIL import Image, ImageSequence
-from build_orbital_sprite_gallery import ROOT, MODES, decode, sg_pair
+from build_orbital_sprite_gallery import ROOT, MODES, decode, generate, sg_pair
 from pack_orbital_art import frames, pack
 
 
@@ -22,6 +24,20 @@ class Images(HTMLParser):
 
 
 class GalleryTests(unittest.TestCase):
+    def test_alternate_pmode3_gallery(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'alternate.html'
+            generate(path, ('pmode3',), alternate_palette=True)
+            html = path.read_text()
+        self.assertIn('29 quadros estáticos · 8 GIFs', html)
+        self.assertIn('PMODE 3 (CSS=1)', html)
+        self.assertIn('pmode3-alternate-sprites.json', html)
+        first = Images(html).images[1]
+        actual = Image.open(BytesIO(base64.b64decode(first['src'].split(',')[1])))
+        expected = decode(pack('pmode3', alternate_palette=True)[:64], 16, 'pmode3',
+                          alternate_palette=True)
+        self.assertEqual(actual.tobytes(), expected.tobytes())
+
     def test_pmode4_square_frames_and_pair_color(self):
         # Each packed pair selects one square color cell in the gallery.
         image = decode(bytes([0x1b]) * 64, 16, 'pmode4')

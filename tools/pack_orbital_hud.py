@@ -5,16 +5,25 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from pack_orbital_art import ALTERNATE_BYTE
 
-def earth(sg, pm4):
+
+def earth(sg, pm4, *, alternate_palette=False):
     # 128 logical columns. SG24 shares one color per group of four.
     result = bytearray()
+
+    def inside(px, y):
+        return (px - 64)**2 * 100 + (9-y)**2 * 900 <= 90_000
+
     for y in range(10):
         for x in range(0, 128, 4):
             colors = []
             for px in range(x, x + 4):
-                if (px - 64)**2 * 100 + (9-y)**2 * 900 > 90_000:
-                    colors.append(None)
+                if not inside(px, y):
+                    colors.append(2 if alternate_palette else None)
+                elif alternate_palette and (y == 0 or not all(inside(nx, ny) for nx, ny in (
+                        (px - 1, y), (px + 1, y), (px, y - 1)))):
+                    colors.append(0)
                 elif y == 0 or (y < 4 and (px + 2*y) % 13 < 5):
                     colors.append(3 if pm4 else 1)
                 elif abs(px - (49 + 2*y)) < 7 or abs(px - (77 - y)) < 5:
@@ -29,7 +38,7 @@ def earth(sg, pm4):
                 result.append(0x80 | color << 4 | left | right)
             else:
                 result.append(sum((ink or 0) << (6 - 2*i) for i, ink in enumerate(colors)))
-    return result
+    return result.translate(ALTERNATE_BYTE) if alternate_palette else result
 
 
 def shield(sg, pm4, phase):
@@ -109,9 +118,10 @@ orbital_sprite_overlay:
 
 
 def main():
-    mode, assembler, bitmap, repeat = sys.argv[1:]
+    mode, assembler, bitmap, repeat, *palette = sys.argv[1:]
+    alternate = palette == ["--alternate-palette"]
     sg, pm4 = mode.startswith('sg24'), mode == 'pmode4'
-    Path(bitmap).write_bytes(earth(sg, pm4))
+    Path(bitmap).write_bytes(earth(sg, pm4, alternate_palette=alternate))
     with Path(assembler).open('a') as out:
         out.writelines(overlap(sg, int(repeat)))
         for phase in range(2 if sg else 4):

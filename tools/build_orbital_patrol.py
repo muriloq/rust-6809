@@ -92,6 +92,8 @@ def main():
     parser.add_argument('--sprite-backend',choices=['specialized','generic'],default='specialized')
     parser.add_argument('--benchmark-blitter',action='store_true',help='include a distinct render-end marker for paired A/B timing')
     parser.add_argument('--mode',choices=MODES,default='pmode3')
+    parser.add_argument('--alternate-palette', action='store_true',
+                        help='use the PMODE 3 alternate palette with a buff background')
     music = parser.add_mutually_exclusive_group()
     music.add_argument('--triangle-music', dest='music', action='store_const', const='triangle-music',
                        help='play the four string voices with triangle waves (default)')
@@ -107,8 +109,12 @@ def main():
     parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
+    if args.alternate_palette and args.mode != 'pmode3':
+        parser.error('--alternate-palette requires PMODE 3')
     if args.sprite_backend=="generic" and args.mode not in ("pmode3","pmode4"):parser.error("generic blitter comparison supports PMODE 3/4")
     default = ROOT/'build'/('orbital-patrol' if args.mode=='pmode3' else 'orbital-patrol-'+args.mode)
+    if args.alternate_palette:
+        default = ROOT/'build/orbital-patrol-pmode3-buff'
     out = (args.output or default).resolve()
     out.mkdir(parents=True,exist_ok=False)
 
@@ -127,6 +133,8 @@ def main():
             mode_feature = {'sg24':'sg24-double','sg24-native':'sg24','sg24-orig':'sg24'}.get(args.mode,args.mode)
             if args.mode != 'pmode3':
                 command += ['--features',mode_feature]
+            if args.alternate_palette:
+                command += ['--features', 'pmode3-alternate-palette']
             if args.music:
                 command += ['--features',args.music]
             if args.test_medals:
@@ -161,7 +169,7 @@ def main():
     artifact.write_bytes(disk)
     width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
     row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
-    manifest = dict(disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,sprite_backend=args.sprite_backend,blitter_ab=args.benchmark_blitter,
+    manifest = dict(pmode3_alternate_palette=args.alternate_palette,disk_sha256=hashlib.sha256(disk).hexdigest(),mode=args.mode,sprite_backend=args.sprite_backend,blitter_ab=args.benchmark_blitter,
                     panic_locations=not args.benchmark_blitter,triangle_music=args.music=='triangle-music',
                     wavetable_music=args.music=='wavetable-music',square_music=args.music=='square-music',
                     music_voices=4 if args.music else 3, wobble_opening=args.wobble_opening,

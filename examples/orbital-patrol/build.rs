@@ -18,8 +18,10 @@ fn main() {
     let mode = if sg24 { "sg24-orig" } else if env::var_os("CARGO_FEATURE_PMODE4").is_some() {
         "pmode4"
     } else { "pmode3" };
+    let alternate = mode == "pmode3" && env::var_os("CARGO_FEATURE_PMODE3_ALTERNATE_PALETTE").is_some();
+    let palette_args = if alternate { &["--alternate-palette"][..] } else { &[] };
     assert!(Command::new("python3").current_dir(&repo)
-        .arg("tools/pack_orbital_art.py").arg(mode).arg(out.join("art.bin"))
+        .arg("tools/pack_orbital_art.py").arg(mode).arg(out.join("art.bin")).args(palette_args)
         .status().unwrap().success());
     let repeat = if !sg24 || env::var_os("CARGO_FEATURE_SG24_DOUBLE").is_some() { 2 }
         else if env::var_os("CARGO_FEATURE_SG24_TRIPLE").is_some() { 3 }
@@ -34,7 +36,7 @@ fn main() {
     assert!(Command::new("python3").current_dir(&repo).args(["-c",&script])
         .arg(&source).status().unwrap().success());
     assert!(Command::new("python3").current_dir(&repo)
-        .arg("tools/pack_orbital_hud.py").arg(mode).arg(&source).arg(out.join("earth.bin")).arg(repeat.to_string())
+        .arg("tools/pack_orbital_hud.py").arg(mode).arg(&source).arg(out.join("earth.bin")).arg(repeat.to_string()).args(palette_args)
         .status().unwrap().success());
     assert!(Command::new(repo.join("tools/mc6809-decb-clang")).args(["-mcpu=mc6809","-c"])
         .arg(source).arg("-o").arg(&object).status().unwrap().success());
@@ -61,6 +63,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../../tools/sprite_experiment_codegen.py");
     println!("cargo:rerun-if-changed=../../tools/pack_orbital_art.py");
     println!("cargo:rerun-if-changed=../../tools/pack_orbital_hud.py");
+    println!("cargo:rerun-if-changed=assets/pmode3-alternate-sprites.json");
     println!("cargo:rerun-if-changed=../sprites/generated");
     println!("cargo:rerun-if-changed=src/audio.S");
     println!("cargo:rerun-if-changed=src/drum_track.inc");

@@ -11,14 +11,17 @@ pub const MODE: Mode = Mode::Pmode3;
 
 pub const SG: bool = cfg!(feature = "sg24");
 pub const ARTIFACT: bool = cfg!(feature = "pmode4");
+const ALTERNATE_PMODE3: bool = !SG && !ARTIFACT && cfg!(feature = "pmode3-alternate-palette");
 pub const CONFIG: DisplayConfig = DisplayConfig {
-    color_set: if ARTIFACT { ColorSet::Alternate } else { ColorSet::Primary },
+    color_set: if ARTIFACT || ALTERNATE_PMODE3 { ColorSet::Alternate } else { ColorSet::Primary },
 };
 pub const BACKGROUND: u8 = if SG { 0x80 } else { 0 };
 
 pub const fn bitmap_ink(index: u8) -> u8 {
     // Use white for yellow and orange for red on the composite palette.
-    if ARTIFACT { [0, 3, 2, 1][index as usize] } else { index }
+    if ARTIFACT { [0, 3, 2, 1][index as usize] }
+    else if ALTERNATE_PMODE3 { [0, 2, 1, 3][index as usize] }
+    else { index }
 }
 
 pub fn occupied(byte: u8, x: u8) -> bool {

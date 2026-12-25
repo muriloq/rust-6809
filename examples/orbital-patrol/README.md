@@ -12,6 +12,15 @@ The [PMODE 3/4 sprite blitter A/B report](BLITTER-BENCHMARKS.md) compares the
 current specialized assembly renderer with the generic inline-assembly bitmap
 API, including full-game timing and byte-exact framebuffer checks.
 
+Build the alternate PMODE 3 palette with
+`python3 tools/build_orbital_patrol.py --mode pmode3 --alternate-palette`.
+The sky and hardware border are buff. The alternate build uses dedicated
+[cyan, magenta, and orange sprite poses](assets/pmode3-alternate-sprites.json).
+Each color identifies the same part as it moves, such as the dragon’s cyan
+wings, orange body, and magenta horns and tail.
+Preview these sprites with
+`python3 tools/build_orbital_sprite_gallery.py --modes pmode3 --alternate-palette --output build/orbital-alt-sprites.html`.
+
 The original cover, route drawing, sprite sheets and MIDI files are in
 [assets/](assets/).
 
