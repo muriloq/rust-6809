@@ -16,7 +16,7 @@ from pathlib import Path
 from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT/'examples/sprites/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid'
+SOURCE = ROOT/'examples/brickstorm/assets/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid'
 OUTPUT = ROOT/'examples/brickstorm/generated/opening-music.bin'
 PCM_SOURCE = ROOT/'examples/orbital-patrol/generated/mars-pcm.bin'
 FIELD_HZ = Fraction(14_318_180, 16 * 14_934)

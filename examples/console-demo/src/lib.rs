@@ -219,8 +219,8 @@ static SAMPLES:[(&[u8],Style);7]=[
  (b"Inverso e tracejado: ABC abc \xc7\xe7",attrs(12)),
 ];
 static LINES:[TextLine<'static>;2]=[
- TextLine::new("Esta é uma linha longa, preservada inteira: use as setas para percorrer o texto e W para reorganizar as palavras. Nenhuma parte escondida é descartada quando mudamos a janela.",Style::DEFAULT),
- TextLine::new("À noite, vovô Kowalsky vê o ímã cair perto dos botões do pinguim queixoso, põe açúcar, água e chá de tâmaras, e dá um pé de alface ao jabuti feliz.",Style::DEFAULT),
+ TextLine::new(include_str!("../assets/demo-line-1.txt"),Style::DEFAULT),
+ TextLine::new(include_str!("../assets/demo-line-2.txt"),Style::DEFAULT),
 ];
 
 fn draw_samples(display:&mut impl Display,top:core::ops::Range<u16>,bottom:core::ops::Range<u16>,wrap:bool)->Result<()>{

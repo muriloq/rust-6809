@@ -33,8 +33,8 @@ Frames are checked in under `generated/`; the CoCo build needs no image tools.
 Regenerate both scenes with `.tools/venv/bin/python tools/convert_sprites.py`
 (Pillow). The dragon uses `dragon-1.webp` through `dragon-3.webp` or a
 three-frame animated `dragon.webp`. Dragon alpha is preserved through one shared
-crop and nearest-neighbour sampling to 32 x 32. The spider and wasp sheets live
-beside the dragon and Invaders sources. PNG and WebP sheets use fixed interiors
+crop and nearest-neighbour sampling to 32 x 32. The dragon, spider, wasp and Invaders originals live in
+[Orbital Patrol’s assets](../orbital-patrol/assets/). PNG and WebP sheets use fixed interiors
 and cell-centre samples, black transparent, four 16 x 16 frames each.
 `generated/preview.png` shows original samples, PMODE 3, PMODE 4, and SG24.
 SG24 minimizes total squared RGB error over the two source colors; ties choose

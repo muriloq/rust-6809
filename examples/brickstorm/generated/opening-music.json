@@ -2,7 +2,7 @@
   "source": "examples/brickstorm/assets/sunrise-pattern.json",
   "source_type": "complete local MIDI with user tracker instruments",
   "source_sha256": "f9683ef8dcf4788a9d8420fc860b2a4440a4863b3b95a6399222bbe5791b9b54",
-  "midi_source": "examples/sprites/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid",
+  "midi_source": "examples/brickstorm/assets/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid",
   "midi_sha256": "27eed2231aebd63390936ae809c65b38f7ba2fa74187a75adb67f437da09678b",
   "midi_division": 384,
   "midi_end_tick": 26940,

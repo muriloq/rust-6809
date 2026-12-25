@@ -62,7 +62,7 @@ def sample(trace):
 
 def main():
     p = argparse.ArgumentParser(__doc__)
-    p.add_argument('--source', type=Path, default=ROOT/'examples/sprites/entry_paths_grid.png')
+    p.add_argument('--source', type=Path, default=ROOT/'examples/orbital-patrol/assets/entry_paths_grid.png')
     p.add_argument('--output', type=Path, default=DEMO)
     args = p.parse_args()
     image = Image.open(args.source).convert('RGB')

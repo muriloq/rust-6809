@@ -32,7 +32,7 @@ For a banked DECB graphics application, `cargo_std.py --console-buffer` reserves
 PMODE video/UI memory below `$3800`, selects direct page `$3F` and places code at
 `$4000`. The generated BASIC launcher reserves those pages before loading.
 Applications must keep their stack separate from video/UI buffers; the working
-PMODE 4/40 example is [Tiny Adventure](../ports/tiny-adventure/README.md).
+PMODE 4/40 example is [Tiny Adventure](../examples/goblin/README.md).
 
 `build_std.py --minimal-panic` creates an optional smaller sysroot whose panic
 handler exits with status 101 without formatting the panic or invoking hooks.

@@ -1,7 +1,7 @@
 # Goblin music and narration
 
 Goblin uses the CoCo DAC to play Edvard Grieg's *In the Hall of the Mountain
-King* from the supplied MIDI in `tiny_adventure/assets/originals`. The
+King* from the supplied MIDI in `examples/goblin/assets/originals`. The
 EBDT MIDI parser supplies pitches. The builder selects up to three
 simultaneous voices and renders them with a bowed-string wavetable.
 The adapted CoCo driver by Murilo Saraiva de Queiroz is distributed under

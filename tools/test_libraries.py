@@ -40,11 +40,11 @@ def main():
  viewers=[]
  for columns in [32,40,42,51]:
   folder=out/('viewer'+str(columns));features='pmode4'if columns==32 else'columns'+str(columns)
-  if not run('build-viewer'+str(columns),[py,'tools/cargo_coco.py','--manifest-path','examples/console/Cargo.toml','--target','decb','--release','--console-buffer','--features',features,'--output',folder/'package']):return 1
+  if not run('build-viewer'+str(columns),[py,'tools/cargo_coco.py','--manifest-path','examples/console-demo/Cargo.toml','--target','decb','--release','--console-buffer','--features',features,'--output',folder/'package']):return 1
   if not run('viewer'+str(columns),[py,'tools/test_console_example.py','--package',folder/'package','--output',folder/'execution','--columns',columns,'--bitmap','--check-text']):return 1
   viewers.append(folder/'execution')
  package=out/'viewer-os9/package'
- if not run('build-viewer-os9',[py,'tools/cargo_coco.py','--manifest-path','examples/console/Cargo.toml','--target','os9','--release','--features','columns42,os9-level2','--output',package]):return 1
+ if not run('build-viewer-os9',[py,'tools/cargo_coco.py','--manifest-path','examples/console-demo/Cargo.toml','--target','os9','--release','--features','columns42,os9-level2','--output',package]):return 1
  if not run('viewer-os9',[py,'tools/test_console_os9_example.py','--package',package,'--output',out/'viewer-os9/execution','--os9-boot',boot]):return 1
  if not run('viewer-os9-errors',[py,'tools/test_console_os9_example.py','--package',package,'--output',out/'viewer-os9/errors','--os9-boot',boot,'--bridge-errors-only']):return 1
  if not run('stack-emulator',[py,'tools/setup_stack_profiler.py']):return 1

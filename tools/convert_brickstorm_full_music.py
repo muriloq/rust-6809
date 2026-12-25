@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from runpy import run_path
 from convert_brickstorm_tracker import ROOT,SOURCE,FIELD_HZ,envelope,pcm_sample
-MIDI=ROOT/'examples/sprites/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid'
+MIDI=ROOT/'examples/brickstorm/assets/Movie_Themes_-_2001_-_Also_Sprach_Zarathustra_Richard_Strauss.mid'
 OUTPUT=ROOT/'examples/brickstorm/generated/opening-music.bin'
 SAMPLES_PER_FIELD=Fraction(97,2)
 SAMPLE_HZ=FIELD_HZ*SAMPLES_PER_FIELD

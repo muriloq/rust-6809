@@ -28,7 +28,7 @@ Insert** for `brstorm.dsk`, then type `RUN "BRSTORM"`. Loading takes about
 The browser check verifies that insertion alone keeps the CoCo timer running
 and that `DIR` works before starting the game; online results are saved separately.
 
-The opening uses the complete supplied `examples/sprites/brickstorm.webp`
+The opening uses the complete supplied `examples/brickstorm/assets/brickstorm.webp`
 in full-frame Wobblemode. The 193-row bitmap loads at `$0FE0`; a small separate
 kernel at `$2800` alternates HS delays of 68 and 71, displaying rows 0–191 and
 1–192 in successive NTSC fields. It runs after the game payload is staged and

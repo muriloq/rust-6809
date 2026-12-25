@@ -26,7 +26,7 @@ class Assets(unittest.TestCase):
   im.putpixel((1,0),(0,0,0,0));data,_,_=encode(im,'sg24');self.assertEqual(data,b'\xba')
  def test_invader_sheet_matches_packed_assets(self):
   root=ROOT/'examples/sprites'
-  frames=invader_sheet(root/'invaders.webp')
+  frames=invader_sheet(ROOT/'examples/orbital-patrol/assets/invaders.webp')
   self.assertEqual([name for name,_ in frames],[f'{name}-{pose}' for name in INVADERS for pose in range(1,5)])
   packed=root/'generated/invaders'
   palettes=json.loads((packed/'frames.json').read_text())['first_frame_inks']

@@ -813,12 +813,12 @@ python3 tools/cargo_coco.py --manifest-path examples/all-ram/Cargo.toml --target
 
 ## Viewer com panning
 
-[Programa](../../examples/console/src/lib.rs) e [manifesto](../../examples/console/Cargo.toml). Use as quatro setas ou H/J/K/L para mover a janela, W para quebra de palavras, C para cores, S para fonte e Q para sair. A janela centralizada usa moldura fixa, texto retido sem cópia, cache e kernel de glifos 6809. Oferece VDG, PMODE 2/3/4 e SG8/12/24. Fontes 3×5 são maiúsculas; somente 5×7 permite minúsculas e negrito. Sublinhado contínuo e tracejado são distintos. Veja [o guia do demo](../../examples/console/README.md).
+[Programa](../../examples/console-demo/src/lib.rs) e [manifesto](../../examples/console-demo/Cargo.toml). Use as quatro setas ou H/J/K/L para mover a janela, W para quebra de palavras, C para cores, S para fonte e Q para sair. A janela centralizada usa moldura fixa, texto retido sem cópia, cache e kernel de glifos 6809. Oferece VDG, PMODE 2/3/4 e SG8/12/24. Fontes 3×5 são maiúsculas; somente 5×7 permite minúsculas e negrito. Sublinhado contínuo e tracejado são distintos. Veja [o guia do demo](../../examples/console-demo/README.md).
 
 ```sh
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --output build/viewer-native32
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features pmode4 --output build/viewer32
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns40 --output build/viewer40
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns51 --output build/viewer51
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --output build/viewer-native32
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --features pmode4 --output build/viewer32
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --features columns40 --output build/viewer40
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --features columns51 --output build/viewer51
 ```

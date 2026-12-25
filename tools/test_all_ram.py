@@ -8,7 +8,7 @@ from ebdt_disk import read_files
 from hdbdos import firmware,ide_image,extract_volume
 from std_disk_gate import prepare,release
 
-CASES={'io':'examples/runtime-io/Cargo.toml','swap':'examples/all-ram/Cargo.toml','swap6':'examples/all-ram/Cargo.toml','swap-large':'examples/all-ram/Cargo.toml','console':'examples/console/Cargo.toml'}
+CASES={'io':'examples/runtime-io/Cargo.toml','swap':'examples/all-ram/Cargo.toml','swap6':'examples/all-ram/Cargo.toml','swap-large':'examples/all-ram/Cargo.toml','console':'examples/console-demo/Cargo.toml'}
 def execute(package,folder,storage,rom,case):
     disk=folder/'test.dsk';disk.write_bytes(prepare((package/'test.dsk').read_bytes()))
     media=disk;options={}

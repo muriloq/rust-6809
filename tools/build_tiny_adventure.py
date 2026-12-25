@@ -92,8 +92,8 @@ def narration(source,ffmpeg,out,port,wide=False):
  return loadm(player,0x3400),dict(source=source.name,sha256=sha(source),samples=len(samples),sample_rate=rate,
                                  caption=OPENING_CAPTION,codec='pcm4-silence-rle' if wide else 'pcm4')
 
-ASSETS = ROOT / "tiny_adventure/assets"
-PORT = ROOT / "ports/tiny-adventure"
+ASSETS = ROOT / "examples/goblin/assets"
+PORT = ROOT / "examples/goblin"
 AUDIO_ASM = ROOT / "crates/coco-runtime/asm/audio"
 DRIVER_SOURCES = {
     "wobble_console.S": ROOT / "crates/coco-video/asm/wobble_console.S",
@@ -147,7 +147,7 @@ def prepare_pictures(directory, entries):
 
 
 def load_story(source):
-    data = (source / "story.csv").read_bytes(), (PORT / "story.pt-BR.csv").read_bytes()
+    data = (source / "story.csv").read_bytes(), (ASSETS / "story.pt-BR.csv").read_bytes()
     english, portuguese = (
         list(csv.reader(io.StringIO(locale.decode("utf-8"), newline=""), delimiter=";"))
         for locale in data
@@ -169,7 +169,8 @@ def write_scanline_wav(path, samples, rate=round(SCANLINE_HZ)):
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "tiny_adventure")
+    parser.add_argument("--source", type=Path, default=ASSETS,
+                        help="Directory containing the English story.csv")
     parser.add_argument("--wobble-assets", type=Path, default=ASSETS)
     parser.add_argument("--ebdt-music", type=Path, default=ROOT.parent / "ebdt",
                         help="EBDT checkout containing the CoCo MIDI parser")

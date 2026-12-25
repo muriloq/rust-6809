@@ -8,7 +8,7 @@ from pathlib import Path
 from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[1]
-MIDI = ROOT / 'examples/sprites/mars-the-bringer-of-war-gustav-holst-mars.mid'
+MIDI = ROOT / 'examples/orbital-patrol/assets/mars-the-bringer-of-war-gustav-holst-mars.mid'
 OUTPUT = ROOT / 'examples/orbital-patrol/generated/mars-triangles.bin'
 # Violin I, Violin II and viola.
 PARTS = ((0, 1, 2), (3, 4, 5), (6, 7, 8))

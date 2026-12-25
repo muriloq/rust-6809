@@ -63,7 +63,7 @@ Select `KeyEncoding::ColorBasic`, `Os9` or `Ansi`. Native arrows are normalized;
 
 `FirmwareInput` retains one lookahead byte for readiness. `Os9Input` requires an exclusive SCF path, uses `SS.Ready` and raw reads, and restores options on close. `ReaderInput` supports blocking file/pipe input; it does not invent nonblocking readiness for them.
 
-See the [complete viewer](../../examples/console/src/lib.rs), [native text](../../examples/console-native/src/lib.rs) and [editable font](../../examples/console-fonts/src/lib.rs) programs.
+See the [complete viewer](../../examples/console-demo/src/lib.rs), [native text](../../examples/console-native/src/lib.rs) and [editable font](../../examples/console-fonts/src/lib.rs) programs.
 
 ## Bitmap text, pt-BR and 42 columns
 
@@ -76,7 +76,7 @@ terminal.write_str("ação \x1b[1mNEGRITO áéíóú\x1b[22m \x1b[4msublinhado �
 terminal.write_str("\x1b[1;4mNegrito e sublinhado\x1b[0m")?;
 ```
 
-The same attributes are available through `Style::set_bold` and `Style::set_underline` for direct `draw_cell` calls. Set SGR 22/24 to disable only the corresponding attribute; SGR 0 resets the style. See the [complete viewer](../../examples/console/src/lib.rs) and [font preview](../assets/ptbr-font-5x8.png).
+The same attributes are available through `Style::set_bold` and `Style::set_underline` for direct `draw_cell` calls. Set SGR 22/24 to disable only the corresponding attribute; SGR 0 resets the style. See the [complete viewer](../../examples/console-demo/src/lib.rs) and [font preview](../assets/ptbr-font-5x8.png).
 
 The 21-column bitmap preset centers its grid horizontally, including SG4.
 It supports the same drawing, copy and cursor operations as the other widths.
@@ -100,8 +100,8 @@ Initialize rows with `LineState::EMPTY`. After filling the display with
 `Cell::BLANK`, `reset_cache_after_clear` lets the first draw skip empty margins.
 `draw` reports the number of changed cells; unchanged glyphs and effective
 styles generate no draw calls. Source lengths and reflow counts are cached.
-The complete [console example](../../examples/console/src/lib.rs) demonstrates
-these APIs and the [demo guide](../../examples/console/README.md) lists layouts.
+The complete [console example](../../examples/console-demo/src/lib.rs) demonstrates
+these APIs and the [demo guide](../../examples/console-demo/README.md) lists layouts.
 
 `display::RasterRenderer<M,B>` supplies native-pixel window framing and a fast
 6809 glyph path for these document views. It chooses integer scaling for square
@@ -176,4 +176,4 @@ need to repeat the 5×7 capability policy. Shared `ConsoleMetrics` and
 rows. Native VDG rendering transliterates Portuguese to hardware uppercase.
 With `compiled-fonts`, `with_compiled_fonts(regular, bold)` adds optional native
 PMODE 4/40 glyph routines, preserving attributes and falling back for missing
-glyphs. See the [compiled example](../../examples/console/README.md).
+glyphs. See the [compiled example](../../examples/console-demo/README.md).

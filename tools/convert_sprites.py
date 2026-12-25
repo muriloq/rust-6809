@@ -87,7 +87,7 @@ def dragon_frames(assets):
  return frames
 
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--assets',type=Path,default=ROOT/'examples/sprites');p.add_argument('--sheets',type=Path);p.add_argument('--output',type=Path,default=ROOT/'examples/sprites/generated');p.add_argument('--invaders',action='store_true',help='regenerate only the Invaders assets');a=p.parse_args()
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--assets',type=Path,default=ROOT/'examples/orbital-patrol/assets');p.add_argument('--sheets',type=Path);p.add_argument('--output',type=Path,default=ROOT/'examples/sprites/generated');p.add_argument('--invaders',action='store_true',help='regenerate only the Invaders assets');a=p.parse_args()
  if a.invaders:
   emit_invaders(a.assets,a.output)
   return

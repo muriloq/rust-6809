@@ -71,7 +71,7 @@ def main():
     a, b = [path.resolve() for path in (args.baseline, args.candidate)]
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    assets = ROOT / "tiny_adventure/assets"
+    assets = ROOT / "examples/goblin/assets"
     disks = [(folder / "goblin.dsk").read_bytes() for folder in (a, b)]
     files_a, files_b = map(read_files, disks)
     if files_a.keys() != files_b.keys():

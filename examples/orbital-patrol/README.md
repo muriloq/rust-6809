@@ -12,6 +12,9 @@ The [PMODE 3/4 sprite blitter A/B report](BLITTER-BENCHMARKS.md) compares the
 current specialized assembly renderer with the generic inline-assembly bitmap
 API, including full-game timing and byte-exact framebuffer checks.
 
+The original cover, route drawing, sprite sheets and MIDI files are in
+[assets/](assets/).
+
 | Mode | Video | Sprite rows per source row |
 |---|---|---:|
 | `pmode3` | 128 × 192, four colors | 2 |

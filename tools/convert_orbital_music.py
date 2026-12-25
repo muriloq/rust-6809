@@ -8,7 +8,7 @@ from random import Random
 from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[1]
-MIDI = ROOT / 'examples/sprites/mars-drumline.mid'
+MIDI = ROOT / 'examples/orbital-patrol/assets/mars-drumline.mid'
 GENERATED = ROOT / 'examples/orbital-patrol/generated'
 SCORE = GENERATED / 'mars.bin'
 PCM = GENERATED / 'mars-pcm.bin'

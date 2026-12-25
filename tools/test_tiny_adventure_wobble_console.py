@@ -61,7 +61,7 @@ def run(build: Path, assets: Path):
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--build", type=Path, default=ROOT / "build/goblin")
-    parser.add_argument("--assets", type=Path, default=ROOT / "tiny_adventure/assets")
+    parser.add_argument("--assets", type=Path, default=ROOT / "examples/goblin/assets")
     args = parser.parse_args()
     run(args.build.resolve(), args.assets.resolve())
 

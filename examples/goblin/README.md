@@ -103,6 +103,9 @@ python3 tools/test_tiny_adventure_wobble_console_xroar.py --build build/goblin \
 
 ## Release inputs
 
+The scene and title artwork, original MIDI, narration and bilingual story
+CSVs are in [assets/](assets/).
+
 The builder packs the English and Portuguese story CSVs into `SCENES.DAT`.
 It takes rows 48–191 of each scene's 256×192 DECB image and stores them in
 `WOBBLE.DAT`. The raster displays the crop over a 48-line PMODE4 footer
@@ -113,7 +116,7 @@ schedule. The `coco-console` document and PMODE4 row routines prepare the
 footer. Goblin owns the row cache and the scene/menu text. The opening title
 uses the distinct console crop
 packaged as `TITLE.DAT`. VAULT uses `SC39-WOBBLE.BIN`, sourced from
-`originals/vault-blue-tunic.png`. See the [artwork notes](../../tiny_adventure/assets/README.txt)
+`originals/vault-blue-tunic.png`. See the [artwork notes](assets/README.txt)
 and [music and narration notes](music/README.md).
 
 Older ports and experiments are available in Git history.

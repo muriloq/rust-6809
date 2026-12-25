@@ -57,7 +57,7 @@ The native case checks pixels, glyph editing, cursor, attributes and the last co
 ```sh
 python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target decb --opt 2 --results-dir build/ptbr-pixels-decb
 python3 tools/smoke.py --manifest tests/console.json --case console_ptbr_pmode4 --target os9 --os9-profile nitros9-l1 --os9-profile nitros9-l2 --opt 2 --results-dir build/ptbr-pixels-os9
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --release --console-buffer --features columns42 --output build/viewer42
 python3 tools/test_console_example.py --package build/viewer42 --output build/viewer42-check --columns 42 --bitmap --check-text
 ```
 
@@ -68,7 +68,7 @@ The test uses a private VDG-driver boot disk and runs the packaged module unchan
 The separate bridge test injects results at the `I$Write` return and checks an error with B=0, a short write and preservation of a valid error. Injection is confined to this negative test; the positive run only observes execution and supplies emulated physical key events.
 
 ```sh
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target os9 --release --features columns42,os9-level2 --output build/viewer42-os9
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target os9 --release --features columns42,os9-level2 --output build/viewer42-os9
 python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-run --os9-boot build/console-check/media/l2/boot.dsk --columns 42
 python3 tools/test_console_os9_example.py --package build/viewer42-os9 --output build/viewer42-os9-errors --os9-boot build/console-check/media/l2/boot.dsk --bridge-errors-only
 ```

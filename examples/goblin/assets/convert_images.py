@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 SOURCE = Path(__file__).resolve().parent / 'originals'
-CONVERTER = SOURCE.parents[3] / 'ebdt/CoCo/abertura/gerar_wobblemode.py'
+CONVERTER = SOURCE.parents[4] / 'ebdt/CoCo/abertura/gerar_wobblemode.py'
 parser = argparse.ArgumentParser(__doc__)
 parser.add_argument("--output", type=Path, default=SOURCE.parent)
 OUT = parser.parse_args().output.resolve()

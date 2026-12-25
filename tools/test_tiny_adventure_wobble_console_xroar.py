@@ -1106,7 +1106,7 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--build", type=Path, default=ROOT / "build/goblin")
-    parser.add_argument("--assets", type=Path, default=ROOT / "tiny_adventure/assets")
+    parser.add_argument("--assets", type=Path, default=ROOT / "examples/goblin/assets")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--language", choices=["en", "pt-BR"], default="en")
     parser.add_argument("--terminal", action="store_true", help="exercise the DROP ending instead of the successful route")

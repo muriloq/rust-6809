@@ -63,7 +63,7 @@ Escolha `KeyEncoding::ColorBasic`, `Os9` ou `Ansi`. Códigos nativos de setas s�
 
 `FirmwareInput` retém lookahead de um byte para prontidão. `Os9Input` exige caminho SCF exclusivo, usa `SS.Ready`, leitura raw e restaura opções ao fechar. `ReaderInput` permite leitura bloqueante de arquivos/pipes; não inventa prontidão não bloqueante para eles.
 
-Veja [o viewer completo](../../examples/console/src/lib.rs), [texto nativo](../../examples/console-native/src/lib.rs) e [fonte editável](../../examples/console-fonts/src/lib.rs).
+Veja [o viewer completo](../../examples/console-demo/src/lib.rs), [texto nativo](../../examples/console-native/src/lib.rs) e [fonte editável](../../examples/console-fonts/src/lib.rs).
 
 ## Texto bitmap, pt-BR e 42 colunas
 
@@ -76,7 +76,7 @@ terminal.write_str("ação \x1b[1mNEGRITO áéíóú\x1b[22m \x1b[4msublinhado �
 terminal.write_str("\x1b[1;4mNegrito e sublinhado\x1b[0m")?;
 ```
 
-Os mesmos atributos podem ser usados com `Style::set_bold` e `Style::set_underline` em chamadas diretas a `draw_cell`. SGR 22/24 desligam apenas o atributo correspondente; SGR 0 reinicia o estilo. Veja o [viewer completo](../../examples/console/src/lib.rs) e a [prévia da fonte](../assets/ptbr-font-5x8.png).
+Os mesmos atributos podem ser usados com `Style::set_bold` e `Style::set_underline` em chamadas diretas a `draw_cell`. SGR 22/24 desligam apenas o atributo correspondente; SGR 0 reinicia o estilo. Veja o [viewer completo](../../examples/console-demo/src/lib.rs) e a [prévia da fonte](../assets/ptbr-font-5x8.png).
 
 O preset bitmap de 21 colunas centraliza sua grade horizontalmente, inclusive
 no SG4. Ele oferece as mesmas operações de desenho, cópia e cursor das outras
@@ -100,8 +100,8 @@ Inicialize as linhas com `LineState::EMPTY`. Após preencher a tela com
 `Cell::BLANK`, `reset_cache_after_clear` permite ignorar margens vazias no
 primeiro desenho. `draw` retorna a quantidade de células alteradas; glifos e
 estilos efetivos iguais não geram chamadas de desenho. Comprimentos e contagem
-de linhas reorganizadas ficam em cache. Veja o [programa completo](../../examples/console/src/lib.rs)
-e os layouts no [guia do demo](../../examples/console/README.md).
+de linhas reorganizadas ficam em cache. Veja o [programa completo](../../examples/console-demo/src/lib.rs)
+e os layouts no [guia do demo](../../examples/console-demo/README.md).
 
 `display::RasterRenderer<M,B>` fornece moldura em pixels nativos e um caminho
 rápido de glifos em ASM 6809 para esses documentos. Usa escalas inteiras para
@@ -176,4 +176,4 @@ compartilham o cálculo de pontos quadrados e linhas separadas de margem e
 sublinhado. O VDG nativo translitera português para as maiúsculas do hardware.
 Com `compiled-fonts`, `with_compiled_fonts(regular, bold)` permite ASM opcional
 em PMODE 4/40, preservando atributos e usando bitmap nos glifos ausentes. Veja
-[o exemplo compilado](../../examples/console/README.md).
+[o exemplo compilado](../../examples/console-demo/README.md).

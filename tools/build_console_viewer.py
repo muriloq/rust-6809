@@ -89,7 +89,7 @@ def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def main():
  p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,default=ROOT/'build/console-viewer-expanded');p.add_argument('--jobs',type=int,default=3);p.add_argument('--reuse-build',action='store_true');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=a.reuse_build)
  def build(job):
-  index,(name,feature)=job;folder=out/name;features='paged-menu'+(','+feature if feature else'');cmd=[sys.executable,'tools/cargo_coco.py','--manifest-path','examples/console/Cargo.toml','--target','decb','--release','--all-ram','--console-menu-pages','--features',features,'--output',str(folder)]
+  index,(name,feature)=job;folder=out/name;features='paged-menu'+(','+feature if feature else'');cmd=[sys.executable,'tools/cargo_coco.py','--manifest-path','examples/console-demo/Cargo.toml','--target','decb','--release','--all-ram','--console-menu-pages','--features',features,'--output',str(folder)]
   if not(a.reuse_build and (folder/'test.bin').exists()):
    with (out/(name+'.log')).open('w')as log:subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=log,check=True)
   row=dict(mode=name,number=index+1,features=features,path=str(folder),binary_bytes=(folder/'test.bin').stat().st_size,sha256=sha(folder/'test.bin'))

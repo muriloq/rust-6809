@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--ebdt', type=Path, default=ROOT.parent/'ebdt')
-    parser.add_argument('--source', type=Path, default=ROOT/'examples/sprites/brickstorm.webp')
+    parser.add_argument('--source', type=Path, default=ROOT/'examples/brickstorm/assets/brickstorm.webp')
     parser.add_argument('--output', type=Path, default=ROOT/'examples/brickstorm/generated/opening.bin')
     parser.add_argument('--preview', type=Path)
     args = parser.parse_args()

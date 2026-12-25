@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'examples/sprites/orbital-patrol-opening.webp'
+SOURCE = ROOT / 'examples/orbital-patrol/assets/orbital-patrol-opening.webp'
 OUTPUT = ROOT / 'examples/orbital-patrol/generated/opening.bin'
 
 

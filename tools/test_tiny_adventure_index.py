@@ -32,8 +32,8 @@ class StoryIndexTests(unittest.TestCase):
         return entries
 
     def test_both_real_stories(self):
-        english = (ROOT/'tiny_adventure/story.csv').read_bytes()
-        portuguese = (ROOT/'ports/tiny-adventure/story.pt-BR.csv').read_bytes()
+        english = (ROOT/'examples/goblin/assets/story.csv').read_bytes()
+        portuguese = (ROOT/'examples/goblin/assets/story.pt-BR.csv').read_bytes()
         for data in [english, portuguese]:
             entries = self.check_blocks(data)
             self.assertEqual(len(entries), 17)

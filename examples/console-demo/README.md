@@ -5,6 +5,7 @@ The two long Portuguese sentences scroll inside a centered rectangle that
 occupies approximately one third of the active screen. The width is about
 two thirds of the screen and the height is about half, rounded to whole text
 cells. With wrap off, each original sentence stays on its own row.
+The original Portuguese text is in [assets/](assets/).
 
 | Menu | Mode / modo | S layouts | Window columns × rows / colunas × linhas da janela |
 |---|---|---|---|
@@ -207,7 +208,7 @@ inversion, Portuguese accents and the final spacing rows keep the same rules.
 Missing compiled glyphs fall back to the immutable bitmap font.
 
 ```sh
-python3 tools/cargo_coco.py --manifest-path examples/console/Cargo.toml --target decb --all-ram --console-buffer --release --features compiled40 --output build/console-compiled40
+python3 tools/cargo_coco.py --manifest-path examples/console-demo/Cargo.toml --target decb --all-ram --console-buffer --release --features compiled40 --output build/console-compiled40
 python3 tools/test_console_compiled40.py --build build/console-compiled40 --output build/console-compiled40-check --publish
 ```
 
