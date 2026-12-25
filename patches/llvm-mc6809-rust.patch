@@ -1079,7 +1079,7 @@
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -70,6 +77,12 @@
+@@ -70,6 +77,19 @@
  
  static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
  
@@ -1089,14 +1089,20 @@
 +    "mc6809-enable-bit-extract", cl::init(true), cl::Hidden,
 +    cl::desc("Shorten byte bit-extraction shifts on MC6809"));
 +
++static cl::opt<bool> EnableLeafByteSwap(
++    "mc6809-enable-leaf-byte-swap", cl::init(true), cl::Hidden,
++    cl::desc("Fold stack-staged byte swaps in simple leaf functions"));
++static cl::opt<bool> EnableLeafByteFrame(
++    "mc6809-enable-leaf-byte-frame", cl::init(true), cl::Hidden,
++    cl::desc("Remove unread private byte spill frames in simple leaf functions"));
++
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -95,6 +108,597 @@
-   bool foldMemoryRMW(MachineBasicBlock &MBB) const;
+@@ -96,10 +116,604 @@
  };
  } // namespace
-+
+ 
 +// The high one/two bits can be rotated into the low end, then masked.
 +// Incoming carry reaches only a discarded bit; outgoing carry is the same
 +// source bit as the original logical shifts. AND clears V, whereas LSR
@@ -1687,10 +1693,19 @@
 +static bool elideZeroHighLogicalTest(MachineBasicBlock &MBB);
 +static bool elideZeroLowLogicalTest(MachineBasicBlock &MBB);
 +static bool elideUnreadStaticSpillStores(MachineFunction &MF);
- 
++static bool foldLeafByteSwap(MachineFunction &MF);
++static bool elideUnreadLeafByteFrame(MachineFunction &MF);
++
  bool MC6809LateOptimization::runOnMachineFunction(MachineFunction &MF) {
    // A constant gone from between a value and its test leaves the test next
-@@ -117,12 +721,28 @@
+   // to what set the flags, so this goes first.
+-  bool Changed = elideKnownConstants(MF);
++  bool Changed = foldLeafByteSwap(MF);
++  Changed |= elideKnownConstants(MF);
+   for (MachineBasicBlock &MBB : MF) {
+     Changed |= elidePullPush(MBB);
+     // First, so that the byte test it makes can be found redundant.
+@@ -117,12 +731,29 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -1717,10 +1732,11 @@
 +    Changed |= elideAdjacentFrameReload(MBB);
 +  }
 +  Changed |= elideUnreadStaticSpillStores(MF);
++  Changed |= elideUnreadLeafByteFrame(MF);
    if (Changed)
      removeEmptyBlocks(MF);
    return Changed;
-@@ -896,6 +1516,214 @@
+@@ -896,6 +1527,214 @@
      }
    }
    return Use;
@@ -1935,10 +1951,200 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2229,168 @@
+@@ -1401,6 +2240,358 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
++}
++
++// Only a straight-line, one-byte, private compiler-spill frame is handled.
++// Never infer stack ownership from a numeric S offset alone. Reject calls,
++// escaped frame addresses, interior CFI, dynamic frames and any other use of S.
++struct ByteLeafFrame {
++  MachineInstr *Allocate, *Release;
++  int FI;
++};
++
++static std::optional<ByteLeafFrame> byteLeafFrame(MachineFunction &MF) {
++  const MachineFrameInfo &Frame = MF.getFrameInfo();
++  if (!MF.getRegInfo().tracksLiveness() || MF.size() != 1 ||
++      MF.getSubtarget<MC6809Subtarget>().has6309() || Frame.hasCalls() || Frame.isFrameAddressTaken() ||
++      Frame.hasVarSizedObjects() || Frame.hasStackMap() || Frame.hasPatchPoint() ||
++      Frame.getStackSize() != 1 ||
++      MF.getSubtarget().getFrameLowering()->hasFP(MF))
++    return std::nullopt;
++  SmallVector<MachineInstr *, 16> Body;
++  for (MachineInstr &MI : MF.front()) {
++    if (MI.isDebugInstr())
++      return std::nullopt; // do not leave a debug reference to a removed spill
++    // Entry CFA/return-address directives do not describe the local byte.
++    // Retain those, but reject any CFI inside the candidate frame.
++    if (MI.isCFIInstruction() && Body.empty())
++      continue;
++    if (MI.isCFIInstruction() || MI.isInlineAsm() || MI.isBundled() ||
++        MC6809InstrInfo::hasOrderedMemOperand(MI) || MI.isCall() || MI.isBranch())
++      return std::nullopt;
++    Body.push_back(&MI);
++  }
++  if (Body.size() < 3 || Body.back()->getOpcode() != MC6809::RTSr)
++    return std::nullopt;
++  auto IsAdjust = [](const MachineInstr &MI, int Offset) {
++    Register Base;
++    int64_t Off;
++    return MI.getOpcode() == MC6809::LEASi_o5 &&
++           MC6809InstrInfo::getIdxBaseOffset(MI, Base, Off) &&
++           Base == MC6809::SS && Off == Offset;
++  };
++  if (!IsAdjust(*Body.front(), -1) ||
++      !IsAdjust(*Body[Body.size() - 2], 1))
++    return std::nullopt;
++  int Spill = -1;
++  for (int FI = 0; FI < Frame.getObjectIndexEnd(); ++FI) {
++    if (Frame.isDeadObjectIndex(FI))
++      continue;
++    if (Spill != -1 || !Frame.isSpillSlotObjectIndex(FI) ||
++        Frame.getStackID(FI) != TargetStackID::Default ||
++        Frame.getObjectSize(FI) != 1 || Frame.getObjectOffset(FI) != -1)
++      return std::nullopt;
++    Spill = FI;
++  }
++  if (Spill < 0)
++    return std::nullopt;
++  return ByteLeafFrame{Body.front(), Body[Body.size() - 2], Spill};
++}
++
++static bool byteStackAccess(const MachineInstr &MI, bool Store) {
++  auto LS = MC6809InstrInfo::getIdxLoadStore(MI.getOpcode());
++  Register Base;
++  int64_t Offset;
++  return LS && LS->IsStore == Store &&
++         (Store ? LS->Value == MC6809::AB
++                : (LS->Value == MC6809::AA || LS->Value == MC6809::AB)) &&
++         MC6809InstrInfo::getIdxBaseOffset(MI, Base, Offset) &&
++         Base == MC6809::SS && Offset == 0 &&
++         !MC6809InstrInfo::hasOrderedMemOperand(MI);
++}
++
++static bool privateByteSpillStore(const MachineInstr &MI,
++                                  const MachineFrameInfo &Frame, int FI) {
++  if (!byteStackAccess(MI, true) || MI.memoperands().size() != 1 ||
++      MC6809ValueTracker::spillSlotOf(MI, Frame) != FI)
++    return false;
++  const MachineMemOperand *MMO = *MI.memoperands_begin();
++  return MMO->isStore() && !MMO->isLoad() && MMO->getOffset() == 0 &&
++         MMO->getSize() == LocationSize::precise(1);
++}
++
++// The post-RA byte swap sometimes stages the low byte through a spill:
++// STX rs; LDB rs.lo; STB ,S; LDB rs.hi; LDA ,S. Keep the DP store (its
++// contents may be live), but replace the four loads/stores with TFR X,D;
++// EXG A,B. A/B match exactly; N/Z/V must be dead. C/H are unchanged.
++static bool foldLeafByteSwap(MachineFunction &MF) {
++  if (!EnableLeafByteSwap)
++    return false;
++  auto Frame = byteLeafFrame(MF);
++  if (!Frame)
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  MachineBasicBlock &MBB = MF.front();
++  for (auto It = std::next(Frame->Allocate->getIterator());
++       It != Frame->Release->getIterator(); ++It) {
++    MachineInstr &Store = *It;
++    if (Store.getOpcode() != MC6809::STXd ||
++        Store.getNumExplicitOperands() != 1 ||
++        !Store.getOperand(0).isReg() ||
++        !MC6809::Imag16RegClass.contains(Store.getOperand(0).getReg()) ||
++        MC6809InstrInfo::hasOrderedMemOperand(Store))
++      continue;
++    SmallVector<MachineInstr *, 4> Seq;
++    auto Next = std::next(It);
++    for (unsigned I = 0; I < 4 && Next != MBB.end(); ++I, ++Next)
++      Seq.push_back(&*Next);
++    if (Seq.size() != 4 || Seq[0]->getOpcode() != MC6809::LDBd ||
++        Seq[2]->getOpcode() != MC6809::LDBd ||
++        !privateByteSpillStore(*Seq[1], MF.getFrameInfo(), Frame->FI) ||
++        !byteStackAccess(*Seq[3], false) ||
++        MC6809InstrInfo::getIdxLoadStore(Seq[3]->getOpcode())->Value != MC6809::AA)
++      continue;
++    Register Slot = Store.getOperand(0).getReg();
++    if (Seq[0]->getNumExplicitOperands() != 1 ||
++        Seq[2]->getNumExplicitOperands() != 1 ||
++        !Seq[0]->getOperand(0).isReg() || !Seq[2]->getOperand(0).isReg() ||
++        Seq[0]->getOperand(0).getReg() != TRI.getSubReg(Slot, MC6809::sub_lo_byte) ||
++        Seq[2]->getOperand(0).getReg() != TRI.getSubReg(Slot, MC6809::sub_hi_byte) ||
++        MC6809InstrInfo::hasOrderedMemOperand(*Seq[0]) ||
++        MC6809InstrInfo::hasOrderedMemOperand(*Seq[2]) ||
++        !flagDeadAfter(MBB, *Seq[3], MC6809::N, TRI) ||
++        !flagDeadAfter(MBB, *Seq[3], MC6809::Z, TRI) ||
++        !flagDeadAfter(MBB, *Seq[3], MC6809::V, TRI))
++      continue;
++    // There must be no other stack observer or stack-pointer use. This also
++    // rejects address-taking, postincrement, wider and provenance-lost reads.
++    bool Private = true;
++    for (MachineInstr &MI : MBB) {
++      if (&MI == Frame->Allocate || &MI == Frame->Release ||
++          MI.getOpcode() == MC6809::RTSr || &MI == Seq[1] || &MI == Seq[3])
++        continue;
++      if (MI.readsRegister(MC6809::SS, &TRI) ||
++          MI.modifiesRegister(MC6809::SS, &TRI))
++        Private = false;
++    }
++    if (!Private)
++      continue;
++    MC6809ValueTracker::clearKillsToPriorDef(*Seq[0], MC6809::IX, TRI);
++    BuildMI(MBB, Seq[0], Seq[0]->getDebugLoc(), TII.get(MC6809::TFRp))
++        .addDef(MC6809::AD).addUse(MC6809::IX);
++    BuildMI(MBB, Seq[0], Seq[0]->getDebugLoc(), TII.get(MC6809::EXGp))
++        .addDef(MC6809::AA).addDef(MC6809::AB)
++        .addUse(MC6809::AA).addUse(MC6809::AB);
++    for (MachineInstr *MI : Seq)
++      MI->eraseFromParent();
++    return true;
++  }
++  return false;
++}
++
++// FinalLowering may delete the last reload after spill-opt has already run.
++// Delete only a wholly unread, compiler-owned byte spill in a simple leaf.
++// No remaining instruction may observe or change S. Thus dropping the paired
++// LEAS does not require rebasing any stack argument, load, CFI or saved register.
++static bool elideUnreadLeafByteFrame(MachineFunction &MF) {
++  if (!EnableLeafByteFrame)
++    return false;
++  auto Frame = byteLeafFrame(MF);
++  if (!Frame)
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  MachineBasicBlock &MBB = MF.front();
++  SmallVector<MachineInstr *, 4> Stores;
++  for (auto It = std::next(Frame->Allocate->getIterator());
++       It != Frame->Release->getIterator(); ++It) {
++    MachineInstr &MI = *It;
++    if (MI.isDebugInstr())
++      continue;
++    for (const MachineMemOperand *MMO : MI.memoperands()) {
++      const auto *FS = dyn_cast_or_null<FixedStackPseudoSourceValue>(MMO->getPseudoValue());
++      if (MMO->isLoad() && FS && FS->getFrameIndex() == Frame->FI)
++        return false; // includes a spill read through another physical base
++    }
++    if (MI.readsRegister(MC6809::SS, &TRI) ||
++        MI.modifiesRegister(MC6809::SS, &TRI)) {
++      if (!privateByteSpillStore(MI, MF.getFrameInfo(), Frame->FI) ||
++          !flagDeadAfter(MBB, MI, MC6809::N, TRI) ||
++          !flagDeadAfter(MBB, MI, MC6809::Z, TRI) ||
++          !flagDeadAfter(MBB, MI, MC6809::V, TRI))
++        return false;
++      Stores.push_back(&MI);
++    }
++  }
++  for (MachineInstr *MI : Stores)
++    MI->eraseFromParent();
++  Frame->Allocate->eraseFromParent();
++  Frame->Release->eraseFromParent();
++  MF.getFrameInfo().RemoveStackObject(Frame->FI);
++  MF.getFrameInfo().setStackSize(0);
++  return true;
 +}
 +
 +// Delete only byte stores to unread compiler spill slots in static memory.
@@ -6364,3 +6570,721 @@
 + %bits = or i16 %a, 300
 + store volatile i16 %bits, ptr @left_sink
 + ret i16 %bits }
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-leaf-byte-frame.mir
+@@ -0,0 +1,679 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++# CHECK-LABEL: name: ashr8
++# CHECK: TFRp
++# CHECK: SEXx
++# CHECK-LABEL: name: rot8
++# CHECK: EXGp
++---
++name: ashr8
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: rot8
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: dead_spill
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_nonspill
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: default, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_volatile
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (volatile store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_calls
++tracksRegLiveness: true
++frameInfo:
++  hasCalls: true
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_address_taken
++tracksRegLiveness: true
++frameInfo:
++  isFrameAddressTaken: true
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_dynamic
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: variable-sized, offset: -1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_frame_pointer
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: all
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_large_frame
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 2
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_live_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $n
++...
++---
++name: reject_swap_live_n
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $n
++...
++---
++name: reject_live_z
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $z
++...
++---
++name: reject_swap_live_z
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $z
++...
++---
++name: reject_live_v
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $v
++...
++---
++name: reject_swap_live_v
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $v
++...
++---
++name: reject_live_cc
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $cc
++...
++---
++name: reject_swap_live_cc
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $cc
++...
++---
++name: reject_read
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAi_o0 $ss, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_stack_address
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    $ix = TFRp $ss
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_interior_cfi
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    CFI_INSTRUCTION def_cfa_offset 3
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_wrong_swap_half
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $rs1hi
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs1hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_swap_volatile
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (volatile store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_missing_provenance
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_stackmap
++tracksRegLiveness: true
++frameInfo:
++  hasStackMap: true
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp killed $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: reject_other_base_read
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    $ad = TFRp $ix
++    $ab = TFRp killed $aa
++    STBi_o0 $ss, implicit renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDAi_o0 $ix, implicit-def $aa, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (load (s8) from %stack.0)
++    SEXx implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $aa, implicit $ab
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix
++...
++---
++name: swap_keep_c
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $c, $h
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $c
++...
++---
++name: swap_keep_h
++tracksRegLiveness: true
++frameInfo:
++  stackSize: 1
++  maxAlignment: 1
++  maxCallFrameSize: 0
++  framePointerPolicy: none
++stack:
++  - { id: 0, type: spill-slot, offset: -1, size: 1, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $c, $h
++
++    frame-setup LEASi_o5 -1, $ss, implicit-def $ss
++    STXd undef $rs0, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit killed $ix, implicit-def $rs0
++    LDBd killed $rs0lo, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    STBi_o0 $ss, implicit killed renamable $ab, implicit-def $nz, implicit-def $v, implicit-def $n, implicit-def $z :: (store (s8) into %stack.0)
++    LDBd killed $rs0hi, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $ab
++    LDAi_o0 $ss, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $aa, implicit-def $aa
++    $ix = TFRp killed $ad
++    frame-destroy LEASi_o5 1, $ss, implicit-def $ss
++    RTSr implicit killed $ix, implicit $h
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-leaf-byte-frame.ll
+@@ -0,0 +1,33 @@
++; RUN: llc -O2 -mtriple=mc6809-unknown-decb -verify-machineinstrs %s -o - | FileCheck %s
++; CHECK-LABEL: ashr8:
++; CHECK-NOT: leas
++; CHECK-NOT: stb
++; CHECK: sex
++; CHECK: rts
++; CHECK-LABEL: rot8:
++; CHECK-NOT: leas
++; CHECK-NOT: stb
++; CHECK: exg{{[ \t]+}}a,b
++; CHECK: rts
++target triple = "mc6809-unknown-decb"
++declare i16 @llvm.bswap.i16(i16)
++
++define i16 @ashr8(i16 %x) {
++  %result = ashr i16 %x, 8
++  ret i16 %result
++}
++
++define i16 @rot8(i16 %x) {
++  %result = call i16 @llvm.bswap.i16(i16 %x)
++  ret i16 %result
++}
++
++define i16 @ashr8_size(i16 %x) minsize optsize {
++  %result = ashr i16 %x, 8
++  ret i16 %result
++}
++
++define i16 @rot8_size(i16 %x) minsize optsize {
++  %result = call i16 @llvm.bswap.i16(i16 %x)
++  ret i16 %result
++}
