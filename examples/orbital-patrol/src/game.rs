@@ -34,6 +34,8 @@ pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
 pub const LAP_CYCLE: u16 = if cfg!(feature = "test-medals") { 10 } else { 100 };
 const ENEMY_SHOT_DAMAGE: u8 = 12;
 const ENEMY_SHOT_SPEED: i16 = 6;
+const ENEMY_FIRE_LIMIT: i16 = 96; // Half of the 192-row screen.
+pub const ENEMY_SHOT_HEIGHT: i16 = if SG { 4 } else { 2 };
 
 const PERFECT: u16 = 500;
 const SHOT_SPEED: i16 = 20;
@@ -75,9 +77,10 @@ struct Slot {
     kind: u8,
     health: u8,
     effect: Option<Effect>,
+    fired: bool,
 }
 impl Slot {
-    const EMPTY: Self = Self { flight: Flight::EMPTY, kind: 0, health: 0, effect: None };
+    const EMPTY: Self = Self { flight: Flight::EMPTY, kind: 0, health: 0, effect: None, fired: false };
 }
 
 #[derive(Clone, Copy)]
@@ -220,7 +223,7 @@ impl Game {
         else { return; };
         let kind = ENEMY_ORDER[usize::from(self.next_kind)];
         *slot = Slot { kind, flight: Flight::new(self.wave),
-                       health: ARMOR[usize::from(kind)], effect: None };
+                       health: ARMOR[usize::from(kind)], effect: None, fired: false };
         self.next_kind = (self.next_kind + 1) % 7;
         self.pending -= 1;
         self.active_slots += 1;
@@ -336,9 +339,10 @@ impl Game {
             bolt.x += (self.aim_x - bolt.x).clamp(-2, 2);
             bolt.y += ENEMY_SHOT_SPEED;
             let over_ship = ((bolt.x - self.ship_x) as u16) < u16::from(SHIP_WIDTH);
-            if self.shielding && over_ship && bolt.y + 4 >= SHIP_Y - SHIELD_HEIGHT {
+            let bottom = bolt.y + ENEMY_SHOT_HEIGHT - 1;
+            if self.shielding && over_ship && bottom >= SHIP_Y - SHIELD_HEIGHT {
                 self.enemy_shot = None;
-            } else if bolt.y + 4 >= SHIP_Y {
+            } else if bottom >= SHIP_Y {
                 self.enemy_shot = None;
                 if over_ship {
                     self.energy = self.energy.saturating_sub(ENEMY_SHOT_DAMAGE);
@@ -354,11 +358,16 @@ impl Game {
         let old = self.random;
         self.random = (old >> 1) ^ (0xb8 * (old & 1));
         if self.random >= self.fire_chance() { return; }
-        let Some(enemy) = self.enemies().next() else { return; };
-        let y = enemy.origin.y + i16::from(enemy.height);
-        if y + 4 < SHIP_Y {
+        for index in 0..SLOTS {
+            let slot = &self.slots[index];
+            if slot.health == 0 || slot.fired { continue; }
+            let enemy = self.enemy(slot);
+            let y = enemy.origin.y + i16::from(enemy.height);
+            if y >= ENEMY_FIRE_LIMIT { continue; }
+            self.slots[index].fired = true;
             self.enemy_shot = Some(Point { x: enemy.origin.x + i16::from(enemy.size / 2), y });
             self.aim_x = self.ship_x + i16::from(SHIP_WIDTH / 2);
+            break;
         }
     }
 
@@ -647,10 +656,44 @@ mod tests {
         game.random = 2;
         game.step_enemy_shot();
         assert!(game.enemy_shot.is_some());
-        game.enemy_shot = Some(Point { x: game.aim_x, y: SHIP_Y - 8 });
+        game.enemy_shot = Some(Point { x: game.aim_x, y: SHIP_Y - ENEMY_SHOT_SPEED - ENEMY_SHOT_HEIGHT + 1 });
         game.step_enemy_shot();
         assert_eq!(game.energy, 100 - ENEMY_SHOT_DAMAGE);
         assert!(game.enemy_shot.is_none());
+    }
+
+    #[test]
+    fn enemy_fires_once_from_above_midfield_and_a_replacement_can_fire() {
+        let mut game = Game::new();
+        game.start();
+        let height = i16::from(game.enemy(&game.slots[0]).height);
+        // For the unclipped part of a flight, muzzle Y = center Y + 24 + height/2.
+        let center_at_limit = ENEMY_FIRE_LIMIT - 24 - height / 2;
+        game.slots[0].flight.center.y = center_at_limit;
+        game.random = 2;
+        game.step_enemy_shot();
+        assert_eq!(game.enemy_shot, None);
+
+        game.slots[0].flight.center.y -= 1;
+        game.random = 2;
+        game.step_enemy_shot();
+        assert_eq!(game.enemy_shot.unwrap().y, ENEMY_FIRE_LIMIT - 1);
+        game.enemy_shot = None;
+        game.random = 2;
+        game.step_enemy_shot();
+        assert_eq!(game.enemy_shot, None);
+
+        game.admit();
+        game.random = 2;
+        game.step_enemy_shot();
+        assert!(game.enemy_shot.is_some());
+        game.enemy_shot = None;
+        game.slots[0].health = 0;
+        game.pending = 1;
+        game.admit();
+        game.random = 2;
+        game.step_enemy_shot();
+        assert!(game.enemy_shot.is_some());
     }
 
     #[test]

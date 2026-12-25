@@ -79,6 +79,9 @@ wraps and adds lap medals every ten laps.
 | Scorpion | 4 | 200 |
 | Dragon | 5 | 400 |
 
+Each enemy can fire one shot, and only while its firing point is in the upper
+half of the screen. In PMODE 3 and 4 the projectile appears as a small dot.
+
 Destroying an enemy earns points. A perfect wave adds 500 points. Surviving a
 wave restores four energy for each enemy destroyed, up to 24 per wave and
 100 total. The bonus counter and bar advance one point at a time with a

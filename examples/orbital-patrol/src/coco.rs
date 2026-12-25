@@ -8,7 +8,7 @@ use crate::{
     audio::{MenuMusic, Sound},
     blit::{self,Cache},
     effects, lettering, screen,
-    game::{Enemy, Game, Input, Point, State, HUD_Y, SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y, SHIELD_HEIGHT},
+    game::{Enemy, Game, Input, Point, State, HUD_Y, SG, ROW_REPEAT, SHIP_HEIGHT, SHIP_WIDTH, SHIP_Y, SHIELD_HEIGHT, ENEMY_SHOT_HEIGHT},
     scores::{Score, Table, mailbox},
 };
 
@@ -339,7 +339,7 @@ fn hud(memory:&mut[u8],game:&Game,changed:bool,score_changed:bool) {
 }
 
 #[inline(never)]
-fn draw_shot(memory: &mut [u8], at: Point, color: Index2) {
+fn draw_shot(memory: &mut [u8], at: Point, color: Index2, height: i16) {
     let (keep, ink) = if screen::SG {
         let half = if at.x & 2 == 0 { 10 } else { 5 };
         (15, 0x80 | (color.value() << 4) | half)
@@ -349,11 +349,11 @@ fn draw_shot(memory: &mut [u8], at: Point, color: Index2) {
     };
     let offset = at.y as usize*32+at.x as usize/4;
     // The game accepts only nonnegative playfield coordinates and keeps
-    // the whole four-row bolt above the ship.
+    // the whole projectile in the playfield.
     let page = memory.as_mut_ptr();
     unsafe {
-        for dy in [0,32,64,96] {
-            let pixel = page.add(offset+dy);
+        for dy in 0..height as usize {
+            let pixel = page.add(offset + dy * 32);
             *pixel = (*pixel & keep) | ink;
         }
     }
@@ -453,13 +453,13 @@ fn draw(memory:&mut[u8],page:&mut Page,cache:&mut Cache,game:&Game,table:Table,i
     page.previous[1] = region;
     for (bounds, shot) in page.previous[2..4].iter_mut().zip(game.shots) {
         *bounds = if let Some(at) = shot {
-            draw_shot(memory, at, BLUE);
+            draw_shot(memory, at, BLUE, 4);
             Bounds::sprite(at, 1, 4)
         } else { Bounds::default() };
     }
     page.previous[4] = if let Some(at) = game.enemy_shot {
-        draw_shot(memory, at, RED);
-        Bounds::sprite(at, 1, 4)
+        draw_shot(memory, at, RED, ENEMY_SHOT_HEIGHT);
+        Bounds::sprite(at, 1, ENEMY_SHOT_HEIGHT)
     } else { Bounds::default() };
     page.previous[5] = if game.shielding {
         let at = Point { x: ship.x, y: SHIP_Y - SHIELD_HEIGHT };
