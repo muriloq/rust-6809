@@ -550,10 +550,10 @@ def main():
             remote.write(int.from_bytes(refill[48:50], 'big'), b'\x00\x09')
         frame = game.wait(WAVE)
         if manifest['lap_cycle'] == 10:
-            assert frame[46:48] == b'\x00\x01', frame.hex()
+            assert frame[46:48] == bytes([0, 0 if manifest.get('kaiju_medals') else 1]), frame.hex()
             assert int.from_bytes(frame[27:29],'big') == 164
             medal = remote.read(front(remote),6144)
-            assert any(logical_pixel(medal,HUD_ROW*32,x, pixel_mode) for x in range(104,109))
+            assert any(logical_pixel(medal,HUD_ROW*32,x, pixel_mode) for x in range(104,109)) != manifest.get('kaiju_medals', False)
         else:
             assert int.from_bytes(frame[27:29],'big') == 3
         assert frame[24] == 1

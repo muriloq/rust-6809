@@ -119,7 +119,9 @@ laps. The warning stays on screen for about three seconds. The 48×48 dragon
 animates through three poses at the top of the playfield. It sweeps left and
 right four logical columns at a time and fires whenever its previous shot
 clears. It has 20 hit points. Defeating it awards 4,000 points times the current
-lap and restores energy to 100. An explosion fills the dragon's area, then a
+lap, restores energy to 100, and awards one K-shaped medal. Each medal reduces
+damage from regular enemy and Kaiju shots by one, from 12 to a minimum of one.
+An explosion fills the dragon's area, then a
 fanfare plays as the congratulations screen appears. The pending wave starts
 after the five-second congratulations screen.
 
@@ -128,13 +130,13 @@ curves. Each wave starts with Spider and follows the order below, cycling
 back to Spider after Dragon. Enemy sprites keep their size. With two enemies
 in flight, the oldest despawns as the next enters. Each despawn costs ten
 energy. Each new wave adds one enemy, including when the wave number wraps
-from 18 to 1. Enemies fire one aimed projectile at a time. A hit costs 12
-energy, and the chance to fire rises with the wave and lap. Holding the shield
+from 18 to 1. Enemies fire one aimed projectile at a time. Hits start at 12
+damage, and the chance to fire rises with the wave and lap. Holding the shield
 blocks enemy projectiles and costs one energy on activation and one every
 four updates. The ship explodes at zero energy. The HUD shows Earth below
-the energy bar. The first medal comes after wave 10. The lap display wraps
-to 00 after 99 and adds a medal every 100 laps. The `--test-medals` build
-wraps and adds lap medals every ten laps.
+the energy bar. The lap display wraps to 00 after 99. In SG24, the first
+medal comes after wave 10 and another is awarded every 100 laps. The
+`--test-medals` build shortens the lap display cycle to ten laps.
 
 | Enemy | Shots | Points |
 |---|---:|---:|

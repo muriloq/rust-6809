@@ -165,7 +165,7 @@ pub struct Game {
     pub score: u32,
     pub energy: u8,
     pub shielding: bool,
-    wave_medal: bool,
+    medals: u8,
     shot_delay: u8,
     #[cfg(not(feature = "sg24"))]
     ship_bank: u8,
@@ -197,7 +197,7 @@ pub struct Game {
 impl Game {
     pub const fn new() -> Self {
         Self {
-            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false, shot_delay: 0,
+            state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, medals: 0, shot_delay: 0,
             #[cfg(not(feature = "sg24"))]
             ship_bank: NEUTRAL_SHIP_POSE,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shots: [None; 2], enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
@@ -227,7 +227,9 @@ impl Game {
 
     pub fn lap_display(&self) -> u8 { (self.lap % LAP_CYCLE) as u8 }
 
-    pub fn medals(&self) -> u16 { self.lap / LAP_CYCLE + u16::from(self.wave_medal) }
+    pub fn medals(&self) -> u16 {
+        u16::from(self.medals) + if SG { self.lap / LAP_CYCLE } else { 0 }
+    }
 
     pub fn recovered(&self) -> u8 {
         self.recovery - (self.refill_target - self.energy)
@@ -274,6 +276,7 @@ impl Game {
     fn advance_boss(&mut self) {
         if self.boss_health == 0 {
             self.score = (self.score + 4000 * u32::from(self.lap)).min(999_999);
+            self.medals = self.medals.saturating_add(1);
             self.energy = 100;
             self.shots = [None; 2];
             self.enemy_shot = None;
@@ -388,7 +391,7 @@ impl Game {
         }
         self.state = State::Refill;
         self.shielding = false;
-        if self.lap == 1 && self.wave == 9 { self.wave_medal = true; }
+        if SG && self.lap == 1 && self.wave == 9 { self.medals = 1; }
         self.shots = [None; 2];
         self.enemy_shot = None;
         self.bonus = if self.hits == self.total() { PERFECT } else { 0 };
@@ -429,7 +432,8 @@ impl Game {
             } else if bottom >= SHIP_Y {
                 self.enemy_shot = None;
                 if over_ship {
-                    self.energy = self.energy.saturating_sub(ENEMY_SHOT_DAMAGE);
+                    let armor = if SG { 0 } else { self.medals.min(ENEMY_SHOT_DAMAGE - 1) };
+                    self.energy = self.energy.saturating_sub(ENEMY_SHOT_DAMAGE - armor);
                     self.sound |= HIT_SOUND;
                     if self.energy == 0 { self.explode(); }
                 }
@@ -821,6 +825,7 @@ mod tests {
         }
         game.step(Input::default(), clear);
         assert_eq!(game.boss().unwrap().health, 20);
+        assert_eq!(game.medals(), 0);
         assert_eq!(game.boss_x, PLAY_MARGIN as u8);
         let first_shot = game.enemy_shot.unwrap();
         game.step(Input::default(), clear);
@@ -845,6 +850,7 @@ mod tests {
         }
         game.advance_boss();
         assert_eq!((game.state, game.wave, game.energy), (State::BossBlast, 1, 100));
+        assert_eq!(game.medals(), 1);
         assert_eq!(game.sound, DEATH_SOUND);
         assert_eq!(game.score, score + 8000);
         for _ in 0..EFFECT_TICKS { game.step(Input::default(), clear); }
@@ -852,6 +858,7 @@ mod tests {
         assert_ne!(game.fanfare_step(), 0);
         for _ in 0..VICTORY_TICKS { game.step(Input::default(), clear); }
         assert_eq!(game.state, State::Wave);
+        assert_eq!(game.medals(), 1);
         assert_eq!(game.enemy_shot, None);
         assert_eq!(game.active_slots(), 1);
     }
@@ -925,7 +932,7 @@ mod tests {
     }
 
     #[test]
-    fn lap_counter_wraps_and_awards_a_medal_without_resetting_progress() {
+    fn lap_counter_wraps_without_resetting_progress() {
         let mut game = Game::new();
         game.lap = LAP_CYCLE - 1;
         game.wave = 17;
@@ -933,7 +940,7 @@ mod tests {
         game.finish_wave();
         for _ in 0..28 { game.step(Input::default(), |_, _, _, _| None); }
         assert_eq!(game.lap_display(), 0);
-        assert_eq!(game.medals(), 1);
+        assert_eq!(game.medals(), u16::from(SG));
         assert_eq!(game.total(), total + 1);
     }
 
@@ -958,14 +965,38 @@ mod tests {
     }
 
     #[test]
-    fn completing_tenth_wave_awards_one_medal() {
+    fn tenth_wave_medal_is_only_used_in_sg24() {
         let mut game = Game::new();
         game.wave = 9;
         game.finish_wave();
-        assert_eq!(game.medals(), 1);
+        assert_eq!(game.medals(), u16::from(SG));
         game.wave = 10;
         game.finish_wave();
-        assert_eq!(game.medals(), 1);
+        assert_eq!(game.medals(), u16::from(SG));
+    }
+
+    #[test]
+    #[cfg(not(feature = "sg24"))]
+    fn kaiju_medals_stack_against_enemy_fire_until_one_damage() {
+        let mut game = Game::new();
+        game.start();
+        for count in 0..=13 {
+            assert_eq!(game.medals(), count);
+            game.state = State::Wave;
+            game.energy = 100;
+            game.aim_x = game.ship_x;
+            game.enemy_shot = Some(Point {
+                x: game.aim_x,
+                y: SHIP_Y - ENEMY_SHOT_SPEED - ENEMY_SHOT_HEIGHT + 1,
+            });
+            game.step_enemy_shot();
+            assert_eq!(100 - u16::from(game.energy), (12u16.saturating_sub(count)).max(1));
+            game.state = State::Boss;
+            game.boss_health = 0;
+            game.advance_boss();
+        }
+        game.start();
+        assert_eq!(game.medals(), 0);
     }
 
     #[test]

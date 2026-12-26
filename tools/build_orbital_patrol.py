@@ -129,7 +129,7 @@ def main():
     parser.set_defaults(music='triangle-music')
     parser.add_argument('--wobble-opening', action=argparse.BooleanOptionalAction, default=True,
                         help='include the Wobblemode cover before the title (default)')
-    parser.add_argument('--test-medals',action='store_true',help='award medals every ten laps')
+    parser.add_argument('--test-medals',action='store_true',help='shorten the lap display cycle to ten laps for testing')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
     if args.alternate_palette and args.mode != 'pmode3':
@@ -216,7 +216,7 @@ def main():
     width = {'pmode3':128,'pmode4':256}.get(args.mode,64)
     row_repeat = {'sg24-orig':1,'sg24-native':1,'sg24-triple':3,'sg24-square':4}.get(args.mode,2)
     pmode3_art = args.mode == 'pmode3'
-    manifest = dict(kaiju=banking_ship,
+    manifest = dict(kaiju=banking_ship, kaiju_medals=banking_ship,
                     font_address=FONT_ADDRESS if banking_ship else None,
                     font_stride=7 if banking_ship else None,
                     font_glyph_count=len(packed_font) // 7 if banking_ship else None,

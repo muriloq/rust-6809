@@ -12,7 +12,8 @@ from pack_orbital_kaiju import kaiju_resource
 from pack_orbital_ship import SHIP_LIMIT
 from smoke import symbols
 from std_disk_gate import prepare, release
-from test_orbital_patrol import ROOT, REFILL, WAVE, Session, framebuffer_palette, front, game_start, key, logical_pixel
+from test_orbital_patrol import HUD_ROW, ROOT, REFILL, WAVE, Session, framebuffer_palette, front, game_start, key, logical_pixel
+from test_orbital_shield import shot_layout
 
 WARNING, BOSS, BLAST, VICTORY = 6, 7, 8, 9
 CPU_HZ = 894886
@@ -58,6 +59,7 @@ def verify(build, output):
         elapsed = delta_cycles(started, ticks(remote))
         assert 2.9 < elapsed / CPU_HZ < 3.3, elapsed
         assert boss[1] == 80 and boss[21] == 8 and boss[26] == 20 and boss[45] != 255
+        assert boss[47] == 0
         margin = 4 if mode == 'pmode4' else 0
 
         # Match the first live dragon against the exact 2× native palette pixels.
@@ -89,6 +91,14 @@ def verify(build, output):
         assert boss[0] == BLAST and boss[2] == 1, boss.hex()
         assert boss[1] == 100 and int.from_bytes(boss[12:16], 'big') == score + 8000
         assert boss[45] == 255 and boss[30] & 64
+        medals = manifest.get('kaiju_medals', False)
+        if medals:
+            assert boss[47] == 1
+            hud = remote.read(front(remote) + HUD_ROW * 32, 5 * 32)
+            for row, mask in enumerate((5, 6, 4, 6, 5)):
+                assert [logical_pixel(hud, row*32, x, pixels) for x in range(105, 108)] == [
+                    (mask >> bit) & 1 for bit in (2, 1, 0)
+                ]
         deltas = [right-left for left,right in zip(positions, positions[1:])]
         assert set(deltas) == {-4, 4}
         assert min(positions) == margin + 24 and max(positions) == 104 - margin
@@ -119,6 +129,19 @@ def verify(build, output):
         held = delta_cycles(message_started, ticks(remote)) / CPU_HZ
         assert 4.9 <= held <= 5.4 and fanfare_frames == 32, (held, fanfare_frames)
         assert remote.read(SHIP_LIMIT, len(guard)) == guard
+        if medals:
+            assert boss[47] == 1
+            (step_enemy_shot,) = [address for name, address in labels.items() if '4Game15step_enemy_shot' in name]
+            remote.until(step_enemy_shot)
+            registers = remote.registers()
+            energy, _, aim_x, projectile = shot_layout(remote, registers['x'], boss, manifest)
+            assert remote.read(projectile, 1) == b'\0'
+            x = boss[3].to_bytes(2, 'big')
+            remote.write(aim_x, x)
+            remote.write(projectile, b'\1' + x + (HUD_ROW - 32 - 7).to_bytes(2, 'big'))
+            remote.until(int.from_bytes(remote.read(registers['s'], 2), 'big'))
+            assert remote.read(energy, 1) == b'\x59', 'one medal should reduce a shot to 11 damage'
+            print(f'{mode}: after the fight, the K medal reduces a hit from 12 to 11')
         print(f'{mode}: 48×48 Kaiju, 20 HP, full-area explosion, fanfare and {held:.2f}s victory screen PASS')
 
 

@@ -38,6 +38,17 @@ def press_shield(remote,name):
     expected=bytearray([255]*8);expected[3 if name=='S'else 4]&=~(4 if name=='S'else 8)
     assert matrix==expected,(name,matrix.hex(),expected.hex())
 
+def shot_layout(remote, base, frame, manifest):
+    energy = int.from_bytes(frame[18:20], 'big')
+    current = manifest.get('kaiju_medals', False)
+    banking = manifest.get('ship_poses') == 11
+    energy_offset = 0xec + int(manifest.get('kaiju', False) and not current)
+    assert energy == base + energy_offset, ('Game layout changed', hex(energy - base))
+    ship_x = energy + (4 if current else 2 + int(banking))
+    assert remote.read(ship_x, 2) == frame[3].to_bytes(2, 'big')
+    return energy, ship_x, ship_x + 2, base + (11 if current else 12)
+
+
 def check(build,out):
     manifest=json.loads((build/'manifest.json').read_text());mode=manifest['mode']
     assert mode in ('pmode3','pmode4')
@@ -81,11 +92,7 @@ def check(build,out):
         # This separately isolates shot interception from keyboard scanning,
         # energy drain, automatic firing, enemy escapes and page rendering.
         remote.until(entries[0]);registers=remote.registers();base=registers['x']
-        energy=int.from_bytes(remote.read(0x4c12,2),'big')
-        assert energy==base+0xec+bool(manifest.get('kaiju')),('Game layout changed',hex(energy-base))
-        ship_x=energy+2+banking
-        aim_x,shot=ship_x+2,base+12
-        assert int.from_bytes(remote.read(ship_x,2),'big')==frame[3], (frame[3], remote.read(energy,12).hex())
+        energy,ship_x,aim_x,shot=shot_layout(remote,base,frame,manifest)
         assert remote.read(base,1)==b'\0'
         saved=remote.read(base,256);scratch=remote.read(0,256)
         ret=int.from_bytes(remote.read(registers['s'],2),'big');collision_cases=0

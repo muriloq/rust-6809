@@ -283,6 +283,16 @@ fn summary(memory:&mut[u8],game:&Game) {
     text(memory,None,81,&bonus,BLUE);
 }
 
+#[inline(never)]
+fn medal_glyph(memory: &mut [u8], x: u8, mut mask: u16, ink: Index2) {
+    for row in (0..5).rev() {
+        for bit in (0..3).rev() {
+            if mask & 1 != 0 { rect(memory, x + bit, HUD_Y as u8 + row, 1, 1, ink); }
+            mask >>= 1;
+        }
+    }
+}
+
 fn lap_label(memory: &mut [u8], game: &Game) {
     let lap = game.lap_display();
     let label = [b'L', b'0' + lap / 10, b'0' + lap % 10];
@@ -292,8 +302,12 @@ fn lap_label(memory: &mut [u8], game: &Game) {
     score_text(memory, Some(105), HUD_Y as u8 + 5, &label, BLUE);
     if game.medals() != 0 {
         let ink = if screen::ARTIFACT { RED } else { YELLOW };
-        rect(memory,104,HUD_Y as u8,5,2,ink);
-        rect(memory,105,HUD_Y as u8 + 2,3,2,ink);
+        if SG {
+            rect(memory,104,HUD_Y as u8,5,2,ink);
+            rect(memory,105,HUD_Y as u8 + 2,3,2,ink);
+        } else {
+            medal_glyph(memory, 105, 0o56465, ink);
+        }
         if game.medals() > 1 {
             const DIGITS: [u16; 10] = [
                 0o75557, 0o26227, 0o71747, 0o71717, 0o55711,
@@ -302,14 +316,7 @@ fn lap_label(memory: &mut [u8], game: &Game) {
             let mut count = *b"000";
             decimal(u32::from(game.medals()).min(999), &mut count);
             for (column, digit) in count.into_iter().enumerate() {
-                let mask = DIGITS[usize::from(digit - b'0')];
-                for row in 0..5 {
-                    for bit in 0..3 {
-                        if mask & (1 << ((4 - row) * 3 + 2 - bit)) != 0 {
-                            rect(memory, 111 + column as u8 * 4 + bit, HUD_Y as u8 + row, 1, 1, ink);
-                        }
-                    }
-                }
+                medal_glyph(memory, 111 + column as u8 * 4, DIGITS[usize::from(digit - b'0')], ink);
             }
         }
     }
