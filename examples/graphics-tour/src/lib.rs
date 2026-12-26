@@ -57,29 +57,37 @@ fn run()->coco_video::Result<()>{
  let mut seed=unsafe{u16::from_be_bytes([read_volatile(0x2702 as*const u8),read_volatile(0x2703 as*const u8)])};
  const COLOR_ROWS:usize=if cfg!(feature="sg24"){192}else{0};
  let mut row_colors=[0u8;COLOR_ROWS];
- let mut page=0;let quit;
+ let mut page=0;let quit;let mut recolor=true;let mut colors=(255u8,0u8);let mut color_set=false;let mut have_colors=false;
  'pages:loop{
-  let r=random(&mut seed);let colors=if INDEX>=5{
-   let base=0x80|((r&7)<<4);if r&8==0{(base|15,base)}else{(base,base|15)}
-  }else{
-   video.set_color_set(if r&8==0{ColorSet::Primary}else{ColorSet::Alternate})?;
-   if INDEX==1||INDEX==3{let fg=r&3;let bg=(fg+1+(random(&mut seed)%3))&3;(fg*85,bg*85)}else if r&1==0{(255,0)}else{(0,255)}
-  };
-  let mut row_pointer=core::ptr::null();
-  if INDEX==8&&colors.1&15==0{
-   for attribute in &mut row_colors{*attribute=0x80|((random(&mut seed)&7)<<4);}
-   row_pointer=row_colors.as_ptr();
+  if recolor{
+   loop{
+    let r=random(&mut seed);let next=if INDEX>=5{
+     let base=0x80|((r&7)<<4);if r&8==0{(base|15,base)}else{(base,base|15)}
+    }else if INDEX==1||INDEX==3{
+     let fg=r&3;let bg=(fg+1+(random(&mut seed)%3))&3;(fg*85,bg*85)
+    }else if r&1==0{(255,0)}else{(0,255)};
+    let css=INDEX<5&&r&8!=0;
+    if !have_colors||next!=colors||css!=color_set{colors=next;color_set=css;break;}
+   }
+   if INDEX<5{video.set_color_set(if color_set{ColorSet::Alternate}else{ColorSet::Primary})?;}
+   if INDEX==8&&colors.1&15==0{
+    for attribute in &mut row_colors{*attribute=0x80|((random(&mut seed)&7)<<4);}
+   }
+   have_colors=true;recolor=false;
   }
+  let row_pointer=if INDEX==8&&colors.1&15==0{row_colors.as_ptr()}else{core::ptr::null()};
   let destination=video.memory_mut()?;let runs=fonts::PAGES[page];
   let job=PaintJob{destination:destination.as_mut_ptr(),destination_len:destination.len()as u16,runs:runs.as_ptr(),runs_len:runs.len()as u16,foreground:colors.0,background:colors.1,page:page as u8,row_colors:row_pointer};
   if unsafe{demo_render_page(&job)}!=0{return Err(coco_video::Error::InvalidInput);}
-  let last=unsafe{read_volatile(0x113 as*const u8)};
   loop{
-   if let Some(key)=firmware.poll_key(){quit=key==3;break 'pages;}
-   let now=unsafe{read_volatile(0x113 as*const u8)};
-   if now.wrapping_sub(last)>=180{break;}
+   match firmware.poll_key(){
+    Some(3|27)=>{quit=true;break 'pages;}
+    Some(b' ')=>{quit=false;break 'pages;}
+    Some(13)=>{page+=1;if page==fonts::PAGES.len(){page=0;}break;}
+    Some(b'c'|b'C')=>{recolor=true;break;}
+    _=>{}
+   }
   }
-  page+=1;if page==fonts::PAGES.len(){page=0;}
  }
  video.close()?;unsafe{write_volatile(0x2700 as*mut u8,quit as u8);}Ok(())
 }

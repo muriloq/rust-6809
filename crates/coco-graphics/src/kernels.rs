@@ -8,6 +8,27 @@ use core::ptr::{read_volatile,write_volatile};
 #[cfg(target_arch="mc6809")]
 #[link(name="coco_graphics",kind="static")]
 unsafe extern "C" { fn coco_gfx_sprite(packet:*const u8); fn coco_gfx_fill(packet:*const u8); fn coco_gfx_remap(packet:*const u8); fn coco_gfx_copy(packet:*const u8); fn coco_gfx_mask_runs(packet:*const u8)->u16; }
+#[cfg(target_arch="mc6809")]
+#[link(name="coco_graphics",kind="static")]
+unsafe extern "C" { fn coco_gfx_remap_sg(packet:*const u8); fn coco_gfx_remap_sg_pairs(packet:*const u8); }
+
+pub fn remap_sg(bytes:&mut[u8],ink:u8,invert:bool){
+ let attribute=0x80|((ink&7)<<4);let flip=if invert{15}else{0};
+ #[cfg(target_arch="mc6809")]
+ {let a=(bytes.as_mut_ptr()as u16).to_be_bytes();let n=(bytes.len()as u16).to_be_bytes();unsafe{coco_gfx_remap_sg([a[0],a[1],n[0],n[1],flip,attribute].as_ptr());}}
+ #[cfg(not(target_arch="mc6809"))]
+ for byte in bytes{unsafe{let bits=(read_volatile(byte)&15)^flip;write_volatile(byte,if bits==0{128}else{attribute|bits});}}
+}
+
+pub fn remap_sg_pairs(bytes:&mut[u8],ink:u8,invert:bool){
+ let attribute=0x80|((ink&7)<<4);let flip=if invert{15}else{0};
+ let encode=|bits:u8|if bits==0{0x80}else{attribute|bits};
+ let table=[encode(flip),encode(5^flip),encode(10^flip),encode(15^flip)];
+ #[cfg(target_arch="mc6809")]
+ {let a=(bytes.as_mut_ptr()as u16).to_be_bytes();let n=(bytes.len()as u16).to_be_bytes();let t=(table.as_ptr()as u16).to_be_bytes();unsafe{coco_gfx_remap_sg_pairs([a[0],a[1],n[0],n[1],t[0],t[1]].as_ptr());}}
+ #[cfg(not(target_arch="mc6809"))]
+ for byte in bytes{unsafe{write_volatile(byte,table[(read_volatile(byte)&3)as usize]);}}
+}
 
 #[doc = "PT: Operação `fill`; argumentos e retorno seguem a assinatura, sob o contrato do tipo no guia da biblioteca.\n\nEN: Operation `fill`; arguments and return follow the signature under the type contract in the library guide."]
 pub fn fill(bytes:&mut[u8],value:u8){

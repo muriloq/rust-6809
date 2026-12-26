@@ -1,0 +1,37 @@
+{
+  "sources": [
+    {
+      "name": "another-tiny",
+      "url": "https://alasseearfalas.itch.io/another-tiny-pixel-font-mono-3x5",
+      "version": "upload 19404247, pixel-accurate original",
+      "license": "CC0-1.0",
+      "sha256": {
+        "another-tiny/LICENSE.txt": "af7fe779831fdd49234fcb8fda6a081c0fe15af450951cec40dbe237eee06661",
+        "another-tiny/original.ttf": "edfbf6b82baeeefcc98dc3f4b079c49040fd5682a16a94e4ee87e0a32122a73d"
+      }
+    },
+    {
+      "name": "tiny5-mono",
+      "url": "https://github.com/Gissio/font_Tiny5Mono",
+      "version": "736d2147c4222f9d961dd62ae8f78e7bb3479419",
+      "license": "OFL-1.1",
+      "sha256": {
+        "tiny5-mono/original.bdf": "aaaf1811c369ad342490bf9326ec5482f0d40faaa20d429365d1e303e1d79f83",
+        "tiny5-mono/OFL.txt": "b6121d1cd312735fe92b3d26202394d6eaacff23c70e7c8da444e37afea0d5d6",
+        "tiny5-mono/AUTHORS.txt": "e844010724081ce937a5e05e918f8e6a4b1781d93c4a034d07fc9d07ebf369c4"
+      }
+    },
+    {
+      "name": "udzu-3x3",
+      "url": "https://www.reddit.com/r/PixelArt/comments/ppcd19/smallest_legible_pixel_fonts/",
+      "version": "original linked reference image 89yb8c3nzun71",
+      "license": "LicenseRef-Udzu-Public-Domain",
+      "sha256": {
+        "udzu/reference.png": "1501a6e9c84a6810b6122292375db6b170b982a9d9f22c8fd6ef1c6eb46caaf4",
+        "udzu/glyphs.json": "708139ce8ed306a1abf8954334d50b3cbaa093466d266d6a22560a18bd7bf9fe",
+        "udzu/LICENSE.txt": "c2f090d2491e62c1ef1d114083b482f8d6b2cc5797648d4c363278777410097a"
+      }
+    }
+  ],
+  "converter": "fonttools 4.65.0"
+}

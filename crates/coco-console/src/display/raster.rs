@@ -75,6 +75,18 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  /// EN: Recolor every physical byte without repainting glyphs; requires a screen drawn with the current pair.
  pub fn recolor(&mut self,foreground:M::Color,background:M::Color)->Result<()>{
   let(fg,bg)=(foreground.code(),background.code());if self.closed{return Err(Error::Closed);}if fg==bg||self.foreground==self.background||M::KIND==3&&fg!=0&&bg!=0{return Err(Error::InvalidInput);}
+  if M::KIND==3{
+   let ink=coco_graphics::Ink::new((fg|bg)&7).unwrap();
+   let invert=(self.foreground==0)!=(fg==0);
+   match self.buffer.surface::<M>(){
+    Ok(mut surface)=>surface.recolor_sg(ink,invert)?,
+    Err(coco_video::Error::Graphics(coco_graphics::Error::NonCanonical))=>{
+     coco_graphics::RawSurface::new(self.buffer.memory_mut()?).recolor_sg(ink,invert);
+    }
+    Err(error)=>return Err(error.into()),
+   }
+   self.foreground=fg;self.background=bg;return Ok(());
+  }
   let mut table=[0u8;256];
   for (n,out)in table.iter_mut().enumerate(){
    *out=if M::KIND==0{if self.foreground==fg{n as u8}else{!(n as u8)}}else if M::KIND==3{let bits=(n as u8&15)^if (self.foreground==0)!=(fg==0){15}else{0};if bits==0{0x80}else{0x80|(((fg|bg)&7)<<4)|bits}}
@@ -95,7 +107,7 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
  /// PT: Moldura independente do wrap, com indicador de estado.
  /// EN: Wrap-independent border with a state indicator.
  pub fn frame(&mut self,wrap:bool)->Result<()>{
-  let g=self.geometry;let mut surface=Surface::<M>::from_bytes(self.buffer.memory_mut()?)?;let ink=M::Color::from_code(self.foreground);
+  let g=self.geometry;let mut surface=self.buffer.surface::<M>()?;let ink=M::Color::from_code(self.foreground);
   surface.outline(g.frame_x,g.frame_y,g.frame_width,g.frame_height,ink,ColorConflictPolicy::RecolorGroup)?;
   let separator=g.header_y+5*g.scale_y as u16+1;surface.span(g.frame_x,separator,g.frame_width,ink,ColorConflictPolicy::RecolorGroup)?;
   drop(surface);self.label(wrap,0)
@@ -113,7 +125,7 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let width=size.columns*g.cell_width+2;let height=size.rows*g.cell_height+2;
   let ink=M::Color::from_code(self.foreground);
   let background=M::Color::from_code(self.background);
-  let mut surface=Surface::<M>::from_bytes(self.buffer.memory_mut()?)?;
+  let mut surface=self.buffer.surface::<M>()?;
   let policy=ColorConflictPolicy::RecolorGroup;
   if solid{return Ok(surface.outline(x-1,y-1,width,height,ink,policy)?);}
   for start in (0..width).step_by(4){
@@ -182,7 +194,9 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
     masks[i]=mask;bytes[i]=((if fg!=0{PAIR[ink]}else{0})|(if bg!=0{PAIR[ink^3]}else{0}))&mask;
    }
   }
-  let stride=M::WIDTH as usize/group as usize;let memory=self.buffer.memory_mut()?;let mut at=y as usize*stride+first as usize;
+  // The SG masks change complete pixel pairs and set canonical attributes.
+  // PMODE bytes have no encoding constraints. Preserve cached validation.
+  let stride=M::WIDTH as usize/group as usize;let memory=unsafe{self.buffer.canonical_memory_mut()?};let mut at=y as usize*stride+first as usize;
   for _ in 0..repeat{
    for i in 0..count{unsafe{let p=memory.as_mut_ptr().add(at+i);let mask=masks[i];let all=if M::KIND==3{15}else{255};
     let value=if mask==all{bytes[i]}else{(read_volatile(p)&!mask)&all|bytes[i]};
@@ -228,7 +242,8 @@ impl<'f,M:VideoMode,B:VideoMemory> RasterRenderer<'f,M,B>{
   let(first,last)=if M::KIND==0{((covered>>8)as u8,covered as u8)}else if M::KIND==1{(EXPAND[(covered>>12)as usize],EXPAND[((covered>>8)&15)as usize])}else{(15,15)};
   let left=if g.cell_width>=8&&g.scale_x==1{(g.cell_width-self.font.width()as u16-1)/2}else{0};
   let rows=self.font.glyph_rows(c.glyph).unwrap_or(&[0;32]);let source=(rows.as_ptr()as u16).to_be_bytes();
-  let address=(unsafe{self.buffer.memory_mut()?.as_mut_ptr().add(y as usize*(M::WIDTH/group)as usize+x as usize/group as usize)}as u16).to_be_bytes();
+  // The glyph kernel changes complete SG pairs, retaining canonical bytes.
+  let address=(unsafe{self.buffer.canonical_memory_mut()?.as_mut_ptr().add(y as usize*(M::WIDTH/group)as usize+x as usize/group as usize)}as u16).to_be_bytes();
   let shift=if M::KIND==3{left}else{(phase+left)*if M::KIND==1{2}else{1}};
   let packet=[address[0],address[1],source[0],source[1],(M::WIDTH/group)as u8,self.font.height(),g.scale_y,count,(M::WIDTH/group)as u8-count,if M::KIND==3&&g.scale_x==3{4}else{M::KIND},shift as u8,first,if count==1{first}else{last},native(fg),native(bg),255<<(8-self.font.ink_width()),(c.style.bold()&&self.font.supports_bold())as u8,if c.style.underline(){1}else if c.style.dashed_underline(){2}else{0},(x&3)as u8,self.font.height()-self.font.ink_height()];
   unsafe{coco_gfx_glyph(packet.as_ptr());}Ok(())

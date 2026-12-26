@@ -2,6 +2,7 @@
 """Check every fill width, zero heights, framebuffer bounds and native ABI."""
 import argparse,json,os
 from pathlib import Path
+from orbital_artifact import disk_path
 from coco import CoCo
 from smoke import symbols
 from bench_measure import ticks,delta_cycles
@@ -9,7 +10,7 @@ from std_disk_gate import prepare,release
 from test_orbital_patrol import Session
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True);build=a.build.resolve();disk=out/'probe.dsk';disk.write_bytes(prepare((build/'orbital-patrol.dsk').read_bytes()));labels=symbols(build/'game/program.map');os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');rows=[]
+ p=argparse.ArgumentParser(__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True);build=a.build.resolve();disk=out/'probe.dsk';disk.write_bytes(prepare(disk_path(build).read_bytes()));labels=symbols(build/'game/program.map');os.environ['XROAR']=str(ROOT/'.tools/xroar-input/bin/xroar');rows=[]
  with CoCo(disk,out/'xroar.log','decb',pseudo_regs=True)as m:
   r=m.remote;r.sock.settimeout(90);release(r);r.until(labels['_start']);Session(r,labels,16).presented();original=r.registers();stack=0x4ce0;packet=0x4c80;sentinel=0x4c60
   for width in range(33):

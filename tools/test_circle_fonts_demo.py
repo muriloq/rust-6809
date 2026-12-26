@@ -46,8 +46,8 @@ def main():
  labels=symbols(build/'program.map')
  with CoCo(artifact,out/'xroar.log',kind,pseudo_regs=True,firmware_rom=rom)as machine:
   r=machine.remote;r.sock.settimeout(90);release(r);r.until(labels['coco_main']);entry=r.registers();app_return=int.from_bytes(r.read(entry['s'],2),'big');irq=r.read(0x10c,3)
-  r.write(0x2600,b'\xa5'*16);r.until(labels['circle_demo_draw']);before=r.registers();packet=r.read(before['x'],8)
-  assert packet[:4]==b'\x0e\x00\x18\x00'
+  r.write(0x2600,b'\xa5'*16);r.until(labels['circle_demo_draw']);before=r.registers();packet=r.read(before['x'],10)
+  assert packet[:4]==b'\x0e\x00\x18\x00' and packet[8:]==b'\0\xff'
   assert r.read(int.from_bytes(packet[4:6],'big'),int.from_bytes(packet[6:8],'big'))==bytes(scene['runs'])
   end=int.from_bytes(r.read(before['s'],2),'big');start=ticks(r);r.until(end);cycles=delta_cycles(start,ticks(r));after=r.registers()
   assert after['x']==0 and after['s']==before['s']+2 and all(after[n]==before[n]for n in ['y','u','dp'])
@@ -57,13 +57,26 @@ def main():
   (out/'frame.bin').write_bytes(image)
   r.until(labels['coco_basic_poll']);monitor(r,'input reset');end=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(end)
   assert r.read(0xe00,6144)==image,'stationary scene changed'
-  r.until(labels['coco_basic_poll']);monitor(r,'input key 65 1');r.until(app_return);returned=r.registers();monitor(r,'input reset')
+  # C changes colors in place; Space/Enter keep the four-size scene visible.
+  for ignored in [32,13]:
+   r.until(labels['coco_basic_poll']);monitor(r,f'input key {ignored} 1');keyret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(keyret);monitor(r,'input reset')
+   r.breakpoint(app_return);r.breakpoint(labels['circle_demo_draw'])
+   try:r.until(labels['coco_basic_poll'])
+   finally:r.breakpoint(app_return,False);r.breakpoint(labels['circle_demo_draw'],False)
+   assert r.read(0xe00,6144)==image
+  monitor(r,'input reset');keyret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(keyret)
+  r.until(labels['coco_basic_poll']);monitor(r,'input key 67 1');r.until(labels['circle_demo_draw']);monitor(r,'input reset')
+  color_job=r.read(r.registers()['x'],10);assert color_job[8:]==b'\xff\0'
+  colorret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(colorret)
+  assert r.read(0xe00,6144)==bytes(v^255 for v in image),'C did not recolor the scene'
+  r.until(labels['coco_basic_poll']);monitor(r,'input reset');keyret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(keyret)
+  r.until(labels['coco_basic_poll']);monitor(r,'input key 27 1');r.until(app_return);returned=r.registers();monitor(r,'input reset')
   assert returned['s']==entry['s']+2 and returned['dp']==entry['dp']and returned['x']==0
   assert r.read(0x10c,3)==irq and r.registers()['sam']&7==0
   assert r.command('Z2,2701,1')=='OK';assert r.command('c')=='S05'and r.read(0x2701,1)==b'B'
  rows=[b''.join(bytes((0,200,50)if image[(y//2)*32+x//16]&(128>>((x//2)%8))else(0,0,0))for x in range(512))for y in range(384)]
  png(out/'preview.png',rows);shutil.copyfile(out/'preview.png',build/'preview.png')
- report=dict(status='PASS',storage=a.storage,columns=[32,40,41,51],same_screen=True,center=[128,96],radius=77,green_background=True,even_character_origins=True,returned_to_basic=True,paint_cycles=cycles,disk_sha256=hashlib.sha256(original).hexdigest())
+ report=dict(status='PASS',storage=a.storage,columns=[32,40,41,51],same_screen=True,center=[128,96],radius=77,green_background=True,even_character_origins=True,returned_to_basic=True,color_key=True,paint_cycles=cycles,disk_sha256=hashlib.sha256(original).hexdigest())
  (out/'summary.json').write_text(json.dumps(report,indent=2)+'\n')
  manifest_path=build/'manifest.json';manifest=json.loads(manifest_path.read_text());manifest['status']='VERIFIED';manifest.setdefault('verification',{})[a.storage]=str(out/'summary.json');manifest_path.write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n')
  if a.publish:

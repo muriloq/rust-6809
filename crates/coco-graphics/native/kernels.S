@@ -216,6 +216,55 @@ coco_gfx_remap:
 2:
  puls y,u,pc
 
+/* General raw SG transform. Packet: destination:u16, bytes:u16,
+ * xor:u8, attribute:u8. All low-nibble patterns retain their exact meaning. */
+.section .text.coco_gfx_remap_sg,"ax",@progbits
+.globl coco_gfx_remap_sg
+coco_gfx_remap_sg:
+ pshs y,u
+ ldu ,x
+ ldy 2,x
+ beq 4f
+ ldd 4,x
+ pshs d
+1:
+ ldb ,u
+ andb #15
+ eorb ,s
+ beq 2f
+ orb 1,s
+ bra 3f
+2:
+ ldb #128
+3:
+ stb ,u+
+ leay -1,y
+ bne 1b
+ leas 2,s
+4:
+ puls y,u,pc
+
+/* Canonical SG pairs need only four entries, with no per-byte validation.
+ * Packet: destination:u16, bytes:u16, table:u16. */
+.section .text.coco_gfx_remap_sg_pairs,"ax",@progbits
+.globl coco_gfx_remap_sg_pairs
+coco_gfx_remap_sg_pairs:
+ pshs y,u
+ ldu ,x
+ ldy 2,x
+ beq 2f
+ ldx 4,x
+ clra
+1:
+ ldb ,u
+ andb #3
+ ldb d,x
+ stb ,u+
+ leay -1,y
+ bne 1b
+2:
+ puls y,u,pc
+
 /* Native console glyph, one packet pointer in X. S always remains a normal
  * IRQ-safe stack. Source rows are MSB-first; clipping/palette are prevalidated.
  * 0 dst:u16, 2 glyph:u16, 4 stride, 5 glyph_rows, 6 vertical_repeat,

@@ -68,6 +68,12 @@ impl<B:TextMemory> CellRenderer for NativeVdgRenderer<B>{
         let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
         unsafe{write_volatile(bytes.as_mut_ptr().add(p.row as usize*32+p.column as usize),code);}Ok(())
     }
+    fn fill(&mut self,c:Cell)->Result<()>{
+        if self.closed{return Err(Error::Closed);}self.hide()?;
+        let code=(vdg_glyph(c.glyph)&63)|if c.style.inverse()^self.reverse{0}else{0x40};
+        let bytes=self.buffer.bytes_mut()?;if bytes.len()<512{return Err(Error::BufferTooSmall);}
+        for byte in &mut bytes[..512]{unsafe{write_volatile(byte,code);}}Ok(())
+    }
     fn copy_cells(&mut self,from:Position,size:Size,to:Position)->Result<()>{
         if self.closed{return Err(Error::Closed);}if !Self::valid(from,size)||!Self::valid(to,size){return Err(Error::InvalidInput);}self.hide()?;
         let b=self.buffer.bytes_mut()?;if b.len()<512{return Err(Error::BufferTooSmall);}

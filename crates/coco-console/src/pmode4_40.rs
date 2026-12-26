@@ -46,3 +46,25 @@ pub fn draw_row(
         unsafe { tiny_footer_glyph(packet.as_ptr()); }
     }
 }
+
+/// Compile the 5x7 font's scanlines into byte offsets in the placement table.
+/// The source font uses its upper five bits; its low three bits are unused.
+pub struct IndexedFont([u8; 224 * 7]);
+impl IndexedFont {
+    pub const fn new(font: &[u8; 224 * 7]) -> Self {
+        let mut out = [0; 224 * 7];
+        let mut i = 0;
+        while i < out.len() { out[i] = (font[i] >> 2) & 62; i += 1; }
+        Self(out)
+    }
+}
+
+unsafe extern "C" { fn tiny_footer_row(packet: *const u16); }
+
+/// Render all forty cells with one native call. The destination must be clear.
+/// The native routine preserves D/X/Y/U and writes only this 224-byte row.
+pub fn draw_row_indexed(dest: &mut [u8; ROW_BYTES], cells: &[u8; COLUMNS], font: &IndexedFont) {
+    let packet = [unsafe { dest.as_mut_ptr().add(1) } as u16, cells.as_ptr() as u16,
+                  font.0.as_ptr() as u16, PLACEMENTS.as_ptr() as u16];
+    unsafe { tiny_footer_row(packet.as_ptr()); }
+}

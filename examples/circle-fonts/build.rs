@@ -1,7 +1,7 @@
 // PT: Cena fixa gerada com coco-graphics no host, pintada por máscaras no CoCo.
 // EN: Fixed scene generated with coco-graphics on the host, painted by masks on CoCo.
 use std::{env,fs,path::PathBuf};
-use coco_graphics::{Surface,Pmode4,Point,BinaryColor,ColorConflictPolicy,font::*};
+use coco_graphics::{Surface,Pmode4,Point,BinaryColor,ColorConflictPolicy,font::{another_tiny as small,FONT_5X7}};
 fn main(){
  println!("cargo:rerun-if-changed=build.rs");
  const RADIUS:u16=(192*4+5)/10;
@@ -9,17 +9,13 @@ fn main(){
  let mut surface=Surface::<Pmode4>::new(&mut memory).unwrap();
  surface.canvas(ColorConflictPolicy::RejectConflict).circle(Point::new(128,96),RADIUS,BinaryColor::On,false).unwrap();
  let mut fonts=Vec::new();
- for (index,(columns,width,height))in [(32,7,11),(40,5,8),(41,5,8),(51,3,8)].into_iter().enumerate(){
-  let label=format!("{columns} COL");let label_y=52+index*24;let text_y=60+index*24;
+ for (index,(columns,width,height))in [(32,7,7),(40,5,7),(41,5,7),(51,3,small::PT_BR_HEIGHT as usize)].into_iter().enumerate(){
+  let label=format!("{columns} COL");let label_y=48+index*26;let text_y=60+index*26;
   let advance=width+1;let text_width=phrase.chars().count()*advance-1;let x=((256-text_width)/2)&!1;
-  let label_x=((256-(label.len()*4-1))/2)&!1;
+  let label_x=((256-(label.len()*6-1))/2)&!1;
   let glyph=|code:char|->Vec<u8>{
-   if width==7{(0..11).map(|y|{let source=FONT_5X8[(code as usize-32)*8+y*8/11];let mut row=0;
-    for x in 0..7{if source&(128>>(x*5/7))!=0{row|=128>>x;}}row
-   }).collect()}else{
-    let data:&[u8]=if width==3{&FONT_3X8}else{&FONT_5X8};
-    data[(code as usize-32)*8..(code as usize-32)*8+8].to_vec()
-   }
+   let data:&[u8]=if width==3{&small::PT_BR_BITMAP}else{&FONT_5X7};
+   data[(code as usize-32)*height..(code as usize-32)*height+height].to_vec()
   };
   let mut placements:Vec<Vec<usize>>=Vec::new();let mut glyphs:Vec<Vec<usize>>=Vec::new();let mut label_glyphs:Vec<Vec<usize>>=Vec::new();
   let mut draw=|code:char,x:usize,y:usize,width:usize,rows:&[u8],header:bool|{
@@ -31,8 +27,8 @@ fn main(){
    }}}
   };
   for (i,code)in label.chars().enumerate(){
-   let rows=&FONT_3X5_UPPER[(code as usize-32)*5..(code as usize-32)*5+5];
-   draw(code,label_x+i*4,label_y,3,rows,true);
+   let rows=&FONT_5X7[(code as usize-32)*7..(code as usize-32)*7+7];
+   draw(code,label_x+i*6,label_y,5,rows,true);
    let mut values=vec![code as usize];values.extend(rows.iter().map(|&b|b as usize));label_glyphs.push(values);
   }
   for (i,code)in phrase.chars().enumerate(){let rows=glyph(code);draw(code,x+i*advance,text_y,width,&rows,false);

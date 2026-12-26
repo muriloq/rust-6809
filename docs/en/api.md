@@ -4729,6 +4729,162 @@ pub fn circle(&mut self,center:Point,radius:u16,color:DynamicColor,filled:bool,p
 
 [Source](../../crates/coco-graphics/src/dynamic.rs#L78)
 
+### src/font/another_tiny.rs
+
+#### `WIDTH`
+
+PT: Largura nativa. EN: Native width.
+
+```rust
+pub const WIDTH:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L5)
+
+#### `HEIGHT`
+
+PT: Altura com descendentes; corpo de cinco pixels. EN: Height including descenders; five-pixel body.
+
+```rust
+pub const HEIGHT:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L7)
+
+#### `PT_BR_HEIGHT`
+
+PT: Altura da extensão pt-BR, incluindo acentos. EN: PT-BR extension height including accents.
+
+```rust
+pub const PT_BR_HEIGHT:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L9)
+
+#### `FIRST`
+
+PT: Primeiro código Latin-1. EN: First Latin-1 code.
+
+```rust
+pub const FIRST:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L11)
+
+#### `BITMAP`
+
+```rust
+pub static BITMAP:[u8;1344];
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L14)
+
+#### `PT_BR_BITMAP`
+
+```rust
+pub static PT_BR_BITMAP:[u8;1792];
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L103)
+
+#### `UPPER_HEIGHT`
+
+PT: Maiúsculas ASCII 32–95 com corpo nativo 3×5, sem descendentes. EN: ASCII uppercase 32–95, native 3×5 body without descenders.
+
+```rust
+pub const UPPER_HEIGHT:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L219)
+
+#### `UPPER_BITMAP`
+
+```rust
+pub static UPPER_BITMAP:[u8;320];
+```
+
+[Source](../../crates/coco-graphics/src/font/another_tiny.rs#L221)
+
+### src/font/tiny5_mono.rs
+
+#### `WIDTH`
+
+PT: Largura de tinta; acrescente uma coluna vazia. EN: Ink width; add one blank column.
+
+```rust
+pub const WIDTH:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/tiny5_mono.rs#L7)
+
+#### `HEIGHT`
+
+PT: Altura que preserva todos os acentos Latin-1 e descendentes. EN: Height retaining all Latin-1 accents and descenders.
+
+```rust
+pub const HEIGHT:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/tiny5_mono.rs#L9)
+
+#### `FIRST`
+
+PT: Primeiro código Latin-1. EN: First Latin-1 code.
+
+```rust
+pub const FIRST:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/tiny5_mono.rs#L11)
+
+#### `BITMAP`
+
+```rust
+pub static BITMAP:[u8;2240];
+```
+
+[Source](../../crates/coco-graphics/src/font/tiny5_mono.rs#L14)
+
+### src/font/udzu_3x3.rs
+
+#### `WIDTH`
+
+PT: Largura nativa. EN: Native width.
+
+```rust
+pub const WIDTH:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/udzu_3x3.rs#L6)
+
+#### `HEIGHT`
+
+PT: Altura nativa. EN: Native height.
+
+```rust
+pub const HEIGHT:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/udzu_3x3.rs#L8)
+
+#### `FIRST`
+
+PT: Primeiro código ASCII. EN: First ASCII code.
+
+```rust
+pub const FIRST:u8;
+```
+
+[Source](../../crates/coco-graphics/src/font/udzu_3x3.rs#L10)
+
+#### `BITMAP`
+
+```rust
+pub static BITMAP:[u8;288];
+```
+
+[Source](../../crates/coco-graphics/src/font/udzu_3x3.rs#L13)
+
 ### src/font.rs
 
 #### `Font`
@@ -5165,6 +5321,36 @@ pub static FONT_3X8:[u8;1792];
 
 [Source](../../crates/coco-graphics/src/font.rs#L441)
 
+#### `another_tiny`
+
+PT: Fonte 3×5 externa e extensão pt-BR. EN: External 3×5 font and PT-BR extension.
+
+```rust
+pub mod another_tiny;
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L477)
+
+#### `tiny5_mono`
+
+PT: Tiny5 Mono externo, dados sob OFL-1.1. EN: External Tiny5 Mono, font data under OFL-1.1.
+
+```rust
+pub mod tiny5_mono;
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L480)
+
+#### `udzu_3x3`
+
+PT: Microfonte 3×3 unicase de Udzu, domínio público. EN: Udzu public-domain 3×3 unicase microfont.
+
+```rust
+pub mod udzu_3x3;
+```
+
+[Source](../../crates/coco-graphics/src/font.rs#L484)
+
 #### `FONT_5X7`
 
 PT: Fonte monoespaçada 5×7 Latin-1, derivada da 5×8 original; cedilha de uma linha.
@@ -5176,7 +5362,7 @@ accents use compact five-row bodies, as in FONT_5X8; no resampling.
 pub static FONT_5X7:[u8;1568];
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L489)
+[Source](../../crates/coco-graphics/src/font.rs#L500)
 
 #### `ConsoleMetrics`
 
@@ -5187,7 +5373,7 @@ EN: Native console metrics, including spacing and the underline scanline.
 pub struct ConsoleMetrics{pub width:u16,pub height:u16,pub scale_x:u8,pub scale_y:u8,pub underline_y:u16,pub bottom_y:u16}
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L494)
+[Source](../../crates/coco-graphics/src/font.rs#L505)
 
 #### `new`
 
@@ -5198,7 +5384,7 @@ EN: Right margin >=1; below glyph: gap, underline, final blank row.
 pub fn new(font:&Font<'_>,geometry:crate::PixelGeometry,pitch:u8)->Result<Self> { … }
 ```
 
-[Source](../../crates/coco-graphics/src/font.rs#L498)
+[Source](../../crates/coco-graphics/src/font.rs#L509)
 
 ### src/kernels.rs
 

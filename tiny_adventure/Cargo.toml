@@ -1,0 +1,21 @@
+[package]
+name = "avntr_game"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+csv = "1.1.6"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = 0
+overflow-checks = false
+
+[patch.crates-io]
+csv = { path = "vendor/csv" }
+serde_core = { path = "vendor/serde_core" }

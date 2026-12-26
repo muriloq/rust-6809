@@ -139,6 +139,14 @@ def main():
         }}""", polling=200, timeout=20000)
         assert page.evaluate(SNAPSHOT)[0xe00:0x3e00] != ready, 'Space did not serve the ball'
         if args.joystick:
+            # The first fire activates analog input. Let that served ball finish,
+            # then test neutral/movement while attached: losing a life resets
+            # the paddle to center and would otherwise resemble joystick drift.
+            page.wait_for_function(f"""() => {{
+                const ram = ({SNAPSHOT})();
+                return [0xe00, 0x2600].every(base =>
+                    (ram[base+132*32+11] & 8) && !(ram[base+132*32+12] & 8));
+            }}""", polling=200, timeout=60000)
             def paddle_center(require_same=False):
                 # A snapshot may catch the back page between dirty restore
                 # and sprite drawing. Retry until both complete poses exist.

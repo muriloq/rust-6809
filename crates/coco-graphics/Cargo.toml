@@ -2,11 +2,11 @@
 name = "coco-graphics"
 version = "0.1.0-alpha.1"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "(MIT OR Apache-2.0) AND OFL-1.1 AND CC0-1.0"
 description = "Typed native CoCo surfaces / Superfícies nativas tipadas do CoCo"
 
 [features]
-# Requires a linker reserving the low-RAM lookup section.
+# Place optional primitive tables in reserved low RAM; requires its linker profile.
 lowram-lut = []
 default = []
 fonts = []

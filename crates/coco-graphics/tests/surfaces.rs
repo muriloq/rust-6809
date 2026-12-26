@@ -187,6 +187,47 @@ fn five_by_five_uppercase_preserves_full_cells_and_letter_detail(){
 
 #[cfg(feature="fonts")]
 #[test]
+fn imported_fonts_keep_source_pixels_descenders_and_portuguese_accents(){
+ use coco_graphics::font::{another_tiny as small,tiny5_mono as large};
+ let small_font=Font::new(&small::BITMAP,32,small::WIDTH,small::HEIGHT).unwrap();
+ let extended=Font::new(&small::PT_BR_BITMAP,32,small::WIDTH,small::PT_BR_HEIGHT).unwrap();
+ let large_font=Font::new(&large::BITMAP,32,large::WIDTH,large::HEIGHT).unwrap();
+ for code in 32u8..=126{
+  for row in 0..small::HEIGHT{assert_eq!(small_font.row(code,row),extended.row(code,row+2));}
+ }
+ assert_ne!(small_font.row(b'g',5),0,"source descender was clipped");
+ assert_eq!((large_font.row(b'A',3),large_font.row(b'A',5)),(0x70,0xf8));
+ for ch in "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ".chars(){
+  for font in [&extended,&large_font]{
+   let rows:Vec<_>=(0..font.height()).map(|y|font.row(ch as u8,y)).collect();
+   assert_ne!(rows,(0..font.height()).map(|y|font.row(b'?',y)).collect::<Vec<_>>(),"missing {ch}");
+   assert!(rows.iter().all(|&r|r&((1u16<<(8-font.width()))-1)as u8==0));
+  }
+ }
+ assert_ne!(large_font.row(0xc1,0),0,"uppercase accent above BDF ascent was clipped");
+ assert_ne!(large_font.row(0xe7,9),0,"BDF cedilla descender was clipped");
+}
+
+#[cfg(feature="fonts")]
+#[test]
+fn compact_demo_fonts_preserve_udzu_unicase_and_seven_row_accents(){
+ use coco_graphics::font::{udzu_3x3 as micro,FONT_5X7,FONT_5X8};
+ let font=Font::new(&micro::BITMAP,32,3,3).unwrap();
+ assert_eq!((font.row(b'A',0),font.row(b'A',1),font.row(b'A',2)),(0x60,0xe0,0xe0));
+ assert_eq!((font.row(b'R',0),font.row(b'R',1),font.row(b'R',2)),(0xe0,0xc0,0xa0));
+ for code in b'A'..=b'Z'{for y in 0..3{assert_eq!(font.row(code,y),font.row(code+32,y));}}
+ let compact=Font::new(&FONT_5X7,32,5,7).unwrap();
+ let original=Font::new(&FONT_5X8,32,5,8).unwrap();
+ for code in 32u8..=126{for y in 0..7{assert_eq!(compact.row(code,y),original.row(code,y));}}
+ for code in "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ".chars(){
+  let rows:Vec<_>=(0..7).map(|y|compact.row(code as u8,y)).collect();
+  assert_ne!(rows,(0..7).map(|y|compact.row(b'?',y)).collect::<Vec<_>>(),"missing {code}");
+ }
+ for code in [0xc7,0xe7]{assert_eq!(compact.row(code,6),0x20);}
+}
+
+#[cfg(feature="fonts")]
+#[test]
 fn compact_latin1_retains_every_original_glyph_row(){
  use coco_graphics::font::{Font,FONT_6X8};
  let mut bytes=Vec::new();bytes.extend_from_slice(&FONT_6X8[..96*8]);bytes.extend_from_slice(&FONT_6X8[160*8..]);

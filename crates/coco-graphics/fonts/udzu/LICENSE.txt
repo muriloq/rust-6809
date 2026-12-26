@@ -1,0 +1,10 @@
+Udzu 3x3 microfont (unicase)
+Author: u/Udzu
+Source: https://www.reddit.com/r/PixelArt/comments/ppcd19/smallest_legible_pixel_fonts/
+Public-domain dedication by the author:
+https://www.reddit.com/r/PixelArt/comments/ppcd19/comment/necekzz/
+"For anyone who bumps into this post in the future, feel free to use this however you want (not sure whether fonts are even covered by copyright, but if they are then I'm explicitly putting this in the public domain)"
+
+The reference sheet is retained as extraction evidence. Only its 3x3 glyphs
+are used. Additional punctuation is original rust-coco code/data under
+MIT OR Apache-2.0. Lowercase ASCII aliases the original unicase letters.

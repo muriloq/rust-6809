@@ -64,7 +64,8 @@ Leaving the cover selects a separate black SG4 page at `$4A00`, inside the
 reserved game cache area. BASIC EXEC and game initialization keep it visible until both SG24 pages are ready,
 eliminating the BASIC text flash. Q still returns normally to BASIC.
 
-Every life, new stage and restart begins with three attached balls. Ball contacts use integer
+Every life, new stage and restart begins with one attached ball. The multiball
+bonus still adds two balls. Ball contacts use integer
 circle tests, a quantized normal from the existing LUT, normal impulse exchange
 and overlap separation. Attached balls are excluded; receding pairs do not
 bounce again. A post-quantization check prevents a grazing impact from leaving
@@ -103,7 +104,10 @@ Bonus bricks show eight differently colored scanlines. Contents are selected
 before play from a separate deterministic loot stream and released on destruction.
 Bonus glyphs collect on first contact with the paddle capsule, including top
 and side contact. Collection checks the entire 12×10 glyph bounds and the
-paddle movement during the step.
+paddle movement during the step. The available pickups are M (multiball),
+C (Catch), L (Long), and E (extra life). Catch lasts 15 seconds (899 NTSC
+fields), measured from the video clock even when rendering slows the update
+rate; another Catch pickup refreshes that deadline. Slow is removed.
 Bricks use a dense 14×12 array of kind/hit pairs, with a parallel bonus array.
 Collisions query game state, never video memory or a tree.
 
@@ -112,8 +116,7 @@ and cached Bresenham substeps. Hot cell indexing and rendering use narrow
 integer/byte operations; contact products retain 32-bit precision. Regenerate
 motion tables with `python3 tools/generate_brickstorm_tables.py`.
 Ball speed starts at 4 physical pixels per update, rises by 0.25 every eight
-stages and caps at 6 from stage 65. Slow reduces these speeds by 25%; paddle
-impacts change direction while normalizing back to the current speed.
+stages and caps at 6 from stage 65. Paddle impacts change direction while normalizing back to the current speed.
 
 Rendering uses two 6,144-byte SG24 pages with separate dirty-rectangle histories,
 brick byte templates, partial HUD updates and adaptive sprite repainting. The
@@ -140,11 +143,26 @@ and measured below 12 ms; complete audio handling also includes scoped PIA
 setup/restoration. The round-start phrase uses a separate eight-step triangle
 oscillator for about 7.27 seconds while the ball waits; the field IRQ stays active.
 
-All 51 host unit tests and the public-API doctest pass. XRoar checks boot, video-memory writes, stable bottom
+Host unit tests and the public-API doctest cover the game rules and renderer. XRoar checks boot, video-memory writes, stable bottom
 scanlines, input-driven BASIC return and IRQ/PIA restoration. Read
 [SPRITE-BENCHMARKS.md](SPRITE-BENCHMARKS.md) for the earlier 4×4-ball comparisons.
-The current three-ball 16×10 build samples about 12 updates/s in the eight-frame
-XRoar check (74,487–74,771 CPU cycles per update); the 30 Hz target remains unmet.
+The [current XRoar and Ghidra report](MULTIBALL-PERFORMANCE.md) covers 1,200
+matched frames, including sustained three-ball flight, ball contacts, and
+dense late-stage bricks. The three-ball and four-drop stress replay uses
+30.50% fewer cycles. Sustained three-ball flight still presents near 20 Hz.
+
+The later expanded-paddle kernel uses packed endcaps and precomputed center
+rows. On 240 matched XRoar stress frames it preserved every pixel. Frames
+with an expanded paddle and three live balls used 7.75% fewer total cycles
+in the normal audio run and 6.98% fewer in the forced-audio run. Results and
+the playable disk are under `build/brickstorm-pcm-long/`.
+
+The A/B and priority PCM release adds predecoded paddle caps and word stores
+for blank spans. Against the preceding release, the three-ball frames with
+an expanded paddle used 2.82–2.83% fewer render cycles. Full frame savings
+were flat with normal audio and 1.47% with forced audio because presentation
+still waits for a video field. All 240 replayed frames matched. The disk and
+comparison report are under `build/brickstorm-ab-multiball/`.
 
 The generic inline blitter passes 398 target cases, including 16-bit widths and
 heights. Earlier optimizations are recorded in

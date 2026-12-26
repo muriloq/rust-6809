@@ -394,7 +394,12 @@ def run(build: Path, assets: Path, output: Path, trace: Path | None = None,
                 heap_counters = start_resource_probe(remote, labels, map_path, manifest["heap_bytes"])
             remote.write(0x2f40, stack_guard)
             pia = remote.read(0xff22, 1)
-            font = remote.read(next(value for name, value in labels.items() if name.endswith("FONT_5X7")), 1568)
+            raw_font = next((value for name, value in labels.items() if name.endswith("FONT_5X7")), None)
+            if raw_font is not None:
+                font = remote.read(raw_font, 1568)
+            else:
+                address = next(value for name, value in labels.items() if name.endswith("INDEXED_FOOTER_FONT"))
+                font = bytes(value << 2 for value in remote.read(address, 1568))
             return entry_dp, heap_counters, pia, font
 
         handoff_first = verify_opening()

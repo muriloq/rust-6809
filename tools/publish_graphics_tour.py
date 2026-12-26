@@ -26,7 +26,7 @@ def main():
  for folder in ['graphics-tour-final','graphics-square-final','graphics-tour-demo','graphics-square-demo']:
   for name in ['demo.dsk','demo-hdbdos.img','README.md','manifest.json','preview.png']:
    if (source/name).exists():publish(source/name,ROOT/'build'/folder/name)
- for base in ['rust-coco-demo-mono5','rust-coco-demo-proportional5','rust-coco-demo-tiny-fonts']:
+ for base in ['rust-coco-demo-selected-fonts','rust-coco-demo-mono5','rust-coco-demo-proportional5','rust-coco-demo-tiny-fonts']:
   for src,extension in [('demo.dsk','.dsk'),('demo-hdbdos.img','.img')]:publish(source/src,ROOT/'build'/(base+extension))
  print('Published all four shared demo folders, mono5 images and previous disk aliases.')
  print('DSK SHA256:',digest);print('Backups:',backup)

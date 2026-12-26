@@ -33,7 +33,7 @@ mod kernels;
 #[cfg(feature = "embedded-graphics")]
 mod embedded;
 pub use mode::*;
-pub use surface::{Surface, RawSurface, ColorConflictPolicy};
+pub use surface::{Surface, ValidatedSurface, RawSurface, ColorConflictPolicy};
 pub use canvas::{Canvas, Point, Rect};
 
 /// PT: Falhas explícitas de desenho. EN: Explicit drawing failures.

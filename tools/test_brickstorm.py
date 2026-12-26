@@ -11,9 +11,12 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
  parser=argparse.ArgumentParser(__doc__)
  parser.add_argument('--opening-input',choices=['space','right-fire'],default='space')
+ parser.add_argument('--output',type=Path,default=ROOT/'build/brickstorm',help='Directory containing a copy of the packaged release and matching maps')
+ parser.add_argument('--trace-gameplay',action='store_true',help='Separate replay: trace only the eight sampled gameplay frames')
+ parser.add_argument('--trace-opening',action='store_true',help='Separate replay: trace eight opening fields')
  args=parser.parse_args()
- out=ROOT/'build/brickstorm';os.environ.setdefault('XROAR',str(ROOT/'.tools/xroar-input/bin/xroar'))
- labels=symbols(out/'target/program.map');report={}
+ out=args.output.resolve();os.environ.setdefault('XROAR',str(ROOT/'.tools/xroar-input/bin/xroar'))
+ labels=symbols(out/'target/program.map');report={'trace_replay':args.trace_gameplay or args.trace_opening}
  # The shared runner types RUN TEST; this probe-only wrapper runs the real renamed entry.
  disk=out/'probe.dsk';files=read_files(prepare((out/'brstorm.dsk').read_bytes(),entry='BRSTORM.BAS'))
  disk.write_bytes(disk_image([(n,f['type'],f['ascii'],f['data'])for n,f in files.items()]+[('TEST.BAS',0,255,b'10 RUN \"BRSTORM\"\r')]))
@@ -26,10 +29,13 @@ def main():
   bitmap=(ROOT/'examples/brickstorm/generated/opening.bin').read_bytes()
   assert r.read(0xfe0,len(bitmap))==bitmap
   reserved_before=r.read(0xc00,512)
-  phases=[]
+  phases=[];opening_ticks=[ticks(r)]
+  if args.trace_opening:monitor(r,'trace 1')
   for _ in range(8):
-   r.until(intro['brickstorm_opening_field']);phases.append(r.read(intro['brickstorm_opening_delay'],1)[0])
+   r.until(intro['brickstorm_opening_field']);phases.append(r.read(intro['brickstorm_opening_delay'],1)[0]);opening_ticks.append(ticks(r))
   assert phases==[71,68]*4,phases
+  if args.trace_opening:monitor(r,'trace 0')
+  report['opening_field_cycles']=[delta_cycles(a,b)for a,b in zip(opening_ticks,opening_ticks[1:])]
   # Holding the opening input must not skip the cover. Release, then press.
   monitor(r,release_input)
   for _ in range(2):r.until(intro['brickstorm_opening_field'])
@@ -54,10 +60,26 @@ def main():
   report['opening_input']=args.opening_input
   report['opening_fresh_press_and_alternating_fields']='PASS'
   print('waiting for coco_main',flush=True);r.until(labels['coco_main']);assert ((r.registers()['sam']>>3)&127)*512==0x4a00;print('entered coco_main',flush=True);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq_before=r.read(0x10c,3);pia_before=[r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]
+  if 'BRICKSTORM_GAME_ADDRESS'in labels:
+   # Metadata reuses the opening's handoff page only after video selects a
+   # complete gameplay page. Check actual CPU writes, including any compiler
+   # reordering, rather than inferring safety from source statement order.
+   assert r.command('Z2,4a00,200')=='OK'
+   assert r.command('c')=='S05'
+   assert ((r.registers()['sam']>>3)&127)*512==0x0e00,'handoff memory reused while visible'
+   assert r.command('z2,4a00,200')=='OK'
+   report['handoff_reclaimed_only_after_page_switch']='PASS'
   r.until(labels['brickstorm_frame']);print('ready frame',flush=True);monitor(r,'input reset')
+  assert r.registers()['sam']&0x1800==0,'SAM is not fixed slow'
+  marker=labels['brickstorm_frame'];assert r.read(marker,3)==b'\x8e\x4c\x8f','unexpected calibration instruction'
+  calibration=ticks(r);r.command('s');assert delta_cycles(calibration,ticks(r))==3
+  report['calibration']='LDX immediate = 3 CPU cycles; 16 master ticks per CPU cycle'
+  # Complete the partly stepped frame before beginning frame-entry intervals.
+  r.until(labels['brickstorm_frame'])
+  report['frame_entry_sp']=r.registers()['s']
   assert r.read(0xe00,6144)==r.read(0x2600,6144)
   bottom=r.read(0xe00+188*32,128)
-  def frame(round_start=False):
+  def frame(round_start=False,sample_kind='ready'):
    t=ticks(r);assert r.command('Z2,e00,3000')=='OK'
    r.until(labels['brickstorm_simulated']);sim=ticks(r);r.command('z2,e00,3000')
    front=((r.registers()['sam']>>3)&127)*512;assert r.command(f'Z2,{front:x},1800')=='OK'
@@ -96,7 +118,7 @@ def main():
    draw=ticks(r);r.command(f'z2,{front:x},1800')
    assert r.read(0xe00+188*32,128)==bottom;assert r.read(0x2600+188*32,128)==bottom
    r.until(labels['brickstorm_frame']);end=ticks(r)
-   report.setdefault('stages',[]).append({'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end)})
+   report.setdefault('stages',[]).append({'sample_kind':'serve' if round_start else sample_kind,'simulation_cycles':delta_cycles(t,sim),'render_audio_cycles':delta_cycles(sim,draw),'sync_cycles':delta_cycles(draw,end),'total_cycles':delta_cycles(t,end)})
    return delta_cycles(t,end)
   def paddle_sample(data,x,y):
    byte=data[y*32+x//8]
@@ -116,11 +138,11 @@ def main():
   r.until(labels['brickstorm_joystick'])
   sample_return=int.from_bytes(r.read(r.registers()['s'],2),'big')
   r.until(sample_return);assert r.registers()['x']==0,'Unplugged axis activated movement'
-  frame();monitor(r,'input axis 0 0 32767')
+  frame(sample_kind='stage');monitor(r,'input axis 0 0 32767')
   report['inactive_joystick_no_drift']='PASS'
-  monitor(r,'input buttons 1');report['stage_frame_cycles']=frame();monitor(r,'input buttons 0')
+  monitor(r,'input buttons 1');report['stage_frame_cycles']=frame(sample_kind='stage');monitor(r,'input buttons 0')
   for _ in range(30):
-   frame();visible=((r.registers()['sam']>>3)&127)*512;data=r.read(visible,6144)
+   frame(sample_kind='stage');visible=((r.registers()['sam']>>3)&127)*512;data=r.read(visible,6144)
    tips=[x for x in range(8,248,4)if paddle_sample(data,x,180)==13]
    assert tips[0]==104 and tips[-1]==148,tips
   report['stage_normal_width_without_preview']='PASS'
@@ -153,6 +175,7 @@ def main():
      if on:assert (byte>>4)&7==color
    return data
   data=ready_pose(128)
+  report['ready_samples']=[frame(sample_kind='ready_stationary')for _ in range(8)]
   report['compiled_sprite_shape_oracle']='PASS';report['paddle_reference_palette_and_silver_dither']='PASS'
   report['ball_rounded_four_by_ten_logical_pixels']='PASS'
   # Exclude rainbow bonus bricks, whose eighth scanline remains lit.
@@ -186,20 +209,22 @@ def main():
      b=pixels[y*32+x//8];on=b&(8 if x%8<4 else 4);image.extend(palette[(b>>4)&7]if on else(0,0,0))
    (out/name).write_bytes(b'P6\n256 192\n255\n'+image)
   screenshot('ready.ppm',data)
-  monitor(r,'input buttons 1');report['round_start_cycles']=frame(round_start=True);frame();monitor(r,'input buttons 0');monitor(r,'input reset');report['play_transition_cycles']=frame();report['play_samples']=[];positions=[];counts=[]
+  monitor(r,'input buttons 1');report['round_start_cycles']=frame(round_start=True);frame(sample_kind='held_fire');monitor(r,'input buttons 0');monitor(r,'input reset');report['play_transition_cycles']=frame(sample_kind='transition');report['play_samples']=[];positions=[];counts=[]
+  if args.trace_gameplay:monitor(r,'trace 1')
   for _ in range(8):
-   report['play_samples'].append(frame())
+   report['play_samples'].append(frame(sample_kind='gameplay'))
    visible=((r.registers()['sam']>>3)&127)*512;pixels=r.read(visible,6144)
    white=[(column*4,y)for y in range(120,174)for column in range(2,62)if (pixels[y*32+column//2]>>4)&7==4 and pixels[y*32+column//2]&(8 if column%2==0 else 4)]
-   assert 0<len(white)<=108,white
+   assert len(white)==36,white
    x=min(p[0]for p in white);y=min(p[1]for p in white)
    assert (x-120)%4==0 and (y-161)%4==0,(x,y)
    counts.append(len(white))
    positions.append((x,y))
+  if args.trace_gameplay:monitor(r,'trace 0')
   assert len(set(positions))>1,positions
-  assert max(counts)>72,('three rendered balls',counts)
-  report['initial_multiball_white_cells']=counts
-  report['three_balls_on_first_serve']='PASS'
+  assert counts==[36]*8,('single rendered ball',counts)
+  report['initial_ball_white_cells']=counts
+  report['one_ball_on_first_serve']='PASS'
   report['ball_grid_positions']=positions;report['ball_four_by_four_pixel_display_grid']='PASS'
   report['play_frame_cycles']=max(report['play_samples'])
   monitor(r,'input key 81 1');r.until(ret);report['basic_return']=r.registers()['x']==0;assert r.read(0x10c,3)==irq_before;assert [r.read(a,1)[0]&63 for a in [0xff01,0xff03,0xff21,0xff23]]==pia_before;report['irq_and_pia_restored']='PASS'

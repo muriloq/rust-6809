@@ -36,6 +36,16 @@ def delta_cycles(start,end):
     return delta//TICKS_PER_CYCLE
 
 
+def audio_pia_state(remote):
+    """Snapshot DAC controls, latch and DDR while the CPU is debugger-stopped."""
+    controls=[remote.read(address,1)[0]&63 for address in (0xff01,0xff03,0xff21,0xff23)]
+    control=controls[2]
+    remote.write(0xff21,bytes([control|4]));value=remote.read(0xff20,1)[0]
+    remote.write(0xff21,bytes([control&~4]));direction=remote.read(0xff20,1)[0]
+    remote.write(0xff21,bytes([control]))
+    return controls+[value,direction]
+
+
 def measured_call(remote, entry):
     remote.until(entry)
     before=remote.registers()

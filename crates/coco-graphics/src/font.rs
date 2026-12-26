@@ -472,6 +472,17 @@ const fn narrow_latin1()->[u8;1792]{
  }out
 }
 
+/// PT: Fonte 3×5 externa e extensão pt-BR. EN: External 3×5 font and PT-BR extension.
+#[cfg(feature="fonts")]
+pub mod another_tiny;
+/// PT: Tiny5 Mono externo, dados sob OFL-1.1. EN: External Tiny5 Mono, font data under OFL-1.1.
+#[cfg(feature="fonts")]
+pub mod tiny5_mono;
+
+/// PT: Microfonte 3×3 unicase de Udzu, domínio público. EN: Udzu public-domain 3×3 unicase microfont.
+#[cfg(feature="fonts")]
+pub mod udzu_3x3;
+
 #[cfg(feature="fonts")]
 const fn compact_5x7()->[u8;1568]{
     let source=latin1_5x8();let mut out=[0;1568];let mut glyph=0;

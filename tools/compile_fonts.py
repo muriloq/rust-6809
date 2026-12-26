@@ -90,7 +90,11 @@ def main():
  assert re.fullmatch('[A-Za-z_][A-Za-z0-9_]*',a.prefix),'invalid symbol prefix'
  source=json.loads(a.input.read_text());source=source['pages'][a.page]if 'pages'in source else source
  asm,rust,manifest=generate(source,a.mode,a.text,a.prefix,a.x_step,a.scale_x or source.get('scale_x',1),a.scale_y or source.get('scale_y',1));a.output.mkdir(parents=True,exist_ok=True)
- manifest.update(source=str(a.input.resolve()),glyphs=source['glyphs'],font=source.get('font'),license_note='Retain the source font license supplied with the bitmap input.')
+ from font_notices import provenance
+ manifest['font_sources']=provenance()
+ for item in ['udzu/LICENSE.txt','another-tiny/LICENSE.txt','tiny5-mono/OFL.txt']:
+  asset=Path(__file__).resolve().parents[1]/'crates/coco-graphics/fonts'/item;dst=a.output/Path(item).parts[0];dst.mkdir(exist_ok=True);shutil.copyfile(asset,dst/asset.name)
+ manifest.update(source=str(a.input.resolve()),glyphs=source['glyphs'],font=source.get('font'),license_note='Retain the source font license; see crates/coco-graphics/fonts and THIRD-PARTY-NOTICES.md.')
  for name,data in [('font.S',asm),('font.rs',rust),('manifest.json',json.dumps(manifest,indent=2)+'\n')]: (a.output/name).write_text(data)
  print(a.output/'font.S',len(manifest['routines']),'glyph/alignment routines')
 if __name__=='__main__':main()

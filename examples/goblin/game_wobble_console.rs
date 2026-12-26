@@ -1,8 +1,10 @@
 use std::{fs,io::{Read,Seek,SeekFrom}};
 use core::ptr::{read_volatile as read,write_volatile as write};
 use coco_graphics::font::FONT_5X7;
-use coco_console::{document::wrap_normalized_rows, pmode4_40::{COLUMNS as WIDTH, ROW_BYTES, draw_row}};
+use coco_console::{document::{wrap_normalized_rows,wrap_numbered_rows}, pmode4_40::{COLUMNS as WIDTH, ROW_BYTES, draw_row_indexed, IndexedFont}};
 use coco_video::wobble::WobbleDisplay;
+
+static INDEXED_FOOTER_FONT:IndexedFont=IndexedFont::new(&FONT_5X7);
 
 const FIRST_TAG: &str = "BEGINNING";
 // Shared with GOBLIN.BAS. BASIC acts on this after the native driver closes.
@@ -74,6 +76,11 @@ union Workspace {
  image:[u8;IMAGE_HIGH_BYTES],
 }
 static mut WORKSPACE:Workspace=Workspace{image:[0;IMAGE_HIGH_BYTES]};
+fn append_console_row(rows:&mut Vec<[u8;WIDTH]>,row:[u8;WIDTH])->Result<(), &'static str>{
+ if rows.len()==MAX_TEXT_ROWS{return Err("Too many console rows");}
+ rows.try_reserve(1).map_err(|_|"Console text exceeds memory")?;
+ rows.push(row);Ok(())
+}
 struct Ui{raster:Vec<u8>,row_count:usize,top:usize,painted:bool,portuguese:bool,presentation:WobbleDisplay}
 impl Ui{
  fn open(presentation:WobbleDisplay)->Self{
@@ -142,13 +149,11 @@ impl Ui{
   debug_assert!(!self.presentation.active());
   self.pause();
   // Build the word-wrapped document only once per situation.
-  let mut rows: Vec<[u8; WIDTH]> = Vec::new();
-  wrap_normalized_rows(lines, |row| {
-   if rows.len() == MAX_TEXT_ROWS { return Err("Too many console rows"); }
-   rows.try_reserve(1).map_err(|_| "Console text exceeds memory")?;
-   rows.push(row);
-   Ok(())
-  })?;
+  let mut rows = Vec::new();
+  wrap_normalized_rows(lines, |row| append_console_row(&mut rows,row))?;
+  self.prepare_rows(rows)
+ }
+ fn prepare_rows(&mut self,rows:Vec<[u8;WIDTH]>)->Result<(), &'static str>{
   let raster_bytes = rows.len().saturating_sub(8).checked_mul(ROW_BYTES)
       .ok_or("Console raster exceeds address space")?;
   self.raster.try_reserve_exact(raster_bytes).map_err(|_| "Console raster exceeds memory")?;
@@ -169,7 +174,7 @@ impl Ui{
    };
    // The three backing regions were sized for all rows above, and the
    // raster is held while they are cleared and rendered.
-   draw_row(unsafe { &mut *dest.cast::<[u8; ROW_BYTES]>() }, row, &FONT_5X7);
+   draw_row_indexed(unsafe { &mut *dest.cast::<[u8; ROW_BYTES]>() }, row, &INDEXED_FOOTER_FONT);
   }
   // Precompute source addresses once. Scroll publication then takes four
   // native word loads/stores, within the short vertical-blank CPU window.
@@ -197,9 +202,12 @@ impl Ui{
   self.render(requested);
  }
  fn scene(&mut self,data:&Sentence)->Result<(), &'static str>{
-  let options:Vec<String>=data.options.iter().enumerate().map(|(i,c)|format!("[{}] {}",i+1,c.text)).collect();
-  let mut lines=vec![data.text.as_str()];for text in &options{lines.push(text.as_str());}
-  self.prepare(&lines)
+  debug_assert!(!self.presentation.active());
+  self.pause();
+  let mut rows=Vec::new();
+  wrap_numbered_rows(&data.text,data.options.iter().map(|choice|choice.text.as_str()),
+                     |row|append_console_row(&mut rows,row))?;
+  self.prepare_rows(rows)
  }
  fn label(&self,pt:&'static str,en:&'static str)->&'static str{if self.portuguese{pt}else{en}}
  fn key(&mut self) -> u8 {

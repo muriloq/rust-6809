@@ -10,6 +10,16 @@ EN: A `no_std` library for the Tandy Color Computer. See the bilingual guides fo
 - [Exemplos / Examples](../../docs/en/examples.md)
 - [Validação / Validation](../../docs/en/validation.md)
 
+PT: Código MIT OR Apache-2.0; fontes importadas opcionais preservam CC0-1.0/OFL-1.1. Veja `fonts/sources.json` e as licenças em `fonts/`.
+
+EN: Code is MIT OR Apache-2.0; optional imported font data retain CC0-1.0/OFL-1.1. See `fonts/sources.json` and license files under `fonts/`.
+
+PT: `font::udzu_3x3` oferece a microfonte unicase indicada (domínio público);
+`font::FONT_5X7` oferece a fonte Latin-1 original com cedilha de uma linha.
+As margens ficam fora do bitmap. EN: `font::udzu_3x3` supplies the selected
+public-domain unicase face; `font::FONT_5X7` supplies original Latin-1 glyphs
+with a single-row cedilla. Add blank margins outside the bitmap.
+
 PT: `line_with_poll`, `ellipse_with_poll` e `circle_with_poll` recebem um callback
 que retorna `true` para cancelar. O retorno `Ok(false)` indica desenho parcial;
 use um buffer oculto para descartá-lo. O callback roda a cada oito passos de

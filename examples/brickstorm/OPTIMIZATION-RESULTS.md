@@ -1,3 +1,5 @@
+For the latest measured candidate-by-candidate work, see [2026-12-24 optimization results](OPTIMIZATION-2026-12-24.md). The comparison below is the earlier historical run.
+
 # Brickstorm optimization comparison
 
 The baseline is the calibrated seven-fixture run in `2026-12-23.json`. The optimized build adds rainbow bonus bricks and optimizations 1–5, plus the gate/brick-template improvements described in the original report. Both runs use NTSC CoCo 1/2, fixed slow 6809 (~894,886 Hz), ten frames per fixture, with the first two page-transition frames retained separately and excluded from steady medians. Each run calibrates against a five-cycle RTS and asserts distinct profiler markers.

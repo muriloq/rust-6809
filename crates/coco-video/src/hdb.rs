@@ -76,6 +76,7 @@ pub struct DoubleBuffer<'a> {
     back: &'a mut [u8],
     color: ColorSet,
     back_index: usize,
+    validated: [bool;2],
 }
 
 impl<'a> DoubleBuffer<'a> {
@@ -90,7 +91,7 @@ impl<'a> DoubleBuffer<'a> {
     ) -> Result<Self> {
         page_address(mode, back)?;
         let front = unsafe { HdbDisplay::claim(mode, front, previous, machine, config)? };
-        Ok(Self { front, back: &mut back[..mode.bytes()], color: config.color_set, back_index: 1 })
+        Ok(Self { front, back: &mut back[..mode.bytes()], color: config.color_set, back_index: 1, validated:[false;2] })
     }
 
     /// Index of the page available for drawing, starting at 1.
@@ -100,6 +101,7 @@ impl<'a> DoubleBuffer<'a> {
     /// The pages remain disjoint and cannot be presented while borrowed.
     pub fn pages(&mut self) -> Result<(&[u8], &mut [u8])> {
         if self.front.closed { return Err(Error::Closed); }
+        self.validated[self.back_index]=false;
         Ok((&*self.front.memory, &mut *self.back))
     }
 
@@ -146,7 +148,18 @@ impl VideoMemory for DoubleBuffer<'_> {
         if self.front.closed { Err(Error::Closed) } else { Ok(self.back) }
     }
     fn memory_mut(&mut self) -> Result<&mut [u8]> {
+        self.validated[self.back_index]=false;
         if self.front.closed { Err(Error::Closed) } else { Ok(self.back) }
+    }
+    fn surface<M:crate::VideoMode>(&mut self)->Result<coco_graphics::ValidatedSurface<'_,M>>{
+        if self.front.closed{return Err(Error::Closed);}if self.front.mode!=M::MODE{return Err(Error::InvalidInput);}
+        if M::KIND<2{return Ok(coco_graphics::ValidatedSurface::from_bytes(self.back)?);}
+        // Flags follow physical page indices across present(). All public raw
+        // mutable borrows invalidate the corresponding page before returning.
+        Ok(unsafe{coco_graphics::ValidatedSurface::from_cached_bytes(self.back,&mut self.validated[self.back_index])}?)
+    }
+    unsafe fn canonical_memory_mut(&mut self)->Result<&mut[u8]>{
+        if self.front.closed{Err(Error::Closed)}else{Ok(self.back)}
     }
     fn set_color_set(&mut self, set: ColorSet) -> Result<()> {
         if self.front.closed { return Err(Error::Closed); }

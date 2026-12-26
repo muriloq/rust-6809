@@ -28,28 +28,71 @@ pub fn wrap_normalized_rows<const WIDTH: usize, E>(
     paragraphs: &[&str],
     mut emit: impl FnMut([u8; WIDTH]) -> core::result::Result<(), E>,
 ) -> core::result::Result<(), E> {
-    const { assert!(WIDTH > 0); }
     for paragraph in paragraphs {
-        let mut row = [b' '; WIDTH];
-        let mut used = 0;
-        for word in paragraph.split_ascii_whitespace() {
-            if used > 0 && word.chars().count() >= WIDTH - used {
+        wrap_normalized_parts("", paragraph, &mut emit)?;
+    }
+    Ok(())
+}
+
+// Share the wrapping loop between ordinary and numbered paragraphs. The
+// callback is dynamic only once per emitted row, avoiding duplicated parsers
+// for each iterator/closure type on the memory-constrained target.
+#[inline(never)]
+fn wrap_normalized_parts<const WIDTH: usize, E>(
+    prefix: &str, text: &str,
+    emit: &mut dyn FnMut([u8; WIDTH]) -> core::result::Result<(), E>,
+) -> core::result::Result<(), E> {
+    const { assert!(WIDTH > 0); }
+    let mut row = [b' '; WIDTH];
+    let mut used = 0;
+    for word in core::iter::once(prefix).chain(text.split_ascii_whitespace()) {
+        if used > 0 && word.chars().count() >= WIDTH - used {
+            emit(row)?;
+            row = [b' '; WIDTH];
+            used = 0;
+        }
+        if used > 0 { used += 1; }
+        for character in word.chars() {
+            if used == WIDTH {
                 emit(row)?;
                 row = [b' '; WIDTH];
                 used = 0;
             }
-            if used > 0 { used += 1; }
-            for character in word.chars() {
-                if used == WIDTH {
-                    emit(row)?;
-                    row = [b' '; WIDTH];
-                    used = 0;
-                }
-                row[used] = if (32..=255).contains(&(character as u32)) { character as u8 } else { b'?' };
-                used += 1;
-            }
+            row[used] = if (32..=255).contains(&(character as u32)) { character as u8 } else { b'?' };
+            used += 1;
         }
-        if used > 0 { emit(row)?; }
+    }
+    if used > 0 { emit(row)?; }
+    Ok(())
+}
+
+/// Wrap a body and numbered choices, preserving the normalized-row rules.
+/// Prefixes use a stack buffer; choices are borrowed and never formatted into
+/// allocated strings. Each choice starts a fresh paragraph, including empty text.
+#[inline(never)]
+pub fn wrap_numbered_rows<'a, const WIDTH: usize, E>(
+    body: &str,
+    choices: impl IntoIterator<Item = &'a str>,
+    mut emit: impl FnMut([u8; WIDTH]) -> core::result::Result<(), E>,
+) -> core::result::Result<(), E> {
+    wrap_normalized_parts("", body, &mut emit)?;
+    for (index, text) in choices.into_iter().enumerate() {
+        // Three decimal digits per byte exceeds usize's decimal width.
+        let mut prefix = [0u8; 3 * core::mem::size_of::<usize>() + 3];
+        let mut at = prefix.len() - 1;
+        prefix[at] = b']';
+        let mut number = index + 1;
+        loop {
+            at -= 1;
+            prefix[at] = b'0' + (number % 10) as u8;
+            number /= 10;
+            if number == 0 { break; }
+        }
+        at -= 1;
+        prefix[at] = b'[';
+        // Every byte written above is ASCII.
+        let prefix = core::str::from_utf8(&prefix[at..]).unwrap();
+        wrap_normalized_parts(prefix, text, &mut emit)?;
     }
     Ok(())
 }

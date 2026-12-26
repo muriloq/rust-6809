@@ -52,8 +52,9 @@ def run(build: Path, assets: Path):
         "the visible footer must keep the SAM base fixed"
     )
     assert "ora #$f0" in driver and "tiny_wobble_scan_done" in driver
-    for symbol in ("tiny_wobble_tick", "tiny_wobble_scan_done", "tiny_wobble_stop", "tiny_footer_glyph"):
+    for symbol in ("tiny_wobble_tick", "tiny_wobble_scan_done", "tiny_wobble_stop"):
         assert symbol in symbols, f"missing linked symbol {symbol}"
+    assert "tiny_footer_glyph" in symbols or "tiny_footer_row" in symbols
     assert "Wobblemode upper scene with PMODE4 40-column" in manifest["colors"]
     print(f"Tiny Adventure Wobblemode/PMODE4 host smoke: PASS ({len(manifest['images'])} source crops and split buffers)")
 

@@ -1081,7 +1081,7 @@
  #include "llvm/CodeGen/TargetInstrInfo.h"
  #include "llvm/CodeGen/TargetSubtargetInfo.h"
  #include "llvm/Support/CommandLine.h"
-@@ -70,6 +79,33 @@
+@@ -70,6 +79,41 @@
  
  static cl::opt<bool> EnableKnownConstants("mc6809-enable-known-constants", cl::init(true), cl::Hidden, cl::desc("Remove a load of a constant the register already holds"));
  
@@ -1108,6 +1108,14 @@
 +    "mc6809-enable-saturating-word-leaf", cl::init(true), cl::Hidden,
 +    cl::desc("Use compare, rotate and ABX for scalar saturated word increment"));
 +
++static cl::opt<bool> EnableStoreAddress(
++    "mc6809-enable-store-address", cl::init(true), cl::Hidden,
++    cl::desc("Fold dead address temporaries into indexed and PC-relative stores"));
++
++static cl::opt<bool> EnableTransferStore(
++    "mc6809-enable-transfer-store", cl::init(true), cl::Hidden,
++    cl::desc("Store directly from a dead transfer's source register"));
++
 +static cl::opt<bool> EnableScalarWordCarry(
 +    "mc6809-enable-scalar-word-carry", cl::init(true), cl::Hidden,
 +    cl::desc("Lower pure scalar rotate/CRC leaves using the hardware shift carry"));
@@ -1115,7 +1123,7 @@
  namespace {
  
  class MC6809LateOptimization : public MachineFunctionPass {
-@@ -96,10 +132,608 @@
+@@ -96,10 +140,904 @@
  };
  } // namespace
  
@@ -1613,6 +1621,302 @@
 +  return Changed;
 +}
 +
++// Stores have the same word data/NZV effects for D/X/Y/U. Preserve their
++// concrete addressing operands, including relocation flags and DP aliases.
++struct TransferStoreAccess {
++  enum Kind { Indexed, Direct, Extended, PCRelative } K;
++  Register Value, Base, Slot;
++};
++
++static std::optional<TransferStoreAccess>
++transferStoreAccess(const MachineInstr &MI) {
++  if (auto LS = MC6809InstrInfo::getIdxLoadStore(MI.getOpcode())) {
++    if (!LS->IsStore)
++      return std::nullopt;
++    unsigned N = MI.getNumExplicitOperands();
++    if ((N != 1 && N != 2) || !MI.getOperand(N - 1).isReg())
++      return std::nullopt;
++    if (N == 2 && !MI.getOperand(0).isImm() && !MI.getOperand(0).isCImm() &&
++        !MI.getOperand(0).isGlobal() && !MI.getOperand(0).isSymbol())
++      return std::nullopt;
++    return TransferStoreAccess{TransferStoreAccess::Indexed, LS->Value,
++                               MI.getOperand(N - 1).getReg(), Register()};
++  }
++  if (auto LS = MC6809InstrInfo::getDirLoadStore(MI.getOpcode())) {
++    if (!LS->IsStore || MI.getNumExplicitOperands() != 1)
++      return std::nullopt;
++    const MachineOperand &Address = MI.getOperand(0);
++    Register Slot;
++    if (Address.isReg()) {
++      Slot = Address.getReg();
++      if (!MC6809::Imag16RegClass.contains(Slot) || Address.isDef())
++        return std::nullopt;
++    } else if (!Address.isImm() && !Address.isCImm() && !Address.isGlobal() && !Address.isSymbol()) {
++      return std::nullopt;
++    }
++    return TransferStoreAccess{TransferStoreAccess::Direct, LS->Value,
++                               Register(), Slot};
++  }
++  Register Value;
++  bool PC = false;
++  switch (MI.getOpcode()) {
++#define SYMBOL_STORE(R, Reg) \
++  case MC6809::ST##R##i_o16PC: PC = true; [[fallthrough]]; \
++  case MC6809::ST##R##e: Value = MC6809::Reg; break;
++    SYMBOL_STORE(D, AD)
++    SYMBOL_STORE(X, IX)
++    SYMBOL_STORE(Y, IY)
++    SYMBOL_STORE(U, SU)
++#undef SYMBOL_STORE
++  default: return std::nullopt;
++  }
++  if (MI.getNumExplicitOperands() != 1)
++    return std::nullopt;
++  const MachineOperand &Address = MI.getOperand(0);
++  // Moving a numeric PC displacement moves its effective address. Only
++  // relocated symbolic targets may follow a removed instruction unchanged.
++  if (!Address.isGlobal() && !Address.isSymbol() && !((Address.isImm() || Address.isCImm()) && !PC))
++    return std::nullopt;
++  return TransferStoreAccess{PC ? TransferStoreAccess::PCRelative :
++                                TransferStoreAccess::Extended,
++                             Value, Register(), Register()};
++}
++
++static bool ordinaryTransferStore(const MachineInstr &MI,
++                                  const TransferStoreAccess &Access) {
++  if (MI.isBundled() || MI.getFlags() || MI.peekDebugInstrNum() ||
++      llvm::any_of(MI.memoperands(), [](const MachineMemOperand *MMO) {
++        return MMO->isVolatile() || MMO->isAtomic();
++      }))
++    return false;
++  for (const MachineOperand &MO : MI.implicit_operands()) {
++    if (!MO.isReg() || !MO.getReg())
++      return false;
++    Register R = MO.getReg();
++    if (MO.isUse() && R != Access.Value)
++      return false;
++    if (MO.isDef() && R != MC6809::NZ && R != MC6809::N &&
++        R != MC6809::Z && R != MC6809::V && R != Access.Slot)
++      return false;
++  }
++  return true;
++}
++
++static unsigned symbolicWordStoreOpcode(Register Value, bool PC) {
++  switch (Value.id()) {
++#define SYMBOL_OPCODE(Reg, R) \
++  case MC6809::Reg: return PC ? MC6809::ST##R##i_o16PC : MC6809::ST##R##e;
++    SYMBOL_OPCODE(AD, D)
++    SYMBOL_OPCODE(IX, X)
++    SYMBOL_OPCODE(IY, Y)
++    SYMBOL_OPCODE(SU, U)
++#undef SYMBOL_OPCODE
++  default: return 0;
++  }
++}
++
++static bool transferStoreWord(Register R) {
++  return R == MC6809::AD || R == MC6809::IX ||
++         R == MC6809::IY || R == MC6809::SU;
++}
++
++// Fold a dead address temporary into its word store. The store overwrites
++// the LEA's Z, and its value must not overlap the computed address register.
++// Symbolic offsets retain their target flags (notably OS-9 data-base offsets).
++static bool foldStoreAddress(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!EnableStoreAddress || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  LivePhysRegs Live(TRI);
++  Live.addLiveOuts(MBB);
++  bool Changed = false;
++  for (auto It = MBB.end(); It != MBB.begin();) {
++    MachineInstr &Store = *--It;
++    auto Access = transferStoreAccess(Store);
++    if (!Access || Access->K != TransferStoreAccess::Indexed ||
++        !transferStoreWord(Access->Value) ||
++        MC6809InstrInfo::getIdxForm(Store.getOpcode()) != MC6809::IdxForm::O0 ||
++        !ordinaryTransferStore(Store, *Access) || It == MBB.begin()) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    MachineInstr &Lea = *std::prev(It);
++    Register Address;
++    switch (Lea.getOpcode()) {
++#define ADDRESS_LEA(R, Reg) \
++    case MC6809::LEA##R##i_o5: \
++    case MC6809::LEA##R##i_o8: \
++    case MC6809::LEA##R##i_o16: \
++    case MC6809::LEA##R##i_o16PC: Address = MC6809::Reg; break;
++      ADDRESS_LEA(X, IX)
++      ADDRESS_LEA(Y, IY)
++      ADDRESS_LEA(U, SU)
++#undef ADDRESS_LEA
++    default: break;
++    }
++    bool PC = Lea.getOpcode() == MC6809::LEAXi_o16PC ||
++              Lea.getOpcode() == MC6809::LEAYi_o16PC ||
++              Lea.getOpcode() == MC6809::LEAUi_o16PC;
++    bool Ordinary = Address && !Lea.isBundled() && !Lea.getFlags() &&
++                    !Lea.peekDebugInstrNum() &&
++                    Lea.getNumExplicitOperands() == (PC ? 1u : 2u);
++    if (Ordinary) {
++      const MachineOperand &Offset = Lea.getOperand(0);
++      Ordinary = Offset.isGlobal() || Offset.isSymbol() ||
++                 (!PC && (Offset.isImm() || Offset.isCImm()));
++      if (!PC)
++        Ordinary &= Lea.getOperand(1).isReg() &&
++                    !Lea.getOperand(1).isUndef();
++      for (const MachineOperand &MO : Lea.implicit_operands())
++        Ordinary &= MO.isReg() && MO.isDef() &&
++                    (MO.getReg() == Address || MO.getReg() == MC6809::Z);
++    }
++    if (!Ordinary || Access->Base != Address ||
++        TRI.regsOverlap(Address, Access->Value) ||
++        !Live.available(MF.getRegInfo(), Address)) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    Register OriginalBase;
++    int64_t Offset = 0;
++    bool Numeric = !PC && MC6809InstrInfo::getIdxBaseOffset(Lea, OriginalBase, Offset);
++    unsigned Opcode = PC ? symbolicWordStoreOpcode(Access->Value, true) :
++        Numeric ? MC6809InstrInfo::getIdxFormForOffset(
++                      MC6809InstrInfo::getIdxLoadStoreOpcode(Access->Value, true, Offset), Offset) :
++        MC6809InstrInfo::getIdxSibling(Store.getOpcode(),
++                                      *MC6809InstrInfo::getIdxForm(Lea.getOpcode()));
++    if (!Opcode) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    auto New = BuildMI(MBB, Store, Store.getDebugLoc(), TII.get(Opcode));
++    if (Numeric) {
++      if (*MC6809InstrInfo::getIdxForm(Opcode) != MC6809::IdxForm::O0)
++        New.addImm(Offset);
++      New.add(Lea.getOperand(Lea.getNumExplicitOperands() - 1));
++    } else {
++      for (const MachineOperand &MO : Lea.explicit_operands())
++        New.add(MO);
++    }
++    New.cloneMemRefs(Store);
++    if (TII.getInstSizeInBytes(*New) >=
++        TII.getInstSizeInBytes(Lea) + TII.getInstSizeInBytes(Store)) {
++      New->eraseFromParent();
++      Live.stepBackward(Store);
++      continue;
++    }
++    // The original value's use still occurs at the store, not at the LEA.
++    for (const MachineOperand &MO : Store.implicit_operands())
++      if (MO.isUse() && MO.getReg() == Access->Value && MO.isKill())
++        New->addRegisterKilled(Access->Value, &TRI);
++    It = New->getIterator();
++    Store.eraseFromParent();
++    Lea.eraseFromParent();
++    Live.stepBackward(*New);
++    Changed = true;
++  }
++  return Changed;
++}
++
++// TFR X,D; STD addr -> STX addr when D is dead. The address and every
++// observable flag are unchanged. DP slots remain explicit machine defs.
++static bool foldTransferStore(MachineBasicBlock &MBB) {
++  MachineFunction &MF = *MBB.getParent();
++  if (!EnableTransferStore || !MF.getRegInfo().tracksLiveness() ||
++      MF.getSubtarget<MC6809Subtarget>().has6309())
++    return false;
++  const auto &TRI = *MF.getSubtarget().getRegisterInfo();
++  const auto &TII = *MF.getSubtarget().getInstrInfo();
++  LivePhysRegs Live(TRI);
++  Live.addLiveOuts(MBB);
++  bool Changed = false;
++  for (auto It = MBB.end(); It != MBB.begin();) {
++    MachineInstr &Store = *--It;
++    auto Access = transferStoreAccess(Store);
++    if (!Access || !ordinaryTransferStore(Store, *Access) || It == MBB.begin()) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    MachineInstr &Transfer = *std::prev(It);
++    if (Transfer.getOpcode() != MC6809::TFRp || Transfer.isBundled() ||
++        Transfer.getFlags() || Transfer.peekDebugInstrNum() ||
++        Transfer.getNumOperands() != 2 ||
++        !Transfer.getOperand(0).isReg() || !Transfer.getOperand(0).isDef() ||
++        !Transfer.getOperand(1).isReg() || !Transfer.getOperand(1).isUse() ||
++        Transfer.getOperand(0).getSubReg() || Transfer.getOperand(1).getSubReg() ||
++        Transfer.getOperand(1).isUndef()) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    Register Dst = Transfer.getOperand(0).getReg();
++    Register Src = Transfer.getOperand(1).getReg();
++    if (!transferStoreWord(Src) || !transferStoreWord(Dst) || Src == Dst ||
++        Access->Value != Dst ||
++        (Access->Base && TRI.regsOverlap(Access->Base, Dst)) ||
++        !Live.available(MF.getRegInfo(), Dst)) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    unsigned Opcode = 0;
++    Register OriginalBase;
++    int64_t Offset = 0;
++    bool Numeric = false;
++    switch (Access->K) {
++    case TransferStoreAccess::Indexed:
++      Numeric = MC6809InstrInfo::getIdxBaseOffset(Store, OriginalBase, Offset);
++      Opcode = Numeric ? MC6809InstrInfo::getIdxFormForOffset(
++                             MC6809InstrInfo::getIdxLoadStoreOpcode(Src, true, Offset), Offset) :
++                         MC6809InstrInfo::getIdxSibling(
++                             MC6809InstrInfo::getIdxLoadStoreOpcode(Src, true, 0),
++                             *MC6809InstrInfo::getIdxForm(Store.getOpcode()));
++      break;
++    case TransferStoreAccess::Direct:
++      Opcode = MC6809InstrInfo::getDirLoadStoreOpcode(Src, true);
++      break;
++    case TransferStoreAccess::Extended:
++    case TransferStoreAccess::PCRelative:
++      Opcode = symbolicWordStoreOpcode(Src, Access->K == TransferStoreAccess::PCRelative);
++      break;
++    }
++    if (!Opcode) {
++      Live.stepBackward(Store);
++      continue;
++    }
++    auto New = BuildMI(MBB, Store, Store.getDebugLoc(), TII.get(Opcode));
++    if (Numeric) {
++      if (*MC6809InstrInfo::getIdxForm(Opcode) != MC6809::IdxForm::O0)
++        New.addImm(Offset);
++      New.add(Store.getOperand(Store.getNumExplicitOperands() - 1));
++    } else {
++      for (const MachineOperand &MO : Store.explicit_operands())
++        New.add(MO);
++    }
++    New.cloneMemRefs(Store);
++    if (Access->Slot)
++      for (const MachineOperand &MO : Store.implicit_operands())
++        if (MO.isDef() && MO.getReg() == Access->Slot)
++          New.add(MO);
++    if (TII.getInstSizeInBytes(*New) >=
++        TII.getInstSizeInBytes(Transfer) + TII.getInstSizeInBytes(Store)) {
++      New->eraseFromParent();
++      Live.stepBackward(Store);
++      continue;
++    }
++    if (Transfer.getOperand(1).isKill() &&
++        (!Access->Base || !TRI.regsOverlap(Access->Base, Src)))
++      New->addRegisterKilled(Src, &TRI);
++    It = New->getIterator();
++    Store.eraseFromParent();
++    Transfer.eraseFromParent();
++    Live.stepBackward(*New);
++    Changed = true;
++  }
++  return Changed;
++}
++
 +// An adjacent reload of the register just stored is redundant, including
 +// NZV: plain same-width stores and loads set identical flags and preserve C.
 +// Require matching fixed-stack MMOs, not just matching assembly addresses:
@@ -1725,7 +2029,7 @@
    for (MachineBasicBlock &MBB : MF) {
      Changed |= elidePullPush(MBB);
      // First, so that the byte test it makes can be found redundant.
-@@ -117,14 +751,38 @@
+@@ -117,14 +1055,40 @@
      Changed |= formWalkingCompareBranch(MBB);
      Changed |= hoistDiamondFalseLoad(MBB);
      Changed |= foldMemoryRMW(MBB);
@@ -1750,6 +2054,8 @@
 +    Changed |= foldSpeedConstants(MBB);
 +    Changed |= foldZeroImmediate(MBB);
 +    Changed |= elideAdjacentFrameReload(MBB);
++    Changed |= foldStoreAddress(MBB);
++    Changed |= foldTransferStore(MBB);
 +  }
 +  Changed |= elideUnreadStaticSpillStores(MF);
 +  Changed |= elideUnreadLeafByteFrame(MF);
@@ -1765,7 +2071,7 @@
    return Changed;
  }
  
-@@ -896,6 +1554,214 @@
+@@ -896,6 +1860,214 @@
      }
    }
    return Use;
@@ -1980,7 +2286,7 @@
  }
  
  // A 16-bit test of a byte that was widened with a zero:
-@@ -1401,6 +2267,849 @@
+@@ -1401,6 +2573,849 @@
      if (LiveOut.contains(*AI))
        return false;
    return true;
@@ -9489,3 +9795,1546 @@
 +  %r = call i16 @llvm.fshl.i16(i16 %x, i16 %x, i16 1)
 +  ret i16 %r
 +}
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-transfer-store.mir
+@@ -0,0 +1,471 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o - | FileCheck %s
++--- |
++  define void @fold_ad_ix() { ret void }
++  define void @fold_ad_iy() { ret void }
++  define void @fold_ad_su() { ret void }
++  define void @fold_ix_ad() { ret void }
++  define void @fold_ix_iy() { ret void }
++  define void @fold_ix_su() { ret void }
++  define void @fold_iy_ad() { ret void }
++  define void @fold_iy_ix() { ret void }
++  define void @fold_iy_su() { ret void }
++  define void @fold_su_ad() { ret void }
++  define void @fold_su_ix() { ret void }
++  define void @fold_su_iy() { ret void }
++  define void @fold_zero() { ret void }
++  define void @fold_negative() { ret void }
++  define void @fold_large() { ret void }
++  define void @reject_live() { ret void }
++  define void @reject_half_a() { ret void }
++  define void @reject_half_b() { ret void }
++  define void @reject_base() { ret void }
++  define void @reject_volatile() { ret void }
++  define void @reject_atomic() { ret void }
++  define void @reject_untracked() { ret void }
++  define void @reject_undef() { ret void }
++  define void @reject_gap() { ret void }
++  define void @reject_observer() { ret void }
++  define void @reject_extra_def() { ret void }
++  define void @reject_frame() { ret void }
++  define void @fold_kill() { ret void }
++  define void @reject_successor() { ret void }
++  define void @fold_successor() { ret void }
++  define void @reject_special() { ret void }
++...
++# CHECK-LABEL: name: {{ *}}fold_ad_ix
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_ad_iy
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_ad_su
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_ix_ad
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_ix_iy
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_ix_su
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_iy_ad
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_iy_ix
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_iy_su
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_su_ad
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_su_ix
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_su_iy
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_zero
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_negative
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}fold_large
++# CHECK-NOT: TFRp
++# CHECK-LABEL: name: {{ *}}reject_live
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_half_a
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_half_b
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_base
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_volatile
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_atomic
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_untracked
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_undef
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_gap
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_observer
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_extra_def
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_frame
++# CHECK: TFRp
++# CHECK-LABEL: name: {{ *}}reject_special
++# CHECK: TFRp
++---
++name: fold_ad_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $ix = TFRp $ad
++    STXi_o8 45, $ss, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: fold_ad_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $iy = TFRp $ad
++    STYi_o8 45, $ss, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: fold_ad_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $su = TFRp $ad
++    STUi_o8 45, $ss, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: fold_ix_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: fold_ix_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $iy = TFRp $ix
++    STYi_o8 45, $ss, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: fold_ix_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $su = TFRp $ix
++    STUi_o8 45, $ss, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: fold_iy_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ad = TFRp $iy
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: fold_iy_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ix = TFRp $iy
++    STXi_o8 45, $ss, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: fold_iy_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $su = TFRp $iy
++    STUi_o8 45, $ss, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: fold_su_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: fold_su_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ix = TFRp $su
++    STXi_o8 45, $ss, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: fold_su_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $iy = TFRp $su
++    STYi_o8 45, $ss, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: fold_zero
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o0 $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: fold_negative
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $iy, $cc
++    $ad = TFRp $ix
++    STDi_o8 -7, $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $iy, implicit $cc
++...
++---
++name: fold_large
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ad = TFRp $iy
++    STDi_o16 190, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: reject_live
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $ad
++...
++---
++name: reject_half_a
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $aa
++...
++---
++name: reject_half_b
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $ab
++...
++---
++name: reject_base
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ix, $cc
++    $ix = TFRp $ad
++    STXi_o8 45, $ix, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ix, implicit $cc
++...
++---
++name: reject_volatile
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_atomic
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store unordered (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_untracked
++tracksRegLiveness: false
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_undef
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp undef $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_gap
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    TSTBa implicit $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_observer
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc, $iy
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit $iy :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_extra_def
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $c :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_frame
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    frame-setup STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_special
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ss, $iy, $cc
++    $ad = TFRp $ss
++    STDi_o8 45, $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ss, implicit $iy, implicit $cc
++...
++---
++name: fold_kill
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp killed $ix
++    STDi_o8 45, $ss, implicit killed $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ss, implicit $cc
++...
++---
++name: reject_successor
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    BRAb %bb.1
++  bb.1:
++    liveins: $ad, $ss, $cc
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: fold_successor
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 2, alignment: 1 }
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 45, $ss, implicit killed $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    BRAb %bb.1
++  bb.1:
++    liveins: $ss, $cc
++    RTSr implicit $ss, implicit $cc
++...
+--- /dev/null
++++ b/llvm/test/CodeGen/MC6809/superopt-store-addresses.mir
+@@ -0,0 +1,1066 @@
++# RUN: llc -mtriple=mc6809-unknown-decb -run-pass=mc6809-late-opt -verify-machineinstrs %s -o -
++--- |
++  @cell = internal global i16 0
++  define void @reject_address_successor() { ret void }
++  define void @address_dead_successor() { ret void }
++  define void @transfer_base_source_kill() { ret void }
++  define void @transfer_direct_ad_ix() { ret void }
++  define void @transfer_direct_ad_iy() { ret void }
++  define void @transfer_direct_ad_su() { ret void }
++  define void @transfer_direct_ix_ad() { ret void }
++  define void @transfer_direct_ix_iy() { ret void }
++  define void @transfer_direct_ix_su() { ret void }
++  define void @transfer_direct_iy_ad() { ret void }
++  define void @transfer_direct_iy_ix() { ret void }
++  define void @transfer_direct_iy_su() { ret void }
++  define void @transfer_direct_su_ad() { ret void }
++  define void @transfer_direct_su_ix() { ret void }
++  define void @transfer_direct_su_iy() { ret void }
++  define void @transfer_extended_ad_ix() { ret void }
++  define void @transfer_extended_ad_iy() { ret void }
++  define void @transfer_extended_ad_su() { ret void }
++  define void @transfer_extended_ix_ad() { ret void }
++  define void @transfer_extended_ix_iy() { ret void }
++  define void @transfer_extended_ix_su() { ret void }
++  define void @transfer_extended_iy_ad() { ret void }
++  define void @transfer_extended_iy_ix() { ret void }
++  define void @transfer_extended_iy_su() { ret void }
++  define void @transfer_extended_su_ad() { ret void }
++  define void @transfer_extended_su_ix() { ret void }
++  define void @transfer_extended_su_iy() { ret void }
++  define void @transfer_pcrel_ad_ix() { ret void }
++  define void @transfer_pcrel_ad_iy() { ret void }
++  define void @transfer_pcrel_ad_su() { ret void }
++  define void @transfer_pcrel_ix_ad() { ret void }
++  define void @transfer_pcrel_ix_iy() { ret void }
++  define void @transfer_pcrel_ix_su() { ret void }
++  define void @transfer_pcrel_iy_ad() { ret void }
++  define void @transfer_pcrel_iy_ix() { ret void }
++  define void @transfer_pcrel_iy_su() { ret void }
++  define void @transfer_pcrel_su_ad() { ret void }
++  define void @transfer_pcrel_su_ix() { ret void }
++  define void @transfer_pcrel_su_iy() { ret void }
++  define void @transfer_absolute() { ret void }
++  define void @transfer_os9() { ret void }
++  define void @address_ix_small() { ret void }
++  define void @address_ix_negative() { ret void }
++  define void @address_ix_large() { ret void }
++  define void @address_iy_small() { ret void }
++  define void @address_iy_negative() { ret void }
++  define void @address_iy_large() { ret void }
++  define void @address_su_small() { ret void }
++  define void @address_su_negative() { ret void }
++  define void @address_su_large() { ret void }
++  define void @address_ix_pcrel() { ret void }
++  define void @address_iy_pcrel() { ret void }
++  define void @address_su_pcrel() { ret void }
++  define void @address_os9() { ret void }
++  define void @address_data_ix_iy() { ret void }
++  define void @address_data_ix_su() { ret void }
++  define void @address_data_iy_ix() { ret void }
++  define void @address_data_iy_su() { ret void }
++  define void @address_data_su_ix() { ret void }
++  define void @address_data_su_iy() { ret void }
++  define void @reject_live_address() { ret void }
++  define void @reject_stored_address() { ret void }
++  define void @reject_volatile_address() { ret void }
++  define void @reject_atomic_address() { ret void }
++  define void @reject_gap_address() { ret void }
++  define void @reject_extra_cc_address() { ret void }
++  define void @reject_frame_address() { ret void }
++  define void @reject_undef_base() { ret void }
++  define void @reject_numbered_address() { ret void }
++  define void @reject_numeric_pc_address() { ret void }
++  define void @reject_numeric_pc_transfer() { ret void }
++  define void @reject_direct_slot_observer() { ret void }
++  define void @reject_direct_flags() { ret void }
++  define void @reject_live_transfer() { ret void }
++  define void @transfer_narrow_small() { ret void }
++  define void @transfer_narrow_zero() { ret void }
++  define void @address_narrow_small() { ret void }
++  define void @transfer_typed_small() { ret void }
++  define void @transfer_typed_negative() { ret void }
++  define void @transfer_typed_zero() { ret void }
++  define void @address_typed_small() { ret void }
++...
++---
++name: transfer_direct_ad_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $ix = TFRp $ad
++    STXd undef $rs0, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ad, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_ad_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $iy = TFRp $ad
++    STYd undef $rs0, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ad, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_ad_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $su = TFRp $ad
++    STUd undef $rs0, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ad, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_ix_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDd undef $rs0, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_ix_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $iy = TFRp $ix
++    STYd undef $rs0, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_ix_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $su = TFRp $ix
++    STUd undef $rs0, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ix, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_iy_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ad = TFRp $iy
++    STDd undef $rs0, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $iy, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_iy_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ix = TFRp $iy
++    STXd undef $rs0, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $iy, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_iy_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $su = TFRp $iy
++    STUd undef $rs0, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $iy, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_su_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDd undef $rs0, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $su, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_su_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ix = TFRp $su
++    STXd undef $rs0, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $su, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_direct_su_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $iy = TFRp $su
++    STYd undef $rs0, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $su, implicit $ss, implicit $cc, implicit $rs0
++...
++---
++name: transfer_extended_ad_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $ix = TFRp $ad
++    STXe @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_ad_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $iy = TFRp $ad
++    STYe @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_ad_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $su = TFRp $ad
++    STUe @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_ix_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDe @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_ix_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $iy = TFRp $ix
++    STYe @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_ix_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $su = TFRp $ix
++    STUe @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_iy_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ad = TFRp $iy
++    STDe @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_iy_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ix = TFRp $iy
++    STXe @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_iy_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $su = TFRp $iy
++    STUe @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_su_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDe @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_su_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ix = TFRp $su
++    STXe @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_extended_su_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $iy = TFRp $su
++    STYe @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ad_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $ix = TFRp $ad
++    STXi_o16PC @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ad_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $iy = TFRp $ad
++    STYi_o16PC @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ad_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    $su = TFRp $ad
++    STUi_o16PC @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ix_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o16PC @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ix_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $iy = TFRp $ix
++    STYi_o16PC @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_ix_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $su = TFRp $ix
++    STUi_o16PC @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_iy_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ad = TFRp $iy
++    STDi_o16PC @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_iy_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $ix = TFRp $iy
++    STXi_o16PC @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_iy_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    $su = TFRp $iy
++    STUi_o16PC @cell, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_su_ad
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDi_o16PC @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_su_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ix = TFRp $su
++    STXi_o16PC @cell, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_pcrel_su_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $iy = TFRp $su
++    STYi_o16PC @cell, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_absolute
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDe 8704, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_os9
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $su, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o16 target-flags(os9-data) @cell, $su, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ix, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: address_ix_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_ix_negative
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 -13, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_ix_large
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o16 190, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_iy_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAYi_o5 7, $ss, implicit-def $iy, implicit-def $z
++    STDi_o0 $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_iy_negative
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAYi_o5 -13, $ss, implicit-def $iy, implicit-def $z
++    STDi_o0 $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_iy_large
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAYi_o16 190, $ss, implicit-def $iy, implicit-def $z
++    STDi_o0 $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_su_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAUi_o5 7, $ss, implicit-def $su
++    STDi_o0 $su, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_su_negative
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAUi_o5 -13, $ss, implicit-def $su
++    STDi_o0 $su, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_su_large
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAUi_o16 190, $ss, implicit-def $su
++    STDi_o0 $su, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_ix_pcrel
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o16PC @cell, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_iy_pcrel
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAYi_o16PC @cell, implicit-def $iy, implicit-def $z
++    STDi_o0 $iy, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_su_pcrel
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAUi_o16PC @cell, implicit-def $su
++    STDi_o0 $su, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: address_os9
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $su, $ss, $cc
++    LEAXi_o16 target-flags(os9-data) @cell, $su, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into @cell, align 1)
++    RTSr implicit $ad, implicit $su, implicit $ss, implicit $cc
++...
++---
++name: address_data_ix_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    LEAYi_o5 7, $ss, implicit-def $iy, implicit-def $z
++    STXi_o0 $iy, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: address_data_ix_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    LEAUi_o5 7, $ss, implicit-def $su
++    STXi_o0 $su, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: address_data_iy_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STYi_o0 $ix, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: address_data_iy_su
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $iy, $ss, $cc
++    LEAUi_o5 7, $ss, implicit-def $su
++    STYi_o0 $su, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $iy, implicit $ss, implicit $cc
++...
++---
++name: address_data_su_ix
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STUi_o0 $ix, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: address_data_su_iy
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    LEAYi_o5 7, $ss, implicit-def $iy, implicit-def $z
++    STUi_o0 $iy, implicit $su, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: reject_live_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc, implicit $ix
++...
++---
++name: reject_stored_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STXi_o0 $ix, implicit $ix, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_volatile_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (volatile store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_atomic_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store unordered (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_gap_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    TSTBa implicit $ab, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_extra_cc_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $cc :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_frame_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    frame-setup LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_undef_base
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, undef $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_numbered_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z, debug-instr-number 1
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_numeric_pc_address
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o16PC 32, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_numeric_pc_transfer
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o16PC 32, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: reject_direct_slot_observer
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $iy, $ss, $cc
++    $ad = TFRp $ix
++    STDd undef $rs0, implicit $ad, implicit $iy, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0
++    RTSr implicit $ix, implicit $iy, implicit $rs0, implicit $ss, implicit $cc
++...
++---
++name: reject_direct_flags
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDd undef $rs0, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v, implicit-def $rs0, implicit-def $cc
++    RTSr implicit $ix, implicit $rs0, implicit $ss, implicit $cc
++...
++---
++name: reject_live_transfer
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDe @cell, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v
++    RTSr implicit $ad, implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_narrow_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 7, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: transfer_narrow_zero
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 0, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ix, implicit $ss, implicit $cc
++...
++---
++name: address_narrow_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o8 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_typed_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDi_o8 i16 4, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_typed_negative
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDi_o8 i16 -7, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: transfer_typed_zero
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $su, $ss, $cc
++    $ad = TFRp $su
++    STDi_o8 i16 0, $ss, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $su, implicit $ss, implicit $cc
++...
++---
++name: address_typed_small
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ad, $ss, $cc
++    LEAXi_o8 i16 4, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: reject_address_successor
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    BRAb %bb.1
++  bb.1:
++    liveins: $ad, $ss, $cc, $ix
++    RTSr implicit $ad, implicit $ss, implicit $cc, implicit $ix
++...
++---
++name: address_dead_successor
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    successors: %bb.1
++    liveins: $ad, $ss, $cc
++    LEAXi_o5 7, $ss, implicit-def $ix, implicit-def $z
++    STDi_o0 $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    BRAb %bb.1
++  bb.1:
++    liveins: $ad, $ss, $cc
++    RTSr implicit $ad, implicit $ss, implicit $cc
++...
++---
++name: transfer_base_source_kill
++tracksRegLiveness: true
++stack:
++  - { id: 0, size: 256, alignment: 1 }
++body: |
++  bb.0:
++    liveins: $ix, $ss, $cc
++    $ad = TFRp $ix
++    STDi_o8 7, killed $ix, implicit $ad, implicit-def $nz, implicit-def $n, implicit-def $z, implicit-def $v :: (store (s16) into %stack.0, align 1)
++    RTSr implicit $ss, implicit $cc
++...

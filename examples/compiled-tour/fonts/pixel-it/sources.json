@@ -1,0 +1,29 @@
+{
+  "url": "https://nowintime.itch.io/pixel-it-gameboy-font",
+  "bundled_license": "CC-BY-NC-ND-3.0",
+  "page_metadata_license": "CC-BY-NC-ND-4.0",
+  "note": "The included readme states 3.0, while itch page metadata states 4.0. Keep all original notices; data used only for this noncommercial demo.",
+  "sources": [
+    {
+      "face": "5x4",
+      "upload": 19800592,
+      "sha256": "d093c0fe923ac8773fdf54c81aabc30ec6a9d895334e794a89877fbd11d64dd1",
+      "license": "CC-BY-NC-ND-3.0",
+      "ttf_sha256": "d64d8ce320b6599627eaa2007344011d36a0007310728c5e927c0afe6c67ceb6"
+    },
+    {
+      "face": "5x5",
+      "upload": 19800589,
+      "sha256": "00ee2faf28640ab24eea1649645d8c09f1c42e28cf4886ac2b03fc655ba9db52",
+      "license": "CC-BY-NC-ND-3.0",
+      "ttf_sha256": "4eac8f19ffe761d733e66b22d0a1ca7b6c7b4483c1a322b10840c8ec8b0e9534"
+    },
+    {
+      "face": "7x5",
+      "upload": 19800590,
+      "sha256": "3b83f9e48461883d98abfa0833831376aa6121807a90e3df4a2e2a550086b3c6",
+      "license": "CC-BY-NC-ND-3.0",
+      "ttf_sha256": "ea38f8cb22c144f4d55285ef37ff82b271d394bd858d3a66d2405df8fd53e4f5"
+    }
+  ]
+}

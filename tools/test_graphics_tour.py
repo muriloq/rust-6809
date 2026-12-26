@@ -45,16 +45,16 @@ def verify_layout(index,pages):
  w,h,_=GEOMETRY[index];phrases={}
  for page in pages:
   sx,sy=page['scale_x'],page['scale_y']
-  assert page['height']>=5 and not page['proportional']
-  if index in (5,6):assert (page['width'],page['height'])==(5,5)
-  elif index>=7:assert (page['width'],page['height'])==(3,5)
+  assert page['height']>=3 and not page['proportional']
+  if index in (5,6):assert (page['font'],page['width'],page['height'])==('Udzu 3x3 microfont',3,3)
+  if index in (7,8):assert (page['width'],page['height'])==(3,5)
   if index==4:
    assert all(g[1]%2==0 for g in page['placements']),'odd PMODE 4 character start'
    assert sx==sy==(2 if page['columns']==16 else 1)
   assert sx*256//w==sy*192//h,'font dots are not square'
-  cells=[];phrase=phrases.setdefault(page.get('columns',0),[])
+  cells=[];phrase=phrases.setdefault((page.get('columns',0),sx),[])
   for code,x,y,cw,ch,scale,dh,header in page['placements']:
-   assert scale==sx and dh==ch*sy and ch>=5
+   assert scale==sx and dh==ch*sy and ch>=3
    assert cw==page['width'],'variable glyph-cell width'
    expected_advance=(cw+1)*sx
    if index==4:expected_advance=(expected_advance+1)&~1
@@ -72,6 +72,7 @@ def verify_layout(index,pages):
   if index==4:
    assert page['columns']*page['advance']<=w,'column layout does not fit'
    if page['columns']==51:assert (page['width'],page['height'],page['advance'])==(3,8,4)
+   else:assert page['height']==7
  for phrase in phrases.values():assert ''.join(phrase).replace(' ','')==('HELLOCRUSTACEOS!'if index>=5 else'HelloCrustáceos!')
  if index==4:assert [p['columns']for p in pages]==[16,32,40,41,51]
 
@@ -91,13 +92,15 @@ def main():
    r.until(labels['coco_main']);entry=r.registers();ret=int.from_bytes(r.read(entry['s'],2),'big');irq=r.read(0x10c,3)
    r.write(0x2600,b'\xa5'*16);pages=[]
    if index==8:r.write(0x2702,b'\0\0')
-   iterations=8 if index==8 else len(font['pages'])+1 if visit<9 else 1
+   font_count=len(font['pages']);color_count=8 if index==8 else 1
+   iterations=font_count+1+color_count if visit<9 else 1
+   last_theme=None
    for number in range(iterations):
     r.until(labels['demo_render_page']);registers=r.registers();job=r.read(registers['x'],13);fg,bg,page=job[8:11]
     row_pointer=int.from_bytes(job[11:13],'big');row_colors=list(r.read(row_pointer,192))if row_pointer else []
     assert bool(row_pointer)==(index==8 and bg&15==0)
     if row_colors:assert set(row_colors)==set(range(0x80,0x100,16))
-    assert page==number%len(font['pages']),(record['mode'],page,number)
+    assert page==(number%font_count if number<=font_count else 0),(record['mode'],page,number)
     assert fg!=bg
     if index>=5:assert fg&0xf0==bg&0xf0 and (fg^bg)==15
     elif kind==2:assert fg%85==bg%85==0
@@ -118,22 +121,31 @@ def main():
     elif index>=5:assert all(b&0x80 and b&0x70==fg&0x70 for b in image)
     if kind==4:assert all(bool(b&8)==bool(b&2)and bool(b&4)==bool(b&1)for b in image)
     assert r.read(0x2600,16)==b'\xa5'*16,'framebuffer overrun'
+    theme=(fg,bg,(r.read(0xff22,1)[0]>>3)&1,tuple(row_colors))
+    if 0<number<=font_count:assert theme==last_theme,'Enter changed colors'
+    if number>font_count:assert theme!=last_theme,'C did not change colors'
+    last_theme=theme
     if number<len(font['pages']):(out/(record['mode']+'-'+str(page)+'.bin')).write_bytes(image)
     # A complete neutral ROM key scan must leave a stationary page unchanged.
     r.until(labels['coco_basic_poll']);monitor(r,'input reset');scanret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(scanret)
     assert r.read(0xe00,size)==image,'page moved without a transition'
     pages.append(dict(page=page,foreground=fg,background=bg,color_set=(r.read(0xff22,1)[0]>>3)&1,row_colors=row_colors,cycles=cycles,status='PASS'))
+    # Advancing the old timer by more than three seconds must NOT repaint.
+    r.write(0x113,bytes([(r.read(0x113,1)[0]+200)&255]));r.breakpoint(labels['demo_render_page'])
+    try:r.until(labels['coco_basic_poll'])
+    finally:r.breakpoint(labels['demo_render_page'],False)
+    assert r.read(0xe00,size)==image,'timed automatic advance is still active'
     if number+1<iterations:
-     # Advance the original BASIC TIMER rather than simulating three seconds of idle scans.
-     r.write(0x113,bytes([(r.read(0x113,1)[0]+180)&255]))
+     key=13 if number<font_count else 67
+     monitor(r,f'input key {key} 1');keyret=int.from_bytes(r.read(r.registers()['s'],2),'big');r.until(keyret);monitor(r,'input reset')
    if index==8:assert {bool(p['row_colors'])for p in pages}=={False,True},'missing SG24 polarity coverage'
-   r.until(labels['coco_basic_poll']);key=27 if visit==9 else 65+index;monitor(r,f'input key {key} 1');r.until(ret);returned=r.registers();monitor(r,'input reset')
+   r.until(labels['coco_basic_poll']);key=27 if visit==9 else 32;monitor(r,f'input key {key} 1');r.until(ret);returned=r.registers();monitor(r,'input reset')
    assert returned['s']==entry['s']+2 and returned['dp']==entry['dp']and returned['x']==0,'return/stack/DP mismatch'
    assert r.read(0x10c,3)==irq and r.registers()['sam']&7==0,'firmware state not restored'
    records.append(dict(mode=record['mode'],pages=pages,real_key=key,status='PASS'))
    print(record['mode'],len(pages),'pages PASS',flush=True)
   assert r.command('Z2,2701,1')=='OK'
   assert r.command('c')=='S05'and r.read(0x2701,1)==b'B','BREAK did not finish in BASIC'
- report=dict(status='PASS',checks=records,modes=9,mode_cycle_wrap=True,font_cycle_wrap=True,returned_to_basic=True,storage=a.storage,scope='64 KiB CoCo 1/2 '+machine_kind+' in XRoar; actual keyboard; BASIC TIMER fast-forwarded between static pages; unmodified Rust modules',timing='slow MC6809 cycles including firmware IRQ time; full native framebuffer paint, excludes caller setup',disk_sha256=hashlib.sha256(original).hexdigest())
+ report=dict(status='PASS',checks=records,modes=9,mode_cycle_wrap=True,font_cycle_wrap=True,manual_controls=True,no_automatic_advance=True,returned_to_basic=True,storage=a.storage,scope='64 KiB CoCo 1/2 '+machine_kind+' in XRoar; actual keyboard; Space/Enter/C controlled pages; negative timer-advance check; unmodified Rust modules',timing='slow MC6809 cycles including firmware IRQ time; full native framebuffer paint, excludes caller setup',disk_sha256=hashlib.sha256(original).hexdigest())
  (out/'summary.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
 if __name__=='__main__':main()

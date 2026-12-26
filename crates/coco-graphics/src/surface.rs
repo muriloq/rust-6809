@@ -79,6 +79,12 @@ impl<'a,M:VideoMode> Surface<'a,M>{
         let c=color.code();let b=if M::KIND==0{if c==0{0}else{255}}else if M::KIND==1{c*0x55}else if c&8==0{0x80}else{0x8f|((c&7)<<4)};
         crate::kernels::fill(self.memory,b);
     }
+    /// Recolor canonical extended-SG pairs using four occupancy entries.
+    /// Other mode kinds are rejected without changing bytes.
+    pub fn recolor_sg(&mut self,ink:Ink,invert:bool)->Result<()>{
+        if M::KIND!=3{return Err(Error::Unsupported);}
+        crate::kernels::remap_sg_pairs(self.memory,ink as u8,invert);Ok(())
+    }
     /// Draw a one-pixel outline in native coordinates. The bounds must be
     /// entirely inside the surface. Empty rectangles do nothing.
     /// If an SG color conflict occurs, earlier edges can remain drawn.
@@ -170,8 +176,53 @@ impl<'a> RawSurface<'a>{
     /// PT: Transforma todos os bytes por uma tabela de 256 entradas; revalide SG antes de usar pixels tipados.
     /// EN: Transform every byte through a 256-entry table; revalidate SG before typed pixel access.
     pub fn remap_bytes(&mut self,table:&[u8;256]){crate::kernels::remap(self.memory,table);}
+    /// Recolor SG pixel bits, optionally swapping foreground and background.
+    /// Retains all four low bits of arbitrary raw patterns; every output
+    /// receives the new ink and SG flag. Typed surfaces use a four-entry map.
+    pub fn recolor_sg(&mut self,ink:Ink,invert:bool){crate::kernels::remap_sg(self.memory,ink as u8,invert);}
     /// PT: Entrega o empréstimo raw ao proprietário do vídeo. EN: Transfer the raw borrow to a video owner.
     pub fn into_bytes(self)->&'a mut[u8]{self.memory}
     /// PT: Revalida antes de desenhar pixels tipados. EN: Revalidate before drawing typed pixels.
     pub fn surface<M:VideoMode>(&mut self)->Result<Surface<'_,M>>{Surface::from_bytes(self.memory)}
+}
+
+/// A video owner's cached surface borrow. Raw extraction invalidates its proof.
+/// The ordinary `Surface` layout stays unchanged for graphics-only programs.
+/// Mutable access is restricted to operations preserving canonical encoding.
+pub struct ValidatedSurface<'a,M:VideoMode>{surface:Surface<'a,M>,validated:Option<&'a mut bool>}
+impl<'a,M:VideoMode> ValidatedSurface<'a,M>{
+    /// Validate an allocation without retaining a proof in an owner.
+    pub fn from_bytes(memory:&'a mut[u8])->Result<Self>{Ok(Self{surface:Surface::from_bytes(memory)?,validated:None})}
+    /// Borrow a video owner's previously validated allocation.
+    ///
+    /// # Safety
+    /// A true flag must describe this exact allocation and mode. Reset it
+    /// before raw mutation or replacement. Raw extraction resets it here.
+    pub unsafe fn from_cached_bytes(memory:&'a mut[u8],validated:&'a mut bool)->Result<Self>{
+        if memory.len()<M::BUFFER_BYTES{return Err(Error::BufferTooSmall);}
+        if !*validated{let _=Surface::<M>::from_bytes(&mut *memory)?;*validated=true;}
+        Ok(Self{surface:Surface{memory:&mut memory[..M::BUFFER_BYTES],mode:PhantomData},validated:Some(validated)})
+    }
+    /// Convert to raw access, discarding the owner's retained proof.
+    pub fn into_raw(self)->RawSurface<'a>{if let Some(validated)=self.validated{*validated=false;}self.surface.into_raw()}
+    /// Set every pixel to one color.
+    pub fn clear(&mut self,color:M::Color){self.surface.clear(color)}
+    /// Draw a checked native outline.
+    pub fn outline(&mut self,x:u16,y:u16,w:u16,h:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{self.surface.outline(x,y,w,h,color,policy)}
+    /// Draw a checked native horizontal span.
+    pub fn span(&mut self,x:u16,y:u16,w:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{self.surface.span(x,y,w,color,policy)}
+    /// Write a pixel with an explicit shared-color policy.
+    pub fn write_pixel(&mut self,x:u16,y:u16,color:M::Color,policy:ColorConflictPolicy)->Result<()>{self.surface.write_pixel(x,y,color,policy)}
+    /// Toggle occupancy while retaining attributes.
+    pub fn toggle_pixel(&mut self,x:u16,y:u16)->Result<()>{self.surface.toggle_pixel(x,y)}
+    /// Copy a checked native rectangle.
+    pub fn copy_within(&mut self,from:(u16,u16),size:(u16,u16),to:(u16,u16),policy:ColorConflictPolicy)->Result<()>{self.surface.copy_within(from,size,to,policy)}
+    /// Recolor canonical extended SG pixel pairs.
+    pub fn recolor_sg(&mut self,ink:Ink,invert:bool)->Result<()>{self.surface.recolor_sg(ink,invert)}
+    /// Borrow a logical 256x192 canvas.
+    pub fn canvas(&mut self,policy:ColorConflictPolicy)->Canvas<'_,'a,M>{self.surface.canvas(policy)}
+}
+impl<'a,M:VideoMode> core::ops::Deref for ValidatedSurface<'a,M>{
+    type Target=Surface<'a,M>;
+    fn deref(&self)->&Self::Target{&self.surface}
 }
