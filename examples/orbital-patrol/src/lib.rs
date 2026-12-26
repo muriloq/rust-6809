@@ -4,20 +4,28 @@
 #[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
 mod game;
 #[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
+mod input;
+#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
+mod decimal;
+#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
+mod regions;
+#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
+mod hud;
+#[cfg(any(test, all(target_arch = "mc6809", not(feature = "scores-io"))))]
 mod lettering;
 #[cfg(any(test, target_arch = "mc6809"))]
 mod scores;
 
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod coco;
-#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+#[cfg(any(test,all(target_arch = "mc6809", not(feature = "scores-io"))))]
 mod screen;
 
 #[cfg(all(feature = "sg24", feature = "pmode4"))]
 compile_error!("Select one video mode");
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod blit;
-#[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
+#[cfg(any(test,all(target_arch = "mc6809", not(feature = "scores-io"))))]
 mod effects;
 #[cfg(all(target_arch = "mc6809", not(feature = "scores-io")))]
 mod audio;

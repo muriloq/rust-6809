@@ -6,13 +6,15 @@ import json
 import os
 import statistics
 from pathlib import Path
+from orbital_artifact import disk_path, launch_name
 
 from bench_measure import delta_cycles, monitor, ticks
 from coco import CoCo
 from ebdt_disk import disk_image, read_files
+from pack_orbital_art import pack
 from smoke import symbols
 from std_disk_gate import prepare, release
-from test_orbital_patrol import Session, TITLE, WAVE, DYING, key, front, logical_pixel
+from test_orbital_patrol import framebuffer_palette, Session, TITLE, WAVE, DYING, key, front, logical_pixel, swap_artifact_phase
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACE_RECORD = 777  # scanline index, 744 digital pixels, and 32 fetched bytes
@@ -71,7 +73,7 @@ def main():
     parser.add_argument('--input', choices=('space','right-fire','left-fire'), required=True)
     parser.add_argument('--raster-verify', action='store_true', help='requires the raster-patched XRoar')
     parser.add_argument("--physical-down", action="store_true", help="requires the XRoar scan monitor command")
-    parser.add_argument('--warm-reset', action='store_true', help='exercise the Color BASIC reset vector twice')
+    parser.add_argument('--warm-reset', action='store_true', help='exercise the Color BASIC reset vector and PMODE 4 phase handoff')
     parser.add_argument('--soak-fields', type=int, default=24,
                         help='additional fields to verify after the initial six')
     args = parser.parse_args()
@@ -85,19 +87,24 @@ def main():
     raster = args.output.resolve()/'raster.bin'
     if args.raster_verify:
         os.environ['TINY_RASTER_TRACE'] = str(raster)
-    files = read_files((args.build/'orbital-patrol.dsk').read_bytes())
+    files = read_files(disk_path(args.build).read_bytes())
     disk = args.output/'test.dsk'
-    files['TEST.BAS']['data'] = b'10 RUN "DEMO"\r'
+    files['TEST.BAS']['data'] = f'10 RUN "{launch_name(files)}"\r'.encode()
     disk.write_bytes(prepare(disk_image([(name, item['type'], item['ascii'], item['data'])
                                         for name,item in files.items()])))
     bitmap = files['OPENING.BIN']['data'][5:-5]
     intro = symbols(args.build/'intro.map')
     labels = symbols(args.build/'game/program.map')
     mode = manifest["mode"]
+    pixel_mode = framebuffer_palette(manifest)
+    phase_reset = manifest.get("artifact_phase_reset", False)
     square = manifest.get("square_music", False)
     triangle = manifest.get("triangle_music", False) or manifest.get("wavetable_music", False) or square
+    if manifest.get("timpani_pcm"):
+        assert 'orbital_timpani_mix' in intro and 'orbital_timpani_mix' in labels
     semigraphics = manifest.get("opening_footer") == "semigraphics"
-    ship_y = 162 - max(32, 16 * manifest["sprite_row_repeat"])
+    banking = manifest.get('ship_poses') == 11
+    ship_y = 162 - max(32, manifest.get('ship_size', 16) * manifest["sprite_row_repeat"])
     with CoCo(disk,args.output/'xroar.log','decb',pseudo_regs=True) as machine:
         remote = machine.remote
         remote.sock.settimeout(25)
@@ -106,7 +113,7 @@ def main():
         reset_state = remote.read(0x0071, 3)
         if args.warm_reset:
             remote.until(intro['orbital_opening_field'])
-            for _ in range(2):
+            for reset in range(3 if phase_reset else 2):
                 assert remote.read(0x0071, 3) == b'\x55' + intro['orbital_opening_reset'].to_bytes(2, 'big')
                 reboot = int.from_bytes(remote.read(0xfffe, 2), 'big')
                 remote.set_register('pc', reboot)
@@ -114,6 +121,8 @@ def main():
                 remote.until(intro['orbital_opening_field'])
                 assert remote.read(0x0fe0, len(bitmap)) == bitmap
                 assert remote.read(intro['orbital_opening_delay'], 1) == bytes([68])
+                if phase_reset:
+                    assert remote.read(0x4c7f,1)[0] == (reset+1)%2
         phases, stamp = [], []
         for i in range(6):
             if i != 0 or not args.warm_reset:
@@ -161,12 +170,22 @@ def main():
         regs = remote.registers()
         assert regs['sam'] & 7 == 0 and ((regs['sam'] >> 3) & 127)*512 == 0x0e00
         assert remote.read(0x0e00,512) == bytes([0x80])*512
-        game = Session(remote,labels,32 if mode.startswith('sg24') else 16)
+        game = Session(remote,labels,32 if mode.startswith('sg24') else manifest.get('ship_size', 16))
         assert game.presented()[0] == TITLE
+        if phase_reset:
+            phase = int(args.warm_reset)
+            assert remote.read(0x4c7f,1) == bytes([phase])
+            art = pack('pmode4')
+            if banking:
+                art = art[:-128]
+            assert remote.read(labels['orbital_pmode4_art'],len(art)) == (swap_artifact_phase(art) if phase else art)
+            title = remote.read(front(remote),6144)
+            assert (0xaa if phase else 0x55) in title[17*32:33*32]
         remote.until(labels['orbital_menu_mix'])
         if triangle:
-            handoff = remote.read(0x4c50, 29)
-            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], 28)
+            size = 36 if manifest.get('timpani_pcm') else 28
+            handoff = remote.read(0x4c50, size+1)
+            assert handoff[0] == 0 and handoff[1:] == remote.read(remote.registers()['x'], size)
         else:
             handoff = remote.read(0x4c60, 11)
             assert handoff[0] == 0
@@ -194,7 +213,7 @@ def main():
         assert idle[7] == 0
         wave = game.step()
         assert wave[7] == 2 and wave[43:45] == shot[43:45] and wave[29] == 0
-        controls = ["scan 44", "key 99"] if args.physical_down else ["key 99"]
+        controls = ["scan 44", "key 115"] if args.physical_down else ["key 115"]
         for control in controls:
             assert not monitor(remote, f"input {control} 1")
             matrix = [int(cell, 16) for cell in monitor(remote, "input matrix").split()]
@@ -204,16 +223,16 @@ def main():
             assert active[1] == wave[1] - 1 and active[30] & 32, active.hex()
             assert active[3] == wave[3]
             video = remote.read(front(remote), 6144)
-            assert any(logical_pixel(video, (ship_y-8)*32, x, mode)
+            assert any(logical_pixel(video, (ship_y-8)*32, x, pixel_mode)
                        for x in range(active[3], active[3]+game.ship_width))
             assert not monitor(remote, f"input {control} 0")
             wave = game.step()
             assert wave[1] == active[1] and not wave[30] & 32, wave.hex()
         remote.write(int.from_bytes(wave[18:20], 'big'), b'\x01')
-        death = game.pulse(ord('c'))
+        death = game.pulse(ord('s'))
         assert death[0] == DYING and death[1] == 0 and death[30] & 64, death.hex()
         video = remote.read(front(remote), 6144)
-        assert any(logical_pixel(video, y*32, x, mode)
+        assert any(logical_pixel(video, y*32, x, pixel_mode)
                    for y in range(ship_y,162) for x in range(128))
     print(mode,args.input,'PASS',phases,fetched_phases)
     (args.output/'summary.json').write_text(json.dumps(dict(mode=mode,input=args.input,phase_delays=phases,

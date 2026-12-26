@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pack_orbital_art import ACTORS, PMODE3_ALTERNATE_SPRITES, ROOT, frames, pack
+from pack_orbital_art import ACTORS, PMODE3_ALTERNATE_SPRITES, PMODE3_ENEMIES, PMODE4_ENEMIES, ROOT, frames, pack
 
 MODES = ('pmode4', 'pmode3', 'sg24-orig', 'sg24-x4')
 PALETTES = {
@@ -52,13 +52,13 @@ def uri(image, kind='PNG', **options):
     return f'data:image/{kind.lower()};base64,' + base64.b64encode(stream.getvalue()).decode('ascii')
 
 
-def generate(output, modes=MODES, *, alternate_palette=False):
+def generate(output, modes=MODES, *, original_colors=False, alternate_palette=False):
     modes = tuple(dict.fromkeys(modes))
-    if alternate_palette and modes != ('pmode3',):
-        raise ValueError('the alternate palette requires PMODE 3')
+    if alternate_palette and (modes != ('pmode3',) or original_colors):
+        raise ValueError('the alternate palette requires the PMODE 3 game artwork')
     groups = {mode: defaultdict(list) for mode in modes}
     for mode in modes:
-        packed = pack(mode, alternate_palette=alternate_palette)
+        packed = pack(mode, original_colors=original_colors, alternate_palette=alternate_palette)
         assert len(packed) == (4864 if mode.startswith('sg24') else 2432)
         offset = 0
         for actor, pose, size in frames():
@@ -72,8 +72,6 @@ def generate(output, modes=MODES, *, alternate_palette=False):
         name = actor.split('/')[-1].title()
         source = ('invaders.webp' if actor.startswith('invaders/') else
                   'dragon-1.webp a dragon-3.webp' if actor == 'dragon' else f'{actor}-sheet.webp')
-        if alternate_palette:
-            source = PMODE3_ALTERNATE_SPRITES.name
         columns = []
         for mode in modes:
             entries = groups[mode][actor]
@@ -99,19 +97,48 @@ def generate(output, modes=MODES, *, alternate_palette=False):
             if mode.startswith('sg24'):
                 colors = ('#000000', *colors)
                 names = ('Preto (fundo)', *names)
+            if not original_colors:
+                if mode == 'pmode3':
+                    names = ('Verde', 'Amarelo', 'Azul (fundo)', 'Vermelho')
+                elif mode.startswith('sg24'):
+                    colors, names = ('#000000', '#ffe0a0'), ('Preto (fundo)', 'Branco (tinta única)')
             if alternate_palette:
                 colors = PALETTES['pmode3-alternate']
                 names = ('Creme (fundo)', 'Ciano', 'Magenta', 'Laranja')
-            palette = '<div class="palette"><h4>Paleta disponível</h4><ul>' + ''.join(
+            palette = '<div class="palette"><h4>Paleta dos sprites</h4><ul>' + ''.join(
                 f'<li><span class="swatch" style="background:{color}" aria-hidden="true"></span>'
                 f'{color_name} <code>{color.upper()}</code></li>'
                 for color_name, color in zip(names, colors)) + '</ul></div>'
+            enemy_source = {'pmode3': PMODE3_ENEMIES, 'pmode4': PMODE4_ENEMIES}.get(mode)
+            frame_source = (enemy_source.name if enemy_source and not original_colors
+                            and actor != ACTORS[-1] else source)
+            if alternate_palette:
+                frame_source = PMODE3_ALTERNATE_SPRITES.name
             columns.append(f'<div class="mode"><h3>{label}</h3>' +
+                           f'<p>Origem do desenho: <code>{frame_source}</code></p>' +
                            tag(animation, images[0], f'{name}, animação em {label}', 'animation') +
                            '<p>Sequência: ' + ' → '.join(str(i+1) for i in sequence) +
                            f' · 160 ms/quadro</p><div class="frames">{stills}</div>{palette}</div>')
-        sections.append(f'<section><h2>{name}</h2><p>Origem: <code>{source}</code></p>' +
+        sections.append(f'<section><h2>{name}</h2>' +
                         '<div class="comparison">' + ''.join(columns) + '</div></section>')
+    count = len(list(frames()))
+    descriptions = {
+        'pmode4': 'PMODE 4: resolução 256×192, pixels físicos 1×1. O pixel em x par e seu vizinho x+1 compartilham a cor determinada pelo par de bits: preto, laranja, azul ou branco (fase de cor fixa). Cada par é mostrado em uma célula quadrada: 16×16 (Dragon: 32×32).',
+        'pmode3': 'PMODE 3: pixels físicos 2×2, fundo verde; cores verde, amarelo, azul e vermelho.',
+        'sg24-orig': 'SG24 original: pixels físicos 4×1. Cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.',
+        'sg24-x4': 'SG24 ×4: pixels 4×4, com cada linha original repetida quatro vezes. Cor compartilhada por par; fundo preto.',
+    }
+    if not original_colors:
+        descriptions.update({
+            'pmode3':'PMODE 3: sprites verdes, amarelos e vermelhos sobre fundo azul, com pixels físicos 2×2.',
+            'sg24-orig':'SG24 original: uma única tinta branca (buff) sobre preto, pixels físicos 4×1.',
+            'sg24-x4':'SG24 ×4: uma única tinta branca (buff) sobre preto; cada linha repetida quatro vezes.',
+        })
+    if alternate_palette:
+        descriptions['pmode3'] = 'PMODE 3 (CSS=1): ciano, magenta e laranja sobre fundo creme.'
+    intro = (f'{len(ACTORS)} sprites · {count} quadros por modo · '
+             f'{count*len(modes)} quadros estáticos · {len(ACTORS)*len(modes)} GIFs animados. '
+             'Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3×.')
     html = '''<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbital Patrol — Galeria de sprites</title>
@@ -130,35 +157,25 @@ img{image-rendering:pixelated;display:block;max-width:100%;height:auto}.animatio
 @media(max-width:1900px){.comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:950px){.comparison{grid-template-columns:1fr}}
 </style><main><h1>Orbital Patrol · Galeria de sprites</h1>
-<p>8 sprites · 29 quadros por modo · 116 quadros estáticos · 32 GIFs animados.
-Imagens decodificadas dos bytes empacotados do jogo; ampliação nítida de 3×. PMODE 4 exibido em células quadradas de cor: 16×16 (Dragon: 32×32).</p>
-<p>PMODE 4: resolução 256×192, pixels físicos 1×1. O pixel em x par e seu vizinho
-x+1 compartilham a cor determinada pelo par de bits: preto, laranja, azul ou branco
-(fase de cor fixa). Na galeria, cada par é representado por uma célula quadrada.
-PMODE 3: pixels físicos 2×2, fundo verde. SG24 original: pixels físicos 4×1,
-SG24 ×4: pixels 4×4, com cada linha original repetida quatro vezes.
-Cor compartilhada por par, máscaras 0x0A e 0x05; fundo preto.
-Os GIFs usam 160 ms por quadro para inspeção. Página autônoma, disponível offline.</p>
+''' + f'<p>{intro}</p>\n' + ''.join(f'<p>{descriptions[mode]}</p>\n' for mode in modes) + '''
+<p>Os GIFs usam 160 ms por quadro para inspeção. Página autônoma, disponível offline.</p>
 ''' + ''.join(sections) + '</main></html>\n'
-    if alternate_palette:
-        start = html.index('<p>8 sprites')
-        end = html.index('</p>', html.index('Os GIFs usam', start)) + 4
-        html = html[:start] + (
-            '<p>PMODE 3 (CSS=1): ciano, magenta e laranja sobre fundo creme. '
-            '29 quadros estáticos · 8 GIFs.</p>'
-        ) + html[end:]
-        html = html.replace('repeat(4,minmax(0,1fr))', 'repeat(1,minmax(0,1fr))')
+    if not original_colors and all(mode.startswith('sg24') for mode in modes):
+        html=html.replace('Galeria de sprites','Galeria de sprites monocromáticos')
+    html = html.replace('repeat(4,minmax(0,1fr))', f'repeat({min(4,len(modes))},minmax(0,1fr))')
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding='utf-8')
-    print(f'{output}: {29*len(modes)} quadros estáticos, {8*len(modes)} GIFs')
+    print(f'{output}: {count*len(modes)} quadros estáticos, {len(ACTORS)*len(modes)} GIFs')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'build/orbital-sprite-gallery/index.html')
     parser.add_argument('--modes', nargs='+', choices=MODES, default=MODES)
+    parser.add_argument('--original-colors', action='store_true', help='show preserved original color art')
     parser.add_argument('--alternate-palette', action='store_true', help='show the CSS=1 PMODE 3 sprites')
     args = parser.parse_args()
-    if args.alternate_palette and args.modes != ['pmode3']:
-        parser.error('--alternate-palette requires --modes pmode3')
-    generate(args.output, args.modes, alternate_palette=args.alternate_palette)
+    if args.alternate_palette and (args.modes != ['pmode3'] or args.original_colors):
+        parser.error('--alternate-palette requires --modes pmode3 and the game artwork')
+    generate(args.output, args.modes, original_colors=args.original_colors,
+             alternate_palette=args.alternate_palette)

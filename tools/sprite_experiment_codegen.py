@@ -1,7 +1,7 @@
 """Generate mode-specific opaque row-copy kernels; data remains borrowed, not compiled into code."""
 from pathlib import Path
 
-def generate(mode,output,sizes=(16,32),*,row_repeat=None):
+def generate(mode,output,sizes=(16,32),*,row_repeat=None,bitmap_background=0):
  unit,repeat={'pmode3':(4,2),'pmode4':(8,1),'sg24':(2,4)}[mode]
  if row_repeat is not None:repeat=row_repeat
  widths=sorted({size//unit+extra for size in sizes for extra in (0,1)})
@@ -164,10 +164,14 @@ sprite_clear_rect_stack:
   if phase==0:text+=[' sta ,y+']
   elif mode!='sg24':
    shift=phase*(8//unit)
-   text+=[' sta 3,s']+[' lsra']*shift+[' ora 2,s',' sta ,y+',' lda 3,s']+[' lsla']*(8-shift)+[' sta 2,s']
+   xor_background = [f' eora #{bitmap_background}'] if bitmap_background else []
+   text+=xor_background+[' sta 3,s']+[' lsra']*shift+[' ora 2,s']+xor_background+[' sta ,y+',' lda 3,s']+[' lsla']*(8-shift)+[' sta 2,s']
   else:
    text += [' sta 3,s',' anda #10',f' beq .L{name}_leftonly',' lda 2,s',' anda #10',' sta 4,s',' lda 3,s',' anda #0xf0',' ora #5',' ora 4,s',f' bra .L{name}_out',f'.L{name}_leftonly:',' lda 2,s',f'.L{name}_out:',' sta ,y+',' lda 3,s',' anda #5',f' beq .L{name}_black',' lda 3,s',' anda #0xf0',' ora #10',f' bra .L{name}_carry',f'.L{name}_black:',' lda #128',f'.L{name}_carry:',' sta 2,s']
   text+=[' dec 1,s',f' bne .L{name}_byte']
-  if phase:text+=[' lda 2,s',' sta ,y+']
+  if phase:
+   text+=[' lda 2,s']
+   if bitmap_background:text += [f' eora #{bitmap_background}']
+   text+=[' sta ,y+']
   text+=[' dec ,s',f' bne .L{name}_row',' leas 5,s',' puls y,u,pc']
  Path(output).write_text('\n'.join(text)+'\n')

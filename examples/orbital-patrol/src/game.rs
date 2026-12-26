@@ -30,6 +30,7 @@ pub const ROW_REPEAT: u8 = if !SG || cfg!(feature = "sg24-double") { 2 }
 pub const SHIP_WIDTH: u8 = if SG { 32 } else { 16 };
 pub const SHIP_HEIGHT: u8 = 16 * ROW_REPEAT;
 const SHIP_STEP: i16 = if SG { 1 } else { 2 };
+const NEUTRAL_SHIP_POSE: u8 = 5;
 pub const CANNON_LEFT: i16 = (SHIP_WIDTH as i16 * 3) / 16;
 pub const CANNON_RIGHT: i16 = (SHIP_WIDTH as i16 * 12) / 16;
 pub const LAP_CYCLE: u16 = if cfg!(feature = "test-medals") { 10 } else { 100 };
@@ -41,12 +42,20 @@ pub const ENEMY_SHOT_HEIGHT: i16 = if SG { 4 } else { 2 };
 const PERFECT: u16 = 500;
 const SHOT_SPEED: i16 = 20;
 const EFFECT_TICKS: u8 = 8;
+pub const BOSS_KIND: u8 = 8;
+pub const BOSS_WIDTH: u8 = 48;
+pub const BOSS_HEIGHT: u8 = 96;
+const BOSS_LAST_X: u8 = 128 - PLAY_MARGIN as u8 - BOSS_WIDTH;
+const BOSS_STEP: u8 = 4;
+const BOSS_HEALTH: u8 = 20;
+const WARNING_TICKS: u8 = 90;
+const VICTORY_TICKS: u8 = 150;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Point { pub x: i16, pub y: i16 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum State { Title, Wave, Refill, Initials, Over, Dying }
+pub enum State { Title, Wave, Refill, Initials, Over, Dying, Warning, Boss, BossBlast, Victory }
 
 #[derive(Clone, Copy)]
 pub struct Enemy {
@@ -120,7 +129,29 @@ impl Flight {
     }
 
     fn pitch(self) -> u8 {
-        (((self.offset-self.start)*8/(self.end-self.start)) as u8).min(7)
+        #[cfg(target_arch = "mc6809")]
+        {
+            unsafe extern "C" { fn orbital_pitch(packet: *const u8) -> u8; }
+            let packet = [(self.offset-self.start) as u8, (self.end-self.start) as u8];
+            // Converted routes have at most 255 deltas; checked by the test.
+            return unsafe { orbital_pitch(packet.as_ptr()) };
+        }
+        #[cfg(not(target_arch = "mc6809"))]
+        {
+        // The result is clamped to three bits. Three quotient decisions
+        // replace general division, including the final endpoint (pitch 7).
+        let mut remaining = (self.offset - self.start) * 8;
+        let mut divisor = (self.end - self.start) * 4;
+        let mut pitch = 0;
+        for bit in [4, 2, 1] {
+            if remaining >= divisor {
+                remaining -= divisor;
+                pitch |= bit;
+            }
+            divisor >>= 1;
+        }
+        pitch
+        }
     }
 }
 
@@ -136,6 +167,8 @@ pub struct Game {
     pub shielding: bool,
     wave_medal: bool,
     shot_delay: u8,
+    #[cfg(not(feature = "sg24"))]
+    ship_bank: u8,
     pub ship_x: i16,
     pub shots: [Option<Point>; 2],
     pub enemy_shot: Option<Point>,
@@ -156,15 +189,21 @@ pub struct Game {
     entry_delay: u8,
     delay: u8,
     refill_target: u8,
+    boss_health: u8,
+    boss_x: u8,
+    boss_left: bool,
 }
 
 impl Game {
     pub const fn new() -> Self {
         Self {
             state: State::Title, wave: 0, lap: 1, score: 0, energy: 100, shielding: false, wave_medal: false, shot_delay: 0,
+            #[cfg(not(feature = "sg24"))]
+            ship_bank: NEUTRAL_SHIP_POSE,
             ship_x: 64 - SHIP_WIDTH as i16 / 2, shots: [None; 2], enemy_shot: None, aim_x: 0, random: 0x6d, resolved: 0, hits: 0, bonus: 0, recovery: 0, ticks: 0,
             sound: 0, pitch: None, slots: [Slot::EMPTY; SLOTS],
             pending: 0, active_slots: 0, screen_limit: ACTIVE_LIMIT, next_kind: 0, entry_delay: 0, delay: 0, refill_target: 100,
+            boss_health: 0, boss_x: PLAY_MARGIN as u8, boss_left: false,
         }
     }
 
@@ -180,7 +219,10 @@ impl Game {
     pub fn active(&self) -> u16 { self.pending + u16::from(self.active_slots) }
     pub fn active_slots(&self) -> u8 { self.active_slots }
     pub fn ship_pose(&self) -> u8 {
-        (self.ticks >> 2) & 1
+        #[cfg(feature = "sg24")]
+        { (self.ticks >> 2) & 1 }
+        #[cfg(not(feature = "sg24"))]
+        { self.ship_bank }
     }
 
     pub fn lap_display(&self) -> u8 { (self.lap % LAP_CYCLE) as u8 }
@@ -205,6 +247,47 @@ impl Game {
 
     pub fn enemies(&self) -> impl Iterator<Item = Enemy> + '_ {
         self.slots.iter().filter(|slot| slot.health != 0).map(|slot| self.enemy(slot))
+    }
+
+    pub fn boss(&self) -> Option<Enemy> {
+        if SG || !matches!(self.state, State::Boss | State::BossBlast) { return None; }
+        let pose = if self.state == State::BossBlast { (EFFECT_TICKS - self.delay) >> 1 }
+                   else { self.ticks >> 3 };
+        Some(Enemy { origin: Point { x: i16::from(self.boss_x), y: 0 },
+                     kind: BOSS_KIND, pose, health: self.boss_health,
+                     size: BOSS_WIDTH, height: BOSS_HEIGHT, row_start: 0 })
+    }
+
+    pub fn fanfare_step(&self) -> u8 {
+        // Original single-voice DAC cue, ending in a held tonic.
+        const FANFARE: [u8; 8] = [14, 18, 21, 28, 26, 21, 28, 28];
+        if self.state != State::Victory { return 0; }
+        FANFARE.get(usize::from((VICTORY_TICKS - self.delay) >> 2)).copied().unwrap_or(0)
+    }
+
+    fn boss_due(&self) -> bool {
+        // Each completed lap contributes 18 waves, or -2 modulo ten.
+        !SG && (u16::from(self.wave) + 11 - 2 * ((self.lap - 1) % 5)) % 10 == 0
+    }
+
+    #[inline(never)]
+    fn advance_boss(&mut self) {
+        if self.boss_health == 0 {
+            self.score = (self.score + 4000 * u32::from(self.lap)).min(999_999);
+            self.energy = 100;
+            self.shots = [None; 2];
+            self.enemy_shot = None;
+            self.shielding = false;
+            self.state = State::BossBlast;
+            self.delay = EFFECT_TICKS;
+            self.sound = DEATH_SOUND;
+            return;
+        }
+        if self.boss_x == PLAY_MARGIN as u8 { self.boss_left = false; }
+        if self.boss_x == BOSS_LAST_X { self.boss_left = true; }
+        if self.boss_left { self.boss_x -= BOSS_STEP; }
+        else { self.boss_x += BOSS_STEP; }
+        self.step_enemy_shot();
     }
 
     pub fn effects(&self) -> impl Iterator<Item = Effect> + '_ {
@@ -353,6 +436,12 @@ impl Game {
             } else {
                 self.enemy_shot = Some(bolt);
             }
+            if SG || self.state != State::Boss || self.enemy_shot.is_some() { return; }
+        }
+        if !SG && self.state == State::Boss {
+            self.enemy_shot = Some(Point { x: i16::from(self.boss_x) + i16::from(BOSS_WIDTH / 2),
+                                           y: i16::from(BOSS_HEIGHT) - 2 });
+            self.aim_x = self.ship_x + i16::from(SHIP_WIDTH / 2);
             return;
         }
         if self.ticks & 7 != 0 { return; }
@@ -377,6 +466,20 @@ impl Game {
         &mut self, previous: Point, mut first_opaque: impl FnMut(Enemy, i16, i16, i16) -> Option<i16>,
     ) -> Option<Point> {
         let next = Point { x: previous.x, y: previous.y-SHOT_SPEED };
+        if !SG && self.state == State::Boss {
+            if let Some(boss) = self.boss().filter(|boss| boss.health != 0) {
+                let top = next.y.max(boss.origin.y);
+                let bottom = previous.y.min(i16::from(boss.height) - 1);
+                if ((next.x - boss.origin.x) as u16) < u16::from(boss.size) && top <= bottom
+                    && first_opaque(boss, next.x, top, bottom).is_some()
+                {
+                    self.boss_health -= 1;
+                    self.sound |= HIT_SOUND;
+                    return None;
+                }
+            }
+            return (next.y >= PLAY_MARGIN).then_some(next);
+        }
         // Take the first opaque pixel in the shot's direction of travel.
         let mut target = None;
         for (index, slot) in self.slots.iter().enumerate() {
@@ -409,7 +512,25 @@ impl Game {
             if self.delay == 0 { self.state = State::Over; }
             return;
         }
+        if !SG && matches!(self.state, State::BossBlast | State::Victory) {
+            self.delay -= 1;
+            if self.delay == 0 {
+                if self.state == State::BossBlast {
+                    self.state = State::Victory;
+                    self.delay = VICTORY_TICKS;
+                } else {
+                    self.launch();
+                }
+            }
+            return;
+        }
         let direction = i16::from(input.right)-i16::from(input.left);
+        #[cfg(not(feature = "sg24"))]
+        {
+            let target = if direction < 0 { 0 } else if direction > 0 { 10 } else { NEUTRAL_SHIP_POSE };
+            if self.ship_bank < target { self.ship_bank += 1; }
+            else if self.ship_bank > target { self.ship_bank -= 1; }
+        }
         self.ship_x = (self.ship_x+direction*SHIP_STEP).clamp(PLAY_MARGIN,128-PLAY_MARGIN-i16::from(SHIP_WIDTH));
         if self.state == State::Refill {
             if self.energy < self.refill_target {
@@ -425,11 +546,29 @@ impl Game {
                 }
                 self.resolved = 0;
                 self.hits = 0;
-                self.launch();
+                if self.boss_due() {
+                    self.state = State::Warning;
+                    self.delay = WARNING_TICKS;
+                } else {
+                    self.launch();
+                }
             }
             return;
         }
-        if self.state != State::Wave { return; }
+        if !SG && self.state == State::Warning {
+            self.delay -= 1;
+            if self.delay == 0 {
+                self.state = State::Boss;
+                self.boss_health = BOSS_HEALTH;
+                self.boss_x = PLAY_MARGIN as u8;
+                self.boss_left = false;
+                self.shot_delay = 1;
+                self.step_enemy_shot();
+            }
+            return;
+        }
+        let fighting_boss = !SG && self.state == State::Boss;
+        if self.state != State::Wave && !fighting_boss { return; }
         let activated = input.shield && !self.shielding;
         self.shielding = input.shield;
         if self.shielding && (activated || self.ticks & 3 == 0) {
@@ -445,7 +584,7 @@ impl Game {
                 if effect.ticks == 0 { slot.effect = None; } else { effects = true; }
             }
         }
-        if self.active() == 0 && !effects {
+        if !fighting_boss && self.active() == 0 && !effects {
             self.finish_wave();
             return;
         }
@@ -457,6 +596,7 @@ impl Game {
             });
             self.shot_delay = AUTOFIRE_INTERVAL;
         }
+        if fighting_boss { self.advance_boss(); return; }
         if self.active() != 0 { self.advance_enemies(); }
         if self.energy != 0 { self.step_enemy_shot(); }
     }
@@ -465,6 +605,18 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_pitch_matches_division_for_every_short_route_and_position() {
+        for length in 1..=255u16 {
+            for progress in 0..=length {
+                let flight = Flight { center: Point::default(), start: 300,
+                                      end: 300 + length, offset: 300 + progress };
+                assert_eq!(flight.pitch(), ((progress * 8 / length) as u8).min(7));
+            }
+        }
+        assert!(OFFSETS.windows(2).all(|pair| (1..=255).contains(&(pair[1] - pair[0] - 2))));
+    }
 
     #[test]
     fn queues_follow_the_same_route_without_batching_entries_or_exits() {
@@ -517,6 +669,8 @@ mod tests {
             order[0] = game.enemies().next().unwrap().kind;
             let mut written = 1;
             for _ in 0..8 * ENTRY_INTERVAL {
+                // Test admission order independently of damage to the ship.
+                game.energy = 100;
                 game.step(Input::default(), |_, _, _, _| None);
                 if let Some(slot) = game.slots.iter().find(|slot|
                     slot.health != 0 && slot.flight.offset == slot.flight.start)
@@ -604,7 +758,7 @@ mod tests {
     }
 
     #[test]
-    fn fires_from_both_cannons_and_uses_only_the_two_idle_frames() {
+    fn fires_from_both_cannons_with_the_idle_pose() {
         let mut game = Game::new();
         game.start();
         let input = Input::default();
@@ -614,7 +768,7 @@ mod tests {
             Some(Point { x: game.ship_x + cannon, y: SHIP_Y - 4 })
         });
         assert_eq!(game.shots, volley);
-        assert!(game.ship_pose() < 2);
+        assert!(if SG { game.ship_pose() < 2 } else { game.ship_pose() == NEUTRAL_SHIP_POSE });
         // An unobstructed shot must clear in time for the next launch.
         for tick in 1..AUTOFIRE_INTERVAL {
             game.step(input, |_, _, _, _| None);
@@ -626,7 +780,80 @@ mod tests {
         assert_eq!(game.shots, [None; 2]);
         game.step(input, |_, _, _, _| None);
         assert_eq!(game.shots, volley);
-        assert!(game.ship_pose() < 2);
+        assert!(if SG { game.ship_pose() < 2 } else { game.ship_pose() == NEUTRAL_SHIP_POSE });
+    }
+
+    #[test]
+    #[cfg(not(feature = "sg24"))]
+    fn banks_through_each_pose_and_returns_to_neutral() {
+        let mut game = Game::new();
+        game.start();
+        let clear = |_, _, _, _| None;
+        assert_eq!(game.ship_pose(), 5);
+        for (input, outward, inward) in [
+            (Input { left: true, ..Input::default() }, [4, 3, 2, 1, 0], [1, 2, 3, 4, 5]),
+            (Input { right: true, ..Input::default() }, [6, 7, 8, 9, 10], [9, 8, 7, 6, 5]),
+        ] {
+            for pose in outward {
+                game.step(input, clear);
+                assert_eq!(game.ship_pose(), pose);
+            }
+            for pose in inward {
+                game.step(Input::default(), clear);
+                assert_eq!(game.ship_pose(), pose);
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(not(feature = "sg24"))]
+    fn kaiju_warns_uses_one_shot_and_unlocks_the_pending_wave() {
+        let mut game = Game::new();
+        game.lap = 2;
+        game.wave = 0; // One-based wave 19 is followed by the second Kaiju.
+        game.finish_wave();
+        let clear = |_, _, _, _| None;
+        for _ in 0..28 { game.step(Input::default(), clear); }
+        assert_eq!((game.state, game.wave, game.enemy_shot), (State::Warning, 1, None));
+        for _ in 1..WARNING_TICKS {
+            game.step(Input::default(), clear);
+            assert_eq!(game.state, State::Warning);
+        }
+        game.step(Input::default(), clear);
+        assert_eq!(game.boss().unwrap().health, 20);
+        assert_eq!(game.boss_x, PLAY_MARGIN as u8);
+        let first_shot = game.enemy_shot.unwrap();
+        game.step(Input::default(), clear);
+        assert_eq!(game.enemy_shot.unwrap().y, first_shot.y + ENEMY_SHOT_SPEED);
+        assert_eq!(game.boss_x, PLAY_MARGIN as u8 + BOSS_STEP);
+        game.enemy_shot = None;
+        game.step(Input::default(), clear);
+        assert_eq!(game.enemy_shot.unwrap().y, first_shot.y);
+        game.boss_x = BOSS_LAST_X;
+        game.advance_boss();
+        assert_eq!(game.boss_x, BOSS_LAST_X - BOSS_STEP);
+
+        game.energy = 15;
+        let score = game.score;
+        for health in (0..20).rev() {
+            let point = Point {
+                x: i16::from(game.boss_x + BOSS_WIDTH / 2),
+                y: i16::from(BOSS_HEIGHT) + SHOT_SPEED - 1,
+            };
+            assert_eq!(game.step_shot(point, |_, _, _, bottom| Some(bottom)), None);
+            assert_eq!(game.boss_health, health);
+        }
+        game.advance_boss();
+        assert_eq!((game.state, game.wave, game.energy), (State::BossBlast, 1, 100));
+        assert_eq!(game.sound, DEATH_SOUND);
+        assert_eq!(game.score, score + 8000);
+        for _ in 0..EFFECT_TICKS { game.step(Input::default(), clear); }
+        assert_eq!(game.state, State::Victory);
+        assert_ne!(game.fanfare_step(), 0);
+        for _ in 0..VICTORY_TICKS { game.step(Input::default(), clear); }
+        assert_eq!(game.state, State::Wave);
+        assert_eq!(game.enemy_shot, None);
+        assert_eq!(game.active_slots(), 1);
     }
 
     #[test]

@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from orbital_artifact import disk_path
 import statistics
 
 from bench_measure import MASTER_HZ, TICKS_PER_CYCLE, delta_cycles, ticks
@@ -19,7 +20,7 @@ CPU_HZ = MASTER_HZ / TICKS_PER_CYCLE
 
 def benchmark(build, output, caps, frames):
     mode = json.loads((build/'manifest.json').read_text())['mode']
-    image = prepare((build/'orbital-patrol.dsk').read_bytes())
+    image = prepare(disk_path(build).read_bytes())
     labels = symbols(build/'game/program.map')
     for cap in caps:
         disk = output/f'cap{cap}.dsk'
@@ -41,7 +42,7 @@ def benchmark(build, output, caps, frames):
             assert frame[2] == 10 and frame[24] == 1
             key(remote, 32)
             elapsed, population = [], []
-            directions = (122, 120)
+            directions = (97, 100)
             for update in range(frames):
                 if update % 18 == 0:
                     direction = update//18 % 2

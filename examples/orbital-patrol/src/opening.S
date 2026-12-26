@@ -8,6 +8,9 @@
 .globl orbital_opening_reset
 .set BASIC_RESET_FLAG, 0x0071
 .set BASIC_RESET_VECTOR, 0x0072
+#ifdef ORBITAL_PMODE4
+#include "artifact_phase.inc"
+#endif
 orbital_opening:
         pshs cc,dp,x,y,u
         orcc #$50
@@ -67,6 +70,9 @@ orbital_opening_reset:
         sta <$dd
         clr <$d4
         clr <$de
+#ifdef ORBITAL_PMODE4
+        orbital_flip_artifact_phase
+#endif
         lds .Lreturn_stack
         lda #$34
         sta <$03
@@ -142,8 +148,14 @@ orbital_opening_fsync:
         leay 7,y
         dec .Lvoices_left
         bne .Lvoice_slot
+        tst <$00
+        sync
+        tst <$00
+        lbsr .Ltimpani_tick
+        tst <$00
+        sync
         ldb orbital_opening_delay
-        subb #4*TRIANGLE_VOICES
+        subb #4*(TRIANGLE_VOICES+1)
 #else
         /* Score rows are serviced between two HS edges in vertical blank.
          * Match the work and idle paths so the second SYNC always takes
@@ -274,15 +286,11 @@ orbital_opening_buttons:
 orbital_opening_audio:
         sta <$20
 #ifdef ORBITAL_TRIANGLES
-        /* Place the first wait in the fourth scanline after the mix's
-         * starting edge. The second wait completes the six-edge group. */
-        .rept 12
+        /* The five-voice mix reaches the fifth scanline. One more
+         * horizontal edge completes the six-edge group. */
         nop
-        .endr
-        .rept 2
         tst <$00
         sync
-        .endr
 #else
         .rept 23
         nop

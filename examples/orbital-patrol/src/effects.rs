@@ -13,7 +13,7 @@ const fn pack(rows: [&[u8;8];8]) -> [u8;16] {
             if crate::screen::SG {
                 let next=pixel_code(rows[y][x+1]);
                 let index=y*2+x/4;
-                let color=if code>next {code}else{next};
+                let color=crate::screen::sprite_sg_ink(if code>next {code}else{next});
                 let pair=(if code!=0 {10}else{0}) | if next!=0 {5}else{0};
                 if x&2==0 {
                     result[index]=0x80|(color<<4)|pair;
@@ -24,7 +24,7 @@ const fn pack(rows: [&[u8;8];8]) -> [u8;16] {
                 }
                 x+=2;
             } else {
-                result[y*2+x/4] |= crate::screen::bitmap_ink(code) << (6-2*(x&3));
+                result[y*2+x/4] |= crate::screen::sprite_ink(code) << (6-2*(x&3));
                 x+=1;
             }
         }
@@ -48,4 +48,21 @@ static ESCAPE: [[u8;16];4] = [
 pub fn frame(kind: EffectKind, phase: u8) -> &'static [u8;16] {
     let frames=match kind { EffectKind::Blast=>&BLAST, EffectKind::Escape=>&ESCAPE };
     &frames[usize::from(phase)]
+}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]fn all_effect_frames_use_expected_inks_and_remain_distinct(){
+  for frames in [&BLAST,&ESCAPE]{
+   for image in frames{
+    if crate::screen::SG{for &byte in image{assert_eq!(byte&0xf0,if byte&15==0{0x80}else{0xc0});}}
+    else if !crate::screen::PMODE3 {
+     for &byte in image { for shift in [6,4,2,0] { assert!(matches!((byte>>shift)&3, 0|3)); } }
+    }
+    assert!(image.iter().any(|&b| b != crate::screen::BACKGROUND));
+   }
+   for i in 0..4{for j in i+1..4{assert_ne!(frames[i],frames[j]);}}
+  }
+ }
 }

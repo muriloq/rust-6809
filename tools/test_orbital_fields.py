@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from orbital_artifact import disk_path, launch_name
 
 from coco import CoCo
 from ebdt_disk import disk_image, read_files
@@ -31,12 +32,12 @@ def main():
     os.environ['XROAR'] = str(args.xroar.resolve())
     os.environ['TINY_RASTER_TRACE'] = str(trace)
 
-    image = (args.build / 'orbital-patrol.dsk').read_bytes()
+    image = disk_path(args.build).read_bytes()
     manifest = json.loads((args.build / 'manifest.json').read_text())
     has_cover = manifest.get('wobble_opening', False)
     if has_cover:
         files = read_files(image)
-        files['TEST.BAS']['data'] = b'10 RUN "DEMO"\r'
+        files['TEST.BAS']['data'] = f'10 RUN "{launch_name(files)}"\r'.encode()
         image = disk_image([(name, entry['type'], entry['ascii'], entry['data'])
                             for name, entry in files.items()])
         intro = symbols(args.build / 'intro.map')
@@ -44,7 +45,7 @@ def main():
     disk.write_bytes(prepare(image))
     labels = symbols(args.build / 'game/program.map')
     # Hold both movement directions in separate stretches during autofire.
-    key_events = {8: (120, 1), 28: (120, 0), 32: (122, 1), 58: (122, 0)}
+    key_events = {8: (100, 1), 28: (100, 0), 32: (97, 1), 58: (97, 0)}
     field_count = 0
     with CoCo(disk, args.output / 'xroar.log', 'decb', pseudo_regs=True) as machine:
         remote = machine.remote

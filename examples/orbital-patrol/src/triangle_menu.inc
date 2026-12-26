@@ -40,6 +40,7 @@ orbital_menu_mix:
         leay \voice,x
         lbsr .Ltriangle_lane
 .endr
+        lbsr .Ltimpani_tick
         ldy #100
 .Lmenu_sample:
         lbsr .Ltriangle_mix
@@ -50,11 +51,11 @@ orbital_menu_sample:
         bmi .Lmenu_end
         /* Match the opening's 342-cycle sample period. */
         orcc #0
-        orcc #0
-#if defined(ORBITAL_VIOLIN) || defined(ORBITAL_SQUARE)
+#if !defined(ORBITAL_VIOLIN) && !defined(ORBITAL_SQUARE)
+        nop
         nop
 #endif
-        ldb #32
+        ldb #17
 .Lmenu_delay:
         decb
         bne .Lmenu_delay

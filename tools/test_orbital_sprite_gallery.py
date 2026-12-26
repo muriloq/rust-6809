@@ -3,12 +3,12 @@
 import base64
 from html.parser import HTMLParser
 from io import BytesIO
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from PIL import Image, ImageSequence
-from build_orbital_sprite_gallery import ROOT, MODES, decode, generate, sg_pair
+from build_orbital_sprite_gallery import MODES, decode, generate, sg_pair
 from pack_orbital_art import frames, pack
 
 
@@ -24,11 +24,30 @@ class Images(HTMLParser):
 
 
 class GalleryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = TemporaryDirectory()
+        cls.gallery = Path(cls.folder.name) / 'index.html'
+        generate(cls.gallery)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_pmode_only_gallery(self):
+        path = Path(self.folder.name) / 'pmodes.html'
+        generate(path, ('pmode3', 'pmode4'))
+        html = path.read_text()
+        images = Images(html).images
+        self.assertEqual(sum(i['class'] == 'frame' for i in images), 58)
+        self.assertEqual(sum(i['class'] == 'animation' for i in images), 16)
+        self.assertNotIn('SG24', html)
+        self.assertIn('58 quadros estáticos · 16 GIFs', html)
+
     def test_alternate_pmode3_gallery(self):
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / 'alternate.html'
-            generate(path, ('pmode3',), alternate_palette=True)
-            html = path.read_text()
+        path = Path(self.folder.name) / 'alternate.html'
+        generate(path, ('pmode3',), alternate_palette=True)
+        html = path.read_text()
         self.assertIn('29 quadros estáticos · 8 GIFs', html)
         self.assertIn('PMODE 3 (CSS=1)', html)
         self.assertIn('pmode3-alternate-sprites.json', html)
@@ -63,7 +82,7 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(sg_pair(0xba), ('#ff0000', '#000000'))
 
     def test_embedded_frames_and_gifs(self):
-        html = (ROOT / 'build/orbital-sprite-gallery/index.html').read_text()
+        html = self.gallery.read_text()
         images = Images(html).images
         self.assertEqual(sum(i['class'] == 'frame' for i in images), 116)
         self.assertEqual(sum(i['class'] == 'animation' for i in images), 32)

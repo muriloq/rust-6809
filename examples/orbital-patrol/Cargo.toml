@@ -26,6 +26,9 @@ coco-runtime = { path = "../../crates/coco-runtime", default-features = false }
 coco-video = { path = "../../crates/coco-video", default-features = false }
 coco-graphics = { path = "../../crates/coco-graphics", default-features = false, features = ["fonts"] }
 
+[build-dependencies]
+coco-graphics = { path = "../../crates/coco-graphics", default-features = false, features = ["fonts"] }
+
 [profile.release]
 opt-level = "s"
 lto = "fat"

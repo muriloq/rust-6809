@@ -23,6 +23,42 @@ orbital_pcm_burst:
         rts
 
 
+/* X points to a phase step and a sample count. Period and levels match
+ * the fixed-length two-level bursts, with a midpoint on the last sample. */
+.section .text.orbital_tone_burst,"ax",@progbits
+.globl orbital_tone_burst
+orbital_tone_burst:
+        ldb $ff20
+        andb #3
+        clra
+        pshs d                        /* phase, PIA low bits */
+        ldd ,x
+        pshs d                        /* step, remaining samples */
+.Ltone_sample:
+        lda 2,s
+        adda ,s
+        sta 2,s
+        bmi .Ltone_low
+        lda #152
+        bra .Ltone_write
+.Ltone_low:
+        lda #104
+        nop
+.Ltone_write:
+        ora 3,s
+        sta $ff20
+        ldb #15
+.Ltone_delay:
+        decb
+        bne .Ltone_delay
+        dec 1,s
+        bne .Ltone_sample
+        lda #128
+        ora 3,s
+        sta $ff20
+        leas 4,s
+        rts
+
 #ifdef ORBITAL_TRIANGLES
 #include "triangle_menu.inc"
 #else

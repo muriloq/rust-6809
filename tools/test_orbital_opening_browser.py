@@ -9,6 +9,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 from ebdt_disk import read_files
+from orbital_artifact import launch_name
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,7 +23,8 @@ def main():
     args = parser.parse_args()
     root = args.emulator.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
-    bitmap = read_files(args.disk.read_bytes())['OPENING.BIN']['data'][5:-5]
+    files = read_files(args.disk.read_bytes())
+    bitmap = files['OPENING.BIN']['data'][5:-5]
     url = ('http://127.0.0.1/coco/xroar-wasm.html?machine=cocous&cart=rsdos'
            '&-ram=64&-tv-input=cmp-rb&-ccr=simple&-no-vo-scale-60hz')
 
@@ -47,7 +49,7 @@ def main():
         canvas = page.locator('canvas')
         canvas.evaluate('(canvas) => Object.assign(canvas.style, {width:"640px",height:"480px"})')
         canvas.focus()
-        page.evaluate('(command) => queue_basic(command)', 'RUN"DEMO"\r')
+        page.evaluate('(command) => queue_basic(command)', f'RUN"{launch_name(files)}"\r')
         page.wait_for_function("""expected => {
             Module.ccall("write_snapshot", "number", ["string"], ["patrol-probe.ram"]);
             const ram = Module.FS.readFile("patrol-probe.ram");

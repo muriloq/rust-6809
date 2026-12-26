@@ -2,31 +2,19 @@
 use coco_graphics::font::Font;
 
 #[cfg(all(target_arch = "mc6809", not(feature = "sg24")))]
-pub const TITLE_FONT: [u8; (b'T' - b' ' + 1) as usize * 8] = {
-    let mut rows = [0; (b'T' - b' ' + 1) as usize * 8];
+pub const TITLE_FONT: [u8; (b'T' - b'A' + 1) as usize * 8] = {
+    let mut rows = [0; (b'T' - b'A' + 1) as usize * 8];
     let mut i = 0;
     while i < rows.len() {
-        rows[i] = coco_graphics::font::FONT_4X8[i];
+        rows[i] = coco_graphics::font::FONT_4X8[(b'A' - b' ') as usize * 8 + i];
         i += 1;
     }
     rows
 };
 
-const fn masks() -> [u16; 32] {
-    let mut table = [0; 32];
-    let mut bits = 0;
-    while bits < 32 {
-        let mut x = 0;
-        while x < 5 {
-            if bits & (16 >> x) != 0 { table[bits] |= 3 << (8 - 2*x); }
-            x += 1;
-        }
-        bits += 1;
-    }
-    table
-}
-
-const MASKS: [u16; 32] = masks();
+#[path = "glyphs.rs"]
+mod glyphs;
+use glyphs::MASKS;
 
 fn bounds(rows: &[u8]) -> (u8, u8) {
     let ink = rows.iter().fold(0, |merged, row| merged | row);
@@ -45,6 +33,7 @@ pub fn label(memory: &mut [u8], font: &Font<'_>, string: &[u8], x: Option<u8>, y
         (128u16.saturating_sub(width) / 2) as u8
     }));
     for &letter in string {
+        if letter == b' ' { x += 4; continue; }
         let Some(rows) = font.glyph_rows(letter) else { continue; };
         let (left, width) = bounds(rows);
         if width == 0 { x += 4; continue; }
@@ -56,7 +45,13 @@ pub fn label(memory: &mut [u8], font: &Font<'_>, string: &[u8], x: Option<u8>, y
             let fill = u16::from(ink) * 0x5555;
             for &row in rows {
                 let bits = usize::from((row << left) >> 3);
-                let word = (MASKS[bits] << (6 - phase * 2)) & fill;
+                let mask = MASKS[bits] << (6 - phase * 2);
+                let word = mask & fill;
+                if crate::screen::PMODE3 {
+                    let [left, right] = mask.to_be_bytes();
+                    memory[offset] &= !left;
+                    if right != 0 { memory[offset+1] &= !right; }
+                }
                 memory[offset] |= (word >> 8) as u8;
                 if word as u8 != 0 { memory[offset+1] |= word as u8; }
                 offset += 32;
@@ -70,9 +65,11 @@ pub fn label(memory: &mut [u8], font: &Font<'_>, string: &[u8], x: Option<u8>, y
                         for dx in [0, 1] {
                             let px = x + 2 * col + dx;
                             let at = offset + usize::from(px / 4);
-                            let color = ink << (6 - 2 * (px & 3));
-                            memory[at] |= color;
-                            memory[at+32] |= color;
+                            let shift = 6 - 2 * (px & 3);
+                            let color = ink << shift;
+                            let keep = if crate::screen::PMODE3 { !(3 << shift) } else { 255 };
+                            memory[at] = (memory[at] & keep) | color;
+                            memory[at+32] = (memory[at+32] & keep) | color;
                         }
                     }
                     bits <<= 1;
@@ -104,78 +101,51 @@ mod tests {
 
 #[cfg(target_arch = "mc6809")]
 mod standard {
-    use super::MASKS;
-    use coco_graphics::font::FONT_5X7;
+    use super::glyphs::table;
 
-    unsafe extern "C" { fn orbital_glyph(packet:*const u8); }
+    unsafe extern "C" { fn orbital_text(packet:*mut u8); }
 
-    const CHARS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .-+/_->";
-    const COUNT: usize = CHARS.len();
+    #[cfg(feature = "sg24")]
+    #[unsafe(no_mangle)]
+    static orbital_glyphs: [super::glyphs::Glyph; super::glyphs::COUNT] = table().0;
+    #[cfg(feature = "sg24")]
+    #[unsafe(no_mangle)]
+    static orbital_lookup: [u8;128] = table().1;
 
-    #[derive(Clone, Copy)]
-    struct Glyph { width: u8, masks: [u8;14] }
-
-    const fn table() -> ([Glyph;COUNT],[u8;128]) {
-        let mut glyphs=[Glyph { width:0, masks:[0;14] };COUNT];
-        let mut lookup=[0;128];
-        let mut i=0;
-        while i<COUNT {
-            let ch=CHARS[i];
-            lookup[ch as usize]=i as u8;
-            let offset=(ch-32) as usize*7;
-            let mut row=0;
-            let mut ink=0u8;
-            while row<7 { ink|=FONT_5X7[offset+row]; row+=1; }
-            if ink!=0 {
-                let left=ink.leading_zeros() as u8;
-                glyphs[i].width=8-left-ink.trailing_zeros() as u8;
-                row=0;
-                while row<7 {
-                    let bits=((FONT_5X7[offset+row]<<left)>>3) as usize;
-                    let word=MASKS[bits]<<6;
-                    glyphs[i].masks[row*2]=(word>>8) as u8;
-                    glyphs[i].masks[row*2+1]=word as u8;
-                    row+=1;
-                }
-            }
-            i+=1;
+    pub const SCORE_DIGITS_X: u8 = {
+        let (glyphs, lookup) = table();
+        let mut x = 4;
+        let prefix = b"Score ";
+        let mut i = 0;
+        while i < prefix.len() {
+            let width = glyphs[lookup[prefix[i] as usize] as usize].masks[1] & 7;
+            x += if width == 0 { 4 } else { width + 1 };
+            i += 1;
         }
-        (glyphs,lookup)
-    }
-    static TABLE: ([Glyph;COUNT],[u8;128]) = table();
-
-    fn glyph(letter:u8)->&'static Glyph {
-        &TABLE.0[usize::from(TABLE.1[usize::from(letter&127)])]
-    }
+        i = b'0' as usize;
+        while i <= b'9' as usize {
+            assert!(glyphs[lookup[i] as usize].masks[1] & 7 == 5);
+            i += 1;
+        }
+        x
+    };
 
     #[inline(never)]
     pub fn paint(memory:&mut[u8],text:&[u8],x:Option<u8>,y:u8,ink:u8) {
-        let mut x=u16::from(x.unwrap_or_else(|| {
-            let width=text.iter().map(|&letter| {
-                let width=glyph(letter).width;
-                u16::from(if width==0 {4}else{width+1})
-            }).sum::<u16>().saturating_sub(1);
-            (128u16.saturating_sub(width)/2) as u8
-        }));
         let base=memory.as_mut_ptr() as u16+u16::from(y)*32;
-        for &letter in text {
-            let glyph=glyph(letter);
-            if glyph.width==0 { x+=4; continue; }
-            let end=x+u16::from(glyph.width);
-            if end>128 { break; }
-            let [d0,d1]=(base+x/4).to_be_bytes();
-            let [s0,s1]=(glyph.masks.as_ptr() as u16).to_be_bytes();
-            let packet=[d0,d1,s0,s1,ink*0x55,(x&3) as u8];
-            // All callers draw into the pre-cleared seven-row region. The
-            // native routine skips a zero mask rather than touching a neighbour.
-            unsafe { orbital_glyph(packet.as_ptr()); }
-            x=end+1;
-        }
+        let [d0,d1]=base.to_be_bytes();
+        let [s0,s1]=(text.as_ptr() as u16).to_be_bytes();
+        let [n0,n1]=(text.len() as u16).to_be_bytes();
+        let [x0,x1]=x.map(u16::from).unwrap_or(u16::MAX).to_be_bytes();
+        let mut packet=[d0,d1,s0,s1,n0,n1,x0,x1,ink*0x55];
+        // The native routine consumes the local count/cursor and reuses one
+        // glyph packet. All callers provide a visible seven-row region.
+        unsafe { orbital_text(packet.as_mut_ptr()); }
     }
 }
 
 #[cfg(target_arch = "mc6809")]
-pub use standard::paint;
+pub use standard::{paint, SCORE_DIGITS_X};
 
 /// SG24 uses the compact 3×5 font and shared-color pixel pairs.
 #[cfg(all(target_arch = "mc6809", feature = "sg24"))]
